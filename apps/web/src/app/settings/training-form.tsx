@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useActionState, useId, type JSX } from 'react';
 import { TRAINING_SETTINGS_SECTION } from '../../lib/routes';
 import type { RepertoireLimit } from '../../server/training';
+import { pillClass } from '../pill';
 import { StatusLine } from '../status-line';
 import { submitByHand } from '../submit-by-hand';
 import {
@@ -143,24 +144,34 @@ function RepertoireLimitRow({
   const fieldId = useId();
   return (
     <li className="flex min-h-touch items-center gap-3">
-      <label htmlFor={fieldId} className="min-w-0 flex-1 truncate">
-        {repertoire.name}
-        <span className="text-fg-muted">
-          {t('repertoires.list.separator')}
-          {t(
-            repertoire.side === 'white'
-              ? 'repertoires.list.white'
-              : 'repertoires.list.black',
-          )}
-        </span>
-        {repertoire.paused ? (
-          <>
-            {' '}
-            <span className="ml-1 text-sm text-fg-muted">
-              {t('assignment.badge.paused')}
+      {/* The name truncates on its own line; on a phone the side and the
+          Paused pill go under it, so the name keeps the row's width (UX
+          sign-off). The separator stays in the field's name. */}
+      <label
+        htmlFor={fieldId}
+        className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center"
+      >
+        <span className="min-w-0 truncate">{repertoire.name}</span>
+        <span className="flex shrink-0 items-center gap-2 text-sm whitespace-nowrap text-fg-muted sm:text-base">
+          <span className="whitespace-pre">
+            <span className="max-sm:sr-only">
+              {t('repertoires.list.separator')}
             </span>
-          </>
-        ) : null}
+            {t(
+              repertoire.side === 'white'
+                ? 'repertoires.list.white'
+                : 'repertoires.list.black',
+            )}
+          </span>
+          {repertoire.paused ? (
+            <>
+              {/* Keeps "White Paused" apart in the field's name. */}{' '}
+              <span className={pillClass('neutral')}>
+                {t('assignment.badge.paused')}
+              </span>
+            </>
+          ) : null}
+        </span>
       </label>
       <input
         id={fieldId}
@@ -203,7 +214,9 @@ function RepertoireLimits({
     <fieldset
       aria-labelledby={titleId}
       aria-describedby={hintId}
-      className="flex flex-col gap-2"
+      // min-w-0: a fieldset is min-content wide by default, which would
+      // stop the names truncating and push the fields off a phone.
+      className="flex min-w-0 flex-col gap-2"
     >
       <legend id={titleId} className="font-semibold">
         {t('perRepertoireTitle')}

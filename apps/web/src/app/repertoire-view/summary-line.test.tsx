@@ -164,6 +164,33 @@ describe('SummaryLine (spec, Summary row)', () => {
     ).toBeDefined();
   });
 
+  it('says review only when the repertoire’s own number is 0 (R-238)', () => {
+    renderLine({
+      training: pageTraining(
+        {
+          repertoireId: ID,
+          counts: { due: 0, toLearn: 0 },
+          learn: {
+            tracked: [],
+            learnedToday: 0,
+            newPerDay: 0,
+            limits: { reviews: 20, newPerDay: 10 },
+          },
+          limitReached: true,
+        },
+        STANDING,
+      ),
+    });
+    expect(
+      screen.getByText(
+        /Review only: no new moves a day for this repertoire\./u,
+      ),
+    ).toBeDefined();
+    expect(href(MESSAGES.training.repertoire.limitSettings)).toBe(
+      '/settings#training',
+    );
+  });
+
   it('is nothing without training or an assignment, so it leaves no gap', () => {
     renderLine();
     expect(document.body.textContent).toBe('');
