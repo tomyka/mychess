@@ -1,11 +1,11 @@
 import { startReview, type ReviewState } from '@mychess/chess';
+import { DEFAULT_TRAINING_SETTINGS } from '@mychess/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
   assign,
   pauseAssignment,
-  setRepertoireNewPerDay,
-  setTrainingSettings,
+  saveTrainingSettings,
   trainingSnapshot,
   unassign,
 } from '../src';
@@ -85,7 +85,12 @@ describe('trainingSnapshot', () => {
       skippedAt: hoursAgo(30),
     });
     const settings = { sessionSize: 30, newPerDay: 5, learnArrows: false };
-    await setTrainingSettings(db, 'p', settings, NOW);
+    await saveTrainingSettings(
+      db,
+      'p',
+      { ...settings, ownNewPerDay: new Map() },
+      NOW,
+    );
     const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);
     expect(snapshot).toMatchObject({
       entries: [{ kind: 'own', name: 'Mano', repertoire: { id: own } }],
@@ -364,13 +369,16 @@ describe('trainingSnapshot', () => {
       const kings = await repertoireOf('c', 'Trenerio', KINGS);
       const other = await repertoireOf('p', 'Kitas');
       await assignToP(kings);
-      await setRepertoireNewPerDay(
+      await saveTrainingSettings(
         db,
         'p',
-        new Map([
-          [own, 0],
-          [kings, 4],
-        ]),
+        {
+          ...DEFAULT_TRAINING_SETTINGS,
+          ownNewPerDay: new Map([
+            [own, 0],
+            [kings, 4],
+          ]),
+        },
         NOW,
       );
       const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);

@@ -1,19 +1,12 @@
 import { grade, startReview, type ReviewState } from '@mychess/chess';
-import { DEFAULT_TRAINING_SETTINGS } from '@mychess/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import {
   assign,
   learnedByRepertoireBetween,
-  repertoireNewPerDay,
-  setRepertoireNewPerDay,
-  unassign,
   trackedKeys,
   pauseAssignment,
   reviewsOf,
-  setTrainingSettings,
   trainingEntries,
-  trainingSettings,
 } from '../src';
 import { assignmentPlayers } from '../src/assignment-schema';
 import { useTestDatabase } from '../src/testing';
@@ -27,58 +20,6 @@ const { db, client } = useTestDatabase();
 const NOW = new Date('2026-10-20T09:00:00Z');
 const LATER = new Date('2026-10-21T09:00:00Z');
 const DAY_MS = 86_400_000;
-
-const accountRow = async (id: string): Promise<unknown> =>
-  (await client.query('select updated_at from accounts where id = $1', [id]))
-    .rows[0];
-
-describe('trainingSettings', () => {
-  beforeEach(async () => {
-    await seedPlayer(db, 'p', 'p@example.lt');
-  });
-
-  it('gives a fresh account the defaults (R-62, R-146)', async () => {
-    expect(await trainingSettings(db, 'p')).toEqual(DEFAULT_TRAINING_SETTINGS);
-  });
-
-  it('gives the defaults for an account that does not exist', async () => {
-    expect(await trainingSettings(db, 'nobody')).toEqual(
-      DEFAULT_TRAINING_SETTINGS,
-    );
-  });
-
-  it('reads back what setTrainingSettings wrote, and stamps the account', async () => {
-    const settings = { sessionSize: 40, newPerDay: 0, learnArrows: false };
-    await setTrainingSettings(db, 'p', settings, NOW);
-    expect(await trainingSettings(db, 'p')).toEqual(settings);
-    expect(await accountRow('p')).toEqual({ updated_at: NOW });
-  });
-
-  it('gives a fresh account arrows on (R-205)', async () => {
-    expect((await trainingSettings(db, 'p')).learnArrows).toBe(true);
-  });
-
-  it('turns arrows back on (R-205)', async () => {
-    const off = { sessionSize: 20, newPerDay: 10, learnArrows: false };
-    await setTrainingSettings(db, 'p', off, NOW);
-    await setTrainingSettings(db, 'p', { ...off, learnArrows: true }, LATER);
-    expect(await trainingSettings(db, 'p')).toEqual({
-      ...off,
-      learnArrows: true,
-    });
-  });
-
-  it("writes only the player's own settings", async () => {
-    await seedPlayer(db, 'q', 'q@example.lt');
-    await setTrainingSettings(
-      db,
-      'p',
-      { sessionSize: 40, newPerDay: 0, learnArrows: false },
-      NOW,
-    );
-    expect(await trainingSettings(db, 'q')).toEqual(DEFAULT_TRAINING_SETTINGS);
-  });
-});
 
 /** A Review learned at NOW, lapsed twice and passed once after. */
 function drilled(key: string): ReviewState {
@@ -203,142 +144,6 @@ describe('learnedByRepertoireBetween (R-147, R-238)', () => {
     expect(await learnedByRepertoireBetween(db, 'p', at(0), at(24))).toEqual(
       new Map(),
     );
-  });
-});
-
-describe("a repertoire's own new moves a day (R-238)", () => {
-  const PGN = graphOf('1. d4 d5 *');
-  let a = '';
-  let b = '';
-
-  const repertoireOf = (ownerId: string, name: string) =>
-    newRepertoire(db, { ownerId, side: 'white', name, graph: PGN, now: NOW });
-
-  /** c assigns `repertoireId` to p; the assignment's id. */
-  async function assignToP(repertoireId: string): Promise<string> {
-    const done = await assign(
-      db,
-      {
-        coachId: 'c',
-        repertoireId,
-        target: { kind: 'player', playerId: 'p' },
-        deadline: null,
-      },
-      NOW,
-    );
-    expect(done.ok).toBe(true);
-    const { rows } = await client.query(
-      'select id from assignments where repertoire_id = $1',
-      [repertoireId],
-    );
-    const [row] = z.array(z.object({ id: z.string() })).parse(rows);
-    return row?.id ?? '';
-  }
-
-  beforeEach(async () => {
-    await seedCoach(db, 'c', 'c@example.lt');
-    await seedPlayer(db, 'p', 'p@example.lt');
-    await seedPlayer(db, 'q', 'q@example.lt');
-    await seedLink(db, 'c', 'p');
-    a = await repertoireOf('p', 'A');
-    b = await repertoireOf('p', 'B');
-  });
-
-  it('gives no numbers to a player who set none', async () => {
-    expect(await repertoireNewPerDay(db, 'p')).toEqual(new Map());
-  });
-
-  it('stores, reads and clears a repertoire’s own number', async () => {
-    await setRepertoireNewPerDay(
-      db,
-      'p',
-      new Map([
-        [a, 3],
-        [b, 0],
-      ]),
-      NOW,
-    );
-    expect(await repertoireNewPerDay(db, 'p')).toEqual(
-      new Map([
-        [a, 3],
-        [b, 0],
-      ]),
-    );
-    await setRepertoireNewPerDay(
-      db,
-      'p',
-      new Map([
-        [a, null],
-        [b, 5],
-      ]),
-      LATER,
-    );
-    expect(await repertoireNewPerDay(db, 'p')).toEqual(new Map([[b, 5]]));
-    const { rows } = await client.query(
-      'select updated_at from repertoire_training_settings',
-    );
-    expect(rows).toEqual([{ updated_at: LATER }]);
-  });
-
-  it('ignores a repertoire the player does not train', async () => {
-    const theirs = await repertoireOf('q', 'Q');
-    await setRepertoireNewPerDay(db, 'p', new Map([[theirs, 4]]), NOW);
-    expect(await repertoireNewPerDay(db, 'p')).toEqual(new Map());
-    const { rows } = await client.query(
-      'select count(*)::int as n from repertoire_training_settings',
-    );
-    expect(rows).toEqual([{ n: 0 }]);
-  });
-
-  it("reads only the player's own numbers", async () => {
-    const theirs = await repertoireOf('q', 'Q');
-    await setRepertoireNewPerDay(db, 'q', new Map([[theirs, 4]]), NOW);
-    await setRepertoireNewPerDay(db, 'p', new Map([[a, 2]]), NOW);
-    expect(await repertoireNewPerDay(db, 'p')).toEqual(new Map([[a, 2]]));
-    expect(await repertoireNewPerDay(db, 'q')).toEqual(new Map([[theirs, 4]]));
-  });
-
-  it('keeps the number of a paused assignment, which the player still trains', async () => {
-    const assigned = await repertoireOf('c', 'C');
-    await assignToP(assigned);
-    const paused = await pauseAssignment(
-      db,
-      { playerId: 'p', repertoireId: assigned, paused: true },
-      NOW,
-    );
-    expect(paused.ok).toBe(true);
-    await setRepertoireNewPerDay(db, 'p', new Map([[assigned, 7]]), NOW);
-    expect(await repertoireNewPerDay(db, 'p')).toEqual(
-      new Map([[assigned, 7]]),
-    );
-  });
-
-  it('saves with the settings in the caller’s transaction, and rolls back with it', async () => {
-    const settings = { sessionSize: 40, newPerDay: 0, learnArrows: false };
-    await db.transaction(async (tx) => {
-      await setTrainingSettings(tx, 'p', settings, NOW);
-      await setRepertoireNewPerDay(tx, 'p', new Map([[a, 3]]), NOW);
-    });
-    expect(await trainingSettings(db, 'p')).toEqual(settings);
-    expect(await repertoireNewPerDay(db, 'p')).toEqual(new Map([[a, 3]]));
-
-    const failed = db.transaction(async (tx) => {
-      await setTrainingSettings(tx, 'p', { ...settings, newPerDay: 9 }, LATER);
-      await setRepertoireNewPerDay(tx, 'p', new Map([[a, 8]]), LATER);
-      throw new Error('a later write failed');
-    });
-    await expect(failed).rejects.toThrow('a later write failed');
-    expect(await trainingSettings(db, 'p')).toEqual(settings);
-    expect(await repertoireNewPerDay(db, 'p')).toEqual(new Map([[a, 3]]));
-  });
-
-  it('reads only repertoires the player trains now', async () => {
-    const assigned = await repertoireOf('c', 'C');
-    const assignmentId = await assignToP(assigned);
-    await setRepertoireNewPerDay(db, 'p', new Map([[assigned, 7]]), NOW);
-    const done = await unassign(db, { coachId: 'c', assignmentId }, NOW);
-    expect(done.ok).toBe(true);
-    expect(await repertoireNewPerDay(db, 'p')).toEqual(new Map());
   });
 });
 

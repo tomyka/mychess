@@ -13,12 +13,14 @@ import {
   assignmentStatusOf,
   canUseAssignment,
   type AssignmentFacts,
+  type Repertoire,
   type SeenFacts,
 } from '@mychess/domain';
 import { inArray, type Column, type SQL } from 'drizzle-orm';
 import type { Executor } from '../client';
 import {
-  loadRepertoireRows,
+  graphRows,
+  repertoireRow,
   type LoadedRepertoire,
 } from '../repertoires/repository';
 import { repertoireScope } from '../repertoires/scope';
@@ -66,6 +68,36 @@ export const seenFacts = (assignment: AssignmentFacts): SeenFacts => ({
   starts: assignment.reaches,
 });
 
+/** A usable assignment with its repertoire's row, without the graph. */
+export interface LiveRepertoire {
+  readonly assignment: AssignmentFacts;
+  readonly repertoire: Repertoire;
+}
+
+/**
+ * Each assignment the player may use (canUseAssignment) with its
+ * repertoire's row, read through the `assigned` repertoireScope; no graph.
+ */
+export async function liveRepertoires(
+  tx: Executor,
+  playerId: string,
+): Promise<LiveRepertoire[]> {
+  const live = [];
+  for (const assignment of await usableAssignments(tx, playerId)) {
+    const repertoire = await repertoireRow(
+      tx,
+      repertoireScope(
+        tx,
+        assignedScope(playerId),
+        'view',
+        assignment.repertoireId,
+      ),
+    );
+    if (repertoire !== undefined) live.push({ assignment, repertoire });
+  }
+  return live;
+}
+
 /**
  * Each assignment the player may use (canUseAssignment) with its
  * repertoire, loaded through the `assigned` repertoireScope.
@@ -75,17 +107,12 @@ export async function loadLive(
   playerId: string,
 ): Promise<LiveAssignment[]> {
   const live = [];
-  for (const assignment of await usableAssignments(tx, playerId)) {
-    const loaded = await loadRepertoireRows(
-      tx,
-      repertoireScope(
-        tx,
-        assignedScope(playerId),
-        'view',
-        assignment.repertoireId,
-      ),
-    );
-    if (loaded !== undefined) live.push({ assignment, loaded });
+  for (const { assignment, repertoire } of await liveRepertoires(
+    tx,
+    playerId,
+  )) {
+    const graph = await graphRows(tx, repertoire.id, repertoire.side);
+    live.push({ assignment, loaded: { repertoire, graph } });
   }
   return live;
 }

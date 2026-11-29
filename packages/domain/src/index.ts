@@ -315,8 +315,9 @@ export {
   canRecord,
   clampAnsweredAt,
   learnOrder,
-  repertoireNewPerDaySchema,
+  parseTrainingSettings,
   trainingSettingsSchema,
+  type PlayerTrainingSettings,
   type RepertoireKind,
   type RecordFacts,
   type ResultKind,
@@ -324,6 +325,7 @@ export {
   type TrainingEntry,
   type TrainingRefusal,
   type TrainingSettings,
+  type TrainingSettingsRefusal,
 } from './training';
 export {
   batchResponse,

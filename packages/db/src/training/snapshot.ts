@@ -29,7 +29,7 @@ import {
   reviewsOf,
   type StoredReview,
 } from './reviews';
-import { ownNewPerDay, trainingSettings } from './settings';
+import { accountSettings, ownNewPerDay } from './settings';
 
 /** Every repertoire the player trains, or one of them. */
 export type TrainingScope =
@@ -176,7 +176,7 @@ export async function trainingSnapshot(
         playerId,
         new Set(all.map((e) => e.repertoire.id)),
       ),
-      settings: await trainingSettings(tx, playerId),
+      settings: await accountSettings(tx, playerId),
     };
   }, REPEATABLE_READ);
 }

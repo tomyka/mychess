@@ -8,7 +8,7 @@ import {
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
-import type { RepertoireLimit } from '../../server/training';
+import type { SettingsRepertoire } from '@mychess/db';
 import type { TrainingSettingsState } from './actions';
 import { TrainingForm } from './training-form';
 
@@ -28,7 +28,7 @@ const t = MESSAGES.training.settings;
 
 function renderForm(
   learnArrows = true,
-  repertoires: readonly RepertoireLimit[] = [],
+  repertoires: readonly SettingsRepertoire[] = [],
 ): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
@@ -41,7 +41,7 @@ function renderForm(
 }
 
 /** Two repertoires the player trains: one on the default, one paused with its own 3. */
-const ROWS: readonly RepertoireLimit[] = [
+const ROWS: readonly SettingsRepertoire[] = [
   {
     id: 'r-1',
     name: 'Sicilian',

@@ -13,7 +13,6 @@ import { showLichessUnlinked } from '../../server/lichess-unlinked';
 import { linkedProviders } from '../../server/provider-links';
 import { hasFreshSession, requireOnboarded } from '../../server/session';
 import { myCoachesData } from '../../server/settings-page';
-import { repertoireLimits } from '../../server/training';
 import { SECONDARY_BUTTON } from '../buttons';
 import { DeleteAccountControl } from '../delete-account-control';
 import { EXPORT_PATH, ExportNotFresh } from '../delete-account-form';
@@ -119,11 +118,13 @@ export default async function SettingsPage({
   const fresh = await hasFreshSession();
   const myCoaches = await myCoachesData(account.id, new Date());
   const training = await trainingSettings(getDb(), account.id);
-  const repertoires = await repertoireLimits(account);
   return (
     <main className={SETTINGS_COLUMN}>
       <Header from={query.from} isCoach={isCoach(account)} />
-      <TrainingForm settings={training} repertoires={repertoires} />
+      <TrainingForm
+        settings={training.settings}
+        repertoires={training.repertoires}
+      />
       <MyCoaches coaches={myCoaches.coaches} today={myCoaches.today} />
       <AccountSection displayName={account.displayName}>
         <Providers

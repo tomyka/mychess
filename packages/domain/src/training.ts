@@ -74,6 +74,85 @@ export const repertoireNewPerDaySchema = z.preprocess(
   ).nullable(),
 );
 
+/**
+ * The player's training settings with each repertoire's own new moves a
+ * day (R-238), as one save writes them: a number sets it, null clears it
+ * (the default applies).
+ */
+export interface PlayerTrainingSettings extends TrainingSettings {
+  readonly ownNewPerDay: ReadonlyMap<string, number | null>;
+}
+
+/**
+ * The settings as the player typed them: the limits as sent (blank is no
+ * number at all, not 0), the arrows a real boolean, and each repertoire's
+ * own number by repertoire id. Which ids the player trains is the
+ * repository's to check.
+ */
+export interface TrainingSettingsInput {
+  readonly sessionSize: unknown;
+  readonly newPerDay: unknown;
+  readonly learnArrows: boolean;
+  readonly ownNewPerDay: Iterable<readonly [string, unknown]>;
+}
+
+/** A refused settings form: the first field out of range, by its catalogue key. */
+export type TrainingSettingsRefusal =
+  | {
+      readonly reason:
+        typeof TRAINING_ISSUES.sessionSize | typeof TRAINING_ISSUES.newPerDay;
+    }
+  | {
+      readonly reason: typeof TRAINING_ISSUES.repertoireNewPerDay;
+      /** The repertoire whose own number was refused. */
+      readonly repertoireId: string;
+    };
+
+/** A blank limit (or none) is no number at all, refused rather than read as 0. */
+const blankAsMissing = (value: unknown): unknown =>
+  value === null || (typeof value === 'string' && value.trim() === '')
+    ? undefined
+    : value;
+
+/** Each repertoire's own number, or the first one refused. */
+function ownNumbers(
+  fields: Iterable<readonly [string, unknown]>,
+): Result<Map<string, number | null>, TrainingSettingsRefusal> {
+  const numbers = new Map<string, number | null>();
+  for (const [repertoireId, raw] of fields) {
+    const parsed = repertoireNewPerDaySchema.safeParse(raw);
+    if (!parsed.success)
+      return refuse(TRAINING_ISSUES.repertoireNewPerDay, { repertoireId });
+    numbers.set(repertoireId, parsed.data);
+  }
+  return ok(numbers);
+}
+
+/**
+ * R-62, R-146, R-205, R-238: the player's settings, or a refusal naming
+ * the first field out of range: the session size, then the default new
+ * moves a day, then the first repertoire whose own number is refused.
+ */
+export function parseTrainingSettings(
+  input: TrainingSettingsInput,
+): Result<PlayerTrainingSettings, TrainingSettingsRefusal> {
+  const { shape } = trainingSettingsSchema;
+  const sessionSize = shape.sessionSize.safeParse(
+    blankAsMissing(input.sessionSize),
+  );
+  if (!sessionSize.success) return refuse(TRAINING_ISSUES.sessionSize);
+  const newPerDay = shape.newPerDay.safeParse(blankAsMissing(input.newPerDay));
+  if (!newPerDay.success) return refuse(TRAINING_ISSUES.newPerDay);
+  const own = ownNumbers(input.ownNewPerDay);
+  if (!own.ok) return own;
+  return ok({
+    sessionSize: sessionSize.data,
+    newPerDay: newPerDay.data,
+    learnArrows: input.learnArrows,
+    ownNewPerDay: own.value,
+  });
+}
+
 /** Estimated time per Due Move on home (spec "Today" block); tunable. */
 export const SECONDS_PER_REVIEW = 8;
 

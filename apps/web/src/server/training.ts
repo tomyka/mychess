@@ -407,34 +407,3 @@ export async function repertoireTraining(
     trainable: entry.repertoire.active ? trainNow(entry, day, read.now) : null,
   };
 }
-
-/** A repertoire the player trains, as Settings lists its own new moves a day (R-238). */
-export interface RepertoireLimit {
-  readonly id: string;
-  readonly name: string;
-  readonly side: Side;
-  /** Its assignment is paused (R-46): listed all the same. */
-  readonly paused: boolean;
-  /** Its own number, or null for the player's default. */
-  readonly newPerDay: number | null;
-}
-
-/**
- * Every repertoire the session account trains, own and assigned, paused
- * ones too, in learn order (R-145), each with its own new moves a day
- * (R-238). The same request-cached read as Today's.
- */
-export async function repertoireLimits(
-  account: Account,
-): Promise<RepertoireLimit[]> {
-  const read = await allSnapshot(account);
-  if (read === undefined) return [];
-  const { entries, newPerDayOf } = read.snapshot;
-  return entries.map(({ repertoire, name, side }) => ({
-    id: repertoire.id,
-    name,
-    side,
-    paused: !repertoire.active,
-    newPerDay: newPerDayOf.get(repertoire.id) ?? null,
-  }));
-}

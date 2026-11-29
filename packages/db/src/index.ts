@@ -251,10 +251,10 @@ export {
 } from './training/reviews';
 export { recordResults } from './training/results';
 export {
-  repertoireNewPerDay,
-  setRepertoireNewPerDay,
-  setTrainingSettings,
+  saveTrainingSettings,
   trainingSettings,
+  type SettingsRepertoire,
+  type TrainingSettingsView,
 } from './training/settings';
 export {
   trainingSnapshot,

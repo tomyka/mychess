@@ -25,7 +25,6 @@ const server = vi.hoisted(() => {
     assignments: PlayerAssignment[];
     assignmentsOf: string[];
     trainingOf: string[];
-    limitsOf: string[];
   } = {
     google: { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' },
     links: [],
@@ -37,7 +36,6 @@ const server = vi.hoisted(() => {
     assignments: [],
     assignmentsOf: [],
     trainingOf: [],
-    limitsOf: [],
   };
   return state;
 });
@@ -116,30 +114,22 @@ vi.mock('@mychess/db', async (original) => ({
     server.assignmentsOf.push(playerId);
     return Promise.resolve(server.assignments);
   },
-  // The account's training limits, as the repository reads them.
+  // The account's training limits and each repertoire it trains with its
+  // own number (R-238), as the repository reads them in one go.
   trainingSettings: (_db: unknown, playerId: string) => {
     server.trainingOf.push(playerId);
     return Promise.resolve({
-      sessionSize: 30,
-      newPerDay: 5,
-      learnArrows: false,
+      settings: { sessionSize: 30, newPerDay: 5, learnArrows: false },
+      repertoires: [
+        {
+          id: 'r-1',
+          name: 'Sicilian',
+          side: 'black',
+          paused: false,
+          newPerDay: 2,
+        },
+      ],
     });
-  },
-}));
-
-// Each repertoire the session account trains, with its own number (R-238).
-vi.mock('../../server/training', () => ({
-  repertoireLimits: (account: { readonly id: string }) => {
-    server.limitsOf.push(account.id);
-    return Promise.resolve([
-      {
-        id: 'r-1',
-        name: 'Sicilian',
-        side: 'black',
-        paused: false,
-        newPerDay: 2,
-      },
-    ]);
   },
 }));
 
@@ -192,7 +182,6 @@ beforeEach(() => {
   server.assignments = [];
   server.assignmentsOf = [];
   server.trainingOf = [];
-  server.limitsOf = [];
 });
 
 describe('the settings page', () => {
@@ -300,7 +289,7 @@ describe('the settings page', () => {
   it("lists the session account's repertoires with their own numbers (R-238)", async () => {
     await renderPage();
     const t = MESSAGES.training.settings;
-    expect(server.limitsOf).toEqual(['a1']);
+    expect(server.trainingOf).toEqual(['a1']);
     const field = within(
       screen.getByRole('group', { name: t.perRepertoireTitle }),
     ).getByRole<HTMLInputElement>('spinbutton', { name: /Sicilian/u });

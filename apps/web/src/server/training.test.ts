@@ -6,7 +6,6 @@ import { graphOf, LONDON, TAIMANOV } from '../../test/fixtures/repertoires';
 import { chapterTitlesOf } from './chapter-names';
 import {
   loadTraining,
-  repertoireLimits,
   repertoireTraining,
   todayList,
   todaySummary,
@@ -495,40 +494,6 @@ describe('todayList (R-221)', () => {
       [OTHER, 'Taimanovas', 'black', 1],
       [ID, 'Londono sistema', 'white', 1],
     ]);
-  });
-});
-
-describe('repertoireLimits (R-238)', () => {
-  it('lists every repertoire the session account trains, in learn order, with its own number', async () => {
-    expect(await repertoireLimits(ROKAS)).toEqual([
-      // Paused, with its own 7 a day.
-      {
-        id: OTHER,
-        name: 'Taimanovas',
-        side: 'black',
-        paused: true,
-        newPerDay: 7,
-      },
-      // No own number: the default applies.
-      {
-        id: ID,
-        name: 'Londono sistema',
-        side: 'white',
-        paused: false,
-        newPerDay: null,
-      },
-    ]);
-    expect(server.snapshot).toHaveBeenCalledExactlyOnceWith(
-      DB,
-      'rokas',
-      { kind: 'all' },
-      NOW,
-    );
-  });
-
-  it('is empty when the player trains nothing', async () => {
-    server.snapshot.mockResolvedValue(undefined);
-    expect(await repertoireLimits(ROKAS)).toEqual([]);
   });
 });
 

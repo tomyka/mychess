@@ -4,40 +4,31 @@
  * the shared player-live reads.
  */
 import type { TrainingRepertoire } from '@mychess/chess';
-import { isTrainingActive, ownScope } from '@mychess/domain';
-import { asc } from 'drizzle-orm';
-import { z } from 'zod';
+import { isTrainingActive, type Repertoire } from '@mychess/domain';
 import { REPEATABLE_READ, type Executor } from '../client';
 import {
-  loadRepertoireRows,
+  graphRows,
+  ownRepertoireRows,
   type LoadedRepertoire,
 } from '../repertoires/repository';
-import { repertoireScope } from '../repertoires/scope';
-import { repertoires } from '../schema';
-import { loadLive, type LiveAssignment } from './player-live';
-
-const ownRowsSchema = z.array(z.object({ id: z.uuid() }));
+import {
+  liveRepertoires,
+  loadLive,
+  type LiveAssignment,
+  type LiveRepertoire,
+} from './player-live';
 
 /** The player's own repertoires, oldest first, loaded through the `own` scope. */
 async function ownLoaded(
   tx: Executor,
   playerId: string,
 ): Promise<LoadedRepertoire[]> {
-  const owned = ownRowsSchema.parse(
-    await tx
-      .select({ id: repertoires.id })
-      .from(repertoires)
-      .where(repertoireScope(tx, ownScope(playerId), 'view'))
-      .orderBy(asc(repertoires.createdAt), asc(repertoires.id)),
-  );
   const out: LoadedRepertoire[] = [];
-  for (const { id } of owned) {
-    const loaded = await loadRepertoireRows(
-      tx,
-      repertoireScope(tx, ownScope(playerId), 'view', id),
-    );
-    if (loaded !== undefined) out.push(loaded);
-  }
+  for (const repertoire of await ownRepertoireRows(tx, playerId))
+    out.push({
+      repertoire,
+      graph: await graphRows(tx, repertoire.id, repertoire.side),
+    });
   return out;
 }
 
@@ -58,6 +49,24 @@ export async function trainingSources(
   return {
     own: await ownLoaded(tx, playerId),
     assigned: await loadLive(tx, playerId),
+  };
+}
+
+/**
+ * trainingSources without the graphs: the rows of what `playerId` trains,
+ * for a read that lists them (Settings, R-238). Exported for
+ * training/entries.ts only; run it inside the caller's transaction.
+ */
+export async function trainingRows(
+  tx: Executor,
+  playerId: string,
+): Promise<{
+  readonly own: Repertoire[];
+  readonly assigned: LiveRepertoire[];
+}> {
+  return {
+    own: await ownRepertoireRows(tx, playerId),
+    assigned: await liveRepertoires(tx, playerId),
   };
 }
 

@@ -2,15 +2,13 @@
 
 import {
   deleteConfirmedAccount,
-  setRepertoireNewPerDay,
-  setTrainingSettings,
+  saveTrainingSettings,
   updateProfile,
 } from '@mychess/db';
 import {
-  repertoireNewPerDaySchema,
-  TRAINING_ISSUES,
-  trainingSettingsSchema,
+  parseTrainingSettings,
   type AccountRefusal,
+  type TrainingSettingsRefusal,
 } from '@mychess/domain';
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -19,14 +17,13 @@ import { getMailer } from '../../server/auth';
 import { getDb } from '../../server/db';
 import { forgetLichessUnlinked } from '../../server/lichess-unlinked';
 import { deletedMail } from '../../server/mail';
-import { refusalAt } from '../../server/parse-refusal';
 import {
   parseProfileInput,
   type ProfileRefusalKey,
 } from '../../server/profile-input';
 import { requireAccount, requireOnboarded } from '../../server/session';
 import { signOutHere } from '../../server/sign-out';
-import { REPERTOIRE_FIELD } from './training-fields';
+import { repertoireFields } from './training-fields';
 
 /** What the profile form shows after a submit. */
 export interface ProfileState {
@@ -47,81 +44,37 @@ export async function updateProfileAction(
   return { saved: true };
 }
 
-/** The catalogue key of a training limit out of range. */
-type TrainingIssue = (typeof TRAINING_ISSUES)[keyof typeof TRAINING_ISSUES];
-
 /** What the training form shows after a submit. */
 export interface TrainingSettingsState {
-  readonly refusal?: TrainingIssue;
+  readonly refusal?: TrainingSettingsRefusal['reason'];
   /** The repertoire whose own number was refused (R-238). */
   readonly repertoireId?: string;
   readonly saved?: boolean;
 }
 
-/** A form field as typed: blank (or missing) is no number at all, not 0. */
-const typed = (value: FormDataEntryValue | null): string | undefined =>
-  typeof value === 'string' && value.trim() !== '' ? value : undefined;
-
-/** Each repertoire's own number as parsed, or the first one refused. */
-type RepertoireNumbers =
-  | { readonly ok: true; readonly value: Map<string, number | null> }
-  | { readonly ok: false; readonly repertoireId: string };
-
-/**
- * Each repertoire's field parsed with the domain's bounds (R-238): its
- * number, null when blank (the default applies), or the first refused id.
- * Which ids the player trains is the repository's to check.
- */
-function repertoireNumbers(form: FormData): RepertoireNumbers {
-  const value = new Map<string, number | null>();
-  for (const [name, raw] of form.entries()) {
-    if (!name.startsWith(REPERTOIRE_FIELD)) continue;
-    const id = name.slice(REPERTOIRE_FIELD.length);
-    const parsed = repertoireNewPerDaySchema.safeParse(raw);
-    if (!parsed.success) return { ok: false, repertoireId: id };
-    value.set(id, parsed.data);
-  }
-  return { ok: true, value };
-}
-
 /**
  * Saves the session account's training settings (R-62, R-146, R-205,
- * R-238): the session size and the default new moves a day, parsed with
- * the domain's bounds, whether the learn pass shows arrows, and each
- * repertoire's own number, all in one transaction. A refusal names the
- * first field out of range, the default's before any repertoire's, and
- * nothing is saved.
+ * R-238): the form as the domain reads it (parseTrainingSettings, which
+ * names the first field refused), saved in one transaction. A refusal
+ * saves nothing.
  */
 export async function updateTrainingSettingsAction(
   _previous: TrainingSettingsState,
   form: FormData,
 ): Promise<TrainingSettingsState> {
   const account = await requireOnboarded();
-  const settings = trainingSettingsSchema.safeParse({
-    sessionSize: typed(form.get('sessionSize')),
-    newPerDay: typed(form.get('newPerDay')),
+  const parsed = parseTrainingSettings({
+    sessionSize: form.get('sessionSize'),
+    newPerDay: form.get('newPerDay'),
     // A checkbox is sent only when ticked, and then as "on" (R-205).
     learnArrows: form.get('learnArrows') === 'on',
+    ownNewPerDay: repertoireFields(form),
   });
-  if (!settings.success)
-    return {
-      refusal: refusalAt(
-        settings.error,
-        TRAINING_ISSUES,
-        TRAINING_ISSUES.sessionSize,
-      ),
-    };
-  const numbers = repertoireNumbers(form);
-  if (!numbers.ok)
-    return {
-      refusal: TRAINING_ISSUES.repertoireNewPerDay,
-      repertoireId: numbers.repertoireId,
-    };
-  const now = new Date();
-  await getDb().transaction(async (tx) => {
-    await setTrainingSettings(tx, account.id, settings.data, now);
-    await setRepertoireNewPerDay(tx, account.id, numbers.value, now);
-  });
+  if (!parsed.ok) {
+    const { reason, ...named } = parsed.refusal;
+    return { refusal: reason, ...named };
+  }
+  await saveTrainingSettings(getDb(), account.id, parsed.value, new Date());
   refresh();
   return { saved: true };
 }

@@ -10,10 +10,12 @@ import {
   canRecord,
   clampAnsweredAt,
   learnOrder,
+  parseTrainingSettings,
   repertoireNewPerDaySchema,
   trainingSettingsSchema,
   type StoredFacts,
   type TrainingEntry,
+  type TrainingSettingsInput,
 } from './training';
 
 const issuesOf = (input: unknown): string[] => {
@@ -345,6 +347,111 @@ describe('learnOrder', () => {
     learnOrder(entries);
     expect(entries.map((e) => e.position)).toEqual([0, 1]);
   });
+});
+
+describe('parseTrainingSettings (R-62, R-146, R-205, R-238)', () => {
+  /** The settings as a form sends them, with each repertoire's field as `own` gives it. */
+  const input = (
+    over: Partial<TrainingSettingsInput> = {},
+  ): TrainingSettingsInput => ({
+    sessionSize: '20',
+    newPerDay: '10',
+    learnArrows: false,
+    ownNewPerDay: [],
+    ...over,
+  });
+
+  it('reads the limits, the arrows and each repertoire’s number, blank as the default', () => {
+    expect(
+      parseTrainingSettings(
+        input({
+          sessionSize: ' 40 ',
+          newPerDay: '0',
+          learnArrows: true,
+          ownNewPerDay: [
+            ['r-1', ''],
+            ['r-2', '3'],
+            ['r-3', ' 0 '],
+            ['r-4', '50'],
+          ],
+        }),
+      ),
+    ).toEqual({
+      ok: true,
+      value: {
+        sessionSize: 40,
+        newPerDay: 0,
+        learnArrows: true,
+        ownNewPerDay: new Map([
+          ['r-1', null],
+          ['r-2', 3],
+          ['r-3', 0],
+          ['r-4', 50],
+        ]),
+      },
+    });
+  });
+
+  it('reads no repertoire’s number when none is given', () => {
+    const parsed = parseTrainingSettings(input());
+    expect(parsed.ok && parsed.value.ownNewPerDay).toEqual(new Map());
+  });
+
+  it.each([
+    ['a session of 9', '9', '10'],
+    ['a session of 101', '101', '10'],
+    ['a session of 20.5', '20.5', '10'],
+    ['a blank session', ' ', '10'],
+    ['no session', undefined, '10'],
+    ['a session not sent', null, '10'],
+    ['a session and a default both out of range', '9', '51'],
+  ])('refuses %s as the session size', (_name, sessionSize, newPerDay) => {
+    expect(
+      parseTrainingSettings(
+        input({ sessionSize, newPerDay, ownNewPerDay: [['r-1', '51']] }),
+      ),
+    ).toEqual({
+      ok: false,
+      refusal: { reason: TRAINING_ISSUES.sessionSize },
+    });
+  });
+
+  it.each([
+    ['51 new moves a day', '51'],
+    ['-1 new moves a day', '-1'],
+    ['a blank default, which is not 0', ''],
+    ['no default', undefined],
+    ['a default not sent, which is not 0', null],
+  ])('refuses %s as the default, before any repertoire', (_name, newPerDay) => {
+    expect(
+      parseTrainingSettings(
+        input({ newPerDay, ownNewPerDay: [['r-1', '51']] }),
+      ),
+    ).toEqual({ ok: false, refusal: { reason: TRAINING_ISSUES.newPerDay } });
+  });
+
+  it.each(['51', '-1', '2.5', 'ten'])(
+    'refuses a repertoire’s %j and names it, the first refused one',
+    (value) => {
+      expect(
+        parseTrainingSettings(
+          input({
+            ownNewPerDay: [
+              ['r-1', '4'],
+              ['r-2', value],
+              ['r-3', '99'],
+            ],
+          }),
+        ),
+      ).toEqual({
+        ok: false,
+        refusal: {
+          reason: TRAINING_ISSUES.repertoireNewPerDay,
+          repertoireId: 'r-2',
+        },
+      });
+    },
+  );
 });
 
 describe('repertoireNewPerDaySchema (R-238)', () => {

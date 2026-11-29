@@ -8,6 +8,7 @@ import {
   assignmentDeadline,
   isTrainingActive,
   learnOrder,
+  type AssignmentFacts,
   type TrainingEntry,
 } from '@mychess/domain';
 import { eq } from 'drizzle-orm';
@@ -15,7 +16,7 @@ import { z } from 'zod';
 import { assignments } from '../assignment-schema';
 import { REPEATABLE_READ, type Executor } from '../client';
 import { namesOf } from '../assignments/names';
-import { trainingSources } from '../assignments/player-training';
+import { trainingRows, trainingSources } from '../assignments/player-training';
 
 const assignedRowsSchema = z.array(z.object({ repertoireId: z.uuid() }));
 
@@ -60,6 +61,63 @@ export interface TrainingRepertoireEntry extends TrainingEntry {
   readonly coachName: string | null;
 }
 
+/** Where an own repertoire stands in the learn order: own ones go oldest first. */
+const ownPlace = (position: number): TrainingEntry => ({
+  kind: 'own',
+  deadline: null,
+  position,
+});
+
+/** Where an assigned repertoire stands: by its deadline, after the own ones' places. */
+const assignedPlace = (
+  assignment: AssignmentFacts,
+  position: number,
+): TrainingEntry => ({
+  kind: 'assigned',
+  deadline: assignmentDeadline(assignment),
+  position,
+});
+
+/** One repertoire the player trains, as Settings lists it: no graph (R-238). */
+export interface TrainedRepertoireRow extends TrainingEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly side: Side;
+  /** False for a paused assignment (R-46), which is listed all the same. */
+  readonly active: boolean;
+}
+
+/**
+ * Every repertoire the player trains, own and assigned, paused ones too,
+ * in learnOrder (R-145), as trainingEntries lists them but without their
+ * graphs or coaches. Package-internal.
+ */
+export function trainedRepertoireRows(
+  db: Executor,
+  playerId: string,
+): Promise<TrainedRepertoireRow[]> {
+  return db.transaction(async (tx) => {
+    const { own, assigned } = await trainingRows(tx, playerId);
+    const ownRows = own.map((repertoire, position): TrainedRepertoireRow => ({
+      ...ownPlace(position),
+      id: repertoire.id,
+      name: repertoire.name,
+      side: repertoire.side,
+      active: true,
+    }));
+    const assignedRows = assigned.map(
+      ({ assignment, repertoire }, index): TrainedRepertoireRow => ({
+        ...assignedPlace(assignment, own.length + index),
+        id: repertoire.id,
+        name: repertoire.name,
+        side: repertoire.side,
+        active: isTrainingActive(assignment.pausedAt),
+      }),
+    );
+    return learnOrder([...ownRows, ...assignedRows]);
+  }, REPEATABLE_READ);
+}
+
 /**
  * trainingRepertoires with names, kind and deadline, in learnOrder (R-145):
  * deadline assignments earliest first, other assignments, own repertoires.
@@ -77,9 +135,7 @@ export function trainingEntries(
     );
     const ownEntries = own.map(
       ({ repertoire, graph }, position): TrainingRepertoireEntry => ({
-        kind: 'own',
-        deadline: null,
-        position,
+        ...ownPlace(position),
         repertoire: { id: repertoire.id, graph, active: true },
         name: repertoire.name,
         side: repertoire.side,
@@ -88,9 +144,7 @@ export function trainingEntries(
     );
     const assignedEntries = assigned.map(
       ({ assignment, loaded }, index): TrainingRepertoireEntry => ({
-        kind: 'assigned',
-        deadline: assignmentDeadline(assignment),
-        position: own.length + index,
+        ...assignedPlace(assignment, own.length + index),
         repertoire: {
           id: assignment.repertoireId,
           graph: loaded.graph,

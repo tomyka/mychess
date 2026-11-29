@@ -245,6 +245,23 @@ export async function lockForEdit(
 }
 
 /**
+ * The one repertoire `where` selects, without its graph, or undefined.
+ * `where` is the access filter, a repertoireScope (scope.ts).
+ * Package-internal.
+ */
+export async function repertoireRow(
+  tx: Executor,
+  where: SQL | undefined,
+): Promise<Repertoire | undefined> {
+  const [row] = await tx
+    .select(metaColumns)
+    .from(repertoires)
+    .where(where)
+    .limit(1);
+  return row === undefined ? undefined : repertoireSchema.parse(row);
+}
+
+/**
  * The one repertoire `where` selects, with its graph, read on `tx`, or
  * undefined. `where` is the access filter, a repertoireScope (scope.ts).
  * Run it in a snapshot
@@ -254,13 +271,8 @@ export async function loadRepertoireRows(
   tx: Executor,
   where: SQL | undefined,
 ): Promise<LoadedRepertoire | undefined> {
-  const [row] = await tx
-    .select(metaColumns)
-    .from(repertoires)
-    .where(where)
-    .limit(1);
-  if (row === undefined) return undefined;
-  const repertoire = repertoireSchema.parse(row);
+  const repertoire = await repertoireRow(tx, where);
+  if (repertoire === undefined) return undefined;
   return {
     repertoire,
     graph: await graphRows(tx, repertoire.id, repertoire.side),
@@ -287,19 +299,30 @@ export async function loadRepertoire(
   );
 }
 
+/**
+ * `ownerId`'s repertoires without their graphs, oldest first, read through
+ * the `own` scope. Package-internal.
+ */
+export async function ownRepertoireRows(
+  db: Executor,
+  ownerId: string,
+): Promise<Repertoire[]> {
+  return z.array(repertoireSchema).parse(
+    await db
+      .select(metaColumns)
+      .from(repertoires)
+      .where(repertoireScope(db, ownScope(ownerId), 'view'))
+      .orderBy(asc(repertoires.createdAt), asc(repertoires.id)),
+  );
+}
+
 /** All of `ownerId`'s repertoires with their graphs, oldest first, read in one snapshot. */
 export async function loadRepertoires(
   db: Executor,
   ownerId: string,
 ): Promise<LoadedRepertoire[]> {
   return db.transaction(async (tx) => {
-    const owned = z.array(repertoireSchema).parse(
-      await tx
-        .select(metaColumns)
-        .from(repertoires)
-        .where(repertoireScope(tx, ownScope(ownerId), 'view'))
-        .orderBy(asc(repertoires.createdAt), asc(repertoires.id)),
-    );
+    const owned = await ownRepertoireRows(tx, ownerId);
     const loaded: LoadedRepertoire[] = [];
     for (const repertoire of owned)
       loaded.push({

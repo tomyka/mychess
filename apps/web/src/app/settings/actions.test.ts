@@ -2,12 +2,7 @@ import { ACCOUNT_REFUSALS } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteAccountAction, updateTrainingSettingsAction } from './actions';
 
-/** The transaction the mocked `DB.transaction` runs its callback in. */
-const TX = { name: 'the transaction' };
-const DB = {
-  name: 'the db',
-  transaction: vi.fn(<T>(work: (tx: typeof TX) => Promise<T>) => work(TX)),
-};
+const DB = { name: 'the db' };
 const TO = 'ruta@example.lt';
 const NOW = new Date('2026-10-22T08:00:00Z');
 
@@ -15,8 +10,7 @@ const server = vi.hoisted(() => ({
   deleteAccount: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   send: vi.fn<(message: unknown) => Promise<void>>(),
   signOut: vi.fn<() => Promise<void>>(),
-  setTraining: vi.fn<(...args: unknown[]) => Promise<void>>(),
-  setRepertoireNumbers: vi.fn<(...args: unknown[]) => Promise<void>>(),
+  saveTraining: vi.fn<(...args: unknown[]) => Promise<void>>(),
   refresh: vi.fn(),
 }));
 
@@ -41,8 +35,7 @@ vi.mock('next/cache', () => ({ refresh: server.refresh }));
 vi.mock('@mychess/db', () => ({
   deleteConfirmedAccount: server.deleteAccount,
   updateProfile: vi.fn(),
-  setTrainingSettings: server.setTraining,
-  setRepertoireNewPerDay: server.setRepertoireNumbers,
+  saveTrainingSettings: server.saveTraining,
 }));
 
 vi.mock('../../server/db', () => ({ getDb: () => DB }));
@@ -76,10 +69,8 @@ beforeEach(() => {
   });
   server.send.mockReset().mockResolvedValue(undefined);
   server.signOut.mockReset().mockResolvedValue(undefined);
-  server.setTraining.mockReset().mockResolvedValue(undefined);
-  server.setRepertoireNumbers.mockReset().mockResolvedValue(undefined);
+  server.saveTraining.mockReset().mockResolvedValue(undefined);
   server.refresh.mockReset();
-  DB.transaction.mockClear();
   logged.mockClear();
   return () => {
     vi.useRealTimers();
@@ -169,38 +160,25 @@ describe('updateTrainingSettingsAction (R-62, R-146, R-205)', () => {
     expect(await updateTrainingSettingsAction({}, form)).toEqual({
       saved: true,
     });
-    expect(server.setTraining).toHaveBeenCalledExactlyOnceWith(
-      TX,
+    expect(server.saveTraining).toHaveBeenCalledExactlyOnceWith(
+      DB,
       'a1',
-      { sessionSize: 40, newPerDay: 0, learnArrows: true },
+      {
+        sessionSize: 40,
+        newPerDay: 0,
+        learnArrows: true,
+        ownNewPerDay: new Map(),
+      },
       NOW,
     );
     expect(server.refresh).toHaveBeenCalledOnce();
   });
 
-  it('saves the limits and each repertoire’s number in one transaction', async () => {
-    await updateTrainingSettingsAction({}, trainingForm('20', '10'));
-    expect(DB.transaction).toHaveBeenCalledOnce();
-    expect(server.setTraining).toHaveBeenCalledWith(
-      TX,
-      'a1',
-      expect.anything(),
-      NOW,
-    );
-    expect(server.setRepertoireNumbers).toHaveBeenCalledWith(
-      TX,
-      'a1',
-      new Map(),
-      NOW,
-    );
-  });
-
   it('fails the whole save, and refreshes nothing, when a write fails', async () => {
-    server.setRepertoireNumbers.mockRejectedValue(new Error('write failed'));
+    server.saveTraining.mockRejectedValue(new Error('write failed'));
     await expect(
       updateTrainingSettingsAction({}, trainingForm('20', '10')),
     ).rejects.toThrow('write failed');
-    expect(DB.transaction).toHaveBeenCalledOnce();
     expect(server.refresh).not.toHaveBeenCalled();
   });
 
@@ -208,10 +186,10 @@ describe('updateTrainingSettingsAction (R-62, R-146, R-205)', () => {
     expect(
       await updateTrainingSettingsAction({}, trainingForm('20', '10')),
     ).toEqual({ saved: true });
-    expect(server.setTraining).toHaveBeenCalledExactlyOnceWith(
-      TX,
+    expect(server.saveTraining).toHaveBeenCalledExactlyOnceWith(
+      DB,
       'a1',
-      { sessionSize: 20, newPerDay: 10, learnArrows: false },
+      expect.objectContaining({ learnArrows: false }),
       NOW,
     );
   });
@@ -220,28 +198,24 @@ describe('updateTrainingSettingsAction (R-62, R-146, R-205)', () => {
     const form = trainingForm('20', '10');
     form.set('learnArrows', 'false');
     await updateTrainingSettingsAction({}, form);
-    expect(server.setTraining).toHaveBeenCalledExactlyOnceWith(
-      TX,
+    expect(server.saveTraining).toHaveBeenCalledExactlyOnceWith(
+      DB,
       'a1',
-      { sessionSize: 20, newPerDay: 10, learnArrows: false },
+      expect.objectContaining({ learnArrows: false }),
       NOW,
     );
   });
 
+  // The ranges are the domain's (parseTrainingSettings); one refusal of
+  // each limit shows the action passes it on and saves nothing.
   it.each([
     ['a session of 9', '9', '10', 'training.settings.sessionSize'],
-    ['a session of 101', '101', '10', 'training.settings.sessionSize'],
-    ['a session of 20.5', '20.5', '10', 'training.settings.sessionSize'],
-    ['51 new moves a day', '20', '51', 'training.settings.newPerDay'],
-    ['-1 new moves a day', '20', '-1', 'training.settings.newPerDay'],
     ['a blank new moves a day', '20', '', 'training.settings.newPerDay'],
-    ['a blank session', ' ', '10', 'training.settings.sessionSize'],
   ])('refuses %s and saves nothing', async (_name, size, perDay, refusal) => {
     expect(
       await updateTrainingSettingsAction({}, trainingForm(size, perDay)),
     ).toEqual({ refusal });
-    expect(server.setTraining).not.toHaveBeenCalled();
-    expect(server.setRepertoireNumbers).not.toHaveBeenCalled();
+    expect(server.saveTraining).not.toHaveBeenCalled();
     expect(server.refresh).not.toHaveBeenCalled();
   });
 
@@ -266,48 +240,33 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238)', () 
     expect(await updateTrainingSettingsAction({}, form)).toEqual({
       saved: true,
     });
-    expect(server.setRepertoireNumbers).toHaveBeenCalledExactlyOnceWith(
-      TX,
+    expect(server.saveTraining).toHaveBeenCalledExactlyOnceWith(
+      DB,
       'a1',
-      new Map([
-        ['r-1', null],
-        ['r-2', 3],
-        ['r-3', 0],
-      ]),
+      {
+        sessionSize: 20,
+        newPerDay: 10,
+        learnArrows: false,
+        ownNewPerDay: new Map([
+          ['r-1', null],
+          ['r-2', 3],
+          ['r-3', 0],
+        ]),
+      },
       NOW,
     );
-    expect(server.setTraining).toHaveBeenCalledOnce();
     expect(server.refresh).toHaveBeenCalledOnce();
   });
 
-  it('saves no repertoire’s number when the form lists none', async () => {
-    await updateTrainingSettingsAction({}, trainingForm('20', '10'));
-    expect(server.setRepertoireNumbers).toHaveBeenCalledExactlyOnceWith(
-      TX,
-      'a1',
-      new Map(),
-      NOW,
-    );
+  it('refuses a repertoire’s number out of range, names the repertoire and saves nothing', async () => {
+    const form = withRepertoires({ 'r-1': '4', 'r-2': '51' });
+    expect(await updateTrainingSettingsAction({}, form)).toEqual({
+      refusal: 'training.settings.repertoireNewPerDay',
+      repertoireId: 'r-2',
+    });
+    expect(server.saveTraining).not.toHaveBeenCalled();
+    expect(server.refresh).not.toHaveBeenCalled();
   });
-
-  it.each([
-    ['51', '51'],
-    ['-1', '-1'],
-    ['2.5', '2.5'],
-    ['a word', 'ten'],
-  ])(
-    'refuses %s, names the repertoire and saves nothing',
-    async (_name, value) => {
-      const form = withRepertoires({ 'r-1': '4', 'r-2': value });
-      expect(await updateTrainingSettingsAction({}, form)).toEqual({
-        refusal: 'training.settings.repertoireNewPerDay',
-        repertoireId: 'r-2',
-      });
-      expect(server.setTraining).not.toHaveBeenCalled();
-      expect(server.setRepertoireNumbers).not.toHaveBeenCalled();
-      expect(server.refresh).not.toHaveBeenCalled();
-    },
-  );
 
   it('names the default first when it is refused too', async () => {
     const form = withRepertoires({ 'r-2': '51' });

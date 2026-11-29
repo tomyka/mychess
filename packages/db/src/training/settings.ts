@@ -1,21 +1,30 @@
 /**
- * A player's training settings (R-62, R-146, R-205), stored on their account
- * (S6 decision 8). The acting player is always the session account.
+ * A player's training settings (R-62, R-146, R-205, R-238): the session
+ * size, the default new moves a day and the arrows on their account (S6
+ * decision 8), and each repertoire's own new moves a day. One read for
+ * Settings and one atomic save; the acting player is always the session
+ * account.
  */
+import type { Side } from '@mychess/chess';
 import {
   DEFAULT_TRAINING_SETTINGS,
   trainingSettingsSchema,
+  type PlayerTrainingSettings,
   type TrainingSettings,
 } from '@mychess/domain';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import type { Executor } from '../client';
+import { REPEATABLE_READ, type Executor } from '../client';
 import { accounts } from '../schema';
 import { repertoireTrainingSettings } from '../training-schema';
-import { trainingEntries } from './entries';
+import { trainedRepertoireRows } from './entries';
 
-/** The player's settings; the defaults for an account that does not exist. */
-export async function trainingSettings(
+/**
+ * The settings on the player's account; the defaults for an account that
+ * does not exist. For the snapshot and the read below; not exported from
+ * the package index.
+ */
+export async function accountSettings(
   db: Executor,
   playerId: string,
 ): Promise<TrainingSettings> {
@@ -32,21 +41,14 @@ export async function trainingSettings(
     : trainingSettingsSchema.parse(row);
 }
 
-/** The ids of the repertoires the player trains now, paused ones too. */
-const trainedIds = async (
-  db: Executor,
-  playerId: string,
-): Promise<Set<string>> =>
-  new Set((await trainingEntries(db, playerId)).map((e) => e.repertoire.id));
-
 const numberRowsSchema = z.array(
   z.object({ repertoireId: z.string(), newPerDay: z.number().int() }),
 );
 
 /**
  * The player's own new moves a day for those of `trained` they set one for
- * (R-238). For the snapshot, which has read what the player trains already;
- * not exported from the package index.
+ * (R-238). For the snapshot and the read below, which have read what the
+ * player trains already; not exported from the package index.
  */
 export async function ownNewPerDay(
   db: Executor,
@@ -69,15 +71,51 @@ export async function ownNewPerDay(
   );
 }
 
+/** A repertoire the player trains, as Settings lists its own new moves a day (R-238). */
+export interface SettingsRepertoire {
+  readonly id: string;
+  readonly name: string;
+  readonly side: Side;
+  /** Its assignment is paused (R-46): listed all the same. */
+  readonly paused: boolean;
+  /** Its own number, or null for the player's default. */
+  readonly newPerDay: number | null;
+}
+
+/** The player's training settings as Settings shows them. */
+export interface TrainingSettingsView {
+  readonly settings: TrainingSettings;
+  /** Every repertoire the player trains, paused ones too, in learn order (R-145). */
+  readonly repertoires: SettingsRepertoire[];
+}
+
 /**
- * The player's own new moves a day by repertoire, for the repertoires they
- * train now (R-238); a repertoire without one takes the player's default.
+ * The player's settings and every repertoire they train, own and assigned,
+ * paused ones too, in learn order (R-145), each with its own new moves a
+ * day or null (R-238). One snapshot; no graph or Review is read.
  */
-export async function repertoireNewPerDay(
+export function trainingSettings(
   db: Executor,
   playerId: string,
-): Promise<Map<string, number>> {
-  return ownNewPerDay(db, playerId, await trainedIds(db, playerId));
+): Promise<TrainingSettingsView> {
+  return db.transaction(async (tx) => {
+    const trained = await trainedRepertoireRows(tx, playerId);
+    const own = await ownNewPerDay(
+      tx,
+      playerId,
+      new Set(trained.map((r) => r.id)),
+    );
+    return {
+      settings: await accountSettings(tx, playerId),
+      repertoires: trained.map(({ id, name, side, active }) => ({
+        id,
+        name,
+        side,
+        paused: !active,
+        newPerDay: own.get(id) ?? null,
+      })),
+    };
+  }, REPEATABLE_READ);
 }
 
 /** Sets one repertoire's number, or deletes it for null (the default applies). */
@@ -111,39 +149,34 @@ async function writeNumber(
 }
 
 /**
- * Stores the player's own numbers (R-238), already parsed with
- * repertoireNewPerDaySchema: a number is set, null deletes the row (the
- * default applies). Repertoires the player does not train are ignored.
+ * Stores the player's settings, already parsed with parseTrainingSettings,
+ * in one transaction: the limits and the arrows on the account, and each
+ * repertoire's own number (R-238), a number set and null deleted (the
+ * default applies). A repertoire the player does not train is ignored; one
+ * the save does not name keeps its number. A failed write saves nothing.
  */
-export async function setRepertoireNewPerDay(
+export async function saveTrainingSettings(
   db: Executor,
   playerId: string,
-  numbers: ReadonlyMap<string, number | null>,
+  settings: PlayerTrainingSettings,
   now: Date,
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    const trained = await trainedIds(tx, playerId);
-    for (const [repertoireId, newPerDay] of numbers) {
+    await tx
+      .update(accounts)
+      .set({
+        sessionSize: settings.sessionSize,
+        newPerDay: settings.newPerDay,
+        learnArrows: settings.learnArrows,
+        updatedAt: now,
+      })
+      .where(eq(accounts.id, playerId));
+    const trained = new Set(
+      (await trainedRepertoireRows(tx, playerId)).map((r) => r.id),
+    );
+    for (const [repertoireId, newPerDay] of settings.ownNewPerDay) {
       if (!trained.has(repertoireId)) continue;
       await writeNumber(tx, { playerId, repertoireId, now }, newPerDay);
     }
   });
-}
-
-/** Stores the player's settings, already parsed with trainingSettingsSchema. */
-export async function setTrainingSettings(
-  db: Executor,
-  playerId: string,
-  settings: TrainingSettings,
-  now: Date,
-): Promise<void> {
-  await db
-    .update(accounts)
-    .set({
-      sessionSize: settings.sessionSize,
-      newPerDay: settings.newPerDay,
-      learnArrows: settings.learnArrows,
-      updatedAt: now,
-    })
-    .where(eq(accounts.id, playerId));
 }

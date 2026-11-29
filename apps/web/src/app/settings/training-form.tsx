@@ -1,11 +1,11 @@
 'use client';
 
 import { NEW_PER_DAY } from '@mychess/chess';
+import type { SettingsRepertoire } from '@mychess/db';
 import type { TrainingSettings } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { useActionState, useId, type JSX } from 'react';
 import { TRAINING_SETTINGS_SECTION } from '../../lib/routes';
-import type { RepertoireLimit } from '../../server/training';
 import { pillClass } from '../pill';
 import { StatusLine } from '../status-line';
 import { submitByHand } from '../submit-by-hand';
@@ -136,7 +136,7 @@ function RepertoireLimitRow({
   invalid,
   statusId,
 }: {
-  readonly repertoire: RepertoireLimit;
+  readonly repertoire: SettingsRepertoire;
   readonly fallback: number;
   readonly invalid: boolean;
   readonly statusId: string;
@@ -202,7 +202,7 @@ function RepertoireLimits({
   invalidId,
   statusId,
 }: {
-  readonly repertoires: readonly RepertoireLimit[];
+  readonly repertoires: readonly SettingsRepertoire[];
   readonly fallback: number;
   readonly invalidId: string | undefined;
   readonly statusId: string;
@@ -252,7 +252,7 @@ export function TrainingForm({
 }: {
   readonly settings: TrainingSettings;
   /** Every repertoire the player trains, in learn order (R-145). */
-  readonly repertoires: readonly RepertoireLimit[];
+  readonly repertoires: readonly SettingsRepertoire[];
 }): JSX.Element {
   const t = useTranslations();
   const statusId = useId();
