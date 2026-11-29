@@ -5,6 +5,7 @@
 // (support/training-db.ts), as the suite has no clock to move.
 import { expect } from '@playwright/test';
 import { importRepertoire } from './support/assignments';
+import { openMoveField } from './support/board';
 import { en, format, newOnboardedAccount, test } from './support/journey';
 import { seedDue, storedReviews } from './support/training-db';
 import {
@@ -15,7 +16,6 @@ import {
   itemRepertoire,
   keyAfter,
   nextButton,
-  openMoveField,
   ownKeys,
   type Drill,
 } from './support/training';

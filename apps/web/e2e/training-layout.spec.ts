@@ -79,7 +79,7 @@ async function measure(
     },
     {
       label: en.board.moveInput.label,
-      typeLabel: en.training.drill.type,
+      typeLabel: en.board.moveInput.type,
       compact,
     },
   );
@@ -108,7 +108,7 @@ test('#323: the training screen fits from a phone to a desktop, the move field i
     await expect(
       compact
         ? page.getByRole('button', {
-            name: en.training.drill.type,
+            name: en.board.moveInput.type,
             exact: true,
           })
         : page.getByLabel(en.board.moveInput.label, { exact: true }),

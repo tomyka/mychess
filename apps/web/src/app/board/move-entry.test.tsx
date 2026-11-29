@@ -6,15 +6,18 @@ import { MESSAGES } from '../../i18n/catalogue';
 import { MoveEntry } from './move-entry';
 
 const FIELD = MESSAGES.board.moveInput.label;
-const TYPE = MESSAGES.training.drill.type;
+const TYPE = MESSAGES.board.moveInput.type;
 
 function renderEntry(
   onTyped: (text: string) => boolean,
   children?: ReactNode,
+  options: { readonly disabled?: boolean; readonly oneRowAtLg?: boolean } = {},
 ): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <MoveEntry onTyped={onTyped}>{children}</MoveEntry>
+      <MoveEntry onTyped={onTyped} {...options}>
+        {children}
+      </MoveEntry>
     </NextIntlClientProvider>,
   );
 }
@@ -103,5 +106,35 @@ describe('MoveEntry', () => {
     renderEntry(() => true, <button type="button">Hint</button>);
     const hint = screen.getByRole('button', { name: 'Hint' });
     expect(hint.parentElement).toBe(toggle().parentElement);
+  });
+
+  it('disables the field when told to, Type staying usable', () => {
+    renderEntry(() => true, undefined, { disabled: true });
+    expect(field().hasAttribute('disabled')).toBe(true);
+    expect(toggle().hasAttribute('disabled')).toBe(false);
+  });
+
+  it('enables the field by default', () => {
+    renderEntry(() => true);
+    expect(field().hasAttribute('disabled')).toBe(false);
+  });
+
+  it('stacks the field over the buttons at every width by default', () => {
+    renderEntry(() => true);
+    const box = field().closest('form')?.parentElement?.parentElement;
+    expect(box?.className.split(' ')).not.toContain('lg:flex-row');
+    expect(toggle().parentElement?.className.split(' ')).not.toContain(
+      'justify-end',
+    );
+  });
+
+  it('puts the field and the buttons on one row at lg when asked (the board row)', () => {
+    renderEntry(() => true, undefined, { oneRowAtLg: true });
+    const row = field().closest('form')?.parentElement;
+    expect(row?.parentElement?.className.split(' ')).toContain('lg:flex-row');
+    expect(row?.className.split(' ')).toContain('lg:flex-1');
+    expect(toggle().parentElement?.className.split(' ')).toContain(
+      'justify-end',
+    );
   });
 });

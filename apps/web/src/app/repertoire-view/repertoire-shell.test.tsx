@@ -308,13 +308,22 @@ describe('RepertoireShell', () => {
     expect(panelOf()).toContain('flex-[1_1_18.5rem]');
   });
 
+  it('has no typed-move field and no Type while browsing, only the steps (R-240)', () => {
+    renderView();
+    expect(screen.queryByLabelText(MESSAGES.board.moveInput.label)).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: MESSAGES.board.moveInput.type }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: r.nav.forward })).toBeDefined();
+  });
+
   it('takes no new move while browsing: a move the chapter lacks is refused', () => {
     renderView();
-    const field = screen.getByLabelText<HTMLInputElement>(
-      MESSAGES.board.moveInput.label,
-    );
-    fireEvent.change(field, { target: { value: 'e4' } });
-    fireEvent.submit(field);
+    act(() => {
+      ground.created.at(-1)?.movable?.events?.after?.('e2', 'e4', {
+        premove: false,
+      });
+    });
     expect(screen.getByText(r.board.notInRepertoire)).toBeDefined();
     expect(screen.getByRole('region', { name: r.panel.intro })).toBeDefined();
   });

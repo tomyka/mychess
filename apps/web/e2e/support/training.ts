@@ -15,7 +15,7 @@ import {
   type RepertoireMove,
   type Side,
 } from '@mychess/chess';
-import { playOnBoard } from './board';
+import { openMoveField, playOnBoard } from './board';
 import type { Messages } from './journey';
 
 /** A repertoire a journey trains: its name in the app and its graph. */
@@ -126,23 +126,6 @@ const asking = (d: Drill): Locator =>
 /** The done summary's heading. */
 export const doneHeading = (page: Page, messages: Messages): Locator =>
   page.getByRole('heading', { name: messages.training.done.title });
-
-/** The typed-move field. */
-const moveField = (page: Page, messages: Messages): Locator =>
-  page.getByLabel(messages.board.moveInput.label, { exact: true });
-
-/** The typed-move field, opened from Type where a phone keeps it closed. */
-export async function openMoveField(
-  page: Page,
-  messages: Messages,
-): Promise<Locator> {
-  const field = moveField(page, messages);
-  if (!(await field.isVisible()))
-    await page
-      .getByRole('button', { name: messages.training.drill.type, exact: true })
-      .click();
-  return field;
-}
 
 /**
  * The line so far, as its moves' SAN (the panel writes it with numbers):

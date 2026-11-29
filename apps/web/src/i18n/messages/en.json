@@ -363,7 +363,8 @@
     "moveInput": {
       "label": "Type a move",
       "submit": "Play the move",
-      "unknown": "There is no such move in this position."
+      "unknown": "There is no such move in this position.",
+      "type": "Type"
     },
     "promotion": {
       "title": "Promote to",
@@ -791,8 +792,7 @@
       "line": "Line so far",
       "end": "End session",
       "coachNote": "Coach note",
-      "next": "Next",
-      "type": "Type"
+      "next": "Next"
     },
     "review": {
       "prompt": "Your move",

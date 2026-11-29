@@ -309,19 +309,16 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     expect(document.querySelector('[data-note="personal"]')).toBeNull();
   });
 
-  it('goes to a move the chapter has, played on the board or typed', () => {
+  it('goes to a move the chapter has, played on the board; no typed move (R-240)', () => {
     renderView();
+    expect(screen.queryByLabelText(MESSAGES.board.moveInput.label)).toBeNull();
     boardMove('d2', 'd4');
     expect(current()).toBe('d4');
-    const field = screen.getByLabelText<HTMLInputElement>(
-      MESSAGES.board.moveInput.label,
-    );
-    fireEvent.change(field, { target: { value: 'd5' } });
-    fireEvent.submit(field);
+    boardMove('d7', 'd5');
     expect(current()).toBe('d5');
   });
 
-  it('changes nothing for a move the chapter lacks, played or typed', () => {
+  it('changes nothing for a move the chapter lacks', () => {
     renderView();
     boardMove('e2', 'e4');
     // The repertoire is the player's; the coach cannot change it (R-42).
@@ -331,13 +328,6 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     ).toBeNull();
     expect(current()).toBeUndefined();
     expect(screen.getByText('The London')).toBeDefined();
-    const field = screen.getByLabelText<HTMLInputElement>(
-      MESSAGES.board.moveInput.label,
-    );
-    fireEvent.change(field, { target: { value: 'c4' } });
-    fireEvent.submit(field);
-    expect(current()).toBeUndefined();
-    expect(field.value).toBe('c4');
     expect(noteCard()).toBeNull();
     expect(noteStrip()).toBeNull();
     expect(server.save).not.toHaveBeenCalled();

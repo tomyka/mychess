@@ -33,6 +33,7 @@ import {
   vilniusDay,
 } from './support/assignments';
 import { passGroupDeadline } from './support/assignment-db';
+import { playOnBoard } from './support/board';
 import { createGroup, createInvite } from './support/coaching';
 import { en, format, test } from './support/journey';
 import {
@@ -311,12 +312,9 @@ async function makeOwnCopy(
   const question = rokas.getByText(format(t.question, { name: ITALIAN }));
   // A move the chapter lacks (1.d4 for 1.e4): the board says it is the
   // coach's, with the way to a copy; it opens the Repertoire screen with
-  // the copy's question asked (?fork=1).
-  const field = rokas.getByLabel(messages.board.moveInput.label, {
-    exact: true,
-  });
-  await field.fill('d4');
-  await field.press('Enter');
+  // the copy's question asked (?fork=1). Played on the board: the page
+  // has no typed-move field while browsing (R-240).
+  await playOnBoard({ page: rokas, isMobile: false }, 'd2', 'd4');
   await expect(rokas.getByText(messages.assignment.notInChapter)).toBeVisible();
   await rokas.getByRole('link', { name: t.label, exact: true }).click();
   await expect(rokas).toHaveURL(

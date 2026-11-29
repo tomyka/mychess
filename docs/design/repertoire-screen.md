@@ -177,8 +177,8 @@ without Edit. A new repertoire with no chapters opens in builder mode.
 |                                      |  a short screen (Board height);
 |                                      |  radius 0, flipped for Black
 +--------------------------------------+
-| [Type a move   ][>]  [|<] [<] [>]    |  board row
-+--------------------------------------+
+|                       [|<] [<] [>]   |  board row: the steps only, no
++--------------------------------------+  typed move in browse (R-240)
 | 5... Qc7 Perejimas i anglu ataka.    |  comment strip, accent-subtle,
 |                                      |  pinned; 2 lines, then More
 +--------------------------------------+
@@ -203,6 +203,11 @@ without Edit. A new repertoire with no chapters opens in builder mode.
   the row goes to the name, and the account menu is one tab away. The name
   is `text-base/5` (16px on 20px lines) below `lg`, so a two-line name sits
   inside the 44px row without making it taller.
+- **Board row (R-240):** while browsing (own with Edit off, assigned, a
+  coach's shared view) it is start, back and forward at the row's end; a
+  move is played on the board (drag, tap-tap, the keyboard cursor) or
+  chosen in the move list. The typed-move field is for building only (the
+  builder below); the promotion choice replaces the row in both modes.
 - **Fixed region:** the top bar, the board, the board row, the builder
   row, the status line and the comment strip never scroll; the panel's
   scroller below them does. The summary row is first in the scroller.
@@ -294,8 +299,12 @@ without Edit. A new repertoire with no chapters opens in builder mode.
 | [<] Sicilijos gynyba,    Edit[=o] [:]|  switch on
 |     Taimanovo variantas              |
 |            B O A R D                 |  playing a move adds it
-| [Type a move   ][>]  [|<] [<] [>]    |
+|            [|<] [<] [>] [kbd Type]   |  board row; Type opens the field
 | [ Remove move ]  [ Draw ]            |  builder row, fixed
+
+  Type open:
+| [Type a move               ][>]      |  the field on its own row, focused
+|            [|<] [<] [>] [kbd Type]   |  (Type aria-expanded="true")
 |  Ch 1/6 · ...                      v |  no summary row in builder; open:
 |    Sicilian ... (B48, 6. Be3)        |  the selected row shows
 |    [Rename chapter]                  |  [Rename chapter] [Delete chapter]
@@ -304,6 +313,15 @@ without Edit. A new repertoire with no chapters opens in builder mode.
 |  1.  e4   c5 ...                     |
 ```
 
+- **The typed move (R-240)** is the training screen's `MoveEntry`
+  (`app/board/move-entry.tsx`, `training-screen.md`): below `lg` the field
+  waits behind **Type** (the keyboard icon, TONAL), after the step buttons
+  at the row's end, so it neither takes the panel's room nor opens the
+  keyboard over the board. Type opens the field on a row above the
+  buttons and focuses it; a taken move or Escape closes it and gives the
+  focus back to Type; a refused move keeps it open with its text. From
+  `lg` Type is hidden and the field is always shown, the step buttons
+  beside it on one row. The field is disabled while saving.
 - **Draw mode:** the builder row becomes four 44x44 swatches (green, red,
   yellow, blue; an inset 1px `border-strong` ring, 3.55:1 on the dark panel;
   the chosen one a 2px `fg` ring and a check) and **Done**; the hint sits
@@ -324,12 +342,12 @@ without Edit. A new repertoire with no chapters opens in builder mode.
 |  |                                          |  | [<]          Edit[o ] [:] | | header: the card's
 |  |                                          |  | Sicilijos gynyba,         | | first rows, top level
 |  |                                          |  | Taimanovo variantas       | | with the board's top;
-|  |                                          |  | [Move     ][>][|<][<][>]  | | the name text-xl,
-|  |              B O A R D                   |  | 5... Qc7 Perejimas ...    | | its own row, in full
-|  |   min(100dvh - 3rem - chrome, 46rem,     |  | 16% learned [Review 51]   | | comment strip, then
-|  |       100vw - panel - 6rem)              |  | Ch 1/6 · Sicilian ...   v | | the summary row
-|  |   = 696px at 1280 x 800                  |  | 1.  e4       c5           | |
-|  |   sticky                                 |  | 2.  Nf3      e6           | |
+|  |                                          |  |              [|<][<][>]  | | the name text-xl,
+|  |              B O A R D                   |  | 5... Qc7 Perejimas ...    | | its own row, in full;
+|  |   min(100dvh - 3rem - chrome, 46rem,     |  | 16% learned [Review 51]   | | the steps (Edit: the
+|  |       100vw - panel - 6rem)              |  | Ch 1/6 · Sicilian ...   v | | field before them);
+|  |   = 696px at 1280 x 800                  |  | 1.  e4       c5           | | comment strip, then
+|  |   sticky                                 |  | 2.  Nf3      e6           | | the summary row
 |  |                                          |  | 7.  Qd2                   | | variation inline,
 |  |                                          |  |  | 7. Qf3 Ne5 8. Qg3      | | border-l
 |  |                                          |  | 7.  ...      Nf6          | | main line resumes
@@ -422,8 +440,9 @@ over the board.
 ### Keyboard and screen readers
 
 - **One order at every width** (the DOM order is the visual order, WCAG
-  2.4.3): [the shell's links on a desktop], back, Edit, More, board, move
-  field, submit, start, back, forward, [builder row], [status action],
+  2.4.3): [the shell's links on a desktop], back, Edit, More, board, [in
+  Edit: move field, submit, from `lg` or once Type opened them], start,
+  back, forward, [in Edit below `lg`: Type], [builder row], [status action],
   comment strip's More, Review, Learn (or the coach's Progress), chapter
   line, moves, Train here, note.
 - The board is one tab stop (`role="application"`, "Chess board, <name>,

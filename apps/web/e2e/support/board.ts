@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import type { Messages } from './journey';
 
 /** How a person reaches the board: the page, phone or desktop, and which side is at the bottom. */
 export interface BoardHand {
@@ -46,4 +47,22 @@ export async function playOnBoard(
 ): Promise<void> {
   await pressSquare(hand, orig);
   await pressSquare(hand, dest);
+}
+
+/**
+ * The typed-move field (the training screen, the repertoire page in Edit),
+ * opened from Type where a phone keeps it closed.
+ */
+export async function openMoveField(
+  page: Page,
+  messages: Messages,
+): Promise<Locator> {
+  const field = page.getByLabel(messages.board.moveInput.label, {
+    exact: true,
+  });
+  if (!(await field.isVisible()))
+    await page
+      .getByRole('button', { name: messages.board.moveInput.type, exact: true })
+      .click();
+  return field;
 }

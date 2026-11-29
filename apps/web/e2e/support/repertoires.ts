@@ -3,6 +3,7 @@
 import { stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
+import { openMoveField } from './board';
 import { format, LOCALE, type Messages } from './journey';
 import { openTab } from './nav';
 
@@ -114,15 +115,16 @@ export async function backToRepertoire(
 export const chip = (page: Page, name: string): Locator =>
   page.getByRole('button', { name, exact: true }).first();
 
-/** Plays `san` through the typed-move field; it becomes the current move. */
+/**
+ * Plays `san` through the typed-move field, which only Edit has (R-240),
+ * opened from Type on a phone; it becomes the current move.
+ */
 export async function typeMove(
   page: Page,
   messages: Messages,
   san: string,
 ): Promise<void> {
-  const field = page.getByLabel(messages.board.moveInput.label, {
-    exact: true,
-  });
+  const field = await openMoveField(page, messages);
   await field.fill(san);
   await field.press('Enter');
   await expect(field).toHaveValue('');

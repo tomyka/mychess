@@ -1,5 +1,8 @@
+import type { Config } from '@lichess-org/chessground/config';
+import type { Key } from '@lichess-org/chessground/types';
 import { moveKey, START_KEY } from '@mychess/chess';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -20,15 +23,32 @@ import {
 import type { NoteOutcome } from '../../../repertoire-view';
 import { AssignedView } from './assigned-view';
 
+const ground = vi.hoisted(() => {
+  const created: Config[] = [];
+  return { created };
+});
+
 vi.mock('@lichess-org/chessground', () => ({
-  Chessground: () => ({
-    set: vi.fn(),
-    setShapes: vi.fn(),
-    selectSquare: vi.fn(),
-    destroy: vi.fn(),
-    state: { drawable: { current: undefined } },
-  }),
+  Chessground: (_element: HTMLElement, config: Config) => {
+    ground.created.push(config);
+    return {
+      set: vi.fn(),
+      setShapes: vi.fn(),
+      selectSquare: vi.fn(),
+      destroy: vi.fn(),
+      state: { drawable: { current: undefined } },
+    };
+  },
 }));
+
+/** Plays a move on the (mocked) board, as chessground reports it. */
+function boardMove(orig: Key, dest: Key): void {
+  act(() => {
+    ground.created.at(-1)?.movable?.events?.after?.(orig, dest, {
+      premove: false,
+    });
+  });
+}
 
 const server = vi.hoisted(() => ({
   seen: vi.fn<(input: unknown) => Promise<void>>(),
@@ -303,11 +323,9 @@ describe('AssignedView (R-21, R-102)', () => {
   it('says a move the chapter lacks is the coach’s to change, and leads to the copy (#320)', () => {
     renderView();
     expect(screen.queryByRole('link', { name: a.fork.label })).toBeNull();
-    const field = screen.getByLabelText<HTMLInputElement>(
-      MESSAGES.board.moveInput.label,
-    );
-    fireEvent.change(field, { target: { value: 'e4' } });
-    fireEvent.submit(field);
+    // No typed move on an assigned repertoire (R-240): a board move.
+    expect(screen.queryByLabelText(MESSAGES.board.moveInput.label)).toBeNull();
+    boardMove('e2', 'e4');
     expect(screen.getByText(a.notInChapter)).toBeDefined();
     expect(
       screen.queryByText(MESSAGES.repertoires.board.notInRepertoire),

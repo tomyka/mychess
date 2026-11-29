@@ -362,11 +362,21 @@ describe('RepertoireScreen: browsing', () => {
     );
   });
 
-  it('plays a typed move, and says when it is not a legal one', () => {
+  it('has no typed-move field while browsing (R-240)', () => {
     renderScreen();
+    expect(screen.queryByLabelText(MESSAGES.board.moveInput.label)).toBeNull();
+  });
+
+  it('plays a typed move in Edit, behind Type, and says when it is not a legal one', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('switch', { name: r.mode.build }));
+    fireEvent.click(
+      screen.getByRole('button', { name: MESSAGES.board.moveInput.type }),
+    );
     const field = screen.getByLabelText<HTMLInputElement>(
       MESSAGES.board.moveInput.label,
     );
+    expect(document.activeElement).toBe(field);
     fireEvent.change(field, { target: { value: 'd4' } });
     fireEvent.submit(field);
     expect(current()).toBe('d4');
@@ -526,6 +536,22 @@ describe('RepertoireScreen: builder mode', () => {
     );
     await waitFor(() => {
       expect(current()).toBe('e5');
+    });
+  });
+
+  it('disables the typed-move field while a move saves, not before or after', async () => {
+    const afterD4 = must(GRAPH.moves[0]).to;
+    server.edit.mockResolvedValue(savedAs(addMove(GRAPH, 'c1', afterD4, 'e5')));
+    building();
+    const field = screen.getByLabelText<HTMLInputElement>(
+      MESSAGES.board.moveInput.label,
+    );
+    expect(field.disabled).toBe(false);
+    fireEvent.click(named(r.nav.forward));
+    boardMove('e7', 'e5');
+    expect(field.disabled).toBe(true);
+    await waitFor(() => {
+      expect(field.disabled).toBe(false);
     });
   });
 

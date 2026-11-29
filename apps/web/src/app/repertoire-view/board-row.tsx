@@ -2,7 +2,7 @@
 
 import { chapterChildren } from '@mychess/chess';
 import type { ActionDispatch, JSX } from 'react';
-import { MoveInput } from '../board/move-input';
+import { MoveEntry } from '../board/move-entry';
 import { PromotionPicker } from '../board/promotion-picker';
 import { NavButtons } from './nav-buttons';
 import {
@@ -14,7 +14,10 @@ import type { BoardPlay, ScreenBoard } from './use-screen';
 
 type Dispatch = ActionDispatch<[action: ScreenAction]>;
 
-/** The typed-move field (or the promotion choice) and the step buttons. */
+/**
+ * The step buttons, with the typed-move field in Edit (behind Type on a
+ * phone), or the promotion choice in their place.
+ */
 export function BoardRow({
   state,
   dispatch,
@@ -34,32 +37,43 @@ export function BoardRow({
         onCancel={play.cancel}
       />
     );
+  const steps = <Steps state={state} dispatch={dispatch} />;
+  // R-240: the typed move is for building; browsing has the steps only.
+  if (state.mode !== 'build')
+    return <div className="flex justify-end">{steps}</div>;
+  return (
+    <MoveEntry onTyped={play.onTyped} disabled={state.saving} oneRowAtLg>
+      {steps}
+    </MoveEntry>
+  );
+}
+
+/** Start, back and forward along the current chapter. */
+function Steps({
+  state,
+  dispatch,
+}: {
+  readonly state: ScreenState;
+  readonly dispatch: Dispatch;
+}): JSX.Element {
   const key = currentKey(state);
   const canForward =
     key !== null &&
     state.chapterId !== null &&
     chapterChildren(state.graph)(state.chapterId)(key).length > 0;
   return (
-    <div className="flex items-center gap-2">
-      <MoveInput
-        onTyped={play.onTyped}
-        disabled={
-          state.saving || (state.chapterId === null && state.mode !== 'build')
-        }
-      />
-      <NavButtons
-        atRoot={state.path.length === 0}
-        atEnd={!canForward}
-        onStart={() => {
-          dispatch({ type: 'goto', path: [] });
-        }}
-        onBack={() => {
-          dispatch({ type: 'back' });
-        }}
-        onForward={() => {
-          dispatch({ type: 'forward' });
-        }}
-      />
-    </div>
+    <NavButtons
+      atRoot={state.path.length === 0}
+      atEnd={!canForward}
+      onStart={() => {
+        dispatch({ type: 'goto', path: [] });
+      }}
+      onBack={() => {
+        dispatch({ type: 'back' });
+      }}
+      onForward={() => {
+        dispatch({ type: 'forward' });
+      }}
+    />
   );
 }

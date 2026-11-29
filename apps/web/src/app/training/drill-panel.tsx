@@ -14,7 +14,7 @@ import { useLayoutEffect, useRef, type JSX, type ReactNode } from 'react';
 import { PromotionPicker } from '../board/promotion-picker';
 import { Icon, TICK_ICON } from '../line-icon';
 import type { MoveInput as DrillMoveInput } from './drill-input';
-import { MoveEntry } from './move-entry';
+import { MoveEntry } from '../board/move-entry';
 import { phoneLine } from './phone-line';
 
 type Color = 'white' | 'black';
