@@ -13,7 +13,10 @@ import type {
 export interface LearnScope {
   /** This repertoire's own moves the player already tracks (R-181). */
   readonly tracked: readonly string[];
+  /** Moves learned today in this repertoire (R-238). */
   readonly learnedToday: number;
+  /** This repertoire's new moves a day: its own number, else the default (R-238). */
+  readonly newPerDay: number;
   readonly limits: QueueLimits;
 }
 
@@ -31,7 +34,8 @@ export function learnDayOf(
   return {
     repertoires: [{ id: repertoireId, graph, active: true }],
     tracked: new Set(scope.tracked),
-    learnedToday: scope.learnedToday,
+    learnedToday: new Map([[repertoireId, scope.learnedToday]]),
+    newPerDayOf: new Map([[repertoireId, scope.newPerDay]]),
     limits: scope.limits,
     ...(focus === undefined ? {} : { focus: { repertoireId, ...focus } }),
   };

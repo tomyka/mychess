@@ -4,6 +4,7 @@ import type { TrainingSettings } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { useActionState, useId, type JSX } from 'react';
 import { TRAINING_SETTINGS_SECTION } from '../../lib/routes';
+import type { RepertoireLimit } from '../../server/training';
 import { StatusLine } from '../status-line';
 import { submitByHand } from '../submit-by-hand';
 import {
@@ -11,6 +12,7 @@ import {
   type TrainingSettingsState,
 } from './actions';
 import { SaveRow } from './save-row';
+import { repertoireField } from './training-fields';
 import { SECTION_TITLE, SETTINGS_CARD } from './styles';
 
 const INITIAL: TrainingSettingsState = {};
@@ -125,15 +127,118 @@ function LimitFields({
   );
 }
 
+/** One repertoire's own new moves a day: its name and side, then its field. */
+function RepertoireLimitRow({
+  repertoire,
+  fallback,
+  invalid,
+  statusId,
+}: {
+  readonly repertoire: RepertoireLimit;
+  readonly fallback: number;
+  readonly invalid: boolean;
+  readonly statusId: string;
+}): JSX.Element {
+  const t = useTranslations();
+  const fieldId = useId();
+  return (
+    <li className="flex min-h-touch items-center gap-3">
+      <label htmlFor={fieldId} className="min-w-0 flex-1 truncate">
+        {repertoire.name}
+        <span className="text-fg-muted">
+          {t('repertoires.list.separator')}
+          {t(
+            repertoire.side === 'white'
+              ? 'repertoires.list.white'
+              : 'repertoires.list.black',
+          )}
+        </span>
+        {repertoire.paused ? (
+          <>
+            {' '}
+            <span className="ml-1 text-sm text-fg-muted">
+              {t('assignment.badge.paused')}
+            </span>
+          </>
+        ) : null}
+      </label>
+      <input
+        id={fieldId}
+        name={repertoireField(repertoire.id)}
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={50}
+        step={1}
+        placeholder={String(fallback)}
+        defaultValue={repertoire.newPerDay ?? ''}
+        aria-invalid={invalid ? true : undefined}
+        aria-describedby={invalid ? statusId : undefined}
+        className="min-h-touch w-32 shrink-0 rounded-control border border-border-strong bg-surface px-3 text-base text-fg aria-invalid:border-error"
+      />
+    </li>
+  );
+}
+
 /**
- * The player's training settings (R-62, R-146, R-205): reviews per session,
- * new moves a day, and the learn arrows. The server parses them with the
- * domain's bounds; a refusal marks its field and keeps what was typed.
+ * Each repertoire's own new moves a day (R-238), in learn order, the
+ * default as each field's placeholder; nothing without repertoires.
+ */
+function RepertoireLimits({
+  repertoires,
+  fallback,
+  invalidId,
+  statusId,
+}: {
+  readonly repertoires: readonly RepertoireLimit[];
+  readonly fallback: number;
+  readonly invalidId: string | undefined;
+  readonly statusId: string;
+}): JSX.Element | null {
+  const t = useTranslations('training.settings');
+  const titleId = useId();
+  const hintId = useId();
+  if (repertoires.length === 0) return null;
+  return (
+    <fieldset
+      aria-labelledby={titleId}
+      aria-describedby={hintId}
+      className="flex flex-col gap-2"
+    >
+      <legend id={titleId} className="font-semibold">
+        {t('perRepertoireTitle')}
+      </legend>
+      <p id={hintId} className="text-sm text-fg-muted">
+        {t('perRepertoireHint')}
+      </p>
+      <ul className="flex flex-col gap-2">
+        {repertoires.map((repertoire) => (
+          <RepertoireLimitRow
+            key={repertoire.id}
+            repertoire={repertoire}
+            fallback={fallback}
+            invalid={repertoire.id === invalidId}
+            statusId={statusId}
+          />
+        ))}
+      </ul>
+    </fieldset>
+  );
+}
+
+/**
+ * The player's training settings (R-62, R-146, R-205, R-238): reviews per
+ * session, the default new moves a day and each repertoire's own, and the
+ * learn arrows. The server parses them with the domain's bounds; a refusal
+ * marks its field and keeps what was typed.
  */
 export function TrainingForm({
   settings,
+  repertoires,
 }: {
   readonly settings: TrainingSettings;
+  /** Every repertoire the player trains, in learn order (R-145). */
+  readonly repertoires: readonly RepertoireLimit[];
 }): JSX.Element {
   const t = useTranslations();
   const statusId = useId();
@@ -169,6 +274,12 @@ export function TrainingForm({
         <LimitFields
           settings={settings}
           invalid={invalid}
+          statusId={statusId}
+        />
+        <RepertoireLimits
+          repertoires={repertoires}
+          fallback={settings.newPerDay}
+          invalidId={state.repertoireId}
           statusId={statusId}
         />
         <ArrowsField initial={settings.learnArrows} />

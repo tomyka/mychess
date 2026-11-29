@@ -379,9 +379,27 @@ describe('learnedIn (#330 decision 2)', () => {
       kind: 'learned',
     });
     expect(learnedIn([learned(1), result(2), learned(3)])).toEqual([
-      { key: result(1).moveKey, at: result(1).answeredAt },
-      { key: result(3).moveKey, at: result(3).answeredAt },
+      {
+        key: result(1).moveKey,
+        repertoireId: REPERTOIRE,
+        at: result(1).answeredAt,
+      },
+      {
+        key: result(3).moveKey,
+        repertoireId: REPERTOIRE,
+        at: result(3).answeredAt,
+      },
     ]);
+  });
+
+  it('keeps the repertoire each move was learned in (R-238)', () => {
+    const other = '0b8e2c4d-1f3a-4e5b-8c7d-9a0b1c2d3e4f';
+    const elsewhere: TrainingResult = {
+      ...result(4),
+      kind: 'learned',
+      repertoireId: other,
+    };
+    expect(learnedIn([elsewhere]).map((m) => m.repertoireId)).toEqual([other]);
   });
 
   it('gives none for an empty queue', () => {

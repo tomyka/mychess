@@ -8,6 +8,7 @@ import {
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
+import type { RepertoireLimit } from '../../server/training';
 import type { TrainingSettingsState } from './actions';
 import { TrainingForm } from './training-form';
 
@@ -25,15 +26,36 @@ vi.mock('./actions', () => ({ updateTrainingSettingsAction: server.action }));
 
 const t = MESSAGES.training.settings;
 
-function renderForm(learnArrows = true): void {
+function renderForm(
+  learnArrows = true,
+  repertoires: readonly RepertoireLimit[] = [],
+): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <TrainingForm
         settings={{ sessionSize: 20, newPerDay: 10, learnArrows }}
+        repertoires={repertoires}
       />
     </NextIntlClientProvider>,
   );
 }
+
+/** Two repertoires the player trains: one on the default, one paused with its own 3. */
+const ROWS: readonly RepertoireLimit[] = [
+  {
+    id: 'r-1',
+    name: 'Sicilian',
+    side: 'black',
+    paused: false,
+    newPerDay: null,
+  },
+  { id: 'r-2', name: 'London', side: 'white', paused: true, newPerDay: 3 },
+];
+
+const perRepertoire = () =>
+  screen.getByRole('group', { name: t.perRepertoireTitle });
+const repertoireField = (name: RegExp) =>
+  within(perRepertoire()).getByRole<HTMLInputElement>('spinbutton', { name });
 
 const sessionField = () =>
   screen.getByLabelText<HTMLInputElement>(t.sessionSizeLabel);
@@ -162,5 +184,86 @@ describe('TrainingForm (R-62, R-146)', () => {
     });
     expect(newField().getAttribute('aria-invalid')).toBe('true');
     expect(sessionField().getAttribute('aria-invalid')).toBeNull();
+  });
+});
+
+describe('TrainingForm, each repertoire’s new moves a day (R-238)', () => {
+  it('names the default as such', () => {
+    renderForm(true, ROWS);
+    expect(newField().value).toBe('10');
+    expect(t.newPerDayLabel).toBe('New moves a day (default)');
+  });
+
+  it('lists each repertoire with its side and own number, the default as placeholder', () => {
+    renderForm(true, ROWS);
+    const sicilian = repertoireField(/Sicilian/u);
+    expect(sicilian.value).toBe('');
+    expect(sicilian.placeholder).toBe('10');
+    expect(sicilian.name).toBe('repertoire:r-1');
+    expect(sicilian.labels?.[0]?.textContent).toBe('Sicilian · Black');
+    const london = repertoireField(/London/u);
+    expect(london.value).toBe('3');
+    expect(london.name).toBe('repertoire:r-2');
+    expect(london.labels?.[0]?.textContent).toBe('London · White Paused');
+    expect(london.min).toBe('0');
+    expect(london.max).toBe('50');
+  });
+
+  it('says once that an empty field uses the default', () => {
+    renderForm(true, ROWS);
+    const hint = within(perRepertoire()).getByText(t.perRepertoireHint);
+    expect(perRepertoire().getAttribute('aria-describedby')).toBe(hint.id);
+  });
+
+  it('lists them in the order given, the learn order', () => {
+    renderForm(true, [...ROWS].reverse());
+    expect(
+      within(perRepertoire())
+        .getAllByRole('spinbutton')
+        .map((field) => field.getAttribute('name')),
+    ).toEqual(['repertoire:r-2', 'repertoire:r-1']);
+  });
+
+  it('leaves the list out with no repertoires', () => {
+    renderForm(true, []);
+    expect(
+      screen.queryByRole('group', { name: t.perRepertoireTitle }),
+    ).toBeNull();
+  });
+
+  it('sends each repertoire’s field with the one Save', async () => {
+    server.action.mockResolvedValue({ saved: true });
+    renderForm(true, ROWS);
+    fireEvent.change(repertoireField(/Sicilian/u), { target: { value: '7' } });
+    fireEvent.change(repertoireField(/London/u), { target: { value: '' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => {
+      expect(saved().textContent).not.toBe('');
+    });
+    expect(submitted()).toMatchObject({
+      'repertoire:r-1': '7',
+      'repertoire:r-2': '',
+    });
+  });
+
+  it('marks the refused repertoire’s field and keeps what was typed', async () => {
+    server.action.mockResolvedValue({
+      refusal: 'training.settings.repertoireNewPerDay',
+      repertoireId: 'r-2',
+    });
+    renderForm(true, ROWS);
+    fireEvent.change(repertoireField(/London/u), { target: { value: '51' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => {
+      expect(status().textContent).toBe(t.repertoireNewPerDay);
+    });
+    const london = repertoireField(/London/u);
+    expect(london.value).toBe('51');
+    expect(london.getAttribute('aria-invalid')).toBe('true');
+    expect(london.getAttribute('aria-describedby')).toBe(status().id);
+    expect(
+      repertoireField(/Sicilian/u).getAttribute('aria-invalid'),
+    ).toBeNull();
+    expect(newField().getAttribute('aria-invalid')).toBeNull();
   });
 });

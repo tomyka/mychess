@@ -8,7 +8,8 @@ const chapterId = london.chapters[0]?.id ?? '';
 const scope: LearnScope = {
   tracked: [],
   learnedToday: 0,
-  limits: { reviews: 20, newPerDay: 2 },
+  newPerDay: 2,
+  limits: { reviews: 20, newPerDay: 10 },
 };
 
 describe('learnDayOf (R-206)', () => {
@@ -42,17 +43,27 @@ describe('learnDayOf (R-206)', () => {
     expect(learnStart(used)).toEqual({ kind: 'limitReached' });
   });
 
+  it('counts within the repertoire’s own new moves a day, not the default (R-238)', () => {
+    expect(
+      toLearnCount(learnDayOf('r', london, { ...scope, newPerDay: 5 })),
+    ).toBe(5);
+    expect(
+      toLearnCount(
+        learnDayOf('r', london, { ...scope, newPerDay: 5, learnedToday: 4 }),
+      ),
+    ).toBe(1);
+  });
+
   it('leaves out the moves the player already tracks', () => {
-    const roomy = { reviews: 20, newPerDay: 1000 };
     const own = [...new Set(playerKeys(london))];
     const all = toLearnCount(
-      learnDayOf('r', london, { ...scope, limits: roomy }),
+      learnDayOf('r', london, { ...scope, newPerDay: 1000 }),
     );
     expect(all).toBe(own.length);
     const known = learnDayOf('r', london, {
+      ...scope,
       tracked: own.slice(0, 1),
-      learnedToday: 0,
-      limits: roomy,
+      newPerDay: 1000,
     });
     expect(toLearnCount(known)).toBe(all - 1);
   });

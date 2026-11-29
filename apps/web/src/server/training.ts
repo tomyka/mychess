@@ -5,7 +5,9 @@ import 'server-only';
 // starts from the session account: a value from the URL only narrows the
 // scope, and the snapshot query checks it is a repertoire the player trains.
 import {
+  newPerDayOfRepertoire,
   nextDue,
+  nextLearnRepertoire,
   progressOf,
   repertoireLearn,
   standingOf,
@@ -109,6 +111,7 @@ const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay =>
     tracked: snapshot.tracked,
     knownWithoutLearning: snapshot.knownWithoutLearning,
     learnedToday: snapshot.learnedToday,
+    newPerDayOf: snapshot.newPerDayOf,
     settings: snapshot.settings,
   });
 
@@ -152,7 +155,8 @@ function snapshotData(
     reviews: [...snapshot.reviews.values()],
     tracked: [...snapshot.tracked],
     knownWithoutLearning: [...snapshot.knownWithoutLearning],
-    learnedToday: snapshot.learnedToday,
+    learnedToday: [...snapshot.learnedToday],
+    newPerDayOf: [...snapshot.newPerDayOf],
     settings: snapshot.settings,
     now,
   };
@@ -203,24 +207,34 @@ export interface TodaySummary extends TrainingCounts {
   readonly minutes: number;
   /** The earliest Review due after now, or null. */
   readonly nextDue: Date | null;
+  /** The repertoire the hero's Learn teaches (R-239), or null when none has moves allowed. */
+  readonly learnRepertoireId: string | null;
 }
 
 /**
  * The session account's Today summary over every repertoire they train
- * (R-142): every due move, not a session's worth, and the new moves today's
- * allowance leaves (R-146). Cheap enough for the shell's badge on every
- * page: it computes no rows.
+ * (R-142): every due move, not a session's worth, and the new moves the
+ * next repertoire with any left may teach today, with that repertoire
+ * (R-238, R-239). Cheap enough for the shell's badge on every page: it
+ * computes no rows.
  */
 async function loadTodaySummary(account: Account): Promise<TodaySummary> {
   const read = await allSnapshot(account);
   if (read === undefined)
-    return { due: 0, toLearn: 0, minutes: 0, nextDue: null };
+    return {
+      due: 0,
+      toLearn: 0,
+      minutes: 0,
+      nextDue: null,
+      learnRepertoireId: null,
+    };
   const day = snapshotDay(read.snapshot);
   const counts = trainingCounts(day, read.now);
   return {
     ...counts,
     minutes: Math.ceil((counts.due * SECONDS_PER_REVIEW) / 60),
     nextDue: nextDue(day, read.now),
+    learnRepertoireId: nextLearnRepertoire(day),
   };
 }
 
@@ -327,7 +341,8 @@ function trainNow(entry: SnapshotEntry, day: TrainingDay, now: Date): TrainNow {
     counts: trainingCounts(day, now),
     learn: {
       tracked: trackedIn(graph, day.tracked),
-      learnedToday: day.learnedToday,
+      learnedToday: day.learnedToday.get(id) ?? 0,
+      newPerDay: newPerDayOfRepertoire(day, id),
       limits: day.limits,
     },
     limitReached: repertoireLearn(day, id).kind === 'limitReached',
@@ -375,4 +390,35 @@ export async function repertoireTraining(
     ...standingsOf(progress),
     trainable: entry.repertoire.active ? trainNow(entry, day, read.now) : null,
   };
+}
+
+/** A repertoire the player trains, as Settings lists its own new moves a day (R-238). */
+export interface RepertoireLimit {
+  readonly id: string;
+  readonly name: string;
+  readonly side: Side;
+  /** Its assignment is paused (R-46): listed all the same. */
+  readonly paused: boolean;
+  /** Its own number, or null for the player's default. */
+  readonly newPerDay: number | null;
+}
+
+/**
+ * Every repertoire the session account trains, own and assigned, paused
+ * ones too, in learn order (R-145), each with its own new moves a day
+ * (R-238). The same request-cached read as Today's.
+ */
+export async function repertoireLimits(
+  account: Account,
+): Promise<RepertoireLimit[]> {
+  const read = await allSnapshot(account);
+  if (read === undefined) return [];
+  const { entries, newPerDayOf } = read.snapshot;
+  return entries.map(({ repertoire, name, side }) => ({
+    id: repertoire.id,
+    name,
+    side,
+    paused: !repertoire.active,
+    newPerDay: newPerDayOf.get(repertoire.id) ?? null,
+  }));
 }

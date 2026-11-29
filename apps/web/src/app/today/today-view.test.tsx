@@ -37,7 +37,13 @@ const OFFER: TodayForkOffer = {
 /** A page with one due repertoire and no offers unless given. */
 const page = (over: Partial<TodayPage> = {}): TodayPage => ({
   displayName: 'Rūta',
-  summary: { due: 3, toLearn: 0, minutes: 1, nextDue: null },
+  summary: {
+    due: 3,
+    toLearn: 0,
+    minutes: 1,
+    nextDue: null,
+    learnRepertoireId: null,
+  },
   rows: [ROW],
   offers: [],
   linked: null,
@@ -108,7 +114,13 @@ describe('TodayView (#381 part 2)', () => {
   it('welcomes a player with nothing to train, without a list', () => {
     renderView(
       page({
-        summary: { due: 0, toLearn: 0, minutes: 0, nextDue: null },
+        summary: {
+          due: 0,
+          toLearn: 0,
+          minutes: 0,
+          nextDue: null,
+          learnRepertoireId: null,
+        },
         rows: [],
       }),
     );

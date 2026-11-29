@@ -63,7 +63,7 @@ function TrainLinks({
       ) : null}
       {limitReached ? (
         <p className="text-sm text-fg-muted">
-          {limit('limitReached', { count: training.learn.limits.newPerDay })}{' '}
+          {limit('limitReached', { count: training.learn.newPerDay })}{' '}
           <Link href={ROUTES.trainingSettings} className={TEXT_LINK}>
             {limit('limitSettings')}
           </Link>

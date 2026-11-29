@@ -44,6 +44,7 @@ const summary = (due: number): TodaySummary => ({
   toLearn: 0,
   minutes: 0,
   nextDue: null,
+  learnRepertoireId: null,
 });
 
 beforeEach(() => {

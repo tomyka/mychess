@@ -89,7 +89,8 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     reviews: [],
     tracked: [],
     knownWithoutLearning: [],
-    learnedToday: 0,
+    learnedToday: [],
+    newPerDayOf: [],
     coachNotes: [],
     settings: { sessionSize: 20, newPerDay: 10, learnArrows: true },
     now: NOW,
@@ -146,7 +147,7 @@ describe('the training screen with nothing due', () => {
     renderScreen(
       data({
         settings: { sessionSize: 20, newPerDay: 2, learnArrows: true },
-        learnedToday: 2,
+        learnedToday: [[ID, 2]],
       }),
     );
     expect(heading(T.empty.nothingDue.title)).toBeDefined();

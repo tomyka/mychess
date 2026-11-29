@@ -854,13 +854,16 @@
       "title": "Training",
       "sessionSizeLabel": "Reviews per session",
       "sessionSizeHint": "From 10 to 100.",
-      "newPerDayLabel": "New moves a day",
+      "newPerDayLabel": "New moves a day (default)",
       "newPerDayHint": "From 0 to 50; 0 means review only.",
+      "perRepertoireTitle": "Per repertoire",
+      "perRepertoireHint": "Empty uses the default.",
       "learnArrowsLabel": "Show arrows when learning new moves",
       "learnArrowsHint": "Off, a new move is asked without its arrow; a wrong move shows it.",
       "submit": "Save",
       "sessionSize": "Reviews per session must be a whole number from 10 to 100.",
       "newPerDay": "New moves a day must be a whole number from 0 to 50.",
+      "repertoireNewPerDay": "A repertoire's new moves a day must be empty or a whole number from 0 to 50.",
       "learnArrows": "Choose whether to show arrows."
     },
     "twoAnswers": {

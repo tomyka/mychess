@@ -47,12 +47,17 @@ export function pending(store: QueueStore): TrainingResult[] {
 
 /**
  * The learned results among `results`, as moves the training day takes
- * (#330 decision 2); graded results are left out.
+ * (#330 decision 2), each with the repertoire it was learned in (R-238);
+ * graded results are left out.
  */
 export const learnedIn = (results: readonly TrainingResult[]): LearnedMove[] =>
   results
     .filter((r) => r.kind === 'learned')
-    .map((r) => ({ key: r.moveKey, at: r.answeredAt }));
+    .map((r) => ({
+      key: r.moveKey,
+      repertoireId: r.repertoireId,
+      at: r.answeredAt,
+    }));
 
 /** Adds a result to the end of the queue. */
 export function enqueue(store: QueueStore, result: TrainingResult): void {

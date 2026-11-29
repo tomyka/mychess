@@ -142,6 +142,28 @@ describe('SummaryLine (spec, Summary row)', () => {
     expect(href('Review 2')).toBe(`/training?mode=review&r=${ID}`);
   });
 
+  it('names the repertoire’s own new moves a day as the limit (R-238)', () => {
+    renderLine({
+      training: pageTraining(
+        {
+          repertoireId: ID,
+          counts: { due: 0, toLearn: 0 },
+          learn: {
+            tracked: [],
+            learnedToday: 3,
+            newPerDay: 3,
+            limits: { reviews: 20, newPerDay: 10 },
+          },
+          limitReached: true,
+        },
+        STANDING,
+      ),
+    });
+    expect(
+      screen.getByText(/Daily limit reached: 3 new moves a day\./u),
+    ).toBeDefined();
+  });
+
   it('is nothing without training or an assignment, so it leaves no gap', () => {
     renderLine();
     expect(document.body.textContent).toBe('');

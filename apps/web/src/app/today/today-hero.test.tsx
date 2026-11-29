@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
+import { trainingPath } from '../../lib/routes';
 import type { TodaySummary } from '../../server/training';
 import type { HeroState } from './hero-state';
 import { TodayHero } from './today-hero';
@@ -21,14 +22,22 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function renderHero(state: HeroState, summary: TodaySummary): void {
+/** A summary whose Learn names no repertoire unless the test says which. */
+type HeroSummary = Omit<TodaySummary, 'learnRepertoireId'> & {
+  readonly learnRepertoireId?: string | null;
+};
+
+function renderHero(state: HeroState, summary: HeroSummary): void {
   render(
     <NextIntlClientProvider
       locale="en"
       messages={MESSAGES}
       timeZone="Europe/Vilnius"
     >
-      <TodayHero state={state} summary={summary} />
+      <TodayHero
+        state={state}
+        summary={{ learnRepertoireId: null, ...summary }}
+      />
     </NextIntlClientProvider>,
   );
 }
@@ -51,6 +60,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
               toLearn: 0,
               minutes: 0,
               nextDue: null,
+              learnRepertoireId: null,
             }}
           />
         </NextIntlClientProvider>,
@@ -93,6 +103,17 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
     expect(href('Learn 2 new moves')).toBe('/training?mode=learn');
   });
 
+  it('links Learn to the next repertoire with moves left (R-239)', () => {
+    renderHero('learn', {
+      due: 0,
+      toLearn: 4,
+      minutes: 0,
+      nextDue: null,
+      learnRepertoireId: 'r-2',
+    });
+    expect(href('Learn 4 new moves')).toBe(trainingPath('learn', 'r-2'));
+  });
+
   it('says nothing of the next review when none is scheduled', () => {
     renderHero('learn', { due: 0, toLearn: 2, minutes: 0, nextDue: null });
     expect(screen.queryByText(/Next review/u)).toBeNull();
@@ -123,7 +144,13 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       <NextIntlClientProvider locale="en" messages={MESSAGES}>
         <TodayHero
           state="done"
-          summary={{ due: 0, toLearn: 0, minutes: 0, nextDue: NEXT }}
+          summary={{
+            due: 0,
+            toLearn: 0,
+            minutes: 0,
+            nextDue: NEXT,
+            learnRepertoireId: null,
+          }}
         />
       </NextIntlClientProvider>,
     );

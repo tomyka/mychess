@@ -1,6 +1,7 @@
 // The snapshot read as chess's training day: each field reaches the rule
 // that reads it. The rules themselves are chess's tests (training-day).
 import {
+  allowanceIn,
   dueReviews,
   learnLines,
   moveKey,
@@ -54,7 +55,8 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     reviews: [],
     tracked: [],
     knownWithoutLearning: [],
-    learnedToday: 0,
+    learnedToday: [],
+    newPerDayOf: [],
     coachNotes: [],
     settings: { sessionSize: 20, newPerDay: 10, learnArrows: true },
     now: NOW,
@@ -107,19 +109,44 @@ describe('a training snapshot as a training day', () => {
     const day = dayOf(
       data({
         settings: { sessionSize: 20, newPerDay: 3, learnArrows: true },
-        learnedToday: 1,
+        learnedToday: [['r1', 1]],
       }),
     );
     expect(trainingCounts(day, NOW).toLearn).toBe(2);
-    expect(startState(dayOf(data({ learnedToday: 10 })), 'learn', NOW)).toEqual(
-      { kind: 'limitReached' },
+    const spent = data({
+      learnedToday: [
+        ['r1', 10],
+        ['r2', 10],
+      ],
+    });
+    expect(startState(dayOf(spent), 'learn', NOW)).toEqual({
+      kind: 'limitReached',
+    });
+  });
+
+  it('gives each repertoire its own number less those learned in it (R-238)', () => {
+    const day = dayOf(
+      data({ learnedToday: [['r1', 2]], newPerDayOf: [['r1', 5]] }),
     );
+    expect(allowanceIn(day, 'r1')).toBe(3);
+    expect(allowanceIn(day, 'r2')).toBe(10);
   });
 
   it('plans no learned or skipped move again', () => {
     const keys = newKeys(learnLines(dayOf(data({ tracked: [D4] }))));
     expect(keys).not.toContain(D4);
-    expect(keys).toHaveLength(10);
+    expect(keys).toHaveLength(LONDON_KEYS.length - 1);
+  });
+
+  it('learns only the next repertoire with moves left, unscoped (R-239)', () => {
+    const fresh = learnLines(dayOf(data({ mode: 'learn' })));
+    expect(new Set(fresh.map((l) => l.repertoireId))).toEqual(new Set(['r1']));
+    const londonDone = dayOf(
+      data({ mode: 'learn', learnedToday: [['r1', 10]] }),
+    );
+    expect(new Set(learnLines(londonDone).map((l) => l.repertoireId))).toEqual(
+      new Set(['r2']),
+    );
   });
 });
 
@@ -156,7 +183,6 @@ describe('one builder for arrays and for a snapshot’s Maps and Sets', () => {
     const reviews = [reviewDue(D4, LATER)];
     const parts = {
       repertoires: [{ id: 'r1', graph: london, active: true }],
-      learnedToday: 2,
       settings: { sessionSize: 15, newPerDay: 4, learnArrows: false },
     };
     const fromArrays = trainingDay({
@@ -164,12 +190,16 @@ describe('one builder for arrays and for a snapshot’s Maps and Sets', () => {
       reviews,
       tracked: [D4],
       knownWithoutLearning: [D4],
+      learnedToday: [['r1', 2]],
+      newPerDayOf: [['r1', 6]],
     });
     const fromSets = trainingDay({
       ...parts,
       reviews: new Map(reviews.map((r) => [r.key, r])).values(),
       tracked: new Set([D4]),
       knownWithoutLearning: new Set([D4]),
+      learnedToday: new Map([['r1', 2]]),
+      newPerDayOf: new Map([['r1', 6]]),
     });
     expect(fromSets).toEqual(fromArrays);
     expect(fromArrays).toEqual({
@@ -177,7 +207,8 @@ describe('one builder for arrays and for a snapshot’s Maps and Sets', () => {
       reviews: new Map([[D4, reviews[0]]]),
       tracked: new Set([D4]),
       knownWithoutLearning: new Set([D4]),
-      learnedToday: 2,
+      learnedToday: new Map([['r1', 2]]),
+      newPerDayOf: new Map([['r1', 6]]),
       limits: { reviews: 15, newPerDay: 4 },
     });
   });
@@ -207,16 +238,21 @@ describe('a snapshot caught up with the browser’s queue (#330 decision 2)', ()
   it('does not teach again a move learned on an earlier page whose result is still queued', () => {
     const fresh = data({ mode: 'learn' });
     expect(newKeys(learnLines(dayOf(fresh)))).toContain(D4);
-    const caught = dayOf({ ...fresh, queued: [{ key: D4, at: NOW }] });
+    const caught = dayOf({
+      ...fresh,
+      queued: [{ key: D4, repertoireId: 'r1', at: NOW }],
+    });
     expect(caught.tracked.has(D4)).toBe(true);
     expect(newKeys(learnLines(caught))).not.toContain(D4);
-    expect(caught.learnedToday).toBe(1);
+    expect(caught.learnedToday).toEqual(new Map([['r1', 1]]));
   });
 
   it('counts toward today only a queued move learned since the day began', () => {
     const yesterday = new Date(NOW.getTime() - 24 * 60 * 60 * 1000);
-    const caught = dayOf(data({ queued: [{ key: D4, at: yesterday }] }));
+    const caught = dayOf(
+      data({ queued: [{ key: D4, repertoireId: 'r1', at: yesterday }] }),
+    );
     expect(caught.tracked.has(D4)).toBe(true);
-    expect(caught.learnedToday).toBe(0);
+    expect(caught.learnedToday.get('r1') ?? 0).toBe(0);
   });
 });

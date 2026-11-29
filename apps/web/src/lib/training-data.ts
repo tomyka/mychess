@@ -63,8 +63,10 @@ export interface TrainingData {
    * move as skipped until its Review is first graded.
    */
   readonly knownWithoutLearning: readonly string[];
-  /** Moves learned in the player's day so far (R-147). */
-  readonly learnedToday: number;
+  /** New moves learned in the player's day so far, by repertoire (R-147, R-238). */
+  readonly learnedToday: readonly (readonly [string, number])[];
+  /** The player's own new moves a day, by repertoire (R-238). */
+  readonly newPerDayOf: readonly (readonly [string, number])[];
   readonly settings: TrainingSettings;
   /**
    * The coach notes on the own entries: a sharing coach's (R-107) or one a

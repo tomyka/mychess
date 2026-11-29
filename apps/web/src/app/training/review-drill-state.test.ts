@@ -59,7 +59,8 @@ function drill(size: number): ReviewDrillState {
     repertoires: REPERTOIRES,
     reviews: dueEverything(),
     knownWithoutLearning: new Set<string>(),
-    learnedToday: 0,
+    learnedToday: new Map<string, number>(),
+    newPerDayOf: new Map<string, number>(),
     limits: { reviews: size, newPerDay: 0 },
   };
   return startReviewDrill(dueReviews(day, at), REPERTOIRES, day.reviews, {

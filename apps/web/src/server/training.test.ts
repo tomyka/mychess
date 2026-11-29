@@ -6,6 +6,7 @@ import { graphOf, LONDON, TAIMANOV } from '../../test/fixtures/repertoires';
 import { chapterTitlesOf } from './chapter-names';
 import {
   loadTraining,
+  repertoireLimits,
   repertoireTraining,
   todayList,
   todaySummary,
@@ -109,7 +110,8 @@ const SNAPSHOT: TrainingSnapshot = {
   ]),
   tracked: new Set(['k1|d4', 'k2|Bf4']),
   knownWithoutLearning: new Set(['k2|Bf4']),
-  learnedToday: 3,
+  learnedToday: new Map([[ID, 3]]),
+  newPerDayOf: new Map([[OTHER, 7]]),
   settings: { sessionSize: 20, newPerDay: 5, learnArrows: false },
 };
 
@@ -165,7 +167,9 @@ describe('loadTraining', () => {
       tracked: ['k1|d4', 'k2|Bf4'],
       // The player's own "I know this" keys reach the browser (#383).
       knownWithoutLearning: ['k2|Bf4'],
-      learnedToday: 3,
+      // Each repertoire's learned today and own number, as pairs (R-238).
+      learnedToday: [[ID, 3]],
+      newPerDayOf: [[OTHER, 7]],
       // The arrows setting reaches the page as stored (R-205).
       settings: { sessionSize: 20, newPerDay: 5, learnArrows: false },
       coachNotes: [],
@@ -288,6 +292,7 @@ describe('todaySummary (U1-M1-3)', () => {
       toLearn: 0,
       minutes: 2,
       nextDue: null,
+      learnRepertoireId: null,
     });
     server.snapshot.mockResolvedValue(londonDue(LONDON_KEYS.slice(0, 1)));
     expect(await todaySummary(ROKAS)).toMatchObject({ due: 1, minutes: 1 });
@@ -300,6 +305,7 @@ describe('todaySummary (U1-M1-3)', () => {
       toLearn: 0,
       minutes: 0,
       nextDue: new Date('2026-10-22T08:00:00Z'),
+      learnRepertoireId: null,
     });
   });
 
@@ -310,6 +316,50 @@ describe('todaySummary (U1-M1-3)', () => {
       toLearn: 0,
       minutes: 0,
       nextDue: null,
+      learnRepertoireId: null,
+    });
+  });
+
+  it('names the next repertoire with moves left for the hero’s Learn (R-239)', async () => {
+    // Both trained and active, nothing tracked; the Taimanovas comes first.
+    const [taimanov, london] = SNAPSHOT.entries;
+    const untouched: TrainingSnapshot = {
+      ...SNAPSHOT,
+      entries: [taimanov, london].flatMap((e) =>
+        e === undefined
+          ? []
+          : [{ ...e, repertoire: { ...e.repertoire, active: true } }],
+      ),
+      reviews: new Map(),
+      tracked: new Set<string>(),
+      knownWithoutLearning: new Set<string>(),
+    };
+    // The Taimanovas set to 0 a day is passed over; the London has 2 of its 5 left.
+    server.snapshot.mockResolvedValue({
+      ...untouched,
+      newPerDayOf: new Map([[OTHER, 0]]),
+    });
+    expect(await todaySummary(ROKAS)).toMatchObject({
+      toLearn: 2,
+      learnRepertoireId: ID,
+    });
+    // With its own 7 a day, the Taimanovas is next, with all 7.
+    server.snapshot.mockResolvedValue(untouched);
+    expect(await todaySummary(ROKAS)).toMatchObject({
+      toLearn: 7,
+      learnRepertoireId: OTHER,
+    });
+    // Neither has a move left today: no repertoire to learn.
+    server.snapshot.mockResolvedValue({
+      ...untouched,
+      newPerDayOf: new Map([
+        [OTHER, 0],
+        [ID, 3],
+      ]),
+    });
+    expect(await todaySummary(ROKAS)).toMatchObject({
+      toLearn: 0,
+      learnRepertoireId: null,
     });
   });
 
@@ -443,6 +493,40 @@ describe('todayList (R-221)', () => {
   });
 });
 
+describe('repertoireLimits (R-238)', () => {
+  it('lists every repertoire the session account trains, in learn order, with its own number', async () => {
+    expect(await repertoireLimits(ROKAS)).toEqual([
+      // Paused, with its own 7 a day.
+      {
+        id: OTHER,
+        name: 'Taimanovas',
+        side: 'black',
+        paused: true,
+        newPerDay: 7,
+      },
+      // No own number: the default applies.
+      {
+        id: ID,
+        name: 'Londono sistema',
+        side: 'white',
+        paused: false,
+        newPerDay: null,
+      },
+    ]);
+    expect(server.snapshot).toHaveBeenCalledExactlyOnceWith(
+      DB,
+      'rokas',
+      { kind: 'all' },
+      NOW,
+    );
+  });
+
+  it('is empty when the player trains nothing', async () => {
+    server.snapshot.mockResolvedValue(undefined);
+    expect(await repertoireLimits(ROKAS)).toEqual([]);
+  });
+});
+
 describe('trainedStandings (R-225)', () => {
   it('gives every repertoire the player trains, own and assigned, its standing and due count', async () => {
     const standings = await trainedStandings(ROKAS);
@@ -490,6 +574,8 @@ describe('repertoireTraining', () => {
         learn: {
           tracked: LONDON_KEYS,
           learnedToday: 3,
+          // No own number: the default (R-238).
+          newPerDay: 5,
           limits: { reviews: 20, newPerDay: 5 },
         },
         // Every move is learned: nothing is left, which is no limit.
@@ -545,12 +631,22 @@ describe('repertoireTraining', () => {
     });
   });
 
-  /** The London with one move tracked, another repertoire's key, and `learnedToday`. */
-  const fresh = (learnedToday: number): TrainingSnapshot => ({
+  /**
+   * The London with one move tracked, another repertoire's key, and
+   * `learnedToday` in it; another repertoire learned 9 today.
+   */
+  const fresh = (
+    learnedToday: number,
+    newPerDayOf: ReadonlyMap<string, number> = new Map(),
+  ): TrainingSnapshot => ({
     ...londonDue([]),
     reviews: new Map(),
     tracked: new Set([LONDON_KEYS[0] ?? '', 'x|y']),
-    learnedToday,
+    learnedToday: new Map([
+      [ID, learnedToday],
+      [OTHER, 9],
+    ]),
+    newPerDayOf,
     settings: { sessionSize: 20, newPerDay: 3, learnArrows: true },
   });
 
@@ -560,10 +656,21 @@ describe('repertoireTraining', () => {
     expect(training?.trainable?.learn).toEqual({
       tracked: [LONDON_KEYS[0]],
       learnedToday: 0,
+      newPerDay: 3,
       limits: { reviews: 20, newPerDay: 3 },
     });
     expect(training?.trainable?.counts.toLearn).toBe(3);
     expect(training?.trainable?.limitReached).toBe(false);
+  });
+
+  it('learns within the repertoire’s own number, not the default (R-238)', async () => {
+    server.snapshot.mockResolvedValue(fresh(1, new Map([[ID, 5]])));
+    const training = await repertoireTraining(ROKAS, ID);
+    expect(training?.trainable?.learn).toMatchObject({
+      learnedToday: 1,
+      newPerDay: 5,
+    });
+    expect(training?.trainable?.counts.toLearn).toBe(4);
   });
 
   it('says when today’s new moves are used while moves are left (decision 11)', async () => {
@@ -574,6 +681,7 @@ describe('repertoireTraining', () => {
         learn: {
           tracked: [LONDON_KEYS[0]],
           learnedToday: 3,
+          newPerDay: 3,
           limits: { reviews: 20, newPerDay: 3 },
         },
         limitReached: true,

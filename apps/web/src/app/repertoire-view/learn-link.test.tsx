@@ -20,7 +20,8 @@ const training = (learnedToday: number): TrainNow =>
     learn: {
       tracked: [],
       learnedToday,
-      limits: { reviews: 20, newPerDay: 2 },
+      newPerDay: 2,
+      limits: { reviews: 20, newPerDay: 10 },
     },
   });
 

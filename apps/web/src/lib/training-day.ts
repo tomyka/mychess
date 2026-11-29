@@ -21,13 +21,17 @@ export interface DayParts {
   readonly reviews: Iterable<ReviewState>;
   readonly tracked: Iterable<string>;
   readonly knownWithoutLearning: Iterable<string>;
-  readonly learnedToday: number;
+  /** New moves learned today by repertoire (R-238). */
+  readonly learnedToday: Iterable<readonly [string, number]>;
+  /** The player's own new moves a day by repertoire (R-238). */
+  readonly newPerDayOf: Iterable<readonly [string, number]>;
   readonly settings: TrainingSettings;
 }
 
 /**
- * The training day of `parts`, without a focus: the Reviews by key, and the
- * player's session size and new moves a day as its limits (R-146).
+ * The training day of `parts`, without a focus: the Reviews by key, the
+ * player's session size and default new moves a day as its limits (R-146),
+ * and each repertoire's own number and moves learned today (R-238).
  */
 export function trainingDay(parts: DayParts): TrainingDay {
   return {
@@ -35,7 +39,8 @@ export function trainingDay(parts: DayParts): TrainingDay {
     reviews: new Map(Array.from(parts.reviews, (r) => [r.key, r])),
     tracked: new Set(parts.tracked),
     knownWithoutLearning: new Set(parts.knownWithoutLearning),
-    learnedToday: parts.learnedToday,
+    learnedToday: new Map(parts.learnedToday),
+    newPerDayOf: new Map(parts.newPerDayOf),
     limits: {
       reviews: parts.settings.sessionSize,
       newPerDay: parts.settings.newPerDay,
@@ -52,6 +57,7 @@ export function dayOf(
     | 'tracked'
     | 'knownWithoutLearning'
     | 'learnedToday'
+    | 'newPerDayOf'
     | 'settings'
     | 'now'
     | 'queued'

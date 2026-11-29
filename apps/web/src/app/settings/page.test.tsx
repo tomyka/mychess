@@ -25,6 +25,7 @@ const server = vi.hoisted(() => {
     assignments: PlayerAssignment[];
     assignmentsOf: string[];
     trainingOf: string[];
+    limitsOf: string[];
   } = {
     google: { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' },
     links: [],
@@ -36,6 +37,7 @@ const server = vi.hoisted(() => {
     assignments: [],
     assignmentsOf: [],
     trainingOf: [],
+    limitsOf: [],
   };
   return state;
 });
@@ -125,6 +127,22 @@ vi.mock('@mychess/db', async (original) => ({
   },
 }));
 
+// Each repertoire the session account trains, with its own number (R-238).
+vi.mock('../../server/training', () => ({
+  repertoireLimits: (account: { readonly id: string }) => {
+    server.limitsOf.push(account.id);
+    return Promise.resolve([
+      {
+        id: 'r-1',
+        name: 'Sicilian',
+        side: 'black',
+        paused: false,
+        newPerDay: 2,
+      },
+    ]);
+  },
+}));
+
 vi.mock('./coaching-actions', () => ({
   startCoachingAction: vi.fn(),
   stopCoachingAction: vi.fn(),
@@ -174,6 +192,7 @@ beforeEach(() => {
   server.assignments = [];
   server.assignmentsOf = [];
   server.trainingOf = [];
+  server.limitsOf = [];
 });
 
 describe('the settings page', () => {
@@ -276,6 +295,17 @@ describe('the settings page', () => {
         name: t.learnArrowsLabel,
       }).checked,
     ).toBe(false);
+  });
+
+  it("lists the session account's repertoires with their own numbers (R-238)", async () => {
+    await renderPage();
+    const t = MESSAGES.training.settings;
+    expect(server.limitsOf).toEqual(['a1']);
+    const field = within(
+      screen.getByRole('group', { name: t.perRepertoireTitle }),
+    ).getByRole<HTMLInputElement>('spinbutton', { name: /Sicilian/u });
+    expect(field.value).toBe('2');
+    expect(field.placeholder).toBe('5');
   });
 
   it('shows the account’s links and the error code a link came back with', async () => {

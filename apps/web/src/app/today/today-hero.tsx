@@ -50,17 +50,25 @@ function Lead({ state, summary }: HeroProps): JSX.Element {
   );
 }
 
-/** The new moves today's allowance leaves, main or second button. */
+/**
+ * The new moves the next repertoire with any left may teach today, main or
+ * second button; it learns that repertoire only (R-239).
+ */
 function LearnLink({
   count,
+  repertoireId,
   className,
 }: {
   readonly count: number;
+  readonly repertoireId: string | null;
   readonly className: string;
 }): JSX.Element {
   const t = useTranslations('training.today');
   return (
-    <Link href={trainingPath('learn')} className={className}>
+    <Link
+      href={trainingPath('learn', repertoireId ?? undefined)}
+      className={className}
+    >
       {t('learn', { count })}
     </Link>
   );
@@ -93,6 +101,7 @@ function Actions({ state, summary }: HeroProps): JSX.Element | null {
       {state !== 'empty' && summary.toLearn > 0 ? (
         <LearnLink
           count={summary.toLearn}
+          repertoireId={summary.learnRepertoireId}
           className={
             state === 'due' ? HERO_SECONDARY_BUTTON : HERO_PRIMARY_BUTTON
           }

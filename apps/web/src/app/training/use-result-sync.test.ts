@@ -339,7 +339,11 @@ describe('useQueuedLearned (#330 decision 2)', () => {
     enqueue(storage, result(2));
     const { result: hook } = renderHook(() => useQueuedLearned('rokas'));
     expect(hook.current).toEqual([
-      { key: learned(1).moveKey, at: learned(1).answeredAt },
+      {
+        key: learned(1).moveKey,
+        repertoireId: learned(1).repertoireId,
+        at: learned(1).answeredAt,
+      },
     ]);
   });
 
