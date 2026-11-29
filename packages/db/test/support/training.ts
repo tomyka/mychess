@@ -8,8 +8,12 @@ import type { Db } from '../../src';
 import { reviewRow } from '../../src/training/reviews';
 import { reviews } from '../../src/training-schema';
 
-/** How a Review entered training: a learn pass, or "I know this". */
-export type Entered = { learnedAt: Date } | { skippedAt: Date };
+/**
+ * How a Review entered training: a learn pass, taught by no repertoire
+ * unless one is named (as before #405), or "I know this".
+ */
+export type Entered =
+  { learnedAt: Date; learnedFromRepertoireId?: string } | { skippedAt: Date };
 
 /** Writes `review` for `playerId` directly, stamped when it entered training. */
 export async function writeReview(

@@ -16,7 +16,7 @@ import {
   text,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { accounts } from './schema';
+import { accounts, repertoires } from './schema';
 import { at, between, oneOf } from './schema-columns';
 
 /**
@@ -48,12 +48,23 @@ export const reviews = pgTable(
       .default(sql`'{}'`),
     learnedAt: at('learned_at'),
     skippedAt: at('skipped_at'),
+    /**
+     * The repertoire whose learn pass started this Review (R-238): its
+     * daily allowance counts the move. Null for "I know this", for Reviews
+     * learned before #405, and once that repertoire is deleted.
+     */
+    learnedFromRepertoireId: uuid('learned_from_repertoire_id').references(
+      () => repertoires.id,
+      { onDelete: 'set null' },
+    ),
     createdAt: at('created_at').notNull(),
     updatedAt: at('updated_at').notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.playerId, t.moveKey] }),
     index('reviews_player_due_idx').on(t.playerId, t.due),
+    // A repertoire delete sets learned_from_repertoire_id null through it.
+    index('reviews_learned_from_repertoire_idx').on(t.learnedFromRepertoireId),
     check(
       'reviews_entered_once',
       sql`(${t.learnedAt} is null) <> (${t.skippedAt} is null)`,
@@ -91,5 +102,31 @@ export const reviewResults = pgTable(
     }),
     index('review_results_player_idx').on(t.playerId, t.answeredAt),
     check('review_results_kind_check', oneOf(t.kind, RESULT_KINDS)),
+  ],
+);
+
+/**
+ * A player's own new moves a day for one repertoire they train (R-238); no
+ * row means the player's default (`accounts.new_per_day`). A row for a
+ * repertoire the player no longer trains is kept but never read.
+ */
+export const repertoireTrainingSettings = pgTable(
+  'repertoire_training_settings',
+  {
+    playerId: text('player_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    repertoireId: uuid('repertoire_id')
+      .notNull()
+      .references(() => repertoires.id, { onDelete: 'cascade' }),
+    newPerDay: integer('new_per_day').notNull(),
+    updatedAt: at('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.playerId, t.repertoireId] }),
+    check(
+      'repertoire_training_settings_new_per_day_check',
+      between(t.newPerDay, 0, 50),
+    ),
   ],
 );

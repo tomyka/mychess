@@ -101,12 +101,13 @@ function decide(rec: Recording, result: TrainingResult): Decision {
 const insertedSchema = z.array(z.object({ moveKey: z.string() }));
 
 /**
- * Starts the Review of a learned move. Another batch may have learned it
- * since the lock was taken (no row existed to lock); then this one is stale.
+ * Starts the Review of a learned move, taught by `repertoireId` (R-238).
+ * Another batch may have learned it since the lock was taken (no row
+ * existed to lock); then this one is stale.
  */
 async function learn(
   rec: Recording,
-  moveKey: string,
+  { moveKey, repertoireId }: TrainingResult,
   at: Date,
 ): Promise<Status> {
   const review = startReview(moveKey, at);
@@ -117,6 +118,7 @@ async function learn(
         playerId: rec.playerId,
         ...reviewRow(review),
         learnedAt: at,
+        learnedFromRepertoireId: repertoireId,
         createdAt: rec.now,
         updatedAt: rec.now,
       })
@@ -153,7 +155,7 @@ async function recordOne(
     case 'answer':
       return decision.status;
     case 'learn':
-      return learn(rec, result.moveKey, decision.at);
+      return learn(rec, result, decision.at);
     case 'grade':
       return regrade(rec, decision);
   }

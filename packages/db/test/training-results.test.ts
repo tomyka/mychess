@@ -8,7 +8,14 @@ import type {
 } from '@mychess/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { assign, pauseAssignment, recordResults, reviewsOf } from '../src';
+import {
+  assign,
+  deleteRepertoire,
+  markKnown,
+  pauseAssignment,
+  recordResults,
+  reviewsOf,
+} from '../src';
 import { useTestDatabase } from '../src/testing';
 import {
   openTransaction,
@@ -409,5 +416,54 @@ describe('recordResults', () => {
     expect(
       statements.filter((s) => /insert into "review_results"/i.test(s)),
     ).toHaveLength(1);
+  });
+
+  describe('which repertoire taught a move (R-238)', () => {
+    const taughtBySchema = z.array(
+      z.object({ learned_from_repertoire_id: z.string().nullable() }),
+    );
+    /** The repertoire that taught p's `key`, null for none. */
+    const taughtBy = async (key: string) => {
+      const [row] = taughtBySchema.parse(
+        (
+          await client.query(
+            'select learned_from_repertoire_id from reviews where player_id = $1 and move_key = $2',
+            ['p', key],
+          )
+        ).rows,
+      );
+      return row?.learned_from_repertoire_id;
+    };
+
+    it('records the repertoire of a learned result', async () => {
+      const kings = await newRepertoire(db, {
+        ownerId: 'p',
+        side: 'white',
+        name: 'Karaliaus',
+        graph: KINGS,
+        now: NOW,
+      });
+      await record([result('learned', D4), result('learned', E4, 1, kings)]);
+      expect(await taughtBy(D4)).toBe(own);
+      expect(await taughtBy(E4)).toBe(kings);
+    });
+
+    it('records none for "I know this"', async () => {
+      const known = await markKnown(
+        db,
+        'p',
+        { kind: 'move', repertoireId: own, moveKey: BF4 },
+        NOW,
+      );
+      expect(known.ok).toBe(true);
+      expect(await taughtBy(BF4)).toBeNull();
+    });
+
+    it('keeps the move, taught by none, once its repertoire is deleted', async () => {
+      await record([result('learned', D4)]);
+      const deleted = await deleteRepertoire(db, own, 'p', NOW);
+      expect(deleted.ok).toBe(true);
+      expect(await taughtBy(D4)).toBeNull();
+    });
   });
 });

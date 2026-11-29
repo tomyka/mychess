@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useTestDatabase } from '../src/testing';
+import { graphOf, newRepertoire } from './support/repertoires';
 
-const { client } = useTestDatabase();
+const { db, client } = useTestDatabase();
 
 const insertAccount = (id: string) =>
   client.query(
@@ -105,6 +106,82 @@ describe('the training tables', () => {
     await client.query(`delete from accounts where id = 'p'`);
     expect(await count('reviews')).toBe(0);
     expect(await count('review_results')).toBe(0);
+  });
+});
+
+describe("a repertoire's own new moves a day (R-238)", () => {
+  let repertoireId = '';
+
+  const insertNumber = (playerId: string, newPerDay: number) =>
+    client.query(
+      `insert into repertoire_training_settings
+         (player_id, repertoire_id, new_per_day, updated_at)
+       values ($1, $2, $3, now())`,
+      [playerId, repertoireId, newPerDay],
+    );
+
+  const numbers = async (): Promise<number> => {
+    const { rows } = await client.query<{ n: number }>(
+      'select count(*)::int as n from repertoire_training_settings',
+    );
+    return rows[0]?.n ?? -1;
+  };
+
+  beforeEach(async () => {
+    await insertAccount('p');
+    repertoireId = await newRepertoire(db, {
+      ownerId: 'p',
+      side: 'white',
+      name: 'Mano',
+      graph: graphOf('1. d4 d5 *'),
+      now: new Date(),
+    });
+  });
+
+  it.each([0, 50])('accepts %i', async (n) => {
+    await insertNumber('p', n);
+    expect(await numbers()).toBe(1);
+  });
+
+  it.each([-1, 51])('refuses %i', async (n) => {
+    await expect(insertNumber('p', n)).rejects.toThrow(
+      /repertoire_training_settings_new_per_day_check/,
+    );
+  });
+
+  it('keeps one number per player and repertoire', async () => {
+    await insertNumber('p', 3);
+    await expect(insertNumber('p', 4)).rejects.toThrow(/duplicate key/);
+  });
+
+  it('removes the number with the account', async () => {
+    await insertAccount('q');
+    await client.query(
+      `insert into repertoire_training_settings
+         (player_id, repertoire_id, new_per_day, updated_at)
+       values ('q', $1, 3, now())`,
+      [repertoireId],
+    );
+    await client.query(`delete from accounts where id = 'q'`);
+    expect(await numbers()).toBe(0);
+  });
+
+  it('removes the number with the repertoire', async () => {
+    await insertNumber('p', 3);
+    await client.query('delete from repertoires where id = $1', [repertoireId]);
+    expect(await numbers()).toBe(0);
+  });
+
+  it('sets a review taught by a deleted repertoire to none, and keeps it', async () => {
+    await insertReview('p', 'k', LEARNED);
+    await client.query('update reviews set learned_from_repertoire_id = $1', [
+      repertoireId,
+    ]);
+    await client.query('delete from repertoires where id = $1', [repertoireId]);
+    const { rows } = await client.query(
+      'select learned_from_repertoire_id from reviews',
+    );
+    expect(rows).toEqual([{ learned_from_repertoire_id: null }]);
   });
 });
 

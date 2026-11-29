@@ -162,6 +162,13 @@
       "when": 1795601889810,
       "tag": "0022_drop_account_locale",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795956376459,
+      "tag": "0023_per_repertoire_new_moves",
+      "breakpoints": true
     }
   ]
 }

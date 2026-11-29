@@ -244,13 +244,18 @@ export {
 export { type TrainingExport } from './training/export';
 export { knowCounts, learnAgain, markKnown } from './training/know';
 export {
-  learnedBetween,
+  learnedByRepertoireBetween,
   reviewsOf,
   trackedKeys,
   type StoredReview,
 } from './training/reviews';
 export { recordResults } from './training/results';
-export { setTrainingSettings, trainingSettings } from './training/settings';
+export {
+  repertoireNewPerDay,
+  setRepertoireNewPerDay,
+  setTrainingSettings,
+  trainingSettings,
+} from './training/settings';
 export {
   trainingSnapshot,
   type OtherTrainingRepertoire,

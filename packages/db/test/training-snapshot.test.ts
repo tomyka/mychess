@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   assign,
   pauseAssignment,
+  setRepertoireNewPerDay,
   setTrainingSettings,
   trainingSnapshot,
   unassign,
@@ -89,7 +90,8 @@ describe('trainingSnapshot', () => {
     expect(snapshot).toMatchObject({
       entries: [{ kind: 'own', name: 'Mano', repertoire: { id: own } }],
       tracked: new Set([D4, BF4]),
-      learnedToday: 0,
+      learnedToday: new Map(),
+      newPerDayOf: new Map(),
       settings,
     });
     expect(snapshot?.reviews.get(D4)).toEqual(d4);
@@ -310,17 +312,75 @@ describe('trainingSnapshot', () => {
     });
   });
 
-  describe('learnedToday (R-147)', () => {
+  describe('learnedToday (R-147, R-238)', () => {
     it("counts the player's Vilnius day: 21:30Z the evening before is today, 20:59Z is not", async () => {
-      await repertoireOf('p', 'Mano');
+      const own = await repertoireOf('p', 'Mano');
       await writeReview(db, 'p', startReview(D4, NOW), {
         learnedAt: new Date('2026-10-22T21:30:00Z'),
+        learnedFromRepertoireId: own,
       });
       await writeReview(db, 'p', startReview(BF4, NOW), {
         learnedAt: new Date('2026-10-22T20:59:00Z'),
+        learnedFromRepertoireId: own,
       });
       const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);
-      expect(snapshot?.learnedToday).toBe(1);
+      expect(snapshot?.learnedToday).toEqual(new Map([[own, 1]]));
+    });
+
+    it('counts each move against the repertoire that taught it, in a scoped snapshot too', async () => {
+      const own = await repertoireOf('p', 'Mano');
+      const kings = await repertoireOf('c', 'Trenerio', KINGS);
+      await assignToP(kings);
+      await writeReview(db, 'p', startReview(D4, NOW), {
+        learnedAt: hoursAgo(1),
+        learnedFromRepertoireId: own,
+      });
+      await writeReview(db, 'p', startReview(E4, NOW), {
+        learnedAt: hoursAgo(1),
+        learnedFromRepertoireId: kings,
+      });
+      await writeReview(db, 'p', startReview(NF3, NOW), {
+        learnedAt: hoursAgo(1),
+        learnedFromRepertoireId: kings,
+      });
+      const snapshot = await trainingSnapshot(
+        db,
+        'p',
+        { kind: 'repertoire', repertoireId: own },
+        NOW,
+      );
+      expect(snapshot?.learnedToday).toEqual(
+        new Map([
+          [own, 1],
+          [kings, 2],
+        ]),
+      );
+    });
+  });
+
+  describe('newPerDayOf (R-238)', () => {
+    it('carries the numbers the player set for the repertoires they train', async () => {
+      const own = await repertoireOf('p', 'Mano');
+      const kings = await repertoireOf('c', 'Trenerio', KINGS);
+      const other = await repertoireOf('p', 'Kitas');
+      await assignToP(kings);
+      await setRepertoireNewPerDay(
+        db,
+        'p',
+        new Map([
+          [own, 0],
+          [kings, 4],
+        ]),
+        NOW,
+      );
+      const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);
+      expect(snapshot?.newPerDayOf).toEqual(
+        new Map([
+          [own, 0],
+          [kings, 4],
+        ]),
+      );
+      expect(snapshot?.newPerDayOf.has(other)).toBe(false);
     });
   });
 });

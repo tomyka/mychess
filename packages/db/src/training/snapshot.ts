@@ -1,7 +1,7 @@
 /**
  * What the training page starts from (S6 decision 1): the repertoires the
- * player trains, their held Reviews, today's learned count and the
- * player's limits, read in one snapshot. The browser builds the queue and
+ * player trains, their held Reviews, today's learned counts by repertoire
+ * and the player's limits, read in one snapshot. The browser builds the queue and
  * the learn plan from it with chess's pure functions.
  */
 import {
@@ -25,11 +25,11 @@ import {
 } from './entries';
 import {
   knownWithoutLearning,
-  learnedBetween,
+  learnedByRepertoireBetween,
   reviewsOf,
   type StoredReview,
 } from './reviews';
-import { trainingSettings } from './settings';
+import { ownNewPerDay, trainingSettings } from './settings';
 
 /** Every repertoire the player trains, or one of them. */
 export type TrainingScope =
@@ -67,8 +67,17 @@ export interface TrainingSnapshot {
    * skipped state of R-151; a subset of `tracked`.
    */
   readonly knownWithoutLearning: ReadonlySet<string>;
-  /** Moves learned (not skipped) in the player's day so far (R-147). */
-  readonly learnedToday: number;
+  /**
+   * Moves learned (not skipped) in the player's day so far, by the
+   * repertoire that taught them (R-147, R-238); every repertoire, whatever
+   * the scope.
+   */
+  readonly learnedToday: ReadonlyMap<string, number>;
+  /**
+   * The player's own new moves a day by repertoire, for the repertoires they
+   * train that have one (R-238); the others take `settings.newPerDay`.
+   */
+  readonly newPerDayOf: ReadonlyMap<string, number>;
   readonly settings: TrainingSettings;
 }
 
@@ -156,11 +165,16 @@ export async function trainingSnapshot(
       reviews,
       tracked: new Set(reviews.keys()),
       knownWithoutLearning: knownWithoutLearningKeys(stored, held),
-      learnedToday: await learnedBetween(
+      learnedToday: await learnedByRepertoireBetween(
         tx,
         playerId,
         dayStart(now),
         dayEnd(now),
+      ),
+      newPerDayOf: await ownNewPerDay(
+        tx,
+        playerId,
+        new Set(all.map((e) => e.repertoire.id)),
       ),
       settings: await trainingSettings(tx, playerId),
     };

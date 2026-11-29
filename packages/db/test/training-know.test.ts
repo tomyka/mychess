@@ -20,7 +20,7 @@ import {
   assign,
   knowCounts,
   learnAgain,
-  learnedBetween,
+  learnedByRepertoireBetween,
   markKnown,
   pauseAssignment,
   recordResults,
@@ -240,9 +240,14 @@ describe('markKnown (R-58)', () => {
   });
 
   it('does not count skipped moves as learned (R-147)', async () => {
-    await learned(BF4);
+    await writeReview(db, 'p', startReview(BF4, EARLIER), {
+      learnedAt: EARLIER,
+      learnedFromRepertoireId: own,
+    });
     await markKnown(db, 'p', chapter(), NOW);
-    expect(await learnedBetween(db, 'p', EARLIER, LATER)).toBe(1);
+    expect(await learnedByRepertoireBetween(db, 'p', EARLIER, LATER)).toEqual(
+      new Map([[own, 1]]),
+    );
   });
 
   it('waits for a batch learning the same moves in another order, without a deadlock', async () => {
