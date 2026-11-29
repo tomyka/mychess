@@ -64,7 +64,7 @@ export type {
   RepertoireProgress,
   Standing,
 } from './coach-progress';
-export { buildQueue, QUEUE_LIMITS } from './queue';
+export { buildQueue, newPerDayIn, QUEUE_LIMITS } from './queue';
 export type {
   Queue,
   QueueInput,
@@ -120,13 +120,16 @@ export type {
   Repeat,
 } from './review-session';
 export {
+  allowanceIn,
   dueByRepertoire,
   dueCount,
   dueReviews,
   learnLines,
   learnStart,
   newKeys,
+  newPerDayOfRepertoire,
   nextDue,
+  nextLearnRepertoire,
   repertoireLearn,
   startState,
   toLearnCount,

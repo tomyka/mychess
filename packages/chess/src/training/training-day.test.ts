@@ -6,11 +6,12 @@ import {
   type RepertoireGraph,
   type Side,
 } from '../repertoire/graph';
+import type { LearnLine } from './learn-plan';
 import { buildQueue } from './queue';
 import { DAY_MS, startReview, type ReviewState } from './schedule';
 import type { TrainingRepertoire } from './scope';
 import {
-  allowance,
+  allowanceIn,
   dayStanding,
   dueByRepertoire,
   dueCount,
@@ -18,7 +19,9 @@ import {
   learnLines,
   learnStart,
   newKeys,
+  newPerDayOfRepertoire,
   nextDue,
+  nextLearnRepertoire,
   repertoireDay,
   repertoireLearn,
   startState,
@@ -60,11 +63,16 @@ function day(overrides: Partial<TrainingDay> = {}): TrainingDay {
     reviews: new Map(),
     tracked: new Set(),
     knownWithoutLearning: new Set(),
-    learnedToday: 0,
+    learnedToday: new Map(),
+    newPerDayOf: new Map(),
     limits: { reviews: 20, newPerDay: 10 },
     ...overrides,
   };
 }
+
+/** `count` moves learned today in repertoire `id`. */
+const learned = (count: number, id = 'r1'): ReadonlyMap<string, number> =>
+  new Map([[id, count]]);
 
 /** A Review of `key` due `ms` after NOW (before it when negative). */
 function reviewIn(key: string, ms: number): ReviewState {
@@ -83,30 +91,33 @@ function reviewed(...reviews: ReviewState[]): Partial<TrainingDay> {
   };
 }
 
-/** A made-up position key: the side to move alternates, starting with White. */
-const plyKey = (ply: number): string =>
-  `p${String(ply)} ${ply % 2 === 0 ? 'w' : 'b'} - -`;
+/**
+ * A made-up position key: the side to move alternates, starting with White.
+ * `prefix` keeps the keys of different made-up lines apart.
+ */
+const plyKey = (ply: number, prefix = 'p'): string =>
+  `${prefix}${String(ply)} ${ply % 2 === 0 ? 'w' : 'b'} - -`;
 
 /**
- * One chapter of a White repertoire: a single line of 240 half-moves, so it
- * holds 120 White moves. Counting reads only keys and the side to move, so
- * the positions are made up rather than played, which keeps the test fast.
+ * One chapter of a White repertoire: a single line of `plies` half-moves
+ * (240 by default, so 120 White moves). Counting reads only keys and the side
+ * to move, so the positions are made up rather than played, which keeps the
+ * test fast.
  */
-function longLine(): RepertoireGraph {
-  const plies = 240;
+function longLine(plies = 240, prefix = 'p'): RepertoireGraph {
   return {
     side: 'white',
     chapters: [
       {
         id: 'c1',
-        rootKey: plyKey(0),
+        rootKey: plyKey(0, prefix),
         intro: null,
         nameSource: { kind: 'index', number: 1 },
       },
     ],
     moves: Array.from({ length: plies }, (_, ply) => ({
-      from: plyKey(ply),
-      to: plyKey(ply + 1),
+      from: plyKey(ply, prefix),
+      to: plyKey(ply + 1, prefix),
       san: `m${String(ply)}`,
       uci: 'a1a2',
       arrows: [],
@@ -118,18 +129,202 @@ function longLine(): RepertoireGraph {
   };
 }
 
-describe('allowance', () => {
-  it('is the new moves a day less the moves learned today', () => {
-    expect(allowance(day({ learnedToday: 3 }))).toBe(7);
+// Two active repertoires, `a` then `b` in learn order, 15 own moves each and
+// no key in common.
+const GRAPH_A = longLine(30, 'a');
+const GRAPH_B = longLine(30, 'b');
+const twoRepertoires = [repertoire(GRAPH_A, 'a'), repertoire(GRAPH_B, 'b')];
+
+/** A day training `twoRepertoires` with nothing learned yet. */
+const twoDay = (overrides: Partial<TrainingDay> = {}): TrainingDay =>
+  day({ repertoires: twoRepertoires, ...overrides });
+
+/** The new moves `lines` teach in repertoire `id`. */
+const newIn = (lines: readonly LearnLine[], id: string): number =>
+  newKeys(lines.filter((l) => l.repertoireId === id)).length;
+
+describe('the allowance per repertoire (R-238)', () => {
+  it('gives each repertoire the default when it has no number of its own', () => {
+    expect(allowanceIn(twoDay(), 'a')).toBe(10);
+    expect(allowanceIn(twoDay(), 'b')).toBe(10);
+    expect(newPerDayOfRepertoire(twoDay(), 'a')).toBe(10);
   });
 
-  it('is never below zero', () => {
-    expect(allowance(day({ learnedToday: 12 }))).toBe(0);
+  it('uses a repertoire’s own number, 0 included', () => {
+    const d = twoDay({
+      newPerDayOf: new Map([
+        ['a', 3],
+        ['b', 0],
+      ]),
+    });
+    expect(allowanceIn(d, 'a')).toBe(3);
+    expect(allowanceIn(d, 'b')).toBe(0);
+    expect(newPerDayOfRepertoire(d, 'a')).toBe(3);
+    expect(newPerDayOfRepertoire(d, 'b')).toBe(0);
+  });
+
+  it('counts moves learned today only against their repertoire', () => {
+    const d = twoDay({ learnedToday: learned(3, 'a') });
+    expect(allowanceIn(d, 'a')).toBe(7);
+    expect(allowanceIn(d, 'b')).toBe(10);
+    const used = twoDay({ learnedToday: learned(10, 'a') });
+    expect(repertoireLearn(used, 'a')).toEqual({ kind: 'limitReached' });
+    expect(repertoireLearn(used, 'b')).toEqual({ kind: 'drill' });
+  });
+
+  it('subtracts the moves learned today from a repertoire’s own number', () => {
+    const d = twoDay({
+      newPerDayOf: new Map([['a', 5]]),
+      learnedToday: learned(2, 'a'),
+    });
+    expect(allowanceIn(d, 'a')).toBe(3);
+  });
+
+  it('never goes below zero', () => {
+    expect(allowanceIn(twoDay({ learnedToday: learned(14, 'a') }), 'a')).toBe(
+      0,
+    );
     expect(
-      allowance(
-        day({ limits: { reviews: 20, newPerDay: 0 }, learnedToday: 0 }),
-      ),
+      allowanceIn(twoDay({ limits: { reviews: 20, newPerDay: 0 } }), 'a'),
     ).toBe(0);
+  });
+
+  it('never teaches a repertoire more than its allowance left', () => {
+    // A repertoire's moves learned today and its own number, if any.
+    const counts = fc.record({
+      learned: fc.nat(60),
+      own: fc.option(fc.nat(60)),
+    });
+    fc.assert(
+      fc.property(counts, counts, fc.boolean(), (a, b, focused) => {
+        const newPerDayOf = new Map<string, number>();
+        if (a.own !== null) newPerDayOf.set('a', a.own);
+        if (b.own !== null) newPerDayOf.set('b', b.own);
+        const d = twoDay({
+          learnedToday: new Map([
+            ['a', a.learned],
+            ['b', b.learned],
+          ]),
+          newPerDayOf,
+          ...(focused ? { focus: { repertoireId: 'b', chapterId: 'c1' } } : {}),
+        });
+        const lines = learnLines(d);
+        expect(newIn(lines, 'a')).toBeLessThanOrEqual(allowanceIn(d, 'a'));
+        expect(newIn(lines, 'b')).toBeLessThanOrEqual(allowanceIn(d, 'b'));
+        expect(new Set(lines.map((l) => l.repertoireId)).size).toBeLessThan(2);
+      }),
+    );
+  });
+});
+
+describe('an unscoped learn session (R-239)', () => {
+  it('teaches the first repertoire with moves left and allowed, only it', () => {
+    const d = twoDay({ learnedToday: learned(10, 'a') });
+    expect(nextLearnRepertoire(d)).toBe('b');
+    const lines = learnLines(d);
+    expect(lines.map((l) => l.repertoireId)).toEqual(['b']);
+    expect(newKeys(lines)).toHaveLength(10);
+    expect(toLearnCount(d)).toBe(10);
+    expect(learnStart(d)).toEqual({ kind: 'drill' });
+  });
+
+  it('starts with the first repertoire in learn order when both are allowed', () => {
+    expect(nextLearnRepertoire(twoDay())).toBe('a');
+    expect(learnLines(twoDay()).map((l) => l.repertoireId)).toEqual(['a']);
+    expect(toLearnCount(twoDay())).toBe(10);
+  });
+
+  it('teaches only what is left of the first repertoire’s allowance', () => {
+    const d = twoDay({ learnedToday: learned(7, 'a') });
+    expect(nextLearnRepertoire(d)).toBe('a');
+    expect(newIn(learnLines(d), 'a')).toBe(3);
+    expect(newIn(learnLines(d), 'b')).toBe(0);
+  });
+
+  it('says the limit is reached when every repertoire with moves used its allowance', () => {
+    const d = twoDay({
+      learnedToday: new Map([
+        ['a', 10],
+        ['b', 10],
+      ]),
+    });
+    expect(nextLearnRepertoire(d)).toBeNull();
+    expect(learnLines(d)).toEqual([]);
+    expect(learnStart(d)).toEqual({ kind: 'limitReached' });
+    expect(toLearnCount(d)).toBe(0);
+  });
+
+  it('skips a repertoire set to 0', () => {
+    const d = twoDay({ newPerDayOf: new Map([['a', 0]]) });
+    expect(nextLearnRepertoire(d)).toBe('b');
+  });
+
+  it('skips a repertoire with every move learned, and a paused one', () => {
+    const learnedA = twoDay({ tracked: new Set(playerKeys(GRAPH_A)) });
+    expect(nextLearnRepertoire(learnedA)).toBe('b');
+    const pausedA = twoDay({
+      repertoires: [repertoire(GRAPH_A, 'a', false), repertoire(GRAPH_B, 'b')],
+    });
+    expect(nextLearnRepertoire(pausedA)).toBe('b');
+  });
+
+  it('has no next repertoire when every move is learned', () => {
+    const d = twoDay({
+      tracked: new Set([...playerKeys(GRAPH_A), ...playerKeys(GRAPH_B)]),
+    });
+    expect(nextLearnRepertoire(d)).toBeNull();
+    expect(learnStart(d)).toEqual({ kind: 'nothingLeft' });
+  });
+
+  it('keeps a focus on its repertoire, whatever the order', () => {
+    const d = twoDay({ focus: { repertoireId: 'b', chapterId: 'c1' } });
+    expect(learnLines(d).map((l) => l.repertoireId)).toEqual(['b']);
+    expect(newIn(learnLines(d), 'b')).toBe(10);
+  });
+
+  it('is limit reached for a focus whose repertoire used its allowance', () => {
+    const d = twoDay({
+      focus: { repertoireId: 'b', chapterId: 'c1' },
+      learnedToday: learned(10, 'b'),
+    });
+    expect(learnStart(d)).toEqual({ kind: 'limitReached' });
+  });
+});
+
+describe('withLearned per repertoire (R-238)', () => {
+  const START = new Date('2026-10-24T21:00:00Z');
+
+  it('counts a move learned today against the repertoire it was learned in', () => {
+    const [key = ''] = playerKeys(GRAPH_A);
+    const next = withLearned(
+      twoDay({ learnedToday: learned(2, 'a') }),
+      [{ key, repertoireId: 'a', at: NOW }],
+      START,
+    );
+    expect(next.learnedToday.get('a')).toBe(3);
+    expect(next.learnedToday.get('b')).toBeUndefined();
+    expect(allowanceIn(next, 'a')).toBe(7);
+    expect(allowanceIn(next, 'b')).toBe(10);
+  });
+
+  it('counts each repertoire’s moves against it', () => {
+    const [a1 = '', a2 = ''] = playerKeys(GRAPH_A);
+    const [b1 = ''] = playerKeys(GRAPH_B);
+    const next = withLearned(
+      twoDay(),
+      [
+        { key: a1, repertoireId: 'a', at: NOW },
+        { key: b1, repertoireId: 'b', at: NOW },
+        { key: a2, repertoireId: 'a', at: NOW },
+      ],
+      START,
+    );
+    expect(next.learnedToday).toEqual(
+      new Map([
+        ['a', 2],
+        ['b', 1],
+      ]),
+    );
   });
 });
 
@@ -198,7 +393,12 @@ describe('dueCount', () => {
                 reviews.set(k, reviewIn(k, days * DAY_MS));
             });
             const q = buildQueue(
-              { repertoires, reviews, learnedToday: 0 },
+              {
+                repertoires,
+                reviews,
+                learnedToday: new Map(),
+                newPerDayOf: new Map(),
+              },
               NOW,
               { reviews: 100, newPerDay: 0 },
             );
@@ -320,13 +520,13 @@ describe('learnLines and newKeys', () => {
     const d = day({
       ...reviewed(reviewIn(E4, DAY_MS)),
       limits: { reviews: 20, newPerDay: 3 },
-      learnedToday: 1,
+      learnedToday: learned(1),
     });
     expect(newKeys(learnLines(d))).toEqual([NF3, BC4]);
   });
 
   it('plans nothing once the allowance is used', () => {
-    expect(learnLines(day({ learnedToday: 10 }))).toEqual([]);
+    expect(learnLines(day({ learnedToday: learned(10) }))).toEqual([]);
   });
 
   it('plans only the active repertoires', () => {
@@ -366,10 +566,10 @@ describe('a focused training day (R-206)', () => {
       repertoires: [repertoire(other, 'r0'), repertoire(white)],
       tracked: new Set([E4]),
       focus,
-      learnedToday: 10,
+      learnedToday: learned(10),
     });
     expect(learnStart(focused)).toEqual({ kind: 'limitReached' });
-    expect(learnStart({ ...focused, learnedToday: 9 })).toEqual({
+    expect(learnStart({ ...focused, learnedToday: learned(9) })).toEqual({
       kind: 'drill',
     });
   });
@@ -377,13 +577,16 @@ describe('a focused training day (R-206)', () => {
 
 describe('learnStart (decision 11)', () => {
   it('says the limit is reached while moves are left but the allowance is used', () => {
-    expect(learnStart(day({ learnedToday: 10 }))).toEqual({
+    expect(learnStart(day({ learnedToday: learned(10) }))).toEqual({
       kind: 'limitReached',
     });
     expect(learnStart(day())).toEqual({ kind: 'drill' });
     expect(
       learnStart(
-        day({ tracked: new Set([E4, NF3, BC4, C3]), learnedToday: 10 }),
+        day({
+          tracked: new Set([E4, NF3, BC4, C3]),
+          learnedToday: learned(10),
+        }),
       ),
     ).toEqual({ kind: 'nothingLeft' });
   });
@@ -395,7 +598,11 @@ describe('withLearned (decision 2)', () => {
 
   it('a move learned in the browser is tracked, so no learn plan teaches it again', () => {
     expect(newKeys(learnLines(day()))).toContain(E4);
-    const caught = withLearned(day(), [{ key: E4, at: NOW }], DAY_START);
+    const caught = withLearned(
+      day(),
+      [{ key: E4, repertoireId: 'r1', at: NOW }],
+      DAY_START,
+    );
     expect(caught.tracked.has(E4)).toBe(true);
     expect(caught.reviews.get(E4)).toEqual(startReview(E4, NOW));
     expect(newKeys(learnLines(caught))).not.toContain(E4);
@@ -403,41 +610,63 @@ describe('withLearned (decision 2)', () => {
   });
   it('counts toward today’s allowance only when learned today', () => {
     expect(
-      withLearned(day(), [{ key: E4, at: NOW }], DAY_START).learnedToday,
+      withLearned(
+        day(),
+        [{ key: E4, repertoireId: 'r1', at: NOW }],
+        DAY_START,
+      ).learnedToday.get('r1'),
     ).toBe(1);
     expect(
-      withLearned(day(), [{ key: E4, at: DAY_START }], DAY_START).learnedToday,
+      withLearned(
+        day(),
+        [{ key: E4, repertoireId: 'r1', at: DAY_START }],
+        DAY_START,
+      ).learnedToday.get('r1'),
     ).toBe(1);
     const tomorrow = new Date(DAY_START.getTime() + DAY_MS);
     expect(
-      withLearned(day(), [{ key: E4, at: tomorrow }], DAY_START).learnedToday,
+      withLearned(
+        day(),
+        [{ key: E4, repertoireId: 'r1', at: tomorrow }],
+        DAY_START,
+      ).learnedToday.get('r1'),
     ).toBe(1);
     const yesterday = new Date(DAY_START.getTime() - 1);
     expect(
-      withLearned(day(), [{ key: E4, at: yesterday }], DAY_START).learnedToday,
-    ).toBe(0);
+      withLearned(
+        day(),
+        [{ key: E4, repertoireId: 'r1', at: yesterday }],
+        DAY_START,
+      ).learnedToday.get('r1'),
+    ).toBeUndefined();
   });
   it('leaves a move the snapshot already tracks, and takes a key once', () => {
     const known = day({
       reviews: new Map([[E4, startReview(E4, NOW)]]),
       tracked: new Set([E4]),
-      learnedToday: 1,
+      learnedToday: learned(1),
     });
-    expect(withLearned(known, [{ key: E4, at: NOW }], DAY_START)).toBe(known);
+    expect(
+      withLearned(known, [{ key: E4, repertoireId: 'r1', at: NOW }], DAY_START),
+    ).toBe(known);
     const twice = withLearned(
       day(),
       [
-        { key: NF3, at: NOW },
-        { key: NF3, at: new Date(NOW.getTime() + 1000) },
+        { key: NF3, repertoireId: 'r1', at: NOW },
+        { key: NF3, repertoireId: 'r1', at: new Date(NOW.getTime() + 1000) },
       ],
       DAY_START,
     );
-    expect(twice.learnedToday).toBe(1);
+    expect(twice.learnedToday.get('r1')).toBe(1);
     expect(twice.reviews.get(NF3)).toEqual(startReview(NF3, NOW));
   });
   it('keeps the snapshot’s Reviews and tracked keys, and does not change it', () => {
     const base = day(reviewed(reviewIn(E4, DAY_MS)));
-    const caught = withLearned(base, [{ key: NF3, at: NOW }], DAY_START);
+    const caught = withLearned(
+      base,
+      [{ key: NF3, repertoireId: 'r1', at: NOW }],
+      DAY_START,
+    );
     expect([...caught.tracked]).toEqual([E4, NF3]);
     expect(caught.reviews.get(E4)).toEqual(reviewIn(E4, DAY_MS));
     expect(base.tracked.has(NF3)).toBe(false);
@@ -449,7 +678,11 @@ describe('withLearned (decision 2)', () => {
       ...reviewed(reviewIn(E4, DAY_MS)),
       knownWithoutLearning: new Set([E4]),
     });
-    const caught = withLearned(base, [{ key: NF3, at: NOW }], DAY_START);
+    const caught = withLearned(
+      base,
+      [{ key: NF3, repertoireId: 'r1', at: NOW }],
+      DAY_START,
+    );
     expect(caught).not.toBe(base);
     expect([...caught.knownWithoutLearning]).toEqual([E4]);
   });
@@ -462,7 +695,7 @@ describe('repertoireDay', () => {
     repertoires: [W, B],
     ...reviewed(reviewIn(E4, DAY_MS), reviewIn(BLACK_KEYS[0] ?? '', DAY_MS)),
     knownWithoutLearning: new Set([E4]),
-    learnedToday: 4,
+    learnedToday: learned(4),
     limits: { reviews: 5, newPerDay: 6 },
   });
 
@@ -472,7 +705,7 @@ describe('repertoireDay', () => {
     expect(narrowed.reviews).toBe(base.reviews);
     expect(narrowed.tracked).toBe(base.tracked);
     expect(narrowed.knownWithoutLearning).toBe(base.knownWithoutLearning);
-    expect(narrowed.learnedToday).toBe(4);
+    expect(narrowed.learnedToday).toBe(base.learnedToday);
     expect(narrowed.limits).toBe(base.limits);
     expect(base.repertoires).toEqual([W, B]);
   });
@@ -507,9 +740,11 @@ describe('repertoireLearn', () => {
     expect(repertoireLearn(d(), 'b')).toEqual({ kind: 'drill' });
   });
   it('is limit reached with moves left but the allowance used', () => {
-    expect(repertoireLearn(d({ learnedToday: 10 }), 'b')).toEqual({
-      kind: 'limitReached',
-    });
+    expect(repertoireLearn(d({ learnedToday: learned(10, 'b') }), 'b')).toEqual(
+      {
+        kind: 'limitReached',
+      },
+    );
   });
   it('has nothing left once its own moves are tracked, whatever the others hold', () => {
     const tracked = d({ tracked: new Set(BLACK_KEYS) });
@@ -614,9 +849,9 @@ describe('trainingCounts', () => {
 describe('toLearnCount', () => {
   it('is the new moves a learn session would teach now', () => {
     expect(toLearnCount(day())).toBe(4);
-    expect(toLearnCount(day({ learnedToday: 8 }))).toBe(2);
+    expect(toLearnCount(day({ learnedToday: learned(8) }))).toBe(2);
     expect(toLearnCount(day(reviewed(reviewIn(E4, DAY_MS))))).toBe(3);
-    expect(toLearnCount(day({ learnedToday: 10 }))).toBe(0);
+    expect(toLearnCount(day({ learnedToday: learned(10) }))).toBe(0);
   });
 });
 
@@ -652,7 +887,7 @@ describe('startState', () => {
     const d = day({
       ...reviewed(reviewIn(E4, DAY_MS)),
       limits: { reviews: 20, newPerDay: 3 },
-      learnedToday: 1,
+      learnedToday: learned(1),
     });
     expect(startState(d, 'review', NOW)).toEqual({
       kind: 'nothingDue',
@@ -665,7 +900,9 @@ describe('startState', () => {
   });
 
   it('is limit reached when moves are left but the allowance is used', () => {
-    expect(startState(day({ learnedToday: 10 }), 'learn', NOW)).toEqual({
+    expect(
+      startState(day({ learnedToday: learned(10) }), 'learn', NOW),
+    ).toEqual({
       kind: 'limitReached',
     });
   });
@@ -678,7 +915,9 @@ describe('startState', () => {
   });
 
   it('is nothing due with nothing to learn once today’s allowance is used', () => {
-    expect(startState(day({ learnedToday: 12 }), 'review', NOW)).toEqual({
+    expect(
+      startState(day({ learnedToday: learned(12) }), 'review', NOW),
+    ).toEqual({
       kind: 'nothingDue',
       toLearn: 0,
     });

@@ -48,7 +48,8 @@ function day(
     reviews: new Map(reviews.map((r) => [r.key, r])),
     tracked: new Set(reviews.map((r) => r.key)),
     knownWithoutLearning: new Set(),
-    learnedToday: 0,
+    learnedToday: new Map(),
+    newPerDayOf: new Map(),
     limits: { reviews: 20, newPerDay: 10 },
     ...overrides,
   };
@@ -97,13 +98,41 @@ describe('todayRows', () => {
   });
 
   it('cannot learn once today has learned the new moves a day', () => {
-    const rows = todayRows(day([W], [], { learnedToday: 10 }), NOW);
+    const rows = todayRows(
+      day([W], [], { learnedToday: new Map([['w', 10]]) }),
+      NOW,
+    );
     expect(rows.map((r) => r.canLearn)).toEqual([false]);
   });
 
   it('can learn with one new move of the day left', () => {
-    const rows = todayRows(day([W], [], { learnedToday: 9 }), NOW);
+    const rows = todayRows(
+      day([W], [], { learnedToday: new Map([['w', 9]]) }),
+      NOW,
+    );
     expect(rows.map((r) => r.canLearn)).toEqual([true]);
+  });
+
+  it('can learn in a repertoire while another has used its allowance (R-238)', () => {
+    const rows = todayRows(
+      day([W, B], [], { learnedToday: new Map([['w', 10]]) }),
+      NOW,
+    );
+    expect(rows.map((r) => [r.repertoireId, r.canLearn])).toEqual([
+      ['w', false],
+      ['b', true],
+    ]);
+  });
+
+  it('cannot learn in a repertoire set to 0, whatever the default (R-238)', () => {
+    const rows = todayRows(
+      day([W, B], [], { newPerDayOf: new Map([['b', 0]]) }),
+      NOW,
+    );
+    expect(rows.map((r) => [r.repertoireId, r.canLearn])).toEqual([
+      ['w', true],
+      ['b', false],
+    ]);
   });
 
   it('starts a review before learning when moves are due', () => {
@@ -124,7 +153,12 @@ describe('todayRows', () => {
 
   it('reviews due moves even with the day allowance used', () => {
     const rows = todayRows(
-      day([W, B], [dueNow(E4)], { learnedToday: 10 }),
+      day([W, B], [dueNow(E4)], {
+        learnedToday: new Map([
+          ['w', 10],
+          ['b', 10],
+        ]),
+      }),
       NOW,
     );
     expect(rows.map((r) => [r.repertoireId, r.canLearn, r.action])).toEqual([

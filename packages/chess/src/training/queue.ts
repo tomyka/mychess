@@ -41,8 +41,16 @@ export interface QueueInput {
   readonly repertoires: readonly TrainingRepertoire[];
   /** The player's Reviews by review key. */
   readonly reviews: ReadonlyMap<string, ReviewState>;
-  /** New moves already learned today; they count against the allowance. */
-  readonly learnedToday: number;
+  /**
+   * New moves learned today by the repertoire that taught them (R-238);
+   * each counts against that repertoire's allowance only.
+   */
+  readonly learnedToday: ReadonlyMap<string, number>;
+  /**
+   * The player's own new-moves-a-day number of a repertoire (R-238); a
+   * repertoire without one uses `limits.newPerDay`, the player's default.
+   */
+  readonly newPerDayOf: ReadonlyMap<string, number>;
   /**
    * Keys already shown for learning in this session: "continue" (R-62)
    * leaves them out of the new moves, so the next batch teaches other moves.
@@ -123,11 +131,41 @@ function dueAt(
   return review !== undefined && isDue(review, now) ? review : undefined;
 }
 
-/** R-62, R-146: the new moves today still allows, never below zero. */
-export const newMovesLeft = (
+/** R-238: a repertoire's new moves a day: its own number, else the default. */
+export const newPerDayIn = (
+  input: Pick<QueueInput, 'newPerDayOf'>,
   limits: Pick<QueueLimits, 'newPerDay'>,
-  learnedToday: number,
-): number => Math.max(0, limits.newPerDay - learnedToday);
+  repertoireId: string,
+): number => input.newPerDayOf.get(repertoireId) ?? limits.newPerDay;
+
+/**
+ * R-62, R-146, R-238: the new moves today still allows in a repertoire,
+ * never below zero.
+ */
+export const newMovesLeft = (
+  input: Pick<QueueInput, 'newPerDayOf' | 'learnedToday'>,
+  limits: Pick<QueueLimits, 'newPerDay'>,
+  repertoireId: string,
+): number =>
+  Math.max(
+    0,
+    newPerDayIn(input, limits, repertoireId) -
+      (input.learnedToday.get(repertoireId) ?? 0),
+  );
+
+/** `fresh` cut to what `left` allows in each repertoire, order kept. */
+function cappedPerRepertoire(
+  fresh: readonly QueueItem[],
+  left: (repertoireId: string) => number,
+): QueueItem[] {
+  const taken = new Map<string, number>();
+  return fresh.filter((item) => {
+    const n = taken.get(item.repertoireId) ?? 0;
+    if (n >= left(item.repertoireId)) return false;
+    taken.set(item.repertoireId, n + 1);
+    return true;
+  });
+}
 
 /** Which limit, if any, is out of the range R-62 allows. */
 function invalidLimit(limits: QueueLimits): keyof QueueLimits | null {
@@ -144,7 +182,9 @@ function invalidLimit(limits: QueueLimits): keyof QueueLimits | null {
 
 /**
  * The queue at `now`: up to `limits.reviews` Due Reviews, the earliest due
- * first, and new moves up to what is left of today's allowance. Refuses
+ * first, and new moves up to what is left of each repertoire's allowance
+ * today (R-238); a move several repertoires hold counts in the first that
+ * holds it (`heldMoves`). Refuses
  * limits out of range rather than clamping them.
  */
 export function buildQueue(
@@ -174,7 +214,9 @@ export function buildQueue(
         .sort((a, b) => a.due - b.due)
         .slice(0, limits.reviews)
         .map((d) => d.item),
-      newMoves: fresh.slice(0, newMovesLeft(limits, input.learnedToday)),
+      newMoves: cappedPerRepertoire(fresh, (id) =>
+        newMovesLeft(input, limits, id),
+      ),
     },
   };
 }

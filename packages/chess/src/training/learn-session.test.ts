@@ -25,7 +25,7 @@ const now = new Date('2026-10-25T10:00:00Z');
 const plan = learnPlan(
   [{ id: 'r', graph: italian, active: true }],
   new Set(),
-  10,
+  () => 10,
 );
 function lineAt(i: number): LearnLine {
   const line = plan[i];

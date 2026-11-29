@@ -281,7 +281,8 @@ describe('same-day relearning (R-78)', () => {
         {
           repertoires: [{ id: 'r', graph: one, active: true }],
           reviews: new Map([[e4, lapsed]]),
-          learnedToday: 0,
+          learnedToday: new Map(),
+          newPerDayOf: new Map(),
         },
         at,
       );

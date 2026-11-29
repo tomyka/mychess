@@ -122,6 +122,7 @@ export {
 export type { EcoEntry } from './openings/data/eco';
 export {
   advanceLearn,
+  allowanceIn,
   allTracked,
   answerReview,
   buildQueue,
@@ -142,7 +143,10 @@ export {
   mastered,
   moveState,
   newKeys,
+  newPerDayIn,
+  newPerDayOfRepertoire,
   nextDue,
+  nextLearnRepertoire,
   nextReview,
   percentLearned,
   playLearn,

@@ -67,8 +67,9 @@ const wide = graph(
 const input = (
   repertoires: QueueInput['repertoires'],
   reviews: ReadonlyMap<string, ReviewState> = new Map(),
-  learnedToday = 0,
-): QueueInput => ({ repertoires, reviews, learnedToday });
+  learnedToday: ReadonlyMap<string, number> = new Map(),
+  newPerDayOf: ReadonlyMap<string, number> = new Map(),
+): QueueInput => ({ repertoires, reviews, learnedToday, newPerDayOf });
 
 /** A Review for `key` whose first review fell due `daysAgo` days before now. */
 const dueReview = (key: string, daysAgo: number): ReviewState =>
@@ -300,11 +301,52 @@ describe('buildQueue', () => {
       input(
         [{ id: 'r1', graph: white, active: true }],
         new Map(),
-        QUEUE_LIMITS.newPerDay - 1,
+        new Map([['r1', QUEUE_LIMITS.newPerDay - 1]]),
       ),
       now,
     );
     expect(q.newMoves).toHaveLength(1);
+  });
+
+  it('offers new moves up to each repertoire’s allowance left (R-238)', () => {
+    const q = queueOf(
+      input(
+        [
+          { id: 'a', graph: wide, active: true },
+          { id: 'b', graph: white, active: true },
+          { id: 'c', graph: black, active: true },
+        ],
+        new Map(),
+        new Map([
+          ['a', 9],
+          ['c', 2],
+        ]),
+        new Map([['b', 2]]),
+      ),
+      now,
+      { reviews: 20, newPerDay: 10 },
+    );
+    const per = (id: string) =>
+      q.newMoves.filter((m) => m.repertoireId === id).length;
+    expect(per('a')).toBe(1);
+    expect(per('b')).toBe(2);
+    expect(per('c')).toBe(2);
+  });
+
+  it('gives a repertoire set to 0 no new moves, the others theirs (R-238)', () => {
+    const q = queueOf(
+      input(
+        [
+          { id: 'a', graph: wide, active: true },
+          { id: 'b', graph: white, active: true },
+        ],
+        new Map(),
+        new Map(),
+        new Map([['a', 0]]),
+      ),
+      now,
+    );
+    expect(q.newMoves.map((m) => m.san)).toEqual(['e4', 'Nf3', 'Bc4']);
   });
 
   it('shows the same review key once even if two repertoires hold it', () => {
@@ -419,7 +461,7 @@ describe('buildQueue', () => {
               input(
                 [{ id: 'r1', graph: wide, active: true }],
                 reviews,
-                learnedToday,
+                new Map([['r1', learnedToday]]),
               ),
               now,
               { reviews: sessionSize, newPerDay },
