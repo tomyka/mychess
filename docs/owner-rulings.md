@@ -271,6 +271,8 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-235** (#381, 2026-11-28): An invite link names its coach (display name) and, for a group invite, the group's name to a visitor who is not signed in, on the sign-in page reached from the link. Nothing about the coach's players is shown; an invalid link shows no name.
 - **R-236** (#381, 2026-11-28): The signed-in confirm page of a group invite lists the repertoires currently assigned to that group, each with its deadline, before the player accepts. Not shown to signed-out visitors.
 - **R-237** (#381, 2026-11-28): My coaches is always shown in Settings and the account menu, for every account; with no coach it says that a coach links with you by sending an invite link. Settings keeps explicit Save buttons (no save on change).
+- **R-238** (#405, 2026-11-29): The daily new-move limit applies to each repertoire on its own. Settings keeps "New moves a day" (0-50, default 10) as the player's default and lists every repertoire the player trains (own and assigned, paused too), each with its own optional number (0-50); a repertoire's allowance is its own number if set, else the default; 0 means review only for it. A move counts against the repertoire whose learn pass taught it; "I know this" counts against none (R-147). Session size stays per player. Amends R-142 and R-146.
+- **R-239** (#405, 2026-11-29): Today's hero "Learn N new moves" starts a learn session in the first repertoire, in R-145 order, that still has new moves left today, with up to its remaining allowance; the other repertoires keep their own Learn in Today's list (R-221). Refines R-145 for the hero.
 
 ## Open questions
 
