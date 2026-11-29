@@ -79,15 +79,16 @@ and leaving nulls out. The snapshot carries the map.
   `newMovesLeft(repertoireId)` = max(0, (own number ?? default) - learned
   today in it). The training day, the queue, the summary line and Today
   read only this.
-- `buildQueue`: new moves are each active repertoire's unlearned moves in
-  line order, capped at its allowance left. A key two repertoires share is
-  offered under the first repertoire in R-145 order that holds it (as
-  `heldMoves` names it today); it counts against that repertoire when
-  learned.
+- The learn plan decides which new moves a session teaches, each
+  repertoire within its allowance left. A key two repertoires share is
+  taught once, by the first session that reaches it, and counts against
+  the repertoire whose learn pass taught it (R-238): a repertoire with no
+  allowance left does not hold the key back from a later one.
 - Learn scope: a learn session scoped to a repertoire takes only its moves.
-  An unscoped learn session (the hero, R-239) takes the moves of the first
-  repertoire in R-145 order with an allowance left and unlearned moves, and
-  is titled by it (R-224). An unscoped review session is unchanged.
+  An unscoped learn session takes the moves of the first repertoire in
+  R-145 order with an allowance left and unlearned moves (R-239). The hero
+  links to a session scoped to that repertoire, so it is titled by it
+  (R-224). An unscoped review session is unchanged.
 - The validation of R-62 ranges stays in the domain (`packages/domain`
   training settings): the default 0-50, each own number 0-50 or empty.
 
@@ -119,7 +120,9 @@ end of the same row. No new primary button (Settings has none).
 
 The summary line's learn part and "limit reached" text use the
 repertoire's allowance; the limit named is the repertoire's own number or
-the default.
+the default. At 0 it reads "Review only: no new moves a day for this
+repertoire." (R-238: 0 means review only), with the same link to the
+setting.
 
 ### Text
 
