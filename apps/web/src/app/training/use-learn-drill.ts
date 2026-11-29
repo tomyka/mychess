@@ -58,7 +58,7 @@ function played(
 const LEARN_RULES: DrillRules<LearnDrillState> = {
   start: ({ day, data }) =>
     startLearnDrill(learnLines(day), day.reviews, {
-      arrows: data.settings.learnArrows,
+      arrows: data.learnArrows,
     }),
   frameOf,
   play: played,

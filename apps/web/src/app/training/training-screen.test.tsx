@@ -89,10 +89,10 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     reviews: [],
     tracked: [],
     knownWithoutLearning: [],
-    learnedToday: [],
-    newPerDayOf: [],
     coachNotes: [],
-    settings: { sessionSize: 20, newPerDay: 10, learnArrows: true },
+    limits: { reviews: 20 },
+    allowance: { newPerDay: 10, ownNewPerDay: [], taughtToday: [] },
+    learnArrows: true,
     now: NOW,
     ...overrides,
   };
@@ -131,7 +131,7 @@ describe('the training screen with nothing due', () => {
       data({
         reviews: [{ ...due, fsrs: { ...due.fsrs, due: NEXT } }],
         tracked: [D4],
-        settings: { sessionSize: 20, newPerDay: 3, learnArrows: true },
+        allowance: { newPerDay: 3, ownNewPerDay: [], taughtToday: [] },
       }),
     );
     expect(heading(T.empty.nothingDue.title)).toBeDefined();
@@ -146,8 +146,7 @@ describe('the training screen with nothing due', () => {
   it('offers no new moves when today’s allowance is used', () => {
     renderScreen(
       data({
-        settings: { sessionSize: 20, newPerDay: 2, learnArrows: true },
-        learnedToday: [[ID, 2]],
+        allowance: { newPerDay: 2, ownNewPerDay: [], taughtToday: [[ID, 2]] },
       }),
     );
     expect(heading(T.empty.nothingDue.title)).toBeDefined();
@@ -163,7 +162,9 @@ describe('the training screen with nothing due', () => {
 
   it('shows nothing due as an accent card with the learn button inverted', () => {
     renderScreen(
-      data({ settings: { sessionSize: 20, newPerDay: 3, learnArrows: true } }),
+      data({
+        allowance: { newPerDay: 3, ownNewPerDay: [], taughtToday: [] },
+      }),
     );
     const card = heading(T.empty.nothingDue.title).closest('section');
     expect(card?.className).toContain('bg-accent');
@@ -209,7 +210,7 @@ describe('the training screen with nothing to learn', () => {
     renderScreen(
       data({
         mode: 'learn',
-        settings: { sessionSize: 20, newPerDay: 0, learnArrows: true },
+        allowance: { newPerDay: 0, ownNewPerDay: [], taughtToday: [] },
       }),
     );
     expect(heading(T.empty.limitReached.title)).toBeDefined();
@@ -220,7 +221,7 @@ describe('the training screen with nothing to learn', () => {
     renderScreen(
       data({
         mode: 'learn',
-        settings: { sessionSize: 20, newPerDay: 0, learnArrows: true },
+        allowance: { newPerDay: 0, ownNewPerDay: [], taughtToday: [] },
       }),
     );
     const card = heading(T.empty.limitReached.title).closest('section');

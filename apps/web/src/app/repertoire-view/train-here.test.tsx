@@ -12,7 +12,7 @@ import { graphOf, TAIMANOV } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
 import type { KnowCounts, KnowOutcome } from '../repertoires/know-actions';
 import { currentLineIndex } from './current-line';
-import { trainNow } from './test-training';
+import { learning, trainNow } from './test-training';
 import { knowChoices, TrainHere } from './train-here';
 
 const server = vi.hoisted(() => ({
@@ -57,11 +57,7 @@ function renderHere(
       <TrainHere
         training={trainNow({
           repertoireId: ID,
-          learn: {
-            tracked: [],
-            learnedToday,
-            newPerDay: 20,
-          },
+          learn: learning(ID, { newPerDay: 20, learnedToday }),
         })}
         graph={taimanov}
         chapterId={CHAPTER}

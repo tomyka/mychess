@@ -5,15 +5,13 @@ import 'server-only';
 // starts from the session account: a value from the URL only narrows the
 // scope, and the snapshot query checks it is a repertoire the player trains.
 import {
-  dailyLimit,
+  allowanceOf,
   nextDue,
   nextLearnRepertoire,
   progressOf,
   repertoireLearn,
   standingOf,
   todayRows,
-  trackedIn,
-  taughtTodayIn,
   trackedReviews,
   trainingCounts,
   type LearnFocus,
@@ -39,8 +37,11 @@ import {
   type RepertoireKind,
 } from '@mychess/domain';
 import { cache } from 'react';
-import type { LearnScope } from '../lib/learn-scope';
-import { trainingDay } from '../lib/training-day';
+import {
+  encodeDay,
+  encodeRepertoireLearn,
+  type LearnDayData,
+} from '../lib/day-codec';
 import type { TrainingData } from '../lib/training-data';
 import { chapterTitlesOf } from './chapter-names';
 import { getDb } from './db';
@@ -97,24 +98,29 @@ async function readSnapshot(
 }
 
 /**
- * The training day a snapshot holds, built from its Maps and Sets by the
- * builder the browser's `dayOf` uses too (lib/training-day.ts), without the
- * plain-data arrays the page's payload needs.
+ * The training day a snapshot holds, without a focus: the one place the
+ * server reads a snapshot into a day. The page gets it through the codec
+ * (lib/day-codec.ts), so the browser decodes this same day. Its limits are
+ * the player's session size (R-62); its Allowance the player's default new
+ * moves a day (R-146), each repertoire's own number and the moves each
+ * learned today (R-238).
  */
-const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay =>
-  trainingDay({
-    repertoires: snapshot.entries.map(({ repertoire }) => ({
-      id: repertoire.id,
-      graph: repertoire.graph,
-      active: repertoire.active,
-    })),
-    reviews: snapshot.reviews.values(),
-    tracked: snapshot.tracked,
-    knownWithoutLearning: snapshot.knownWithoutLearning,
-    learnedToday: snapshot.learnedToday,
-    newPerDayOf: snapshot.newPerDayOf,
-    settings: snapshot.settings,
-  });
+const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
+  repertoires: snapshot.entries.map(({ repertoire }) => ({
+    id: repertoire.id,
+    graph: repertoire.graph,
+    active: repertoire.active,
+  })),
+  reviews: snapshot.reviews,
+  tracked: snapshot.tracked,
+  knownWithoutLearning: snapshot.knownWithoutLearning,
+  allowance: allowanceOf({
+    newPerDay: snapshot.settings.newPerDay,
+    own: snapshot.newPerDayOf,
+    taught: snapshot.learnedToday,
+  }),
+  limits: { reviews: snapshot.settings.sessionSize },
+});
 
 type SnapshotEntry = TrainingSnapshot['entries'][number];
 
@@ -153,12 +159,8 @@ function snapshotData(
       side,
       graph,
     })),
-    reviews: [...snapshot.reviews.values()],
-    tracked: [...snapshot.tracked],
-    knownWithoutLearning: [...snapshot.knownWithoutLearning],
-    learnedToday: [...snapshot.learnedToday],
-    newPerDayOf: [...snapshot.newPerDayOf],
-    settings: snapshot.settings,
+    ...encodeDay(snapshotDay(snapshot)),
+    learnArrows: snapshot.settings.learnArrows,
     now,
   };
 }
@@ -334,7 +336,8 @@ export async function trainedStandings(
 export interface TrainNow {
   readonly repertoireId: string;
   readonly counts: TrainingCounts;
-  readonly learn: LearnScope;
+  /** What learning it alone reads, narrowed to it by the codec (lib/day-codec.ts). */
+  readonly learn: LearnDayData;
   readonly limitReached: boolean;
 }
 
@@ -353,15 +356,11 @@ export interface RepertoireTraining {
 
 /** The trainable part of `entry` on `day` as of `now`. */
 function trainNow(entry: SnapshotEntry, day: TrainingDay, now: Date): TrainNow {
-  const { id, graph } = entry.repertoire;
+  const { id } = entry.repertoire;
   return {
     repertoireId: id,
     counts: trainingCounts(day, now),
-    learn: {
-      tracked: trackedIn(graph, day.tracked),
-      learnedToday: taughtTodayIn(day.allowance, id),
-      newPerDay: dailyLimit(day.allowance, id),
-    },
+    learn: encodeRepertoireLearn(day, entry.repertoire),
     limitReached: repertoireLearn(day, id).kind === 'limitReached',
   };
 }

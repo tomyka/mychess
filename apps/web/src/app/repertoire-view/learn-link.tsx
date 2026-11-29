@@ -8,7 +8,7 @@ import {
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useMemo, type JSX } from 'react';
-import { learnDayOf } from '../../lib/learn-scope';
+import { decodeLearnDay } from '../../lib/day-codec';
 import { learnPath } from '../../lib/routes';
 import { TONAL_BUTTON } from '../buttons';
 import type { TrainNow } from '../../server/training';
@@ -33,12 +33,16 @@ export function LearnLink({
   const { chapterId, lineIndex } = focus;
   const count = useMemo(
     () =>
-      toLearnCount(
-        learnDayOf(repertoireId, graph, learn, {
+      // The page's repertoire alone, as its narrowed learning decodes: a
+      // trainable one is active, so its chapter or line is planned.
+      toLearnCount({
+        ...decodeLearnDay(learn, [{ id: repertoireId, graph, active: true }]),
+        focus: {
+          repertoireId,
           chapterId,
           ...(lineIndex === undefined ? {} : { lineIndex }),
-        }),
-      ),
+        },
+      }),
     [repertoireId, graph, learn, chapterId, lineIndex],
   );
   if (count === 0) return null;

@@ -1,8 +1,9 @@
-import { percentLearned, type Standing } from '@mychess/chess';
+import { dailyLimit, percentLearned, type Standing } from '@mychess/chess';
 import { assignmentBadges, deadlineNearness } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX } from 'react';
+import { decodeAllowance } from '../../lib/day-codec';
 import { ROUTES, trainingPath } from '../../lib/routes';
 import { AssignmentBadges } from '../assignment-badges';
 import { COMPACT_TONAL } from '../buttons';
@@ -63,7 +64,12 @@ function TrainLinks({
       ) : null}
       {limitReached ? (
         <p className="text-sm text-fg-muted">
-          {limit('limitReached', { count: training.learn.newPerDay })}{' '}
+          {limit('limitReached', {
+            count: dailyLimit(
+              decodeAllowance(training.learn.allowance),
+              repertoireId,
+            ),
+          })}{' '}
           <Link href={ROUTES.trainingSettings} className={TEXT_LINK}>
             {limit('limitSettings')}
           </Link>

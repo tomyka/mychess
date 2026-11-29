@@ -7,7 +7,7 @@ import { MESSAGES } from '../../i18n/catalogue';
 import { TONAL_BUTTON } from '../buttons';
 import { LearnLink } from './learn-link';
 import type { TrainNow } from '../../server/training';
-import { trainNow } from './test-training';
+import { learning, trainNow } from './test-training';
 
 const london = graphOf(LONDON);
 const chapterId = london.chapters[0]?.id ?? '';
@@ -17,11 +17,7 @@ const training = (learnedToday: number): TrainNow =>
   trainNow({
     repertoireId: 'r1',
     counts: { due: 0, toLearn: 2 },
-    learn: {
-      tracked: [],
-      learnedToday,
-      newPerDay: 2,
-    },
+    learn: learning('r1', { newPerDay: 2, learnedToday }),
   });
 
 function renderLink(

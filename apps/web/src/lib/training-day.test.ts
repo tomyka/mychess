@@ -2,7 +2,6 @@
 // that reads it. The rules themselves are chess's tests (training-day).
 import {
   allowanceLeft,
-  allowanceOf,
   dueReviews,
   learnLines,
   moveKey,
@@ -17,7 +16,8 @@ import {
 } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import { graphOf, LONDON, TAIMANOV } from '../../test/fixtures/repertoires';
-import { dayOf, trainingDay } from './training-day';
+import type { AllowanceData } from './day-codec';
+import { dayOf } from './training-day';
 import type { TrainingData } from './training-data';
 
 const NOW = new Date('2026-10-25T08:00:00Z');
@@ -57,14 +57,22 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     reviews: [],
     tracked: [],
     knownWithoutLearning: [],
-    learnedToday: [],
-    newPerDayOf: [],
     coachNotes: [],
-    settings: { sessionSize: 20, newPerDay: 10, learnArrows: true },
+    limits: { reviews: 20 },
+    allowance: { newPerDay: 10, ownNewPerDay: [], taughtToday: [] },
+    learnArrows: true,
     now: NOW,
     ...overrides,
   };
 }
+
+/** The default Allowance, 10 new moves a day, with `overrides`. */
+const allowance = (overrides: Partial<AllowanceData>): AllowanceData => ({
+  newPerDay: 10,
+  ownNewPerDay: [],
+  taughtToday: [],
+  ...overrides,
+});
 
 /** A Review of `key` due at `due`. */
 function reviewDue(key: string, due: Date) {
@@ -100,7 +108,7 @@ describe('a training snapshot as a training day', () => {
       data({
         reviews: ALL_KEYS.map((key) => reviewDue(key, NOW)),
         tracked: ALL_KEYS,
-        settings: { sessionSize: 10, newPerDay: 10, learnArrows: true },
+        limits: { reviews: 10 },
       }),
     );
     expect(dueReviews(day, NOW)).toHaveLength(10);
@@ -110,16 +118,17 @@ describe('a training snapshot as a training day', () => {
   it('allows the new moves a day less those learned today', () => {
     const day = dayOf(
       data({
-        settings: { sessionSize: 20, newPerDay: 3, learnArrows: true },
-        learnedToday: [['r1', 1]],
+        allowance: allowance({ newPerDay: 3, taughtToday: [['r1', 1]] }),
       }),
     );
     expect(trainingCounts(day, NOW).toLearn).toBe(2);
     const spent = data({
-      learnedToday: [
-        ['r1', 10],
-        ['r2', 10],
-      ],
+      allowance: allowance({
+        taughtToday: [
+          ['r1', 10],
+          ['r2', 10],
+        ],
+      }),
     });
     expect(startState(dayOf(spent), 'learn', NOW)).toEqual({
       kind: 'limitReached',
@@ -128,7 +137,12 @@ describe('a training snapshot as a training day', () => {
 
   it('gives each repertoire its own number less those learned in it (R-238)', () => {
     const day = dayOf(
-      data({ learnedToday: [['r1', 2]], newPerDayOf: [['r1', 5]] }),
+      data({
+        allowance: allowance({
+          taughtToday: [['r1', 2]],
+          ownNewPerDay: [['r1', 5]],
+        }),
+      }),
     );
     expect(allowanceLeft(day.allowance, 'r1')).toBe(3);
     expect(allowanceLeft(day.allowance, 'r2')).toBe(10);
@@ -144,7 +158,10 @@ describe('a training snapshot as a training day', () => {
     const fresh = learnLines(dayOf(data({ mode: 'learn' })));
     expect(new Set(fresh.map((l) => l.repertoireId))).toEqual(new Set(['r1']));
     const londonDone = dayOf(
-      data({ mode: 'learn', learnedToday: [['r1', 10]] }),
+      data({
+        mode: 'learn',
+        allowance: allowance({ taughtToday: [['r1', 10]] }),
+      }),
     );
     expect(new Set(learnLines(londonDone).map((l) => l.repertoireId))).toEqual(
       new Set(['r2']),
@@ -177,45 +194,6 @@ describe('a snapshot with a focus (R-206)', () => {
 
   it('learns every repertoire without one', () => {
     expect(dayOf(data({ mode: 'learn' })).focus).toBeUndefined();
-  });
-});
-
-describe('one builder for arrays and for a snapshot’s Maps and Sets', () => {
-  it('builds the same day from either, with the settings as its limits (R-146)', () => {
-    const reviews = [reviewDue(D4, LATER)];
-    const parts = {
-      repertoires: [{ id: 'r1', graph: london, active: true }],
-      settings: { sessionSize: 15, newPerDay: 4, learnArrows: false },
-    };
-    const fromArrays = trainingDay({
-      ...parts,
-      reviews,
-      tracked: [D4],
-      knownWithoutLearning: [D4],
-      learnedToday: [['r1', 2]],
-      newPerDayOf: [['r1', 6]],
-    });
-    const fromSets = trainingDay({
-      ...parts,
-      reviews: new Map(reviews.map((r) => [r.key, r])).values(),
-      tracked: new Set([D4]),
-      knownWithoutLearning: new Set([D4]),
-      learnedToday: new Map([['r1', 2]]),
-      newPerDayOf: new Map([['r1', 6]]),
-    });
-    expect(fromSets).toEqual(fromArrays);
-    expect(fromArrays).toEqual({
-      repertoires: parts.repertoires,
-      reviews: new Map([[D4, reviews[0]]]),
-      tracked: new Set([D4]),
-      knownWithoutLearning: new Set([D4]),
-      allowance: allowanceOf({
-        newPerDay: 4,
-        own: [['r1', 6]],
-        taught: [['r1', 2]],
-      }),
-      limits: { reviews: 15 },
-    });
   });
 });
 

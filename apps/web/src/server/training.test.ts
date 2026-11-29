@@ -167,11 +167,16 @@ describe('loadTraining', () => {
       tracked: ['k1|d4', 'k2|Bf4'],
       // The player's own "I know this" keys reach the browser (#383).
       knownWithoutLearning: ['k2|Bf4'],
-      // Each repertoire's learned today and own number, as pairs (R-238).
-      learnedToday: [[ID, 3]],
-      newPerDayOf: [[OTHER, 7]],
+      // The default, each repertoire's own number and learned today, as pairs (R-238).
+      allowance: {
+        newPerDay: 5,
+        ownNewPerDay: [[OTHER, 7]],
+        taughtToday: [[ID, 3]],
+      },
+      // The session size as the day's limits (R-62).
+      limits: { reviews: 20 },
       // The arrows setting reaches the page as stored (R-205).
-      settings: { sessionSize: 20, newPerDay: 5, learnArrows: false },
+      learnArrows: false,
       coachNotes: [],
       now: NOW,
     });
@@ -573,9 +578,8 @@ describe('repertoireTraining', () => {
         counts: { due: 3, toLearn: 0 },
         learn: {
           tracked: LONDON_KEYS,
-          learnedToday: 3,
           // No own number: the default (R-238).
-          newPerDay: 5,
+          allowance: { newPerDay: 5, ownNewPerDay: [], taughtToday: [[ID, 3]] },
         },
         // Every move is learned: nothing is left, which is no limit.
         limitReached: false,
@@ -652,10 +656,10 @@ describe('repertoireTraining', () => {
   it('sends only this repertoire’s tracked moves in its learn budget (R-206)', async () => {
     server.snapshot.mockResolvedValue(fresh(0));
     const training = await repertoireTraining(ROKAS, ID);
+    // Not the other repertoire's key, nor what it learned today.
     expect(training?.trainable?.learn).toEqual({
       tracked: [LONDON_KEYS[0]],
-      learnedToday: 0,
-      newPerDay: 3,
+      allowance: { newPerDay: 3, ownNewPerDay: [], taughtToday: [[ID, 0]] },
     });
     expect(training?.trainable?.counts.toLearn).toBe(3);
     expect(training?.trainable?.limitReached).toBe(false);
@@ -664,9 +668,10 @@ describe('repertoireTraining', () => {
   it('learns within the repertoire’s own number, not the default (R-238)', async () => {
     server.snapshot.mockResolvedValue(fresh(1, new Map([[ID, 5]])));
     const training = await repertoireTraining(ROKAS, ID);
-    expect(training?.trainable?.learn).toMatchObject({
-      learnedToday: 1,
-      newPerDay: 5,
+    expect(training?.trainable?.learn.allowance).toEqual({
+      newPerDay: 3,
+      ownNewPerDay: [[ID, 5]],
+      taughtToday: [[ID, 1]],
     });
     expect(training?.trainable?.counts.toLearn).toBe(4);
   });
@@ -678,8 +683,7 @@ describe('repertoireTraining', () => {
         counts: { due: 0, toLearn: 0 },
         learn: {
           tracked: [LONDON_KEYS[0]],
-          learnedToday: 3,
-          newPerDay: 3,
+          allowance: { newPerDay: 3, ownNewPerDay: [], taughtToday: [[ID, 3]] },
         },
         limitReached: true,
       },

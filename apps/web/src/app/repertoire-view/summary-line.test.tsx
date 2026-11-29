@@ -6,7 +6,7 @@ import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
 import type { RepertoireTraining } from '../../server/training';
 import { SummaryLine, type SummaryAssignment } from './summary-line';
-import { pageTraining, standingsOnly } from './test-training';
+import { learning, pageTraining, standingsOnly } from './test-training';
 
 const ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
 const a = MESSAGES.assignment;
@@ -148,11 +148,8 @@ describe('SummaryLine (spec, Summary row)', () => {
         {
           repertoireId: ID,
           counts: { due: 0, toLearn: 0 },
-          learn: {
-            tracked: [],
-            learnedToday: 3,
-            newPerDay: 3,
-          },
+          // Its own number, not the default (R-238).
+          learn: learning(ID, { newPerDay: 10, own: 3, learnedToday: 3 }),
           limitReached: true,
         },
         STANDING,
@@ -169,11 +166,7 @@ describe('SummaryLine (spec, Summary row)', () => {
         {
           repertoireId: ID,
           counts: { due: 0, toLearn: 0 },
-          learn: {
-            tracked: [],
-            learnedToday: 0,
-            newPerDay: 0,
-          },
+          learn: learning(ID, { newPerDay: 10, own: 0 }),
           limitReached: true,
         },
         STANDING,

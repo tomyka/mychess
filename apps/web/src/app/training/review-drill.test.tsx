@@ -119,10 +119,10 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     reviews: [dueReview(D4, 2), dueReview(BF4, 1)],
     tracked: [D4, BF4],
     knownWithoutLearning: [],
-    learnedToday: [],
-    newPerDayOf: [],
     coachNotes: [],
-    settings: { sessionSize: 20, newPerDay: 10, learnArrows: true },
+    limits: { reviews: 20 },
+    allowance: { newPerDay: 10, ownNewPerDay: [], taughtToday: [] },
+    learnArrows: true,
     now: NOW,
     ...overrides,
   };
@@ -589,7 +589,7 @@ describe('the review drill', () => {
         ],
         reviews: keys.map((key) => dueReview(key, 1)),
         tracked: keys,
-        settings: { sessionSize: 10, newPerDay: 10, learnArrows: true },
+        limits: { reviews: 10 },
       }),
     );
     /** The repertoire holds one White move in each position: the first. */
@@ -631,7 +631,7 @@ describe('the review drill', () => {
         ],
         reviews: keys.map((key) => dueReview(key, 1)),
         tracked: keys,
-        settings: { sessionSize: 10, newPerDay: 10, learnArrows: true },
+        limits: { reviews: 10 },
       }),
     );
     expect(counter()).toBe('0 / 10');

@@ -1,17 +1,18 @@
 // What the training page sends the browser (S6 decision 1): plain data the
 // server's loader (server/training.ts) fills from the session account's
 // snapshot, and the browser builds its queue and learn plan from (chess's
-// training day, through lib/training-day.ts). Types only, so both sides
-// share them without importing each other.
+// training day, through lib/training-day.ts). The day's own fields are the
+// codec's plain data (lib/day-codec.ts); the rest is the page's. Types
+// only, so both sides share them without importing each other.
 import type {
   LearnedMove,
   LearnFocus,
   RepertoireGraph,
-  ReviewState,
   Side,
   TrainingMode,
 } from '@mychess/chess';
-import type { OwnCoachNote, TrainingSettings } from '@mychess/domain';
+import type { OwnCoachNote } from '@mychess/domain';
+import type { DayData } from './day-codec';
 
 /** What every repertoire the player trains has, as the browser needs it. */
 interface EntryBase {
@@ -41,8 +42,14 @@ interface TrainingDataOther {
   readonly graph: RepertoireGraph;
 }
 
-/** What the training page sends the browser: plain data only. */
-export interface TrainingData {
+/**
+ * What the training page sends the browser: plain data only. The training
+ * day's own fields are the codec's `DayData`: the held Reviews (dormant
+ * ones left out), the tracked keys, the "I know this" keys (the player's
+ * own, so they may reach the browser, #383), the Allowance and the session
+ * size. Its repertoires are the entries.
+ */
+export interface TrainingData extends DayData {
   readonly mode: TrainingMode;
   /** In the learn order (R-145). */
   readonly entries: readonly TrainingDataEntry[];
@@ -53,21 +60,8 @@ export interface TrainingData {
    * every repertoire.
    */
   readonly others: readonly TrainingDataOther[];
-  /** The held Reviews (dormant ones left out). */
-  readonly reviews: readonly ReviewState[];
-  /** Tracked keys among them, a Review exists (R-181). */
-  readonly tracked: readonly string[];
-  /**
-   * The tracked keys whose Review entered by "I know this" (R-58): the
-   * player's own, so they may reach the browser (#383). R-151 counts such a
-   * move as skipped until its Review is first graded.
-   */
-  readonly knownWithoutLearning: readonly string[];
-  /** New moves learned in the player's day so far, by repertoire (R-147, R-238). */
-  readonly learnedToday: readonly (readonly [string, number])[];
-  /** The player's own new moves a day, by repertoire (R-238). */
-  readonly newPerDayOf: readonly (readonly [string, number])[];
-  readonly settings: TrainingSettings;
+  /** Whether a learn pass draws its arrows (R-205). */
+  readonly learnArrows: boolean;
   /**
    * The coach notes on the own entries: a sharing coach's (R-107) or one a
    * fork kept (R-43, R-49), each named; no coach account id reaches the

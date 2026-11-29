@@ -103,10 +103,10 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     reviews: [],
     tracked: [],
     knownWithoutLearning: [],
-    learnedToday: [],
-    newPerDayOf: [],
     coachNotes: [],
-    settings: { sessionSize: 20, newPerDay: 10, learnArrows: true },
+    limits: { reviews: 20 },
+    allowance: { newPerDay: 10, ownNewPerDay: [], taughtToday: [] },
+    learnArrows: true,
     now: NOW,
     ...overrides,
   };
@@ -411,7 +411,9 @@ describe('the learn drill, blind round', () => {
 describe('the learn drill’s done summary', () => {
   it('shows the moves learned and the progress, with no way to learn more today', () => {
     renderDrill(
-      data({ settings: { sessionSize: 20, newPerDay: 1, learnArrows: true } }),
+      data({
+        allowance: { newPerDay: 1, ownNewPerDay: [], taughtToday: [] },
+      }),
     );
     expect(counter()).toBe('0 / 1');
     play('d4');
@@ -436,7 +438,7 @@ describe('the learn drill’s done summary', () => {
   it('leads on to review when moves are due (R-62)', () => {
     renderDrill(
       data({
-        settings: { sessionSize: 20, newPerDay: 1, learnArrows: true },
+        allowance: { newPerDay: 1, ownNewPerDay: [], taughtToday: [] },
         reviews: [startReview(BF4, new Date(NOW.getTime() - DAY))],
         tracked: [BF4],
       }),
@@ -631,7 +633,7 @@ describe('the two-answers notice in learn (R-54, #330 decision 4)', () => {
     renderDrill(
       data({
         others: [OTHER],
-        settings: { sessionSize: 20, newPerDay: 10, learnArrows: false },
+        learnArrows: false,
       }),
     );
     expect(notice()).toBeNull();
@@ -650,7 +652,7 @@ describe('the two-answers notice in learn (R-54, #330 decision 4)', () => {
 describe('the learn drill with arrows off (R-205, #330 decision 1)', () => {
   const noArrows = (overrides: Partial<TrainingData> = {}) =>
     data({
-      settings: { sessionSize: 20, newPerDay: 10, learnArrows: false },
+      learnArrows: false,
       ...overrides,
     });
 

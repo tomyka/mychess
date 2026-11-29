@@ -25,10 +25,10 @@ const data: TrainingData = {
   reviews: [],
   tracked: [],
   knownWithoutLearning: [],
-  learnedToday: [],
-  newPerDayOf: [],
   coachNotes: [],
-  settings: { sessionSize: 20, newPerDay: 10, learnArrows: true },
+  limits: { reviews: 20 },
+  allowance: { newPerDay: 10, ownNewPerDay: [], taughtToday: [] },
+  learnArrows: true,
   now: NOW,
 };
 
