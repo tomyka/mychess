@@ -1,4 +1,4 @@
-import { QUEUE_LIMITS } from '@mychess/chess';
+import { DEFAULT_NEW_PER_DAY, QUEUE_LIMITS } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_TRAINING_SETTINGS,
@@ -97,7 +97,7 @@ describe('trainingSettingsSchema', () => {
   it("takes its limits' defaults from the chess queue", () => {
     expect(DEFAULT_TRAINING_SETTINGS).toEqual({
       sessionSize: QUEUE_LIMITS.reviews,
-      newPerDay: QUEUE_LIMITS.newPerDay,
+      newPerDay: DEFAULT_NEW_PER_DAY,
       learnArrows: true,
     });
   });

@@ -1,7 +1,8 @@
 // The snapshot read as chess's training day: each field reaches the rule
 // that reads it. The rules themselves are chess's tests (training-day).
 import {
-  allowanceIn,
+  allowanceLeft,
+  allowanceOf,
   dueReviews,
   learnLines,
   moveKey,
@@ -10,6 +11,7 @@ import {
   START_KEY,
   startReview,
   startState,
+  taughtTodayIn,
   todayRows,
   trainingCounts,
 } from '@mychess/chess';
@@ -128,8 +130,8 @@ describe('a training snapshot as a training day', () => {
     const day = dayOf(
       data({ learnedToday: [['r1', 2]], newPerDayOf: [['r1', 5]] }),
     );
-    expect(allowanceIn(day, 'r1')).toBe(3);
-    expect(allowanceIn(day, 'r2')).toBe(10);
+    expect(allowanceLeft(day.allowance, 'r1')).toBe(3);
+    expect(allowanceLeft(day.allowance, 'r2')).toBe(10);
   });
 
   it('plans no learned or skipped move again', () => {
@@ -207,9 +209,12 @@ describe('one builder for arrays and for a snapshot’s Maps and Sets', () => {
       reviews: new Map([[D4, reviews[0]]]),
       tracked: new Set([D4]),
       knownWithoutLearning: new Set([D4]),
-      learnedToday: new Map([['r1', 2]]),
-      newPerDayOf: new Map([['r1', 6]]),
-      limits: { reviews: 15, newPerDay: 4 },
+      allowance: allowanceOf({
+        newPerDay: 4,
+        own: [['r1', 6]],
+        taught: [['r1', 2]],
+      }),
+      limits: { reviews: 15 },
     });
   });
 });
@@ -244,7 +249,7 @@ describe('a snapshot caught up with the browser’s queue (#330 decision 2)', ()
     });
     expect(caught.tracked.has(D4)).toBe(true);
     expect(newKeys(learnLines(caught))).not.toContain(D4);
-    expect(caught.learnedToday).toEqual(new Map([['r1', 1]]));
+    expect(caught.allowance.taughtToday).toEqual(new Map([['r1', 1]]));
   });
 
   it('counts toward today only a queued move learned since the day began', () => {
@@ -253,6 +258,6 @@ describe('a snapshot caught up with the browser’s queue (#330 decision 2)', ()
       data({ queued: [{ key: D4, repertoireId: 'r1', at: yesterday }] }),
     );
     expect(caught.tracked.has(D4)).toBe(true);
-    expect(caught.learnedToday.get('r1') ?? 0).toBe(0);
+    expect(taughtTodayIn(caught.allowance, 'r1')).toBe(0);
   });
 });

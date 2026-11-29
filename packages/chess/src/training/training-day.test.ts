@@ -6,12 +6,12 @@ import {
   type RepertoireGraph,
   type Side,
 } from '../repertoire/graph';
+import { allowanceOf, allowanceLeft, taughtTodayIn } from './allowance';
 import { learnPlan, type LearnLine } from './learn-plan';
 import { buildQueue } from './queue';
 import { DAY_MS, startReview, type ReviewState } from './schedule';
 import type { TrainingRepertoire } from './scope';
 import {
-  allowanceIn,
   dayStanding,
   dueByRepertoire,
   dueCount,
@@ -19,7 +19,6 @@ import {
   learnLines,
   learnStart,
   newKeys,
-  newPerDayOfRepertoire,
   nextDue,
   nextLearnRepertoire,
   repertoireDay,
@@ -57,16 +56,36 @@ const repertoire = (
   active = true,
 ): TrainingRepertoire => ({ id, graph: g, active });
 
-function day(overrides: Partial<TrainingDay> = {}): TrainingDay {
+/**
+ * A day's parts to override, its Allowance given by its parts: the
+ * player's default `newPerDay`, each repertoire's own number
+ * (`newPerDayOf`) and the moves each taught today (`learnedToday`).
+ */
+interface DayOverrides extends Partial<TrainingDay> {
+  readonly newPerDay?: number;
+  readonly newPerDayOf?: ReadonlyMap<string, number>;
+  readonly learnedToday?: ReadonlyMap<string, number>;
+}
+
+function day(overrides: DayOverrides = {}): TrainingDay {
+  const {
+    newPerDay = 10,
+    newPerDayOf = new Map(),
+    learnedToday = new Map(),
+    ...rest
+  } = overrides;
   return {
     repertoires: [repertoire(white)],
     reviews: new Map(),
     tracked: new Set(),
     knownWithoutLearning: new Set(),
-    learnedToday: new Map(),
-    newPerDayOf: new Map(),
-    limits: { reviews: 20, newPerDay: 10 },
-    ...overrides,
+    allowance: allowanceOf({
+      newPerDay,
+      own: newPerDayOf,
+      taught: learnedToday,
+    }),
+    limits: { reviews: 20 },
+    ...rest,
   };
 }
 
@@ -136,7 +155,7 @@ const GRAPH_B = longLine(30, 'b');
 const twoRepertoires = [repertoire(GRAPH_A, 'a'), repertoire(GRAPH_B, 'b')];
 
 /** A day training `twoRepertoires` with nothing learned yet. */
-const twoDay = (overrides: Partial<TrainingDay> = {}): TrainingDay =>
+const twoDay = (overrides: DayOverrides = {}): TrainingDay =>
   day({ repertoires: twoRepertoires, ...overrides });
 
 /** The new moves `lines` teach in repertoire `id`. */
@@ -144,49 +163,31 @@ const newIn = (lines: readonly LearnLine[], id: string): number =>
   newKeys(lines.filter((l) => l.repertoireId === id)).length;
 
 describe('the allowance per repertoire (R-238)', () => {
-  it('gives each repertoire the default when it has no number of its own', () => {
-    expect(allowanceIn(twoDay(), 'a')).toBe(10);
-    expect(allowanceIn(twoDay(), 'b')).toBe(10);
-    expect(newPerDayOfRepertoire(twoDay(), 'a')).toBe(10);
+  it('teaches a repertoire the default when it has no number of its own', () => {
+    expect(newIn(learnLines(twoDay()), 'a')).toBe(10);
   });
 
-  it('uses a repertoire’s own number, 0 included', () => {
+  it('teaches a repertoire its own number less what it taught today', () => {
     const d = twoDay({
-      newPerDayOf: new Map([
-        ['a', 3],
-        ['b', 0],
-      ]),
+      newPerDayOf: new Map([['a', 5]]),
+      learnedToday: learned(2, 'a'),
     });
-    expect(allowanceIn(d, 'a')).toBe(3);
-    expect(allowanceIn(d, 'b')).toBe(0);
-    expect(newPerDayOfRepertoire(d, 'a')).toBe(3);
-    expect(newPerDayOfRepertoire(d, 'b')).toBe(0);
+    expect(newIn(learnLines(d), 'a')).toBe(3);
   });
 
   it('counts moves learned today only against their repertoire', () => {
-    const d = twoDay({ learnedToday: learned(3, 'a') });
-    expect(allowanceIn(d, 'a')).toBe(7);
-    expect(allowanceIn(d, 'b')).toBe(10);
     const used = twoDay({ learnedToday: learned(10, 'a') });
     expect(repertoireLearn(used, 'a')).toEqual({ kind: 'limitReached' });
     expect(repertoireLearn(used, 'b')).toEqual({ kind: 'drill' });
   });
 
-  it('subtracts the moves learned today from a repertoire’s own number', () => {
-    const d = twoDay({
-      newPerDayOf: new Map([['a', 5]]),
-      learnedToday: learned(2, 'a'),
+  it('teaches nothing with every allowance at 0 or used', () => {
+    expect(learnLines(twoDay({ newPerDay: 0 }))).toEqual([]);
+    const over = twoDay({
+      newPerDayOf: new Map([['b', 0]]),
+      learnedToday: learned(14, 'a'),
     });
-    expect(allowanceIn(d, 'a')).toBe(3);
-  });
-
-  it('never goes below zero', () => {
-    expect(allowanceIn(twoDay({ learnedToday: learned(14, 'a') }), 'a')).toBe(
-      0,
-    );
-    expect(
-      allowanceIn(twoDay({ limits: { reviews: 20, newPerDay: 0 } }), 'a'),
-    ).toBe(0);
+    expect(learnLines(over)).toEqual([]);
   });
 
   it('never teaches a repertoire more than its allowance left', () => {
@@ -209,8 +210,12 @@ describe('the allowance per repertoire (R-238)', () => {
           ...(focused ? { focus: { repertoireId: 'b', chapterId: 'c1' } } : {}),
         });
         const lines = learnLines(d);
-        expect(newIn(lines, 'a')).toBeLessThanOrEqual(allowanceIn(d, 'a'));
-        expect(newIn(lines, 'b')).toBeLessThanOrEqual(allowanceIn(d, 'b'));
+        expect(newIn(lines, 'a')).toBeLessThanOrEqual(
+          allowanceLeft(d.allowance, 'a'),
+        );
+        expect(newIn(lines, 'b')).toBeLessThanOrEqual(
+          allowanceLeft(d.allowance, 'b'),
+        );
         expect(new Set(lines.map((l) => l.repertoireId)).size).toBeLessThan(2);
       }),
     );
@@ -294,13 +299,13 @@ describe('an unscoped learn session (R-239)', () => {
 describe('a key two repertoires share (R-238)', () => {
   // `a` then `b` in learn order; both hold 3. Nc3 by transposition.
   const shared = [repertoire(transposing, 'a'), repertoire(transposed, 'b')];
-  const sharedDay = (overrides: Partial<TrainingDay> = {}): TrainingDay =>
+  const sharedDay = (overrides: DayOverrides = {}): TrainingDay =>
     day({ repertoires: shared, ...overrides });
   /** The new keys the plan teaches in repertoire `id`. */
   const newKeysIn = (plan: readonly LearnLine[], id: string): string[] =>
     newKeys(plan.filter((l) => l.repertoireId === id));
   const planOf = (d: TrainingDay): LearnLine[] =>
-    learnPlan(d.repertoires, d.tracked, (id) => allowanceIn(d, id));
+    learnPlan(d.repertoires, d.tracked, (id) => allowanceLeft(d.allowance, id));
 
   it('is taught once, under the first repertoire, when both have allowance', () => {
     const plan = planOf(sharedDay());
@@ -325,10 +330,10 @@ describe('a key two repertoires share (R-238)', () => {
       [{ key: NC3, repertoireId: 'b', at: NOW }],
       new Date('2026-10-24T21:00:00Z'),
     );
-    expect(next.learnedToday.get('b')).toBe(1);
-    expect(next.learnedToday.get('a')).toBeUndefined();
-    expect(allowanceIn(next, 'b')).toBe(9);
-    expect(allowanceIn(next, 'a')).toBe(10);
+    expect(taughtTodayIn(next.allowance, 'b')).toBe(1);
+    expect(taughtTodayIn(next.allowance, 'a')).toBe(0);
+    expect(allowanceLeft(next.allowance, 'b')).toBe(9);
+    expect(allowanceLeft(next.allowance, 'a')).toBe(10);
     expect(newKeys(planOf(next))).not.toContain(NC3);
   });
 });
@@ -343,10 +348,10 @@ describe('withLearned per repertoire (R-238)', () => {
       [{ key, repertoireId: 'a', at: NOW }],
       START,
     );
-    expect(next.learnedToday.get('a')).toBe(3);
-    expect(next.learnedToday.get('b')).toBeUndefined();
-    expect(allowanceIn(next, 'a')).toBe(7);
-    expect(allowanceIn(next, 'b')).toBe(10);
+    expect(taughtTodayIn(next.allowance, 'a')).toBe(3);
+    expect(taughtTodayIn(next.allowance, 'b')).toBe(0);
+    expect(allowanceLeft(next.allowance, 'a')).toBe(7);
+    expect(allowanceLeft(next.allowance, 'b')).toBe(10);
   });
 
   it('counts each repertoire’s moves against it', () => {
@@ -361,7 +366,7 @@ describe('withLearned per repertoire (R-238)', () => {
       ],
       START,
     );
-    expect(next.learnedToday).toEqual(
+    expect(next.allowance.taughtToday).toEqual(
       new Map([
         ['a', 2],
         ['b', 1],
@@ -407,7 +412,8 @@ describe('dueCount', () => {
     expect(keys.size).toBeGreaterThan(100);
     const d = day({
       repertoires: [repertoire(big)],
-      limits: { reviews: 100, newPerDay: 10 },
+      limits: { reviews: 100 },
+      newPerDay: 10,
       ...reviewed(...[...keys].map((k) => reviewIn(k, -1))),
     });
     expect(dueCount(d, NOW)).toBe(keys.size);
@@ -436,7 +442,6 @@ describe('dueCount', () => {
             });
             const q = buildQueue({ repertoires, reviews }, NOW, {
               reviews: 100,
-              newPerDay: 0,
             });
             return (
               q.ok &&
@@ -454,7 +459,8 @@ describe('dueReviews', () => {
     const keys = [...playerKeys(white), ...playerKeys(transposing)];
     const d = day({
       repertoires: [repertoire(white, 'w'), repertoire(transposing, 't')],
-      limits: { reviews: 10, newPerDay: 10 },
+      limits: { reviews: 10 },
+      newPerDay: 10,
       ...reviewed(...keys.map((k, i) => reviewIn(k, -(i + 1) * 1000))),
     });
     const due = dueReviews(d, NOW);
@@ -472,7 +478,8 @@ describe('dueReviews', () => {
     expect(keys.length).toBeGreaterThan(10);
     const d = day({
       repertoires: [repertoire(big)],
-      limits: { reviews: 10, newPerDay: 10 },
+      limits: { reviews: 10 },
+      newPerDay: 10,
       ...reviewed(...keys.map((k) => reviewIn(k, -1))),
     });
     expect(dueReviews(d, NOW)).toHaveLength(10);
@@ -487,7 +494,7 @@ describe('dueReviews', () => {
 
   it('throws on limits out of range: the settings were parsed already', () => {
     expect(() =>
-      dueReviews(day({ limits: { reviews: 5, newPerDay: 10 } }), NOW),
+      dueReviews(day({ limits: { reviews: 5 }, newPerDay: 10 }), NOW),
     ).toThrow('training limits: reviews');
   });
 });
@@ -555,7 +562,8 @@ describe('learnLines and newKeys', () => {
   it('plans new moves up to what is left of the allowance, never a learned one', () => {
     const d = day({
       ...reviewed(reviewIn(E4, DAY_MS)),
-      limits: { reviews: 20, newPerDay: 3 },
+      limits: { reviews: 20 },
+      newPerDay: 3,
       learnedToday: learned(1),
     });
     expect(newKeys(learnLines(d))).toEqual([NF3, BC4]);
@@ -582,7 +590,8 @@ describe('a focused training day (R-206)', () => {
     const focused = day({
       repertoires: [repertoire(other, 'r0'), repertoire(white)],
       focus,
-      limits: { reviews: 20, newPerDay: 3 },
+      limits: { reviews: 20 },
+      newPerDay: 3,
     });
     expect(learnLines(focused).map((l) => l.repertoireId)).toEqual(['r1']);
     expect(newKeys(learnLines(focused))).toEqual([E4, NF3, BC4]);
@@ -605,7 +614,12 @@ describe('a focused training day (R-206)', () => {
       learnedToday: learned(10),
     });
     expect(learnStart(focused)).toEqual({ kind: 'limitReached' });
-    expect(learnStart({ ...focused, learnedToday: learned(9) })).toEqual({
+    expect(
+      learnStart({
+        ...focused,
+        allowance: allowanceOf({ newPerDay: 10, taught: learned(9) }),
+      }),
+    ).toEqual({
       kind: 'drill',
     });
   });
@@ -650,14 +664,14 @@ describe('withLearned (decision 2)', () => {
         day(),
         [{ key: E4, repertoireId: 'r1', at: NOW }],
         DAY_START,
-      ).learnedToday.get('r1'),
+      ).allowance.taughtToday.get('r1'),
     ).toBe(1);
     expect(
       withLearned(
         day(),
         [{ key: E4, repertoireId: 'r1', at: DAY_START }],
         DAY_START,
-      ).learnedToday.get('r1'),
+      ).allowance.taughtToday.get('r1'),
     ).toBe(1);
     const tomorrow = new Date(DAY_START.getTime() + DAY_MS);
     expect(
@@ -665,7 +679,7 @@ describe('withLearned (decision 2)', () => {
         day(),
         [{ key: E4, repertoireId: 'r1', at: tomorrow }],
         DAY_START,
-      ).learnedToday.get('r1'),
+      ).allowance.taughtToday.get('r1'),
     ).toBe(1);
     const yesterday = new Date(DAY_START.getTime() - 1);
     expect(
@@ -673,7 +687,7 @@ describe('withLearned (decision 2)', () => {
         day(),
         [{ key: E4, repertoireId: 'r1', at: yesterday }],
         DAY_START,
-      ).learnedToday.get('r1'),
+      ).allowance.taughtToday.get('r1'),
     ).toBeUndefined();
   });
   it('leaves a move the snapshot already tracks, and takes a key once', () => {
@@ -693,7 +707,7 @@ describe('withLearned (decision 2)', () => {
       ],
       DAY_START,
     );
-    expect(twice.learnedToday.get('r1')).toBe(1);
+    expect(taughtTodayIn(twice.allowance, 'r1')).toBe(1);
     expect(twice.reviews.get(NF3)).toEqual(startReview(NF3, NOW));
   });
   it('keeps the snapshot’s Reviews and tracked keys, and does not change it', () => {
@@ -732,7 +746,8 @@ describe('repertoireDay', () => {
     ...reviewed(reviewIn(E4, DAY_MS), reviewIn(BLACK_KEYS[0] ?? '', DAY_MS)),
     knownWithoutLearning: new Set([E4]),
     learnedToday: learned(4),
-    limits: { reviews: 5, newPerDay: 6 },
+    limits: { reviews: 5 },
+    newPerDay: 6,
   });
 
   it('keeps only that repertoire, and the day’s Reviews, keys and limits', () => {
@@ -741,7 +756,7 @@ describe('repertoireDay', () => {
     expect(narrowed.reviews).toBe(base.reviews);
     expect(narrowed.tracked).toBe(base.tracked);
     expect(narrowed.knownWithoutLearning).toBe(base.knownWithoutLearning);
-    expect(narrowed.learnedToday).toBe(base.learnedToday);
+    expect(narrowed.allowance).toBe(base.allowance);
     expect(narrowed.limits).toBe(base.limits);
     expect(base.repertoires).toEqual([W, B]);
   });
@@ -766,7 +781,7 @@ describe('repertoireDay', () => {
 });
 
 describe('repertoireLearn', () => {
-  const d = (overrides: Partial<TrainingDay> = {}): TrainingDay =>
+  const d = (overrides: DayOverrides = {}): TrainingDay =>
     day({
       repertoires: [repertoire(white, 'w'), repertoire(black, 'b')],
       ...overrides,
@@ -876,7 +891,8 @@ describe('trainingCounts', () => {
   it('is every due Review and the new moves the allowance allows', () => {
     const d = day({
       ...reviewed(reviewIn(E4, -1), reviewIn(NF3, -1)),
-      limits: { reviews: 10, newPerDay: 1 },
+      limits: { reviews: 10 },
+      newPerDay: 1,
     });
     expect(trainingCounts(d, NOW)).toEqual({ due: 2, toLearn: 1 });
   });
@@ -922,7 +938,8 @@ describe('startState', () => {
   it('is nothing due, with the new moves the allowance leaves', () => {
     const d = day({
       ...reviewed(reviewIn(E4, DAY_MS)),
-      limits: { reviews: 20, newPerDay: 3 },
+      limits: { reviews: 20 },
+      newPerDay: 3,
       learnedToday: learned(1),
     });
     expect(startState(d, 'review', NOW)).toEqual({

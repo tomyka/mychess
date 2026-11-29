@@ -23,7 +23,6 @@ export function trainNow(overrides: Partial<TrainNow>): TrainNow {
       tracked: [],
       learnedToday: 0,
       newPerDay: 10,
-      limits: { reviews: 20, newPerDay: 10 },
     },
     limitReached: false,
     ...overrides,

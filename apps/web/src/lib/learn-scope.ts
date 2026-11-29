@@ -2,11 +2,11 @@
 // or line would teach today (R-206), sent by the server as plain data; the
 // count itself is chess's learn plan, over this repertoire alone, within
 // the Allowance.
-import type {
-  LearnDay,
-  LearnFocus,
-  QueueLimits,
-  RepertoireGraph,
+import {
+  allowanceOf,
+  type LearnDay,
+  type LearnFocus,
+  type RepertoireGraph,
 } from '@mychess/chess';
 
 /** The player's learning of one repertoire, as its page counts it. */
@@ -17,7 +17,6 @@ export interface LearnScope {
   readonly learnedToday: number;
   /** This repertoire's new moves a day: its own number, else the default (R-238). */
   readonly newPerDay: number;
-  readonly limits: QueueLimits;
 }
 
 /**
@@ -34,9 +33,10 @@ export function learnDayOf(
   return {
     repertoires: [{ id: repertoireId, graph, active: true }],
     tracked: new Set(scope.tracked),
-    learnedToday: new Map([[repertoireId, scope.learnedToday]]),
-    newPerDayOf: new Map([[repertoireId, scope.newPerDay]]),
-    limits: scope.limits,
+    allowance: allowanceOf({
+      newPerDay: scope.newPerDay,
+      taught: [[repertoireId, scope.learnedToday]],
+    }),
     ...(focus === undefined ? {} : { focus: { repertoireId, ...focus } }),
   };
 }

@@ -1,4 +1,5 @@
 import {
+  allowanceOf,
   findLegalMove,
   learnLines,
   playLearn,
@@ -25,9 +26,7 @@ function drill(): LearnDrillState {
       { id: 'london', graph: graphOf('1. d4 d5 2. Bf4 *'), active: true },
     ],
     tracked: new Set(),
-    learnedToday: new Map(),
-    newPerDayOf: new Map(),
-    limits: { reviews: 20, newPerDay: 10 },
+    allowance: allowanceOf({ newPerDay: 10 }),
   });
   return startLearnDrill(lines, new Map(), { arrows: true });
 }

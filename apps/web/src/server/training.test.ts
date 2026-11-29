@@ -576,7 +576,6 @@ describe('repertoireTraining', () => {
           learnedToday: 3,
           // No own number: the default (R-238).
           newPerDay: 5,
-          limits: { reviews: 20, newPerDay: 5 },
         },
         // Every move is learned: nothing is left, which is no limit.
         limitReached: false,
@@ -657,7 +656,6 @@ describe('repertoireTraining', () => {
       tracked: [LONDON_KEYS[0]],
       learnedToday: 0,
       newPerDay: 3,
-      limits: { reviews: 20, newPerDay: 3 },
     });
     expect(training?.trainable?.counts.toLearn).toBe(3);
     expect(training?.trainable?.limitReached).toBe(false);
@@ -682,7 +680,6 @@ describe('repertoireTraining', () => {
           tracked: [LONDON_KEYS[0]],
           learnedToday: 3,
           newPerDay: 3,
-          limits: { reviews: 20, newPerDay: 3 },
         },
         limitReached: true,
       },

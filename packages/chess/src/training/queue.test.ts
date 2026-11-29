@@ -9,7 +9,6 @@ import {
 } from '../repertoire/graph';
 import {
   buildQueue,
-  NEW_PER_DAY,
   QUEUE_LIMITS,
   type QueueInput,
   type QueueLimits,
@@ -89,46 +88,28 @@ describe('queue limits (R-62)', () => {
   const wideInput = (): QueueInput =>
     input([{ id: 'r1', graph: wide, active: true }], allDue);
 
-  it('defaults to 20 reviews a session and 10 new moves a day', () => {
-    expect(QUEUE_LIMITS).toEqual({ reviews: 20, newPerDay: 10 });
-  });
-
-  it('allows 0 to 50 new moves a day (R-146, R-238)', () => {
-    expect(NEW_PER_DAY).toEqual({ min: 0, max: 50 });
+  it('defaults to 20 reviews a session', () => {
+    expect(QUEUE_LIMITS).toEqual({ reviews: 20 });
   });
 
   it('takes the session size as input', () => {
-    const q = queueOf(wideInput(), now, { reviews: 10, newPerDay: 3 });
+    const q = queueOf(wideInput(), now, { reviews: 10 });
     expect(q.reviews).toHaveLength(10);
   });
 
   it('accepts a session size from 10 to 100', () => {
     for (const reviews of [10, 55, 100]) {
-      expect(buildQueue(wideInput(), now, { reviews, newPerDay: 10 }).ok).toBe(
-        true,
-      );
+      expect(buildQueue(wideInput(), now, { reviews }).ok).toBe(true);
     }
   });
 
   it('refuses a session size outside 10 to 100 or not whole', () => {
     for (const reviews of [9, 101, 0, -20, 20.5, Number.NaN]) {
-      expect(buildQueue(wideInput(), now, { reviews, newPerDay: 10 })).toEqual({
+      expect(buildQueue(wideInput(), now, { reviews })).toEqual({
         ok: false,
         refusal: { reason: 'queue.invalidLimit', limit: 'reviews' },
       });
     }
-  });
-
-  it('refuses a daily new-move limit that is negative or not whole', () => {
-    for (const newPerDay of [-1, 2.5, Number.NaN]) {
-      expect(buildQueue(wideInput(), now, { reviews: 20, newPerDay })).toEqual({
-        ok: false,
-        refusal: { reason: 'queue.invalidLimit', limit: 'newPerDay' },
-      });
-    }
-    expect(buildQueue(wideInput(), now, { reviews: 20, newPerDay: 0 }).ok).toBe(
-      true,
-    );
   });
 
   /** The reviews after grading every key of `batch` with `outcome` at `at`. */
@@ -353,8 +334,7 @@ describe('buildQueue', () => {
         fc.property(
           fc.nat(5),
           fc.integer({ min: 10, max: 100 }),
-          fc.nat(15),
-          (daysAgo, sessionSize, newPerDay) => {
+          (daysAgo, sessionSize) => {
             const reviews = new Map(
               playerKeys(wide)
                 .slice(0, 12)
@@ -363,7 +343,7 @@ describe('buildQueue', () => {
             const q = queueOf(
               input([{ id: 'r1', graph: wide, active: true }], reviews),
               now,
-              { reviews: sessionSize, newPerDay },
+              { reviews: sessionSize },
             );
             return q.reviews.length === Math.min(12, sessionSize);
           },

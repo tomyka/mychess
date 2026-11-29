@@ -4,6 +4,7 @@
  * training-results.ts), and the order new moves are taught in (R-145).
  */
 import {
+  DEFAULT_NEW_PER_DAY,
   NEW_PER_DAY,
   QUEUE_LIMITS,
   ok,
@@ -44,10 +45,13 @@ export const trainingSettingsSchema = z.object({
   learnArrows: z.boolean({ error: TRAINING_ISSUES.learnArrows }),
 });
 export type TrainingSettings = z.infer<typeof trainingSettingsSchema>;
-/** R-62's and R-205's defaults, the limits as the chess queue keeps them. */
+/**
+ * R-62's and R-205's defaults: the session size as the chess queue keeps
+ * it, the new moves a day as the Allowance does.
+ */
 export const DEFAULT_TRAINING_SETTINGS: TrainingSettings = {
   sessionSize: QUEUE_LIMITS.reviews,
-  newPerDay: QUEUE_LIMITS.newPerDay,
+  newPerDay: DEFAULT_NEW_PER_DAY,
   learnArrows: true,
 };
 

@@ -5,7 +5,7 @@ import 'server-only';
 // starts from the session account: a value from the URL only narrows the
 // scope, and the snapshot query checks it is a repertoire the player trains.
 import {
-  newPerDayOfRepertoire,
+  dailyLimit,
   nextDue,
   nextLearnRepertoire,
   progressOf,
@@ -13,6 +13,7 @@ import {
   standingOf,
   todayRows,
   trackedIn,
+  taughtTodayIn,
   trackedReviews,
   trainingCounts,
   type LearnFocus,
@@ -341,9 +342,8 @@ function trainNow(entry: SnapshotEntry, day: TrainingDay, now: Date): TrainNow {
     counts: trainingCounts(day, now),
     learn: {
       tracked: trackedIn(graph, day.tracked),
-      learnedToday: day.learnedToday.get(id) ?? 0,
-      newPerDay: newPerDayOfRepertoire(day, id),
-      limits: day.limits,
+      learnedToday: taughtTodayIn(day.allowance, id),
+      newPerDay: dailyLimit(day.allowance, id),
     },
     limitReached: repertoireLearn(day, id).kind === 'limitReached',
   };

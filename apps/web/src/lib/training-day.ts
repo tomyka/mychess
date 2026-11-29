@@ -6,6 +6,7 @@
 // queues), the server's loaders the snapshot's Maps and Sets
 // (server/training.ts).
 import {
+  allowanceOf,
   withLearned,
   type ReviewState,
   type TrainingDay,
@@ -30,8 +31,9 @@ export interface DayParts {
 
 /**
  * The training day of `parts`, without a focus: the Reviews by key, the
- * player's session size and default new moves a day as its limits (R-146),
- * and each repertoire's own number and moves learned today (R-238).
+ * player's session size as its limits (R-62), and its Allowance: the
+ * player's default new moves a day (R-146), each repertoire's own number
+ * and the moves each learned today (R-238).
  */
 export function trainingDay(parts: DayParts): TrainingDay {
   return {
@@ -39,12 +41,12 @@ export function trainingDay(parts: DayParts): TrainingDay {
     reviews: new Map(Array.from(parts.reviews, (r) => [r.key, r])),
     tracked: new Set(parts.tracked),
     knownWithoutLearning: new Set(parts.knownWithoutLearning),
-    learnedToday: new Map(parts.learnedToday),
-    newPerDayOf: new Map(parts.newPerDayOf),
-    limits: {
-      reviews: parts.settings.sessionSize,
+    allowance: allowanceOf({
       newPerDay: parts.settings.newPerDay,
-    },
+      own: parts.newPerDayOf,
+      taught: parts.learnedToday,
+    }),
+    limits: { reviews: parts.settings.sessionSize },
   };
 }
 

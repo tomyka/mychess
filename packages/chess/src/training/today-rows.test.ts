@@ -5,6 +5,7 @@ import {
   type RepertoireGraph,
   type Side,
 } from '../repertoire/graph';
+import { allowanceOf } from './allowance';
 import { DAY_MS, startReview, type ReviewState } from './schedule';
 import type { TrainingRepertoire } from './scope';
 import { todayRows, trackedReviews } from './today-rows';
@@ -48,9 +49,8 @@ function day(
     reviews: new Map(reviews.map((r) => [r.key, r])),
     tracked: new Set(reviews.map((r) => r.key)),
     knownWithoutLearning: new Set(),
-    learnedToday: new Map(),
-    newPerDayOf: new Map(),
-    limits: { reviews: 20, newPerDay: 10 },
+    allowance: allowanceOf({ newPerDay: 10 }),
+    limits: { reviews: 20 },
     ...overrides,
   };
 }
@@ -99,7 +99,9 @@ describe('todayRows', () => {
 
   it('cannot learn once today has learned the new moves a day', () => {
     const rows = todayRows(
-      day([W], [], { learnedToday: new Map([['w', 10]]) }),
+      day([W], [], {
+        allowance: allowanceOf({ newPerDay: 10, taught: new Map([['w', 10]]) }),
+      }),
       NOW,
     );
     expect(rows.map((r) => r.canLearn)).toEqual([false]);
@@ -107,7 +109,9 @@ describe('todayRows', () => {
 
   it('can learn with one new move of the day left', () => {
     const rows = todayRows(
-      day([W], [], { learnedToday: new Map([['w', 9]]) }),
+      day([W], [], {
+        allowance: allowanceOf({ newPerDay: 10, taught: new Map([['w', 9]]) }),
+      }),
       NOW,
     );
     expect(rows.map((r) => r.canLearn)).toEqual([true]);
@@ -115,7 +119,9 @@ describe('todayRows', () => {
 
   it('can learn in a repertoire while another has used its allowance (R-238)', () => {
     const rows = todayRows(
-      day([W, B], [], { learnedToday: new Map([['w', 10]]) }),
+      day([W, B], [], {
+        allowance: allowanceOf({ newPerDay: 10, taught: new Map([['w', 10]]) }),
+      }),
       NOW,
     );
     expect(rows.map((r) => [r.repertoireId, r.canLearn])).toEqual([
@@ -126,7 +132,9 @@ describe('todayRows', () => {
 
   it('cannot learn in a repertoire set to 0, whatever the default (R-238)', () => {
     const rows = todayRows(
-      day([W, B], [], { newPerDayOf: new Map([['b', 0]]) }),
+      day([W, B], [], {
+        allowance: allowanceOf({ newPerDay: 10, own: new Map([['b', 0]]) }),
+      }),
       NOW,
     );
     expect(rows.map((r) => [r.repertoireId, r.canLearn])).toEqual([
@@ -154,10 +162,13 @@ describe('todayRows', () => {
   it('reviews due moves even with the day allowance used', () => {
     const rows = todayRows(
       day([W, B], [dueNow(E4)], {
-        learnedToday: new Map([
-          ['w', 10],
-          ['b', 10],
-        ]),
+        allowance: allowanceOf({
+          newPerDay: 10,
+          taught: [
+            ['w', 10],
+            ['b', 10],
+          ],
+        }),
       }),
       NOW,
     );

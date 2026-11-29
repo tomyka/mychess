@@ -15,28 +15,20 @@ import type { Result } from '../result';
 import { isDue, type ReviewState } from './schedule';
 import type { TrainingRepertoire } from './scope';
 
-/** R-62: how many Reviews a session holds and how many new moves a day. */
+/**
+ * R-62: how many Reviews a session holds. New moves a day are the
+ * Allowance's (`allowance.ts`).
+ */
 export interface QueueLimits {
   /** Reviews per session: a player setting, a whole number from 10 to 100. */
   readonly reviews: number;
-  /**
-   * New moves per day: a whole number, 0 or more (the player setting allows
-   * `NEW_PER_DAY`, R-146).
-   */
-  readonly newPerDay: number;
 }
 
-/** R-62: the defaults, 20 Reviews a session and 10 new moves a day. */
-export const QUEUE_LIMITS: QueueLimits = { reviews: 20, newPerDay: 10 };
+/** R-62: the default, 20 Reviews a session. */
+export const QUEUE_LIMITS: QueueLimits = { reviews: 20 };
 
 /** R-62: the range of the player's session-size setting. */
 const SESSION_REVIEWS = { min: 10, max: 100 } as const;
-
-/**
- * R-146, R-238: the range of a new-moves-a-day setting, the player's
- * default and each repertoire's own number alike.
- */
-export const NEW_PER_DAY = { min: 0, max: 50 } as const;
 
 /** A limit out of range; `limit` names which one. */
 export interface QueueRefusal {
@@ -121,18 +113,12 @@ function dueAt(
 }
 
 /** Which limit, if any, is out of the range R-62 allows. */
-function invalidLimit(limits: QueueLimits): keyof QueueLimits | null {
-  const { reviews, newPerDay } = limits;
-  if (
-    !Number.isInteger(reviews) ||
-    reviews < SESSION_REVIEWS.min ||
-    reviews > SESSION_REVIEWS.max
-  ) {
-    return 'reviews';
-  }
-  return Number.isInteger(newPerDay) && newPerDay >= NEW_PER_DAY.min
+function invalidLimit({ reviews }: QueueLimits): keyof QueueLimits | null {
+  return Number.isInteger(reviews) &&
+    reviews >= SESSION_REVIEWS.min &&
+    reviews <= SESSION_REVIEWS.max
     ? null
-    : 'newPerDay';
+    : 'reviews';
 }
 
 /**

@@ -7,7 +7,7 @@
  *
  * 1. `learnPlan` (through `learnLines`) offers it as a new move: active
  *    repertoires only (R-46), one Review per key (R-53), within the
- *    allowance of the repertoire whose learn pass teaches it (`allowanceIn`,
+ *    Allowance of the repertoire whose learn pass teaches it (`allowance.ts`,
  *    R-62, R-238).
  * 2. `startLearn` and `learnStep` run its learn pass (R-55): arrow shown, then
  *    asked blind; a wrong answer shows the arrow again. The `learned` state
@@ -64,7 +64,17 @@ export type {
   RepertoireProgress,
   Standing,
 } from './coach-progress';
-export { buildQueue, NEW_PER_DAY, QUEUE_LIMITS } from './queue';
+export {
+  allowanceLeft,
+  allowanceOf,
+  dailyLimit,
+  DEFAULT_NEW_PER_DAY,
+  NEW_PER_DAY,
+  taughtTodayIn,
+  withTaught,
+} from './allowance';
+export type { Allowance } from './allowance';
+export { buildQueue, QUEUE_LIMITS } from './queue';
 export type {
   Queue,
   QueueInput,
@@ -120,14 +130,12 @@ export type {
   Repeat,
 } from './review-session';
 export {
-  allowanceIn,
   dueByRepertoire,
   dueCount,
   dueReviews,
   learnLines,
   learnStart,
   newKeys,
-  newPerDayOfRepertoire,
   nextDue,
   nextLearnRepertoire,
   repertoireLearn,

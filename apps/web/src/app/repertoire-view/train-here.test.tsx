@@ -61,7 +61,6 @@ function renderHere(
             tracked: [],
             learnedToday,
             newPerDay: 20,
-            limits: { reviews: 20, newPerDay: 10 },
           },
         })}
         graph={taimanov}

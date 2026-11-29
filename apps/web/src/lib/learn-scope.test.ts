@@ -9,7 +9,6 @@ const scope: LearnScope = {
   tracked: [],
   learnedToday: 0,
   newPerDay: 2,
-  limits: { reviews: 20, newPerDay: 10 },
 };
 
 describe('learnDayOf (R-206)', () => {

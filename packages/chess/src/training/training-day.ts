@@ -7,6 +7,7 @@
  * counts, the snapshot) and the browser (the drills, graded Reviews in hand)
  * read the same rules from here.
  */
+import { allowanceLeft, withTaught, type Allowance } from './allowance';
 import { learnPlan, type LearnFocus, type LearnLine } from './learn-plan';
 import {
   buildQueue,
@@ -36,16 +37,12 @@ export interface TrainingDay {
    */
   readonly knownWithoutLearning: ReadonlySet<string>;
   /**
-   * Moves learned, not skipped, in the player's day so far, by the
-   * repertoire that taught them (R-147, R-238).
+   * The day's Allowance: the player's default and each repertoire's own
+   * new moves a day, and the moves each repertoire taught so far today
+   * (R-146, R-147, R-238).
    */
-  readonly learnedToday: ReadonlyMap<string, number>;
-  /**
-   * The player's own new-moves-a-day number of a repertoire; the rest use
-   * `limits.newPerDay`, the player's default (R-238).
-   */
-  readonly newPerDayOf: ReadonlyMap<string, number>;
-  /** The player's session size and new moves a day, already parsed (R-146). */
+  readonly allowance: Allowance;
+  /** The player's session size, already parsed (R-62). */
   readonly limits: QueueLimits;
   /** One chapter or line to learn instead of the learn order (R-206). */
   readonly focus?: LearnFocus;
@@ -54,10 +51,14 @@ export interface TrainingDay {
 type Held = Pick<TrainingDay, 'repertoires' | 'reviews'>;
 
 /**
- * What learning reads of a day: the tracked keys, never how a key entered
- * (`knownWithoutLearning`) nor the Reviews.
+ * What learning reads of a day: the tracked keys and the Allowance, never
+ * how a key entered (`knownWithoutLearning`), the Reviews nor the session
+ * size.
  */
-export type LearnDay = Omit<TrainingDay, 'reviews' | 'knownWithoutLearning'>;
+export type LearnDay = Omit<
+  TrainingDay,
+  'reviews' | 'knownWithoutLearning' | 'limits'
+>;
 
 export type TrainingMode = 'review' | 'learn';
 
@@ -126,26 +127,6 @@ export function dayStanding(
   return { kind: 'dayDone', next: nextDue };
 }
 
-/** `repertoireId`'s new moves a day: its own number, else the default (R-238). */
-export const newPerDayOfRepertoire = (
-  day: Pick<TrainingDay, 'limits' | 'newPerDayOf'>,
-  repertoireId: string,
-): number => day.newPerDayOf.get(repertoireId) ?? day.limits.newPerDay;
-
-/**
- * New moves still allowed today in `repertoireId` (R-62, R-146, R-238): its
- * new moves a day less the moves it taught today, never below zero.
- */
-export const allowanceIn = (
-  day: Pick<TrainingDay, 'limits' | 'learnedToday' | 'newPerDayOf'>,
-  repertoireId: string,
-): number =>
-  Math.max(
-    0,
-    newPerDayOfRepertoire(day, repertoireId) -
-      (day.learnedToday.get(repertoireId) ?? 0),
-  );
-
 /** The keys of the moves training holds (`heldMoves`). */
 const heldMoveKeys = (repertoires: TrainingDay['repertoires']): string[] =>
   heldMoves(repertoires).map((m) => m.key);
@@ -190,9 +171,9 @@ type Narrowed<D extends Narrowable> = Omit<D, 'focus'> & Narrowable;
 /**
  * `day` narrowed to one repertoire: what training that repertoire alone
  * (its page, its row on Today) reads. Everything else the day holds (the
- * Reviews, tracked keys, moves learned today and numbers by repertoire,
- * limits) stays the day's, kept by repertoire id, so moves shared with
- * other repertoires count as they do for the whole day and the
+ * Reviews, tracked keys, the Allowance, limits) stays the day's, kept by
+ * repertoire id, so moves shared with other repertoires count as they do
+ * for the whole day and the
  * repertoire keeps its own allowance (R-238). The focus stays only when it
  * names this repertoire. An id the day does not hold narrows to no
  * repertoire: nothing due, nothing left to learn.
@@ -246,7 +227,7 @@ export function trainingProgress(day: Held, now: Date): TrainingProgress {
  * limits out of range are a programmer error, not a refusal.
  */
 export function dueReviews(
-  day: Omit<TrainingDay, 'tracked' | 'knownWithoutLearning'>,
+  day: Pick<TrainingDay, 'repertoires' | 'reviews' | 'limits'>,
   now: Date,
 ): readonly QueueItem[] {
   const queue = buildQueue(day, now, day.limits);
@@ -261,7 +242,9 @@ export function dueReviews(
  */
 export function nextLearnRepertoire(day: LearnDay): string | null {
   const next = day.repertoires.find(
-    (r) => learnPlan([r], day.tracked, () => allowanceIn(day, r.id)).length > 0,
+    (r) =>
+      learnPlan([r], day.tracked, () => allowanceLeft(day.allowance, r.id))
+        .length > 0,
   );
   return next?.id ?? null;
 }
@@ -282,7 +265,7 @@ export const learnLines = (day: LearnDay): LearnLine[] =>
   learnPlan(
     learnScope(day),
     day.tracked,
-    (id) => allowanceIn(day, id),
+    (id) => allowanceLeft(day.allowance, id),
     day.focus,
   );
 
@@ -327,16 +310,17 @@ export function withLearned(
   if (fresh.length === 0) return day;
   const reviews = new Map(day.reviews);
   for (const { key, at } of fresh) reviews.set(key, startReview(key, at));
-  const learnedToday = new Map(day.learnedToday);
-  for (const { repertoireId, at } of fresh) {
-    if (at.getTime() >= dayStart.getTime())
-      learnedToday.set(repertoireId, (learnedToday.get(repertoireId) ?? 0) + 1);
-  }
+  const allowance = fresh
+    .filter(({ at }) => at.getTime() >= dayStart.getTime())
+    .reduce(
+      (a, { repertoireId }) => withTaught(a, repertoireId),
+      day.allowance,
+    );
   return {
     ...day,
     reviews,
     tracked: new Set([...day.tracked, ...fresh.map((m) => m.key)]),
-    learnedToday,
+    allowance,
   };
 }
 
