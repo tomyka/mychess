@@ -47,7 +47,8 @@ share has one Review. To count a move against the repertoire that taught it,
 - "Learn again" (R-147) and reconciliation (Q29) clear or keep it with the
   Review as they do `learned_at`; a re-learned move takes the new
   repertoire.
-- The data export (R-27) includes the column.
+- The data export is unchanged: it carries no repertoire ids by design
+  (`packages/db/src/training/export.ts`).
 
 ### Per-repertoire numbers (`repertoire_training_settings`)
 
@@ -56,13 +57,12 @@ cascade), `new_per_day integer not null check 0..50`, primary key
 (`player_id`, `repertoire_id`). A row exists only when the player set a
 number; clearing the field deletes it.
 
-- Rows for repertoires the player no longer trains (unassigned, unlinked,
-  left group, fork replaced) are deleted in the same transaction as that
-  change where the domain already ends the training link; any row left
-  for a repertoire the player does not train is ignored by every reader
-  (the settings form and the queue read only trained repertoires), so a
-  missed cleanup is harmless.
-- Data export and account deletion include the table.
+- A row for a repertoire the player no longer trains (unassigned,
+  unlinked, left group) is kept but never read: every reader filters to
+  the repertoires the player trains now, and a writer ignores any other
+  id. Re-assigned, the repertoire gets its number back.
+- Account deletion removes the rows (cascade). The data export carries no
+  training settings today and stays so.
 
 ### Learned today
 
@@ -138,8 +138,7 @@ setting's label changes to "New moves a day (default)".
 - `packages/domain`: settings parse (default and rows, ranges, empty).
 - `packages/db`: migration; learn result sets the column, "I know this"
   does not; deleting the repertoire nulls it; grouping by repertoire;
-  per-repertoire settings upsert, clear, cascade; export and deletion
-  include both.
+  per-repertoire settings upsert, clear, cascade, untrained ids ignored.
 - `apps/web`: Training card rows, placeholder, save and refusal; Today
   hero and rows counts; summary line.
 - E2E: a player with two repertoires learns A to its limit and B still
