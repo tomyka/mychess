@@ -2,8 +2,9 @@
 // history, and the two repertoires imported from their PGN files with
 // comments, NAGs and long notes (#332). Split from persona-seed.test.ts
 // (#366).
-import { moveKey } from '@mychess/chess';
+import { moveKey, playerKeys } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import {
   listPersonalNotes,
   listRepertoires,
@@ -15,7 +16,25 @@ import { PERSONA_ACCOUNTS } from '../src/testing/personas/accounts';
 import { seedPersonas } from '../src/testing/personas/seed';
 import { NOW, SLOW, idOfRepertoire, persona } from './support/persona-seed';
 
-const { db } = useTestDatabase();
+const { db, client } = useTestDatabase();
+
+const learnedSchema = z.array(
+  z.object({
+    move_key: z.string(),
+    repertoire_id: z.string().nullable(),
+    owner_id: z.string().nullable(),
+  }),
+);
+
+/** The player's move keys of the repertoire `id`, loaded as its owner. */
+async function keysOf(
+  ownerId: string | null,
+  id: string | null,
+): Promise<Set<string>> {
+  if (id === null || ownerId === null) return new Set();
+  const graph = (await loadRepertoire(db, id, ownerId))?.graph;
+  return new Set(graph === undefined ? [] : playerKeys(graph));
+}
 
 describe('seedPersonas', () => {
   it(
@@ -64,6 +83,35 @@ describe('seedPersonas', () => {
           (r) => r.review.fsrs.due <= NOW,
         ).length;
         expect(summary.due[email]).toBe(due);
+      }
+    },
+    SLOW,
+  );
+
+  it(
+    'names the repertoire that taught each learned Review, one that holds the move (R-238)',
+    async () => {
+      await seedPersonas(db, NOW);
+      const { rows } = await client.query(
+        `select r.move_key, r.learned_from_repertoire_id as repertoire_id,
+           p.owner_account_id as owner_id
+         from reviews r
+         left join repertoires p on p.id = r.learned_from_repertoire_id
+         where r.learned_at is not null`,
+      );
+      const learned = learnedSchema.parse(rows);
+      expect(learned.length).toBeGreaterThan(100);
+      const holds = new Map<string, Set<string>>();
+      for (const r of learned) {
+        const source = String(r.repertoire_id);
+        const keys =
+          holds.get(source) ?? (await keysOf(r.owner_id, r.repertoire_id));
+        holds.set(source, keys);
+        expect([
+          r.move_key,
+          r.repertoire_id !== null,
+          keys.has(r.move_key),
+        ]).toEqual([r.move_key, true, true]);
       }
     },
     SLOW,
