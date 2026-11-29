@@ -186,11 +186,11 @@ _Avoid_: Overdue (unless meaning past due by a stated margin), pending
 The earliest time after now at which a Review of an active Repertoire becomes Due; none when no such Review is waiting. Shown when nothing is Due.
 
 **Allowance**:
-How many new Moves the Player may still learn today: the daily limit of new moves minus those learned since midnight in the Player's time zone, never below zero (R-62, R-146).
+How many new Moves the Player may still learn today in one Repertoire: that Repertoire's daily limit (its own number from Settings, else the Player's default) minus the Moves its learn passes taught since midnight in the Player's time zone, never below zero (R-62, R-146, R-238). A Move counts against the Repertoire that taught it; "I know this" counts against none. An unscoped learn session teaches the first Repertoire in the Learn order with Allowance and Moves left (R-239).
 _Avoid_: quota, budget
 
 **Training day**:
-Everything one day's training decides from: the Repertoires in scope (paused ones included), the Player's Reviews, the Moves learned or skipped, how many were learned today, and the session and daily limits. Due counts, Next due, the Allowance and what the training screen starts with are all read from it.
+Everything one day's training decides from: the Repertoires in scope (paused ones included), the Player's Reviews, the Moves learned or skipped, how many each Repertoire taught today, the session limit and each Repertoire's daily limit. Due counts, Next due, the Allowance and what the training screen starts with are all read from it.
 
 **Lapse**:
 A failed Review: the Player played a wrong Move in a drill, or a Player mistake in a real game was detected. A Lapse makes the Move Due now and shortens its schedule.
