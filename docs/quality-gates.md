@@ -20,6 +20,10 @@ One runner, `quality/gate.mjs`, for people, agent hooks and CI alike. Thresholds
 
 Separate suites: `pnpm test:unit` (domain, chess), `pnpm test:component` (web), `pnpm test:db` (db, on a Testcontainers Postgres: needs Docker). `pnpm check` runs all of them in one vitest run over the workspace, so it needs Docker too.
 
+Where tests live: chess and domain tests sit beside their source (`src/**/*.test.ts`); db tests live in `packages/db/test/` (run one with `pnpm --filter @mychess/db exec vitest run test/<name>`); web component tests sit beside their source, feature tests in `apps/web/test/feature/`. Run the web component suite alone: three full suites at once oversubscribe the CPU and tests time out at vitest's 5 s limit (#404).
+
+The edit hook's ESLint can report "type could not be resolved" right after an edit that adds an export another package imports: its type information is stale. Run `pnpm exec eslint <file>` before acting on such a report.
+
 One web test file: from `apps/web`, `pnpm exec vitest run --config vitest.component.config.ts <file>` (component and server tests) or `--config vitest.feature.config.ts <file>` (feature tests, Docker). `pnpm --filter @mychess/web exec vitest run <file>` does not work: it picks up the root multi-project config, whose relative paths do not resolve from there. Chess and domain: `pnpm --filter @mychess/chess exec vitest run <file>` works.
 
 ## Hooks (`.claude/settings.json`)
