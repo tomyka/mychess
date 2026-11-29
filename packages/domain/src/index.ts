@@ -315,6 +315,7 @@ export {
   canRecord,
   clampAnsweredAt,
   learnOrder,
+  repertoireNewPerDaySchema,
   trainingSettingsSchema,
   type RepertoireKind,
   type RecordFacts,

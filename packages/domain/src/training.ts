@@ -16,6 +16,7 @@ import { z } from 'zod';
 export const TRAINING_ISSUES = {
   sessionSize: 'training.settings.sessionSize',
   newPerDay: 'training.settings.newPerDay',
+  repertoireNewPerDay: 'training.settings.repertoireNewPerDay',
   learnArrows: 'training.settings.learnArrows',
 } as const;
 
@@ -44,6 +45,21 @@ export const DEFAULT_TRAINING_SETTINGS: TrainingSettings = {
   newPerDay: QUEUE_LIMITS.newPerDay,
   learnArrows: true,
 };
+
+/** A blank form field (or none) is "no number of its own", not 0. */
+const blankAsNull = (value: unknown): unknown =>
+  value === undefined || (typeof value === 'string' && value.trim() === '')
+    ? null
+    : value;
+
+/**
+ * R-238: a repertoire's own new moves a day, 0 to 50, or null for "use the
+ * player's default".
+ */
+export const repertoireNewPerDaySchema = z.preprocess(
+  blankAsNull,
+  wholeNumber(0, 50, TRAINING_ISSUES.repertoireNewPerDay).nullable(),
+);
 
 /** Estimated time per Due Move on home (spec "Today" block); tunable. */
 export const SECONDS_PER_REVIEW = 8;

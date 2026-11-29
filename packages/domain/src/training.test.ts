@@ -10,6 +10,7 @@ import {
   canRecord,
   clampAnsweredAt,
   learnOrder,
+  repertoireNewPerDaySchema,
   trainingSettingsSchema,
   type StoredFacts,
   type TrainingEntry,
@@ -105,6 +106,7 @@ describe('trainingSettingsSchema', () => {
     expect(TRAINING_ISSUES).toStrictEqual({
       sessionSize: 'training.settings.sessionSize',
       newPerDay: 'training.settings.newPerDay',
+      repertoireNewPerDay: 'training.settings.repertoireNewPerDay',
       learnArrows: 'training.settings.learnArrows',
     });
   });
@@ -343,4 +345,28 @@ describe('learnOrder', () => {
     learnOrder(entries);
     expect(entries.map((e) => e.position)).toEqual([0, 1]);
   });
+});
+
+describe('repertoireNewPerDaySchema (R-238)', () => {
+  it.each([
+    ['', null],
+    ['  ', null],
+    [undefined, null],
+    ['0', 0],
+    ['7', 7],
+    ['50', 50],
+  ])('reads %j as %j', (input, expected) => {
+    expect(repertoireNewPerDaySchema.parse(input)).toBe(expected);
+  });
+
+  it.each(['-1', '51', '2.5', 'abc'])(
+    'refuses %j with the catalogue key',
+    (input) => {
+      const parsed = repertoireNewPerDaySchema.safeParse(input);
+      expect(parsed.success).toBe(false);
+      expect(parsed.error?.issues[0]?.message).toBe(
+        TRAINING_ISSUES.repertoireNewPerDay,
+      );
+    },
+  );
 });
