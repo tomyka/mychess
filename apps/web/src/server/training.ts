@@ -202,6 +202,23 @@ const allSnapshot = cache((account: Account) =>
   readSnapshot(account, { kind: 'all' }),
 );
 
+/** The all-repertoire snapshot read, with its training day. */
+interface DayRead extends SnapshotRead {
+  readonly day: TrainingDay;
+}
+
+/**
+ * The training day of `allSnapshot`, built once per request: Today's
+ * summary and list read the same day object, so chess works out its learn
+ * outlook (each repertoire's learn plan) once for both.
+ */
+const allDay = cache(async (account: Account): Promise<DayRead | undefined> => {
+  const read = await allSnapshot(account);
+  return read === undefined
+    ? undefined
+    : { ...read, day: snapshotDay(read.snapshot) };
+});
+
 /** Today's summary (U1-M1-3): what is due and to learn, before starting. */
 export interface TodaySummary extends TrainingCounts {
   /** The estimated minutes the due moves take, rounded up. */
@@ -220,7 +237,7 @@ export interface TodaySummary extends TrainingCounts {
  * computes no rows.
  */
 async function loadTodaySummary(account: Account): Promise<TodaySummary> {
-  const read = await allSnapshot(account);
+  const read = await allDay(account);
   if (read === undefined)
     return {
       due: 0,
@@ -229,7 +246,7 @@ async function loadTodaySummary(account: Account): Promise<TodaySummary> {
       nextDue: null,
       learnRepertoireId: null,
     };
-  const day = snapshotDay(read.snapshot);
+  const { day } = read;
   const counts = trainingCounts(day, read.now);
   return {
     ...counts,
@@ -273,11 +290,11 @@ function entryOf(
  * per-repertoire work stays off the shell's badge.
  */
 async function loadTodayList(account: Account): Promise<TodayListRow[]> {
-  const read = await allSnapshot(account);
+  const read = await allDay(account);
   if (read === undefined) return [];
-  const { snapshot, now } = read;
+  const { snapshot, now, day } = read;
   const entries = new Map(snapshot.entries.map((e) => [e.repertoire.id, e]));
-  return todayRows(snapshotDay(snapshot), now).map((row) => {
+  return todayRows(day, now).map((row) => {
     const { name, side, kind } = entryOf(entries, row.repertoireId);
     return { ...row, name, side, kind };
   });

@@ -34,7 +34,10 @@
  * `reviewCounts`, `reviewProgress`) asks the queue's Reviews after their
  * line so far, chains into the next Due move of the same repertoire (R-143,
  * R-54), emits one outcome per ask (R-59, R-61) and asks a Lapse again once
- * its relearning step runs out (R-78). The training day (`training-day.ts`) reads a
+ * its relearning step runs out (R-78). The learn outlook
+ * (`learn-outlook.ts`) works out a day's learning once: each repertoire's
+ * moves left and allowed lines, the next repertoire (R-239), what a learn
+ * session teaches and where it starts. The training day (`training-day.ts`) reads a
  * player's snapshot: the allowance, what is due, when the next Review is,
  * the progress and the screen training starts on, and catches a day up with
  * moves learned in the browser (`withLearned`). `twoAnswers` names the
@@ -130,24 +133,26 @@ export type {
   Repeat,
 } from './review-session';
 export {
-  dueByRepertoire,
-  dueCount,
-  dueReviews,
   learnLines,
   learnStart,
   newKeys,
-  nextDue,
   nextLearnRepertoire,
   repertoireLearn,
-  startState,
   toLearnCount,
+} from './learn-outlook';
+export type { LearnDay } from './learn-outlook';
+export {
+  dueByRepertoire,
+  dueCount,
+  dueReviews,
+  nextDue,
+  startState,
   trainingCounts,
   trainingProgress,
   dayStanding,
   withLearned,
 } from './training-day';
 export type {
-  LearnDay,
   LearnedMove,
   RepertoireDue,
   StartState,

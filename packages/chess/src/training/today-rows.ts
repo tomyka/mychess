@@ -6,13 +6,10 @@
  * (R-177) and Mastered (R-178).
  */
 import { repertoireStanding, type Standing } from './coach-progress';
+import { repertoireLearn } from './learn-outlook';
 import type { TrackedReview } from './move-state';
 import type { TrainingRepertoire } from './scope';
-import {
-  dueByRepertoire,
-  repertoireLearn,
-  type TrainingDay,
-} from './training-day';
+import { dueByRepertoire, type TrainingDay } from './training-day';
 
 /** What a row's button starts: due moves before new ones, or nothing. */
 export type TodayAction = 'review' | 'learn' | null;
@@ -53,7 +50,8 @@ function rowOf(
   due: number,
   standing: Standing,
 ): TodayRow {
-  // Honours a focus naming this repertoire; Today's day has none.
+  // Reads the day's one learn outlook, planned once for every row. Honours
+  // a focus naming this repertoire; Today's day has none.
   const learn = repertoireLearn(day, repertoire.id).kind === 'drill';
   return {
     repertoireId: repertoire.id,

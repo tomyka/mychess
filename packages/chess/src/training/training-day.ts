@@ -7,8 +7,13 @@
  * counts, the snapshot) and the browser (the drills, graded Reviews in hand)
  * read the same rules from here.
  */
-import { allowanceLeft, withTaught, type Allowance } from './allowance';
-import { learnPlan, type LearnFocus, type LearnLine } from './learn-plan';
+import { withTaught } from './allowance';
+import {
+  learnStart,
+  toLearnCount,
+  type LearnDay,
+  type LearnStart,
+} from './learn-outlook';
 import {
   buildQueue,
   heldMoves,
@@ -17,69 +22,36 @@ import {
   type QueueLimits,
 } from './queue';
 import { isDue, startReview, type ReviewState } from './schedule';
-import type { TrainingRepertoire } from './scope';
 
-/** The training snapshot as plain data. */
-export interface TrainingDay {
-  /** The repertoires in scope, in learn order (R-145), paused ones included. */
-  readonly repertoires: readonly TrainingRepertoire[];
+/** The training snapshot as plain data: what learning reads, and the rest. */
+export interface TrainingDay extends LearnDay {
   /**
    * The player's held Reviews by key, dormant ones left out (R-44); a drill
    * passes its copy graded during the session.
    */
   readonly reviews: ReadonlyMap<string, ReviewState>;
-  /** Tracked keys: a Review exists, learn pass finished or skipped (R-181). */
-  readonly tracked: ReadonlySet<string>;
   /**
    * The tracked keys whose Review entered by "I know this" (R-58) rather
    * than a learn pass: a subset of `tracked`. R-151 counts such a move as
    * skipped until its Review is first graded.
    */
   readonly knownWithoutLearning: ReadonlySet<string>;
-  /**
-   * The day's Allowance: the player's default and each repertoire's own
-   * new moves a day, and the moves each repertoire taught so far today
-   * (R-146, R-147, R-238).
-   */
-  readonly allowance: Allowance;
   /** The player's session size, already parsed (R-62). */
   readonly limits: QueueLimits;
-  /** One chapter or line to learn instead of the learn order (R-206). */
-  readonly focus?: LearnFocus;
 }
 
 type Held = Pick<TrainingDay, 'repertoires' | 'reviews'>;
-
-/**
- * What learning reads of a day: the tracked keys and the Allowance, never
- * how a key entered (`knownWithoutLearning`), the Reviews nor the session
- * size.
- */
-export type LearnDay = Omit<
-  TrainingDay,
-  'reviews' | 'knownWithoutLearning' | 'limits'
->;
 
 export type TrainingMode = 'review' | 'learn';
 
 /** The screen training opens on (docs/design/training-screen.md, States). */
 export type StartState =
-  /** Something to drill in the mode. */
-  | { readonly kind: 'drill' }
+  /** Learn: something to drill, the limit reached or nothing left. */
+  | LearnStart
   /** No repertoire holds a move of the player's side: nothing to train. */
   | { readonly kind: 'noMoves' }
   /** Review with nothing due; `toLearn` new moves today's allowance allows. */
-  | { readonly kind: 'nothingDue'; readonly toLearn: number }
-  /** Learn with moves left but none allowed today (R-146). */
-  | { readonly kind: 'limitReached' }
-  /** Learn with every move of the active repertoires learned. */
-  | { readonly kind: 'nothingLeft' };
-
-/** Where learning stands: the learn mode's start states. */
-export type LearnStart = Extract<
-  StartState,
-  { readonly kind: 'drill' | 'limitReached' | 'nothingLeft' }
->;
+  | { readonly kind: 'nothingDue'; readonly toLearn: number };
 
 /** What a page shows before training starts (U1-M1-3). */
 export interface TrainingCounts {
@@ -235,40 +207,6 @@ export function dueReviews(
   return queue.value.reviews;
 }
 
-/**
- * The first active repertoire, in learn order (R-145), with moves left to
- * learn and allowed today; null when none is. An unscoped learn session
- * teaches it alone (R-239).
- */
-export function nextLearnRepertoire(day: LearnDay): string | null {
-  const next = day.repertoires.find(
-    (r) =>
-      learnPlan([r], day.tracked, () => allowanceLeft(day.allowance, r.id))
-        .length > 0,
-  );
-  return next?.id ?? null;
-}
-
-/** The repertoires a learn session plans: the focus's, else the next one (R-239). */
-function learnScope(day: LearnDay): LearnDay['repertoires'] {
-  if (day.focus !== undefined) return day.repertoires;
-  const next = nextLearnRepertoire(day);
-  return day.repertoires.filter((r) => r.id === next);
-}
-
-/**
- * The lines a learn session teaches (R-144, R-145): the next repertoire's
- * in learn order (R-239), or only the day's focus (R-206), each within its
- * repertoire's allowance left today (R-238).
- */
-export const learnLines = (day: LearnDay): LearnLine[] =>
-  learnPlan(
-    learnScope(day),
-    day.tracked,
-    (id) => allowanceLeft(day.allowance, id),
-    day.focus,
-  );
-
 /** A move learned in the browser whose result the snapshot may not hold yet. */
 export interface LearnedMove {
   readonly key: string;
@@ -324,16 +262,6 @@ export function withLearned(
   };
 }
 
-/** The new moves in `lines`. */
-export const newKeys = (lines: readonly LearnLine[]): string[] =>
-  lines.flatMap((line) =>
-    line.steps.filter((step) => step.kind === 'new').map((step) => step.key),
-  );
-
-/** The new moves a learn session would teach now: none once the allowance is used. */
-export const toLearnCount = (day: LearnDay): number =>
-  newKeys(learnLines(day)).length;
-
 /** The due and to-learn counts of `day` at `now`. */
 export const trainingCounts = (
   day: TrainingDay,
@@ -342,41 +270,6 @@ export const trainingCounts = (
   due: dueCount(day, now),
   toLearn: toLearnCount(day),
 });
-
-/**
- * Are any moves left to learn, in the focus or the active repertoires? The
- * learn plan without a limit decides, so "nothing left" is what a learn
- * session would find.
- */
-const movesLeft = (day: LearnDay): boolean =>
-  learnPlan(
-    day.repertoires,
-    day.tracked,
-    () => Number.POSITIVE_INFINITY,
-    day.focus,
-  ).length > 0;
-
-/**
- * Where learning stands (decision 11): moves left and allowed in some
- * repertoire, moves left but each such repertoire's allowance used today
- * (R-238), or nothing left; in the focus only, when the day has one (R-206).
- */
-export function learnStart(day: LearnDay): LearnStart {
-  if (!movesLeft(day)) return { kind: 'nothingLeft' };
-  return learnLines(day).length === 0
-    ? { kind: 'limitReached' }
-    : { kind: 'drill' };
-}
-
-/**
- * Where learning one repertoire stands today (`learnStart` of
- * `repertoireDay`): moves left and allowed, the allowance used, or nothing
- * left. A paused repertoire, or one the day does not hold, has nothing left.
- */
-export const repertoireLearn = (
-  day: TrainingDay,
-  repertoireId: string,
-): LearnStart => learnStart(repertoireDay(day, repertoireId));
 
 /**
  * What training opens on for `mode` at `now`. A paused repertoire still

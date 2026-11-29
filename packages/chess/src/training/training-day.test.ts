@@ -7,6 +7,14 @@ import {
   type Side,
 } from '../repertoire/graph';
 import { allowanceOf, allowanceLeft, taughtTodayIn } from './allowance';
+import {
+  learnLines,
+  learnStart,
+  newKeys,
+  nextLearnRepertoire,
+  repertoireLearn,
+  toLearnCount,
+} from './learn-outlook';
 import { learnPlan, type LearnLine } from './learn-plan';
 import { buildQueue } from './queue';
 import { DAY_MS, startReview, type ReviewState } from './schedule';
@@ -16,15 +24,9 @@ import {
   dueByRepertoire,
   dueCount,
   dueReviews,
-  learnLines,
-  learnStart,
-  newKeys,
   nextDue,
-  nextLearnRepertoire,
   repertoireDay,
-  repertoireLearn,
   startState,
-  toLearnCount,
   trainingCounts,
   trainingProgress,
   withLearned,
@@ -625,23 +627,6 @@ describe('a focused training day (R-206)', () => {
   });
 });
 
-describe('learnStart (decision 11)', () => {
-  it('says the limit is reached while moves are left but the allowance is used', () => {
-    expect(learnStart(day({ learnedToday: learned(10) }))).toEqual({
-      kind: 'limitReached',
-    });
-    expect(learnStart(day())).toEqual({ kind: 'drill' });
-    expect(
-      learnStart(
-        day({
-          tracked: new Set([E4, NF3, BC4, C3]),
-          learnedToday: learned(10),
-        }),
-      ),
-    ).toEqual({ kind: 'nothingLeft' });
-  });
-});
-
 describe('withLearned (decision 2)', () => {
   /** Midnight in Vilnius on 25 October 2026 (UTC+3 until 04:00 local). */
   const DAY_START = new Date('2026-10-24T21:00:00Z');
@@ -895,15 +880,6 @@ describe('trainingCounts', () => {
       newPerDay: 1,
     });
     expect(trainingCounts(d, NOW)).toEqual({ due: 2, toLearn: 1 });
-  });
-});
-
-describe('toLearnCount', () => {
-  it('is the new moves a learn session would teach now', () => {
-    expect(toLearnCount(day())).toBe(4);
-    expect(toLearnCount(day({ learnedToday: learned(8) }))).toBe(2);
-    expect(toLearnCount(day(reviewed(reviewIn(E4, DAY_MS))))).toBe(3);
-    expect(toLearnCount(day({ learnedToday: learned(10) }))).toBe(0);
   });
 });
 
