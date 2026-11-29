@@ -4,6 +4,7 @@
  * training-results.ts), and the order new moves are taught in (R-145).
  */
 import {
+  NEW_PER_DAY,
   QUEUE_LIMITS,
   ok,
   refuse,
@@ -35,7 +36,11 @@ const wholeNumber = (min: number, max: number, error: string) =>
  */
 export const trainingSettingsSchema = z.object({
   sessionSize: wholeNumber(10, 100, TRAINING_ISSUES.sessionSize),
-  newPerDay: wholeNumber(0, 50, TRAINING_ISSUES.newPerDay),
+  newPerDay: wholeNumber(
+    NEW_PER_DAY.min,
+    NEW_PER_DAY.max,
+    TRAINING_ISSUES.newPerDay,
+  ),
   learnArrows: z.boolean({ error: TRAINING_ISSUES.learnArrows }),
 });
 export type TrainingSettings = z.infer<typeof trainingSettingsSchema>;
@@ -53,12 +58,16 @@ const blankAsNull = (value: unknown): unknown =>
     : value;
 
 /**
- * R-238: a repertoire's own new moves a day, 0 to 50, or null for "use the
- * player's default".
+ * R-238: a repertoire's own new moves a day, in `NEW_PER_DAY` as the
+ * default is, or null for "use the player's default".
  */
 export const repertoireNewPerDaySchema = z.preprocess(
   blankAsNull,
-  wholeNumber(0, 50, TRAINING_ISSUES.repertoireNewPerDay).nullable(),
+  wholeNumber(
+    NEW_PER_DAY.min,
+    NEW_PER_DAY.max,
+    TRAINING_ISSUES.repertoireNewPerDay,
+  ).nullable(),
 );
 
 /** Estimated time per Due Move on home (spec "Today" block); tunable. */

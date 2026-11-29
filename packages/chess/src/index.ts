@@ -143,7 +143,7 @@ export {
   mastered,
   moveState,
   newKeys,
-  newPerDayIn,
+  NEW_PER_DAY,
   newPerDayOfRepertoire,
   nextDue,
   nextLearnRepertoire,

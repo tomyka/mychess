@@ -313,6 +313,25 @@ describe("a repertoire's own new moves a day (R-238)", () => {
     );
   });
 
+  it('saves with the settings in the caller’s transaction, and rolls back with it', async () => {
+    const settings = { sessionSize: 40, newPerDay: 0, learnArrows: false };
+    await db.transaction(async (tx) => {
+      await setTrainingSettings(tx, 'p', settings, NOW);
+      await setRepertoireNewPerDay(tx, 'p', new Map([[a, 3]]), NOW);
+    });
+    expect(await trainingSettings(db, 'p')).toEqual(settings);
+    expect(await repertoireNewPerDay(db, 'p')).toEqual(new Map([[a, 3]]));
+
+    const failed = db.transaction(async (tx) => {
+      await setTrainingSettings(tx, 'p', { ...settings, newPerDay: 9 }, LATER);
+      await setRepertoireNewPerDay(tx, 'p', new Map([[a, 8]]), LATER);
+      throw new Error('a later write failed');
+    });
+    await expect(failed).rejects.toThrow('a later write failed');
+    expect(await trainingSettings(db, 'p')).toEqual(settings);
+    expect(await repertoireNewPerDay(db, 'p')).toEqual(new Map([[a, 3]]));
+  });
+
   it('reads only repertoires the player trains now', async () => {
     const assigned = await repertoireOf('c', 'C');
     const assignmentId = await assignToP(assigned);

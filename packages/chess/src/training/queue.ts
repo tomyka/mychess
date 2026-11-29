@@ -1,7 +1,8 @@
 /**
- * The daily queue (R-53, R-62): Due Reviews across every active repertoire,
- * then new moves for the learn pass. A move held by several repertoires or
- * chapters has one Review, so it is offered once.
+ * The review queue (R-53, R-62): Due Reviews across every active
+ * repertoire. A move held by several repertoires or chapters has one
+ * Review, so it is offered once. New moves are the learn plan's
+ * (`learn-plan.ts`), each within its repertoire's allowance (R-238).
  */
 import {
   isPlayerMove,
@@ -20,7 +21,7 @@ export interface QueueLimits {
   readonly reviews: number;
   /**
    * New moves per day: a whole number, 0 or more (the player setting allows
-   * 0 to 50, R-146).
+   * `NEW_PER_DAY`, R-146).
    */
   readonly newPerDay: number;
 }
@@ -31,6 +32,12 @@ export const QUEUE_LIMITS: QueueLimits = { reviews: 20, newPerDay: 10 };
 /** R-62: the range of the player's session-size setting. */
 const SESSION_REVIEWS = { min: 10, max: 100 } as const;
 
+/**
+ * R-146, R-238: the range of a new-moves-a-day setting, the player's
+ * default and each repertoire's own number alike.
+ */
+export const NEW_PER_DAY = { min: 0, max: 50 } as const;
+
 /** A limit out of range; `limit` names which one. */
 export interface QueueRefusal {
   readonly reason: 'queue.invalidLimit';
@@ -39,28 +46,12 @@ export interface QueueRefusal {
 
 export interface QueueInput {
   readonly repertoires: readonly TrainingRepertoire[];
-  /** The player's Reviews by review key. */
+  /**
+   * The player's Reviews by review key. A Lapse's repeat within minutes
+   * (R-78) is the review session's own (`nextReview`); the queue offers a
+   * Review graded earlier again once it is Due.
+   */
   readonly reviews: ReadonlyMap<string, ReviewState>;
-  /**
-   * New moves learned today by the repertoire that taught them (R-238);
-   * each counts against that repertoire's allowance only.
-   */
-  readonly learnedToday: ReadonlyMap<string, number>;
-  /**
-   * The player's own new-moves-a-day number of a repertoire (R-238); a
-   * repertoire without one uses `limits.newPerDay`, the player's default.
-   */
-  readonly newPerDayOf: ReadonlyMap<string, number>;
-  /**
-   * Keys already shown for learning in this session: "continue" (R-62)
-   * leaves them out of the new moves, so the next batch teaches other moves.
-   * It never holds back a Review. A Lapse's repeat within minutes (R-78) is
-   * the review session's own: it asks the move again when its relearning
-   * step runs out, counted toward the session size from the answer on, and
-   * early when nothing else is left to ask (`nextReview`). The queue offers
-   * a Review graded earlier again once it is Due.
-   */
-  readonly exclude?: ReadonlySet<string>;
 }
 
 export interface QueueItem {
@@ -73,8 +64,6 @@ export interface QueueItem {
 export interface Queue {
   /** Due Reviews, the earliest due first. */
   readonly reviews: readonly QueueItem[];
-  /** Moves without a Review, in line order. */
-  readonly newMoves: readonly QueueItem[];
 }
 
 /**
@@ -131,42 +120,6 @@ function dueAt(
   return review !== undefined && isDue(review, now) ? review : undefined;
 }
 
-/** R-238: a repertoire's new moves a day: its own number, else the default. */
-export const newPerDayIn = (
-  input: Pick<QueueInput, 'newPerDayOf'>,
-  limits: Pick<QueueLimits, 'newPerDay'>,
-  repertoireId: string,
-): number => input.newPerDayOf.get(repertoireId) ?? limits.newPerDay;
-
-/**
- * R-62, R-146, R-238: the new moves today still allows in a repertoire,
- * never below zero.
- */
-export const newMovesLeft = (
-  input: Pick<QueueInput, 'newPerDayOf' | 'learnedToday'>,
-  limits: Pick<QueueLimits, 'newPerDay'>,
-  repertoireId: string,
-): number =>
-  Math.max(
-    0,
-    newPerDayIn(input, limits, repertoireId) -
-      (input.learnedToday.get(repertoireId) ?? 0),
-  );
-
-/** `fresh` cut to what `left` allows in each repertoire, order kept. */
-function cappedPerRepertoire(
-  fresh: readonly QueueItem[],
-  left: (repertoireId: string) => number,
-): QueueItem[] {
-  const taken = new Map<string, number>();
-  return fresh.filter((item) => {
-    const n = taken.get(item.repertoireId) ?? 0;
-    if (n >= left(item.repertoireId)) return false;
-    taken.set(item.repertoireId, n + 1);
-    return true;
-  });
-}
-
 /** Which limit, if any, is out of the range R-62 allows. */
 function invalidLimit(limits: QueueLimits): keyof QueueLimits | null {
   const { reviews, newPerDay } = limits;
@@ -177,15 +130,15 @@ function invalidLimit(limits: QueueLimits): keyof QueueLimits | null {
   ) {
     return 'reviews';
   }
-  return Number.isInteger(newPerDay) && newPerDay >= 0 ? null : 'newPerDay';
+  return Number.isInteger(newPerDay) && newPerDay >= NEW_PER_DAY.min
+    ? null
+    : 'newPerDay';
 }
 
 /**
  * The queue at `now`: up to `limits.reviews` Due Reviews, the earliest due
- * first, and new moves up to what is left of each repertoire's allowance
- * today (R-238); a move several repertoires hold counts in the first that
- * holds it (`heldMoves`). Refuses
- * limits out of range rather than clamping them.
+ * first; a move several repertoires hold is named by the first that holds
+ * it (`heldMoves`). Refuses limits out of range rather than clamping them.
  */
 export function buildQueue(
   input: QueueInput,
@@ -197,15 +150,10 @@ export function buildQueue(
     return { ok: false, refusal: { reason: 'queue.invalidLimit', limit } };
   }
   const due: Due[] = [];
-  const fresh: QueueItem[] = [];
-  const shown = input.exclude ?? new Set();
   for (const item of heldMoves(input.repertoires)) {
     const review = dueAt(input.reviews, item.key, now);
-    if (review !== undefined) {
+    if (review !== undefined)
       due.push({ item, due: review.fsrs.due.getTime() });
-    } else if (!input.reviews.has(item.key) && !shown.has(item.key)) {
-      fresh.push(item);
-    }
   }
   return {
     ok: true,
@@ -214,9 +162,6 @@ export function buildQueue(
         .sort((a, b) => a.due - b.due)
         .slice(0, limits.reviews)
         .map((d) => d.item),
-      newMoves: cappedPerRepertoire(fresh, (id) =>
-        newMovesLeft(input, limits, id),
-      ),
     },
   };
 }

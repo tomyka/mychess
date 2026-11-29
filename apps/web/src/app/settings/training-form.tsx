@@ -1,5 +1,6 @@
 'use client';
 
+import { NEW_PER_DAY } from '@mychess/chess';
 import type { TrainingSettings } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { useActionState, useId, type JSX } from 'react';
@@ -119,8 +120,8 @@ function LimitFields({
       <LimitField
         name="newPerDay"
         initial={settings.newPerDay}
-        min={0}
-        max={50}
+        min={NEW_PER_DAY.min}
+        max={NEW_PER_DAY.max}
         invalid={invalid('newPerDay')}
         statusId={statusId}
       />
@@ -178,8 +179,8 @@ function RepertoireLimitRow({
         name={repertoireField(repertoire.id)}
         type="number"
         inputMode="numeric"
-        min={0}
-        max={50}
+        min={NEW_PER_DAY.min}
+        max={NEW_PER_DAY.max}
         step={1}
         placeholder={String(fallback)}
         defaultValue={repertoire.newPerDay ?? ''}

@@ -88,8 +88,9 @@ function repertoireNumbers(form: FormData): RepertoireNumbers {
  * Saves the session account's training settings (R-62, R-146, R-205,
  * R-238): the session size and the default new moves a day, parsed with
  * the domain's bounds, whether the learn pass shows arrows, and each
- * repertoire's own number. A refusal names the first field out of range,
- * the default's before any repertoire's, and nothing is saved.
+ * repertoire's own number, all in one transaction. A refusal names the
+ * first field out of range, the default's before any repertoire's, and
+ * nothing is saved.
  */
 export async function updateTrainingSettingsAction(
   _previous: TrainingSettingsState,
@@ -117,8 +118,10 @@ export async function updateTrainingSettingsAction(
       repertoireId: numbers.repertoireId,
     };
   const now = new Date();
-  await setTrainingSettings(getDb(), account.id, settings.data, now);
-  await setRepertoireNewPerDay(getDb(), account.id, numbers.value, now);
+  await getDb().transaction(async (tx) => {
+    await setTrainingSettings(tx, account.id, settings.data, now);
+    await setRepertoireNewPerDay(tx, account.id, numbers.value, now);
+  });
   refresh();
   return { saved: true };
 }

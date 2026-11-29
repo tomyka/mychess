@@ -5,9 +5,10 @@
  *
  * The lifecycle of a player move, in the only order these functions allow:
  *
- * 1. `buildQueue` offers it as a new move (R-62: daily allowance, active
- *    repertoires only, R-46; one Review per key, R-53; each item names the
- *    repertoire that asks for it, R-54, and the expected move).
+ * 1. `learnPlan` (through `learnLines`) offers it as a new move: active
+ *    repertoires only (R-46), one Review per key (R-53), within the
+ *    allowance of the repertoire whose learn pass teaches it (`allowanceIn`,
+ *    R-62, R-238).
  * 2. `startLearn` and `learnStep` run its learn pass (R-55): arrow shown, then
  *    asked blind; a wrong answer shows the arrow again. The `learned` state
  *    carries the move's first Review, due the next day. `knowThis` (R-58)
@@ -17,8 +18,7 @@
  * 3. `buildQueue` offers it again when its Review is Due; `grade` records the
  *    drill: a pass, or a Lapse (a wrong move, or a hint, R-61). A Lapse brings
  *    the move back within minutes the same day (R-78); "continue" offers it
- *    again once it is Due, while `exclude` only holds back new moves already
- *    shown this session.
+ *    again once it is Due.
  * 4. `mastered` (a set of moves, a line or a chapter), `allTracked` (a
  *    whole repertoire, R-129) and `weakSpots` read
  *    progress (R-56); `reconcile` sorts the Reviews after a coach edit or an
@@ -64,7 +64,7 @@ export type {
   RepertoireProgress,
   Standing,
 } from './coach-progress';
-export { buildQueue, newPerDayIn, QUEUE_LIMITS } from './queue';
+export { buildQueue, NEW_PER_DAY, QUEUE_LIMITS } from './queue';
 export type {
   Queue,
   QueueInput,

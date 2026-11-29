@@ -2,7 +2,12 @@ import { ACCOUNT_REFUSALS } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteAccountAction, updateTrainingSettingsAction } from './actions';
 
-const DB = { name: 'the db' };
+/** The transaction the mocked `DB.transaction` runs its callback in. */
+const TX = { name: 'the transaction' };
+const DB = {
+  name: 'the db',
+  transaction: vi.fn(<T>(work: (tx: typeof TX) => Promise<T>) => work(TX)),
+};
 const TO = 'ruta@example.lt';
 const NOW = new Date('2026-10-22T08:00:00Z');
 
@@ -74,6 +79,7 @@ beforeEach(() => {
   server.setTraining.mockReset().mockResolvedValue(undefined);
   server.setRepertoireNumbers.mockReset().mockResolvedValue(undefined);
   server.refresh.mockReset();
+  DB.transaction.mockClear();
   logged.mockClear();
   return () => {
     vi.useRealTimers();
@@ -164,7 +170,7 @@ describe('updateTrainingSettingsAction (R-62, R-146, R-205)', () => {
       saved: true,
     });
     expect(server.setTraining).toHaveBeenCalledExactlyOnceWith(
-      DB,
+      TX,
       'a1',
       { sessionSize: 40, newPerDay: 0, learnArrows: true },
       NOW,
@@ -172,12 +178,38 @@ describe('updateTrainingSettingsAction (R-62, R-146, R-205)', () => {
     expect(server.refresh).toHaveBeenCalledOnce();
   });
 
+  it('saves the limits and each repertoire’s number in one transaction', async () => {
+    await updateTrainingSettingsAction({}, trainingForm('20', '10'));
+    expect(DB.transaction).toHaveBeenCalledOnce();
+    expect(server.setTraining).toHaveBeenCalledWith(
+      TX,
+      'a1',
+      expect.anything(),
+      NOW,
+    );
+    expect(server.setRepertoireNumbers).toHaveBeenCalledWith(
+      TX,
+      'a1',
+      new Map(),
+      NOW,
+    );
+  });
+
+  it('fails the whole save, and refreshes nothing, when a write fails', async () => {
+    server.setRepertoireNumbers.mockRejectedValue(new Error('write failed'));
+    await expect(
+      updateTrainingSettingsAction({}, trainingForm('20', '10')),
+    ).rejects.toThrow('write failed');
+    expect(DB.transaction).toHaveBeenCalledOnce();
+    expect(server.refresh).not.toHaveBeenCalled();
+  });
+
   it('turns the arrows off when the box is not ticked (R-205)', async () => {
     expect(
       await updateTrainingSettingsAction({}, trainingForm('20', '10')),
     ).toEqual({ saved: true });
     expect(server.setTraining).toHaveBeenCalledExactlyOnceWith(
-      DB,
+      TX,
       'a1',
       { sessionSize: 20, newPerDay: 10, learnArrows: false },
       NOW,
@@ -189,7 +221,7 @@ describe('updateTrainingSettingsAction (R-62, R-146, R-205)', () => {
     form.set('learnArrows', 'false');
     await updateTrainingSettingsAction({}, form);
     expect(server.setTraining).toHaveBeenCalledExactlyOnceWith(
-      DB,
+      TX,
       'a1',
       { sessionSize: 20, newPerDay: 10, learnArrows: false },
       NOW,
@@ -235,7 +267,7 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238)', () 
       saved: true,
     });
     expect(server.setRepertoireNumbers).toHaveBeenCalledExactlyOnceWith(
-      DB,
+      TX,
       'a1',
       new Map([
         ['r-1', null],
@@ -251,7 +283,7 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238)', () 
   it('saves no repertoire’s number when the form lists none', async () => {
     await updateTrainingSettingsAction({}, trainingForm('20', '10'));
     expect(server.setRepertoireNumbers).toHaveBeenCalledExactlyOnceWith(
-      DB,
+      TX,
       'a1',
       new Map(),
       NOW,

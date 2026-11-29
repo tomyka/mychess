@@ -1,6 +1,7 @@
 // Accounts and sign-in. Better Auth's tables carry our names (apps/web
 // src/server/auth/options.ts maps them): its "user" is our Account and its "account"
 // is a provider link.
+import { NEW_PER_DAY } from '@mychess/chess';
 import { DEFAULT_ENTITLEMENT, ENTITLEMENTS } from '@mychess/domain';
 import { sql } from 'drizzle-orm';
 import {
@@ -50,7 +51,10 @@ export const accounts = pgTable(
     ),
     check('accounts_entitlement_check', oneOf(t.entitlement, ENTITLEMENTS)),
     check('accounts_session_size_check', between(t.sessionSize, 10, 100)),
-    check('accounts_new_per_day_check', between(t.newPerDay, 0, 50)),
+    check(
+      'accounts_new_per_day_check',
+      between(t.newPerDay, NEW_PER_DAY.min, NEW_PER_DAY.max),
+    ),
   ],
 );
 

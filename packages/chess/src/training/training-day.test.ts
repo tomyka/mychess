@@ -6,7 +6,7 @@ import {
   type RepertoireGraph,
   type Side,
 } from '../repertoire/graph';
-import type { LearnLine } from './learn-plan';
+import { learnPlan, type LearnLine } from './learn-plan';
 import { buildQueue } from './queue';
 import { DAY_MS, startReview, type ReviewState } from './schedule';
 import type { TrainingRepertoire } from './scope';
@@ -291,6 +291,48 @@ describe('an unscoped learn session (R-239)', () => {
   });
 });
 
+describe('a key two repertoires share (R-238)', () => {
+  // `a` then `b` in learn order; both hold 3. Nc3 by transposition.
+  const shared = [repertoire(transposing, 'a'), repertoire(transposed, 'b')];
+  const sharedDay = (overrides: Partial<TrainingDay> = {}): TrainingDay =>
+    day({ repertoires: shared, ...overrides });
+  /** The new keys the plan teaches in repertoire `id`. */
+  const newKeysIn = (plan: readonly LearnLine[], id: string): string[] =>
+    newKeys(plan.filter((l) => l.repertoireId === id));
+  const planOf = (d: TrainingDay): LearnLine[] =>
+    learnPlan(d.repertoires, d.tracked, (id) => allowanceIn(d, id));
+
+  it('is taught once, under the first repertoire, when both have allowance', () => {
+    const plan = planOf(sharedDay());
+    expect(newKeysIn(plan, 'a')).toContain(NC3);
+    expect(newKeysIn(plan, 'b')).not.toContain(NC3);
+    expect(newKeys(plan).filter((k) => k === NC3)).toHaveLength(1);
+  });
+
+  it('is taught under the second repertoire when the first has no allowance', () => {
+    const d = sharedDay({ newPerDayOf: new Map([['a', 0]]) });
+    const plan = planOf(d);
+    expect(newKeysIn(plan, 'a')).toEqual([]);
+    expect(newKeysIn(plan, 'b')).toContain(NC3);
+    expect(nextLearnRepertoire(d)).toBe('b');
+    expect(newKeys(learnLines(d))).toContain(NC3);
+  });
+
+  it('counts against the repertoire that taught it only', () => {
+    // Learned in `b`'s learn pass, as when `a` had no allowance left.
+    const next = withLearned(
+      sharedDay(),
+      [{ key: NC3, repertoireId: 'b', at: NOW }],
+      new Date('2026-10-24T21:00:00Z'),
+    );
+    expect(next.learnedToday.get('b')).toBe(1);
+    expect(next.learnedToday.get('a')).toBeUndefined();
+    expect(allowanceIn(next, 'b')).toBe(9);
+    expect(allowanceIn(next, 'a')).toBe(10);
+    expect(newKeys(planOf(next))).not.toContain(NC3);
+  });
+});
+
 describe('withLearned per repertoire (R-238)', () => {
   const START = new Date('2026-10-24T21:00:00Z');
 
@@ -392,16 +434,10 @@ describe('dueCount', () => {
               if (days !== null && days !== undefined)
                 reviews.set(k, reviewIn(k, days * DAY_MS));
             });
-            const q = buildQueue(
-              {
-                repertoires,
-                reviews,
-                learnedToday: new Map(),
-                newPerDayOf: new Map(),
-              },
-              NOW,
-              { reviews: 100, newPerDay: 0 },
-            );
+            const q = buildQueue({ repertoires, reviews }, NOW, {
+              reviews: 100,
+              newPerDay: 0,
+            });
             return (
               q.ok &&
               dueCount({ repertoires, reviews }, NOW) === q.value.reviews.length

@@ -11,8 +11,6 @@ import { learnPlan, type LearnFocus, type LearnLine } from './learn-plan';
 import {
   buildQueue,
   heldMoves,
-  newMovesLeft,
-  newPerDayIn,
   walkedMoves,
   type QueueItem,
   type QueueLimits,
@@ -128,17 +126,25 @@ export function dayStanding(
   return { kind: 'dayDone', next: nextDue };
 }
 
-type Allowance = Pick<TrainingDay, 'limits' | 'learnedToday' | 'newPerDayOf'>;
-
-/** New moves still allowed today in `repertoireId` (R-62, R-146, R-238). */
-export const allowanceIn = (day: Allowance, repertoireId: string): number =>
-  newMovesLeft(day, day.limits, repertoireId);
-
 /** `repertoireId`'s new moves a day: its own number, else the default (R-238). */
 export const newPerDayOfRepertoire = (
   day: Pick<TrainingDay, 'limits' | 'newPerDayOf'>,
   repertoireId: string,
-): number => newPerDayIn(day, day.limits, repertoireId);
+): number => day.newPerDayOf.get(repertoireId) ?? day.limits.newPerDay;
+
+/**
+ * New moves still allowed today in `repertoireId` (R-62, R-146, R-238): its
+ * new moves a day less the moves it taught today, never below zero.
+ */
+export const allowanceIn = (
+  day: Pick<TrainingDay, 'limits' | 'learnedToday' | 'newPerDayOf'>,
+  repertoireId: string,
+): number =>
+  Math.max(
+    0,
+    newPerDayOfRepertoire(day, repertoireId) -
+      (day.learnedToday.get(repertoireId) ?? 0),
+  );
 
 /** The keys of the moves training holds (`heldMoves`). */
 const heldMoveKeys = (repertoires: TrainingDay['repertoires']): string[] =>

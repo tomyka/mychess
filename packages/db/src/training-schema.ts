@@ -2,6 +2,7 @@
 // per player and move key) and the log of every training result the browser
 // sent. Both go with the account. drizzle-kit reads this file beside
 // schema/ (drizzle.config.ts).
+import { NEW_PER_DAY } from '@mychess/chess';
 import { RESULT_KINDS } from '@mychess/domain';
 import { sql } from 'drizzle-orm';
 import {
@@ -126,7 +127,7 @@ export const repertoireTrainingSettings = pgTable(
     primaryKey({ columns: [t.playerId, t.repertoireId] }),
     check(
       'repertoire_training_settings_new_per_day_check',
-      between(t.newPerDay, 0, 50),
+      between(t.newPerDay, NEW_PER_DAY.min, NEW_PER_DAY.max),
     ),
   ],
 );

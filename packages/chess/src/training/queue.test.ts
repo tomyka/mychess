@@ -2,15 +2,14 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { importPgn } from '../pgn/import-pgn';
 import {
-  isPlayerMove,
   moveKey,
   playerKeys,
   type RepertoireGraph,
   type Side,
 } from '../repertoire/graph';
-import { lines } from '../repertoire/walk';
 import {
   buildQueue,
+  NEW_PER_DAY,
   QUEUE_LIMITS,
   type QueueInput,
   type QueueLimits,
@@ -67,13 +66,15 @@ const wide = graph(
 const input = (
   repertoires: QueueInput['repertoires'],
   reviews: ReadonlyMap<string, ReviewState> = new Map(),
-  learnedToday: ReadonlyMap<string, number> = new Map(),
-  newPerDayOf: ReadonlyMap<string, number> = new Map(),
-): QueueInput => ({ repertoires, reviews, learnedToday, newPerDayOf });
+): QueueInput => ({ repertoires, reviews });
 
 /** A Review for `key` whose first review fell due `daysAgo` days before now. */
 const dueReview = (key: string, daysAgo: number): ReviewState =>
   startReview(key, new Date(now.getTime() - (daysAgo + 1) * DAY_MS));
+
+/** A Review due a day ago for every player move of `graphs`, by key. */
+const allDueIn = (...graphs: RepertoireGraph[]): Map<string, ReviewState> =>
+  new Map(graphs.flatMap(playerKeys).map((k) => [k, dueReview(k, 1)] as const));
 
 /** The queue for limits that are valid; a refusal fails the test. */
 function queueOf(queueInput: QueueInput, at: Date, limits?: QueueLimits) {
@@ -85,24 +86,20 @@ function queueOf(queueInput: QueueInput, at: Date, limits?: QueueLimits) {
 describe('queue limits (R-62)', () => {
   const keys = playerKeys(wide);
   const allDue = new Map(keys.map((k, i) => [k, dueReview(k, i + 1)]));
-  const wideInput = (exclude?: ReadonlySet<string>): QueueInput => ({
-    ...input([{ id: 'r1', graph: wide, active: true }], allDue),
-    ...(exclude === undefined ? {} : { exclude }),
-  });
+  const wideInput = (): QueueInput =>
+    input([{ id: 'r1', graph: wide, active: true }], allDue);
 
   it('defaults to 20 reviews a session and 10 new moves a day', () => {
     expect(QUEUE_LIMITS).toEqual({ reviews: 20, newPerDay: 10 });
   });
 
-  it('takes the session size and the daily new-move limit as input', () => {
+  it('allows 0 to 50 new moves a day (R-146, R-238)', () => {
+    expect(NEW_PER_DAY).toEqual({ min: 0, max: 50 });
+  });
+
+  it('takes the session size as input', () => {
     const q = queueOf(wideInput(), now, { reviews: 10, newPerDay: 3 });
     expect(q.reviews).toHaveLength(10);
-    const fresh = queueOf(
-      input([{ id: 'r1', graph: wide, active: true }]),
-      now,
-      { reviews: 10, newPerDay: 3 },
-    );
-    expect(fresh.newMoves).toHaveLength(3);
   });
 
   it('accepts a session size from 10 to 100', () => {
@@ -129,12 +126,9 @@ describe('queue limits (R-62)', () => {
         refusal: { reason: 'queue.invalidLimit', limit: 'newPerDay' },
       });
     }
-    expect(
-      queueOf(input([{ id: 'r1', graph: wide, active: true }]), now, {
-        reviews: 20,
-        newPerDay: 0,
-      }).newMoves,
-    ).toEqual([]);
+    expect(buildQueue(wideInput(), now, { reviews: 20, newPerDay: 0 }).ok).toBe(
+      true,
+    );
   });
 
   /** The reviews after grading every key of `batch` with `outcome` at `at`. */
@@ -155,13 +149,10 @@ describe('queue limits (R-62)', () => {
     expect(first.reviews).toHaveLength(QUEUE_LIMITS.reviews);
     const seen = new Set(first.reviews.map((i) => i.key));
     const next = queueOf(
-      {
-        ...input(
-          [{ id: 'r1', graph: wide, active: true }],
-          graded(first.reviews, () => 'pass', now),
-        ),
-        exclude: seen,
-      },
+      input(
+        [{ id: 'r1', graph: wide, active: true }],
+        graded(first.reviews, () => 'pass', now),
+      ),
       now,
     );
     expect(next.reviews.map((i) => i.key)).toEqual(
@@ -180,75 +171,46 @@ describe('queue limits (R-62)', () => {
     const dueAgain = must(reviews.get(lapsed)).fsrs.due;
     expect(dueAgain.getTime() - now.getTime()).toBeLessThan(3_600_000);
     const next = queueOf(
-      {
-        ...input([{ id: 'r1', graph: wide, active: true }], reviews),
-        exclude: new Set(first.reviews.map((i) => i.key)),
-      },
+      input([{ id: 'r1', graph: wide, active: true }], reviews),
       dueAgain,
     );
     expect(next.reviews.map((i) => i.key)).toContain(lapsed);
   });
-
-  it('leaves a key shown for learning this session out of the new moves', () => {
-    const [e4, ...rest] = playerKeys(white);
-    const q = queueOf(
-      {
-        ...input([{ id: 'r1', graph: white, active: true }]),
-        exclude: new Set([must(e4)]),
-      },
-      now,
-    );
-    expect(q.newMoves.map((i) => i.key)).toEqual(rest);
-    expect(rest.map((k) => k.split('|')[1])).toEqual(['Nf3', 'Bc4']);
-  });
 });
 
 describe('buildQueue', () => {
-  it('offers the player moves without a Review as new moves, in line order', () => {
+  it('offers no move without a Review', () => {
     const q = queueOf(input([{ id: 'r1', graph: white, active: true }]), now);
-    expect(q.newMoves.map((i) => i.san)).toEqual(['e4', 'Nf3', 'Bc4']);
     expect(q.reviews).toEqual([]);
   });
 
   it('describes each item by key, repertoire, position and move', () => {
-    const q = queueOf(input([{ id: 'r1', graph: white, active: true }]), now);
     const first = must(white.moves[0]);
-    expect(q.newMoves[0]).toEqual({
-      key: moveKey(first.from, 'e4'),
-      repertoireId: 'r1',
-      fromKey: first.from,
-      san: 'e4',
-    });
-  });
-
-  it('offers due Reviews, tagged with their repertoire', () => {
-    const key = moveKey(must(white.moves[0]).from, 'e4');
-    const review = startReview(key, new Date(now.getTime() - 2 * DAY_MS));
+    const key = moveKey(first.from, 'e4');
     const q = queueOf(
       input(
         [{ id: 'r1', graph: white, active: true }],
-        new Map([[key, review]]),
+        new Map([[key, dueReview(key, 1)]]),
       ),
       now,
     );
     expect(q.reviews).toEqual([
-      expect.objectContaining({ key, repertoireId: 'r1', san: 'e4' }),
+      { key, repertoireId: 'r1', fromKey: first.from, san: 'e4' },
     ]);
-    expect(q.newMoves.map((i) => i.san)).toEqual(['Nf3', 'Bc4']);
   });
 
   it('offers a Review due exactly now, but not one due later', () => {
-    const [e4, nf3] = playerKeys(white).map(must);
+    const [e4, nf3, bc4] = playerKeys(white).map(must);
     const reviews = new Map([
       [must(e4), startReview(must(e4), new Date(now.getTime() - DAY_MS))],
       [must(nf3), startReview(must(nf3), now)],
+      [must(bc4), startReview(must(bc4), new Date(now.getTime() + DAY_MS))],
     ]);
     const q = queueOf(
       input([{ id: 'r1', graph: white, active: true }], reviews),
       now,
     );
     expect(q.reviews.map((i) => i.san)).toEqual(['e4']);
-    expect(q.newMoves.map((i) => i.san)).toEqual(['Bc4']);
   });
 
   it('orders reviews by due date and caps them', () => {
@@ -265,99 +227,32 @@ describe('buildQueue', () => {
     );
   });
 
-  it('caps new moves at the daily allowance, in line order', () => {
-    const q = queueOf(input([{ id: 'r1', graph: wide, active: true }]), now);
-    const inLineOrder = [
-      ...new Set(
-        wide.chapters
-          .flatMap((c) => lines(wide, c.id).flat())
-          .filter((m) => isPlayerMove(wide, m))
-          .map((m) => moveKey(m.from, m.san)),
-      ),
-    ];
-    expect(inLineOrder.slice(0, 3).map((k) => k.split('|')[1])).toEqual([
-      'Nf6',
-      'Nd5',
-      'Nf6',
-    ]);
-    expect(q.newMoves.map((i) => i.key)).toEqual(
-      inLineOrder.slice(0, QUEUE_LIMITS.newPerDay),
-    );
-  });
-
   it('skips repertoires excluded from training (a paused assignment)', () => {
     const q = queueOf(
-      input([
-        { id: 'r1', graph: white, active: false },
-        { id: 'r2', graph: black, active: true },
-      ]),
-      now,
-    );
-    expect(q.newMoves.map((i) => i.repertoireId)).toEqual(['r2', 'r2']);
-  });
-
-  it('subtracts moves already learned today from the new-move allowance', () => {
-    const q = queueOf(
-      input(
-        [{ id: 'r1', graph: white, active: true }],
-        new Map(),
-        new Map([['r1', QUEUE_LIMITS.newPerDay - 1]]),
-      ),
-      now,
-    );
-    expect(q.newMoves).toHaveLength(1);
-  });
-
-  it('offers new moves up to each repertoire’s allowance left (R-238)', () => {
-    const q = queueOf(
       input(
         [
-          { id: 'a', graph: wide, active: true },
-          { id: 'b', graph: white, active: true },
-          { id: 'c', graph: black, active: true },
+          { id: 'r1', graph: white, active: false },
+          { id: 'r2', graph: black, active: true },
         ],
-        new Map(),
-        new Map([
-          ['a', 9],
-          ['c', 2],
-        ]),
-        new Map([['b', 2]]),
-      ),
-      now,
-      { reviews: 20, newPerDay: 10 },
-    );
-    const per = (id: string) =>
-      q.newMoves.filter((m) => m.repertoireId === id).length;
-    expect(per('a')).toBe(1);
-    expect(per('b')).toBe(2);
-    expect(per('c')).toBe(2);
-  });
-
-  it('gives a repertoire set to 0 no new moves, the others theirs (R-238)', () => {
-    const q = queueOf(
-      input(
-        [
-          { id: 'a', graph: wide, active: true },
-          { id: 'b', graph: white, active: true },
-        ],
-        new Map(),
-        new Map(),
-        new Map([['a', 0]]),
+        allDueIn(white, black),
       ),
       now,
     );
-    expect(q.newMoves.map((m) => m.san)).toEqual(['e4', 'Nf3', 'Bc4']);
+    expect(q.reviews.map((i) => i.repertoireId)).toEqual(['r2', 'r2']);
   });
 
   it('shows the same review key once even if two repertoires hold it', () => {
     const q = queueOf(
-      input([
-        { id: 'a', graph: white, active: true },
-        { id: 'b', graph: white, active: true },
-      ]),
+      input(
+        [
+          { id: 'a', graph: white, active: true },
+          { id: 'b', graph: white, active: true },
+        ],
+        allDueIn(white),
+      ),
       now,
     );
-    expect(q.newMoves.map((i) => i.repertoireId)).toEqual(['a', 'a', 'a']);
+    expect(q.reviews.map((i) => i.repertoireId)).toEqual(['a', 'a', 'a']);
   });
 
   it('takes a move shared by two chapters once', () => {
@@ -366,28 +261,37 @@ describe('buildQueue', () => {
       'white',
     );
     const q = queueOf(
-      input([{ id: 'r1', graph: twoChapters, active: true }]),
+      input(
+        [{ id: 'r1', graph: twoChapters, active: true }],
+        allDueIn(twoChapters),
+      ),
       now,
     );
-    expect(q.newMoves.map((i) => i.san)).toEqual(['e4', 'Nf3', 'Nf3']);
-    expect(new Set(q.newMoves.map((i) => i.key)).size).toBe(3);
+    expect(q.reviews.map((i) => i.san)).toEqual(['e4', 'Nf3', 'Nf3']);
+    expect(new Set(q.reviews.map((i) => i.key)).size).toBe(3);
   });
 
   it('offers a player move that returns to an earlier position', () => {
     const back = graph('1. Nf3 Nf6 2. Ng1 Ng8 *', 'black');
-    const q = queueOf(input([{ id: 'r1', graph: back, active: true }]), now);
-    expect(q.newMoves.map((i) => i.san)).toEqual(['Nf6', 'Ng8']);
+    const q = queueOf(
+      input([{ id: 'r1', graph: back, active: true }], allDueIn(back)),
+      now,
+    );
+    expect(q.reviews.map((i) => i.san)).toEqual(['Nf6', 'Ng8']);
   });
 
   it('keeps answers from different sides apart', () => {
     const q = queueOf(
-      input([
-        { id: 'w', graph: white, active: true },
-        { id: 'b', graph: black, active: true },
-      ]),
+      input(
+        [
+          { id: 'w', graph: white, active: true },
+          { id: 'b', graph: black, active: true },
+        ],
+        allDueIn(white, black),
+      ),
       now,
     );
-    expect(q.newMoves.map((i) => `${i.repertoireId}:${i.san}`)).toEqual([
+    expect(q.reviews.map((i) => `${i.repertoireId}:${i.san}`)).toEqual([
       'w:e4',
       'w:Nf3',
       'w:Bc4',
@@ -431,46 +335,37 @@ describe('buildQueue', () => {
     // Every player move but the deepest second choice has a review not yet due.
     const deepest = moveKey(at(38), 'b38');
     const reviews = new Map(
-      keys
-        .filter((k) => k !== deepest)
-        .map((k) => [k, startReview(k, now)] as const),
+      keys.map(
+        (k) =>
+          [k, k === deepest ? dueReview(k, 1) : startReview(k, now)] as const,
+      ),
     );
     const q = queueOf(
       input([{ id: 'r1', graph: diamond, active: true }], reviews),
       now,
     );
-    expect(q.newMoves.map((i) => i.san)).toEqual(['b38']);
-    expect(q.reviews).toEqual([]);
+    expect(q.reviews.map((i) => i.san)).toEqual(['b38']);
   }, 60_000);
 
-  it('fills up to its limits and never past them', () => {
+  it('fills up to the session size and never past it', () => {
     expect(() => {
       fc.assert(
         fc.property(
-          fc.nat(30),
           fc.nat(5),
           fc.integer({ min: 10, max: 100 }),
           fc.nat(15),
-          (learnedToday, daysAgo, sessionSize, newPerDay) => {
+          (daysAgo, sessionSize, newPerDay) => {
             const reviews = new Map(
               playerKeys(wide)
                 .slice(0, 12)
                 .map((k) => [k, dueReview(k, daysAgo)]),
             );
             const q = queueOf(
-              input(
-                [{ id: 'r1', graph: wide, active: true }],
-                reviews,
-                new Map([['r1', learnedToday]]),
-              ),
+              input([{ id: 'r1', graph: wide, active: true }], reviews),
               now,
               { reviews: sessionSize, newPerDay },
             );
-            return (
-              q.newMoves.length ===
-                Math.max(0, Math.min(9, newPerDay - learnedToday)) &&
-              q.reviews.length === Math.min(12, sessionSize)
-            );
+            return q.reviews.length === Math.min(12, sessionSize);
           },
         ),
       );

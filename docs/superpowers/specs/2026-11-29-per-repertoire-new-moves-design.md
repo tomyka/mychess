@@ -76,9 +76,9 @@ and leaving nulls out. The snapshot carries the map.
   `newPerDayOf: ReadonlyMap<repertoireId, number>` (own numbers) and
   `learnedToday` becomes `ReadonlyMap<repertoireId, number>`.
 - One function decides a repertoire's allowance left:
-  `newMovesLeft(repertoireId)` = max(0, (own number ?? default) - learned
-  today in it). The training day, the queue, the summary line and Today
-  read only this.
+  `allowanceIn(day, repertoireId)` = max(0, (own number ?? default) -
+  learned today in it). The training day, the learn plan, the summary line
+  and Today read only this.
 - The learn plan decides which new moves a session teaches, each
   repertoire within its allowance left. A key two repertoires share is
   taught once, by the first session that reaches it, and counts against
