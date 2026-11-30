@@ -209,6 +209,9 @@ same rule, but prefer tokens: a component should need no `dark:` class.
 | The selected radio card (2026-11-27, #381 part 5, dark finding 15): the `accent` ring on `surface`; the `accent-subtle` fill against `surface` (a tint, not the signal: the ring and the checked radio carry the state) | 5.82; 1.17 | 7.33; 1.11 |
 | Coach screens (2026-11-27, #381 part 5): Needs attention's 3px edges on `surface`, `error` / `due` / idle `border-strong` (graphic, 3:1) | 6.54 / 5.86 / 3.70 | 7.40 / 8.49 / 3.55 |
 | Coach screens: the due count (`due`) on `surface`; the Done pill (`success` on `success-subtle`); the Overdue pill (`error` on `error-subtle`); `fg-muted` in the comment strip (`accent-subtle`) | 5.86; 5.29; 5.58; 5.38 | 8.49; 6.87; 6.98; 6.01 |
+| My repertoires' side filter (2026-11-30, #412): the chosen segment's inset 1px `border-strong` ring on the `sunken` track / on its own `surface` fill (graphic, 3:1; the ring carries the choice); the `surface` fill against `sunken` (a tint, not the signal); chosen `fg` on `surface`; the other segments' `fg-muted` on `sunken` | 3.13 / 3.70; 1.18; 17.4; 5.34 | 4.09 / 3.55; 1.15; 13.9; 7.66 |
+| The repertoire card (2026-11-30, #412): its tonal button, `accent` on `accent-subtle`; the button's fill against the card's `surface` (the label names it a button, WCAG 1.4.11 needs no edge); the Own copy tag, `fg-muted` on `sunken`; the card's focus ring (`focus`, 2px, offset 2px) on `bg` | 4.96; 1.17; 5.34; 5.34 | 6.61; 1.11; 7.66; 8.13 |
+| Loading skeletons: `sunken` blocks on `bg` (2026-11-30; decorative, no minimum) | 1.09 | 1.04 |
 
 `apps/web/src/app/tokens.test.ts` enforces the text, control and focus
 pairs above (AA, both themes) on every run, so a token change that drops

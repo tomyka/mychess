@@ -99,6 +99,14 @@ _Avoid_: Variation (retired v1 identity unit)
 Two different move orders in a Repertoire reaching the same Position key, which therefore merge into one Position.
 _Avoid_: Duplicate, merge (as a noun)
 
+**Split position**:
+The Position a Repertoire's card shows: following Chapter 1's main line from its starting Position, the first Position where Chapter 1 holds more than one Move; its last Position when the line never branches; the start Position for an empty Repertoire (R-241, R-245).
+_Avoid_: Key position, signature position, thumbnail position
+
+**Needs you today**:
+A Repertoire whose card offers a training action today: Review N (Moves due) or Learn N new (new Moves left in today's allowance) (R-242, R-243, R-246). The rest are "Up to date".
+_Avoid_: Pending, active
+
 **Starter repertoire**:
 An owner-approved Repertoire for a Tier, published by an Admin, that a Player can take as a starting point.
 _Avoid_: Template, default repertoire, course

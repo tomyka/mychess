@@ -137,7 +137,7 @@ and the list down:
 |   ...                                                                       |
 +------------------------------------------------------------------------------+
     CONTENT (max-w-content, 1040px); cards in two columns from md
-    (ruled (R-245 to R-252), owner question 5)
+    (R-249)
 ```
 
 ### The filter
