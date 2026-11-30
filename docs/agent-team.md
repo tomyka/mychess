@@ -101,6 +101,11 @@ Three to five teammates at a time; each one costs tokens.
    against a height budget at 375x667 and 390x844 (what sits above the
    board, the board, and what stays reachable under it): in #381 part 4 the
    phone budget surfaced only at sign-off and cost two rework rounds.
+   The check measures a mock with real persona content, not an estimate: in
+   #412 the plan's estimated card (158px) measured 212px once real names
+   and meta lines wrapped, and the fold target changed before any code.
+   Commands in a plan are copied from `docs/quality-gates.md`, not written
+   from memory: #412's plan gave a web test command that does not run.
 5. **Each task goes:** developer (test first) -> `qa` (criteria, persona
    journeys) -> `architect` (`mp-code-review`) -> `security-reviewer` if marked
    -> `ux-designer` if visible -> the lead commits.
@@ -167,7 +172,16 @@ Three to five teammates at a time; each one costs tokens.
   overwrote half a test file. Scratch files go in a subfolder named after
   your task. The `no-shell-source-edits.mjs` hook enforces it for source
   under `apps/` and `packages/` (`docs/quality-gates.md`, Hooks); `mv` and
-  `git mv` stay allowed.
+  `git mv` stay allowed. A `node -e` or `.mjs` script that rewrites a source
+  file is a splice too, even where the hook does not catch it (#412, #414).
+- **The lead reads the gate's verdict line before committing**
+  (`grep "QUALITY GATE" <log>` must say PASSED). A background run exits 0
+  either way: in #414 fae3bd14 was pushed with `QUALITY GATE FAILED: test`
+  (two fixtures still had the old action shape), and only the CI run's red
+  gate kept it from deploying.
+- **E2E matchers built from catalogue text tolerate whitespace** (`\s`, not
+  the literal separator): in #412 the card meta separator became a no-break
+  space at sign-off, which a literal matcher would no longer find.
 - **There is no Python on this machine.** Script with node (`node -e`, or an
   `.mjs` file in your scratch subfolder).
 - **Never skip, weaken or delete a failing test** to reach green; a failing
