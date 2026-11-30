@@ -1,29 +1,14 @@
 import 'server-only';
-// Today's page (#381 part 2): the summary, the list's rows with each
-// assignment's facts (R-222), the open fork offers, and the linked notice
+// Today's page (#381 part 2): the summary, the cards of the repertoires the
+// player trains (R-244, R-251), the open fork offers, and the linked notice
 // after accepting an invite (R-234).
 import { playerCoaches } from '@mychess/db';
 import type { Account } from '@mychess/domain';
-import {
-  todayAssignments,
-  type AssignedFacts,
-  type TodayAssigned,
-  type TodayForkOffer,
-} from './assignment-pages';
+import { todayForkOffers, type TodayForkOffer } from './assignment-pages';
 import type { LinkedQuery } from '../lib/routes';
 import { getDb } from './db';
-import {
-  todayList,
-  todaySummary,
-  type TodayListRow,
-  type TodaySummary,
-} from './training';
-
-/** One row of Today's list, with its assignment's facts. */
-export interface TodayPageRow extends TodayListRow {
-  /** An assignment's coach, deadline and badges; null for an own repertoire. */
-  readonly assignment: AssignedFacts | null;
-}
+import { repertoireCards, type RepertoireCardData } from './repertoire-cards';
+import { todaySummary, type TodaySummary } from './training';
 
 /** Whom an invite just accepted linked the player with (R-234). */
 export interface LinkedFact {
@@ -35,7 +20,8 @@ export interface LinkedFact {
 export interface TodayPage {
   readonly displayName: string;
   readonly summary: TodaySummary;
-  readonly rows: readonly TodayPageRow[];
+  /** Every repertoire the player trains, in Today's order (R-221). */
+  readonly cards: readonly RepertoireCardData[];
   readonly offers: readonly TodayForkOffer[];
   /** The linked notice after accepting an invite, or null. */
   readonly linked: LinkedFact | null;
@@ -60,43 +46,25 @@ async function linkedFact(
 }
 
 /**
- * Each row with its assignment's facts, by repertoire id. An assigned row
- * whose facts are gone (the assignment ended between the two reads) is a
- * plain row; an own repertoire never has facts.
- */
-export function pageRows(
-  rows: readonly TodayListRow[],
-  assigned: readonly TodayAssigned[],
-): TodayPageRow[] {
-  const facts = new Map(
-    assigned.map(({ repertoireId, ...rest }) => [repertoireId, rest]),
-  );
-  return rows.map((row) => ({
-    ...row,
-    assignment:
-      row.kind === 'assigned' ? (facts.get(row.repertoireId) ?? null) : null,
-  }));
-}
-
-/**
- * The session account's Today page. The summary and the list share one
- * request-cached snapshot read; the assignments and the linked notice are
- * read for `account`, the session account the page already holds.
+ * The session account's Today page. The summary and the cards share one
+ * request-cached snapshot read; the cards come in Today's order with
+ * teaching material, which the player does not train, left out (R-221).
+ * Every part is read for `account`, the session account the page holds.
  */
 export async function todayPage(
   account: Account,
   linkedQuery: LinkedQuery,
 ): Promise<TodayPage> {
-  const [summary, list, { assigned, offers }, linked] = await Promise.all([
+  const [summary, cards, offers, linked] = await Promise.all([
     todaySummary(account),
-    todayList(account),
-    todayAssignments(account),
+    repertoireCards(account),
+    todayForkOffers(account),
     linkedFact(account.id, linkedQuery),
   ]);
   return {
     displayName: account.displayName,
     summary,
-    rows: pageRows(list, assigned),
+    cards: cards.filter(({ training }) => training !== null),
     offers,
     linked,
   };

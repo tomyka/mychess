@@ -44,7 +44,9 @@ import { repertoireRoute } from '../../src/lib/routes';
 import {
   assignedListItems,
   assignedRepertoireData,
-  todayAssignments,
+  todayForkOffers,
+  type AssignedListItem,
+  type TodayForkOffer,
 } from '../../src/server/assignment-pages';
 import { coachAssignData } from '../../src/server/coach-assignments';
 import { sharedRepertoireData } from '../../src/server/coach-pages';
@@ -1351,15 +1353,24 @@ describe('the fork offer answers', () => {
 
 /**
  * The session account's assignments and offers, read as Today's page reads
- * them: the page's requireOnboarded, then todayAssignments for that account.
+ * them: the page's requireOnboarded, then for that account the assignments
+ * its cards join (repertoireCards reads assignedListItems) and its offers.
  */
-async function sessionToday(): ReturnType<typeof todayAssignments> {
-  return todayAssignments(await requireOnboarded());
+async function sessionToday(): Promise<{
+  readonly assigned: AssignedListItem[];
+  readonly offers: TodayForkOffer[];
+}> {
+  const account = await requireOnboarded();
+  const [assigned, offers] = await Promise.all([
+    assignedListItems(account),
+    todayForkOffers(account),
+  ]);
+  return { assigned, offers };
 }
 
 /**
- * Today's lists for `who`: each assignment as "repertoire id (coach)" (its
- * row is named from the training snapshot), each offer as "name (coach)".
+ * Today's lists for `who`: each assignment as "repertoire id (coach)",
+ * each offer as "name (coach)".
  */
 async function todayNames(who: Person): Promise<unknown> {
   actAs(who);

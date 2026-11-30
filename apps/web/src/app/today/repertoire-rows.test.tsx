@@ -1,58 +1,66 @@
+import { START_KEY } from '@mychess/chess';
 import { render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
-import type { ProgressCounts } from '@mychess/chess';
-import type { AssignedFacts } from '../../server/assignment-pages';
-import type { TodayPageRow } from '../../server/today-page';
+import type {
+  CardTraining,
+  RepertoireCardData,
+} from '../../server/repertoire-cards';
 import { RepertoireRows } from './repertoire-rows';
 
 const OWN_ID = '3b0c9f6a-8d1e-4f2a-9c3b-5e6f7a8b9c0d';
 const ASSIGNED_ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
+const NOW = new Date('2026-11-30T09:00:00Z');
 const badge = MESSAGES.assignment.badge;
 
-/** A standing of `counts`, not mastered unless said. */
-const standing = (counts: ProgressCounts, mastered = false) => ({
-  counts,
-  mastered,
-});
-
-const row = (over: Partial<TodayPageRow> = {}): TodayPageRow => ({
-  repertoireId: OWN_ID,
-  name: 'Sicilian Najdorf',
-  side: 'white',
-  kind: 'own',
+const IDLE: CardTraining = {
+  standing: {
+    counts: { notStarted: 30, skipped: 0, due: 0, learned: 70 },
+    mastered: false,
+  },
   due: 0,
   toLearn: 0,
   action: null,
-  standing: standing({ notStarted: 30, skipped: 0, due: 8, learned: 62 }),
-  assignment: null,
-  ...over,
-});
-
-const FACTS: AssignedFacts = {
-  coachName: 'Rimantas',
-  deadline: '2026-12-03',
-  badges: { overdue: true, paused: true, updated: false },
 };
 
-/** A paused assignment: todayRows gives it no action (R-46, R-222). */
-const ASSIGNED = row({
-  repertoireId: ASSIGNED_ID,
-  name: 'Caro-Kann',
-  side: 'black',
-  kind: 'assigned',
-  assignment: FACTS,
+/** An own repertoire's card, with `training` applied. */
+const own = (training: Partial<CardTraining> = {}): RepertoireCardData => ({
+  id: OWN_ID,
+  name: 'Sicilian Najdorf',
+  side: 'white',
+  splitKey: START_KEY,
+  chapters: 2,
+  moves: 100,
+  facts: { kind: 'own', updatedAt: NOW, forkCoachName: null, assignedTo: 0 },
+  training: { ...IDLE, ...training },
 });
 
-function renderRows(rows: readonly TodayPageRow[]): void {
+/** A paused assignment: todayRows gives it no action (R-46, R-222). */
+const PAUSED: RepertoireCardData = {
+  id: ASSIGNED_ID,
+  name: 'Caro-Kann',
+  side: 'black',
+  splitKey: START_KEY,
+  chapters: 1,
+  moves: 40,
+  facts: {
+    kind: 'assigned',
+    coachName: 'Rimantas',
+    deadline: '2026-12-03',
+    badges: { overdue: true, paused: true, updated: false },
+  },
+  training: { ...IDLE, due: 4, toLearn: 2 },
+};
+
+function renderRows(cards: readonly RepertoireCardData[]): void {
   render(
     <NextIntlClientProvider
       locale="en"
       messages={MESSAGES}
       timeZone="Europe/Vilnius"
     >
-      <RepertoireRows rows={rows} />
+      <RepertoireRows cards={cards} now={NOW} />
     </NextIntlClientProvider>,
   );
 }
@@ -64,15 +72,15 @@ const item = (name: string): HTMLElement => {
   return li;
 };
 
-/** The text of the element `el`'s aria-describedby names. */
-const description = (el: HTMLElement): string | null | undefined => {
-  const id = el.getAttribute('aria-describedby');
-  return id === null ? null : document.getElementById(id)?.textContent;
-};
+/** The links of `name`'s card, by their text. */
+const linksOf = (name: string): (string | null)[] =>
+  within(item(name))
+    .getAllByRole('link')
+    .map((a) => a.textContent);
 
-describe('RepertoireRows (R-221, R-222)', () => {
-  it('is the region My repertoires with one item per row, in order', () => {
-    renderRows([row(), ASSIGNED]);
+describe('RepertoireRows (R-221, R-244, R-251)', () => {
+  it('is the region My repertoires with one card per repertoire, in order', () => {
+    renderRows([own(), PAUSED]);
     const region = screen.getByRole('region', {
       name: MESSAGES.today.repertoires,
     });
@@ -82,7 +90,10 @@ describe('RepertoireRows (R-221, R-222)', () => {
         name: MESSAGES.today.repertoires,
       }),
     ).toBeDefined();
-    // The list's own items; an assignment's badges are a list inside its item.
+    // Its own heading only: no filter and no sections (R-251).
+    expect(within(region).getAllByRole('heading')).toHaveLength(1);
+    expect(within(region).queryByRole('navigation')).toBeNull();
+    // The list's own items; an assignment's badges are a list inside its card.
     const [list] = within(region).getAllByRole('list');
     expect(
       within(region)
@@ -92,111 +103,45 @@ describe('RepertoireRows (R-221, R-222)', () => {
     ).toEqual(['Sicilian Najdorf', 'Caro-Kann']);
   });
 
-  it('links an own repertoire to its page with its side and share learned', () => {
-    renderRows([row()]);
+  it('draws each card with its board thumbnail, its link and its meta', () => {
+    renderRows([own(), PAUSED]);
+    expect(item('Sicilian Najdorf').querySelector('.board-thumb')).not.toBe(
+      null,
+    );
     expect(
       screen
         .getByRole('link', { name: 'Sicilian Najdorf' })
         .getAttribute('href'),
     ).toBe(`/repertoires/${OWN_ID}`);
-    const own = within(item('Sicilian Najdorf'));
-    expect(own.getByText('White')).toBeDefined();
-    // 62 learned of 100 moves (R-177).
-    expect(own.getByText('62% learned')).toBeDefined();
-    expect(own.queryByText(MESSAGES.coach.progress.mastered)).toBeNull();
-  });
-
-  it('keeps the name link a 44px target one text line high', () => {
-    renderRows([row()]);
-    const name = screen.getByRole('link', { name: 'Sicilian Najdorf' });
-    expect(name.className).toContain('after:-inset-y-2.5');
-    expect(name.className).toContain('break-words');
-  });
-
-  it('shows a paused assignment with its coach, deadline and badges, linked to its page, and no button', () => {
-    renderRows([ASSIGNED]);
     expect(
       screen.getByRole('link', { name: 'Caro-Kann' }).getAttribute('href'),
     ).toBe(`/repertoires/assigned/${ASSIGNED_ID}`);
     const caro = within(item('Caro-Kann'));
-    expect(caro.getByText('Black')).toBeDefined();
-    expect(caro.getByText('Assigned by Rimantas')).toBeDefined();
-    expect(caro.getByText('Deadline: December 3, 2026')).toBeDefined();
     expect(caro.getByText(badge.overdue)).toBeDefined();
     expect(caro.getByText(badge.paused)).toBeDefined();
-    expect(caro.queryByText(badge.updated)).toBeNull();
-    // Its only link is its name: no Review or Learn (R-222).
-    expect(caro.getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Caro-Kann',
+  });
+
+  it('offers Review N on a card with due moves', () => {
+    renderRows([own({ due: 8, toLearn: 3, action: 'review' })]);
+    expect(linksOf('Sicilian Najdorf')).toEqual([
+      'Sicilian Najdorf',
+      'Review 8',
     ]);
-  });
-
-  it('shows an assigned row whose facts are gone as a plain row', () => {
-    renderRows([{ ...ASSIGNED, assignment: null }]);
     expect(
-      screen.getByRole('link', { name: 'Caro-Kann' }).getAttribute('href'),
-    ).toBe(`/repertoires/assigned/${ASSIGNED_ID}`);
-    expect(screen.queryByText(/Assigned by/u)).toBeNull();
+      screen.getByRole('link', { name: 'Review 8' }).getAttribute('href'),
+    ).toBe(`/training?mode=review&r=${OWN_ID}`);
   });
 
-  it("offers the repertoire's own review, described by its name (R-207)", () => {
-    renderRows([row({ due: 8, toLearn: 3, action: 'review' })]);
-    const review = screen.getByRole('link', { name: 'Review 8' });
-    expect(review.getAttribute('href')).toBe(
-      `/training?mode=review&r=${OWN_ID}`,
-    );
-    expect(description(review)).toBe('Sicilian Najdorf');
-    expect(review.className).toContain('min-h-touch');
-    // One button: the row's action, decided in the chess package.
+  it('offers Learn N new on a card with new moves left today (R-243)', () => {
+    renderRows([own({ toLearn: 3, action: 'learn' })]);
     expect(
-      screen.queryByRole('link', { name: MESSAGES.today.learn }),
-    ).toBeNull();
+      screen.getByRole('link', { name: 'Learn 3 new' }).getAttribute('href'),
+    ).toBe(`/training?mode=learn&r=${OWN_ID}`);
   });
 
-  it('offers learning when that is the action', () => {
-    renderRows([row({ toLearn: 3, action: 'learn' })]);
-    const learn = screen.getByRole('link', { name: MESSAGES.today.learn });
-    expect(learn.getAttribute('href')).toBe(`/training?mode=learn&r=${OWN_ID}`);
-    expect(description(learn)).toBe('Sicilian Najdorf');
-  });
-
-  it('has no button without an action', () => {
-    renderRows([row()]);
-    expect(
-      within(item('Sicilian Najdorf'))
-        .getAllByRole('link')
-        .map((a) => a.textContent),
-    ).toEqual(['Sicilian Najdorf']);
-  });
-
-  it('marks a mastered repertoire (R-178)', () => {
-    renderRows([
-      row({
-        standing: standing(
-          { notStarted: 0, skipped: 0, due: 0, learned: 40 },
-          true,
-        ),
-      }),
-    ]);
-    const own = within(item('Sicilian Najdorf'));
-    expect(own.getByText('100% learned')).toBeDefined();
-    expect(own.getByText(MESSAGES.coach.progress.mastered)).toBeDefined();
-  });
-
-  it('shows no share and no bar for a repertoire without moves', () => {
-    renderRows([
-      row({
-        standing: standing({ notStarted: 0, skipped: 0, due: 0, learned: 0 }),
-      }),
-    ]);
-    const own = item('Sicilian Najdorf');
-    expect(within(own).queryByText(/% learned/u)).toBeNull();
-    expect(own.querySelector('[aria-hidden="true"]')).toBeNull();
-  });
-
-  it('draws the bar as decoration at the share learned', () => {
-    renderRows([row()]);
-    const bar = item('Sicilian Najdorf').querySelector('[aria-hidden="true"]');
-    expect(bar?.querySelector('span')?.style.width).toBe('62%');
+  it('has no button on a paused assignment or a card without an action', () => {
+    renderRows([own(), PAUSED]);
+    expect(linksOf('Sicilian Najdorf')).toEqual(['Sicilian Najdorf']);
+    expect(linksOf('Caro-Kann')).toEqual(['Caro-Kann']);
   });
 });

@@ -1,10 +1,12 @@
+import { START_KEY } from '@mychess/chess';
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
 import { BRAND } from '../../lib/brand';
 import type { TodayForkOffer } from '../../server/assignment-pages';
-import type { TodayPage, TodayPageRow } from '../../server/today-page';
+import type { RepertoireCardData } from '../../server/repertoire-cards';
+import type { TodayPage } from '../../server/today-page';
 import { TodayView } from './today-view';
 
 vi.mock('../fork-offer-actions', () => ({
@@ -12,19 +14,25 @@ vi.mock('../fork-offer-actions', () => ({
   declineForkOfferAction: vi.fn(),
 }));
 
-const ROW: TodayPageRow = {
-  repertoireId: '3b0c9f6a-8d1e-4f2a-9c3b-5e6f7a8b9c0d',
+const NOW = new Date('2026-11-30T09:00:00Z');
+
+const CARD: RepertoireCardData = {
+  id: '3b0c9f6a-8d1e-4f2a-9c3b-5e6f7a8b9c0d',
   name: 'Sicilian Najdorf',
   side: 'black',
-  kind: 'own',
-  due: 3,
-  toLearn: 0,
-  action: 'review',
-  standing: {
-    counts: { notStarted: 0, skipped: 0, due: 3, learned: 7 },
-    mastered: false,
+  splitKey: START_KEY,
+  chapters: 1,
+  moves: 10,
+  facts: { kind: 'own', updatedAt: NOW, forkCoachName: null, assignedTo: 0 },
+  training: {
+    standing: {
+      counts: { notStarted: 0, skipped: 0, due: 3, learned: 7 },
+      mastered: false,
+    },
+    due: 3,
+    toLearn: 0,
+    action: 'review',
   },
-  assignment: null,
 };
 
 const OFFER: TodayForkOffer = {
@@ -44,7 +52,7 @@ const page = (over: Partial<TodayPage> = {}): TodayPage => ({
     nextDue: null,
     learnRepertoireId: null,
   },
-  rows: [ROW],
+  cards: [CARD],
   offers: [],
   linked: null,
   ...over,
@@ -52,8 +60,12 @@ const page = (over: Partial<TodayPage> = {}): TodayPage => ({
 
 function renderView(props: TodayPage): void {
   render(
-    <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <TodayView {...props} />
+    <NextIntlClientProvider
+      locale="en"
+      messages={MESSAGES}
+      timeZone="Europe/Vilnius"
+    >
+      <TodayView {...props} now={NOW} />
     </NextIntlClientProvider>,
   );
 }
@@ -121,13 +133,36 @@ describe('TodayView (#381 part 2)', () => {
           nextDue: null,
           learnRepertoireId: null,
         },
-        rows: [],
+        cards: [],
       }),
     );
     expect(screen.getByText(MESSAGES.today.welcome)).toBeDefined();
     expect(
       screen.queryByRole('heading', { name: MESSAGES.today.repertoires }),
     ).toBeNull();
+  });
+
+  it('counts the cards for the hero: a player who trains is done, not welcomed', () => {
+    renderView(
+      page({
+        summary: {
+          due: 0,
+          toLearn: 0,
+          minutes: 0,
+          nextDue: null,
+          learnRepertoireId: null,
+        },
+      }),
+    );
+    expect(screen.getByText(MESSAGES.today.allDone)).toBeDefined();
+    expect(screen.queryByText(MESSAGES.today.welcome)).toBeNull();
+  });
+
+  it("lists the repertoire's card, with its board and its own button", () => {
+    renderView(page());
+    const name = screen.getByRole('link', { name: 'Sicilian Najdorf' });
+    expect(name.closest('li')?.querySelector('.board-thumb')).not.toBe(null);
+    expect(screen.getByRole('link', { name: 'Review 3' })).toBeDefined();
   });
 
   it("shows the hero's due state from the summary", () => {

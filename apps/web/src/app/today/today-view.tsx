@@ -21,15 +21,19 @@ import { TodayHero } from './today-hero';
 export function TodayView({
   displayName,
   summary,
-  rows,
+  cards,
   offers,
   linked,
-}: TodayPage): JSX.Element {
+  now,
+}: TodayPage & {
+  /** When the page was read, for the cards' dates. */
+  readonly now: Date;
+}): JSX.Element {
   const t = useTranslations();
   const state = heroState({
     due: summary.due,
     toLearn: summary.toLearn,
-    rows: rows.length,
+    rows: cards.length,
   });
   return (
     <main className={`${CONTENT} gap-4`}>
@@ -42,9 +46,9 @@ export function TodayView({
         <div className="md:col-start-1 md:row-start-1">
           <TodayHero state={state} summary={summary} />
         </div>
-        {rows.length === 0 ? null : (
+        {cards.length === 0 ? null : (
           <div className="md:col-start-2 md:row-span-2 md:row-start-1">
-            <RepertoireRows rows={rows} />
+            <RepertoireRows cards={cards} now={now} />
           </div>
         )}
         {offers.length === 0 ? null : (

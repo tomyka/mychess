@@ -11,7 +11,7 @@ import {
   assignedManageData,
   assignedListItems,
   assignedRepertoireData,
-  todayAssignments,
+  todayForkOffers,
 } from './assignment-pages';
 import { chapterNamesOf } from './chapter-names';
 
@@ -206,37 +206,23 @@ const GABIJA: Account = {
   createdAt: NOW,
 };
 
-describe('todayAssignments', () => {
-  it('reads the given player’s assignments and open offers, now', async () => {
+describe('todayForkOffers', () => {
+  it('reads the given player’s open fork offers, now (R-44)', async () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     try {
-      server.mine.mockResolvedValue([MINE]);
+      server.mine.mockReset();
       server.offers.mockResolvedValue([OFFER]);
-      expect(await todayAssignments(GABIJA)).toEqual({
-        // Only the facts: the row is named from the training snapshot.
-        assigned: [
-          {
-            repertoireId: ID,
-            coachName: 'Jonas',
-            deadline: '2026-11-30',
-            badges: {
-              overdue: false,
-              paused: false,
-              updated: true,
-            },
-          },
-        ],
-        offers: [
-          {
-            id: 'o-1',
-            name: 'Karo-Kan gynyba: pagrindai',
-            coachName: 'Rimantas',
-            daysLeft: 12,
-          },
-        ],
-      });
-      expect(server.mine).toHaveBeenCalledExactlyOnceWith(DB, 'gabija', NOW);
+      expect(await todayForkOffers(GABIJA)).toEqual([
+        {
+          id: 'o-1',
+          name: 'Karo-Kan gynyba: pagrindai',
+          coachName: 'Rimantas',
+          daysLeft: 12,
+        },
+      ]);
       expect(server.offers).toHaveBeenCalledExactlyOnceWith(DB, 'gabija', NOW);
+      // Today's assignments come with its cards (repertoireCards), not here.
+      expect(server.mine).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

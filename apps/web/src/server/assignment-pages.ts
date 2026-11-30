@@ -132,29 +132,11 @@ export type AssignedListItem = Pick<
   | 'badges'
 >;
 
-/**
- * What an assignment adds to its repertoire wherever it is listed: who
- * assigned it, the deadline and the badges (R-51, R-46, R-133).
- */
-export type AssignedFacts = Pick<
-  PlayerAssignment,
-  'coachName' | 'deadline' | 'badges'
->;
-
-/** An assignment's facts by its repertoire, for its row on Today (R-222). */
-export type TodayAssigned = AssignedFacts &
-  Pick<PlayerAssignment, 'repertoireId'>;
-
 /** One open fork offer on Today (R-44, R-130). */
 export type TodayForkOffer = Pick<
   OpenForkOffer,
   'id' | 'name' | 'coachName' | 'daysLeft'
 >;
-
-export interface TodayAssignments {
-  readonly assigned: readonly TodayAssigned[];
-  readonly offers: readonly TodayForkOffer[];
-}
 
 /**
  * `player`'s live assignments as My repertoires lists them (#328),
@@ -190,31 +172,18 @@ export async function assignedListItems(
 }
 
 /**
- * `player`'s live assignments, with their badges decided by the domain
- * (assignmentStatus, assignmentBadges), and their open fork offers, both as
- * of now. An assignment carries only its facts: its row names it from the
- * training snapshot. `player` is the session account the page already
- * holds (Today reads it once), never an id from the request.
+ * `player`'s open fork offers as of now (R-44); Today's assignments come
+ * with its cards (repertoireCards). `player` is the session account the
+ * page already holds, never an id from the request.
  */
-export async function todayAssignments(
+export async function todayForkOffers(
   player: Account,
-): Promise<TodayAssignments> {
-  const db = getDb();
-  const now = new Date();
-  const mine = await playerAssignments(db, player.id, now);
-  const offers = await openForkOffers(db, player.id, now);
-  return {
-    assigned: mine.map(({ repertoireId, coachName, deadline, badges }) => ({
-      repertoireId,
-      coachName,
-      deadline,
-      badges,
-    })),
-    offers: offers.map(({ id, name, coachName, daysLeft }) => ({
-      id,
-      name,
-      coachName,
-      daysLeft,
-    })),
-  };
+): Promise<TodayForkOffer[]> {
+  const offers = await openForkOffers(getDb(), player.id, new Date());
+  return offers.map(({ id, name, coachName, daysLeft }) => ({
+    id,
+    name,
+    coachName,
+    daysLeft,
+  }));
 }

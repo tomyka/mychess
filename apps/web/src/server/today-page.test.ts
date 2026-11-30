@@ -1,86 +1,54 @@
+import { START_KEY } from '@mychess/chess';
 import type { LinkedAccount } from '@mychess/db';
-import type { Account, BadgeSet, RepertoireKind } from '@mychess/domain';
+import type { Account } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readLinkedQuery } from '../lib/routes';
-import type { TodayAssigned, TodayAssignments } from './assignment-pages';
-import { pageRows, todayPage } from './today-page';
-import type { TodayListRow, TodaySummary } from './training';
+import type { TodayForkOffer } from './assignment-pages';
+import type { RepertoireCardData } from './repertoire-cards';
+import { todayPage } from './today-page';
+import type { TodaySummary } from './training';
 
 const DB = { db: 'today' };
 
 const server = vi.hoisted(() => ({
-  assignments: vi.fn<(account: Account) => Promise<TodayAssignments>>(),
-  list: vi.fn<(account: Account) => Promise<TodayListRow[]>>(),
+  offers: vi.fn<(account: Account) => Promise<TodayForkOffer[]>>(),
+  cards: vi.fn<(account: Account) => Promise<RepertoireCardData[]>>(),
   summary: vi.fn<(account: Account) => Promise<TodaySummary>>(),
   coaches: vi.fn<(db: unknown, playerId: string) => Promise<LinkedAccount[]>>(),
 }));
 
 // The loaders the page joins read the session and the db.
-vi.mock('./assignment-pages', () => ({
-  todayAssignments: server.assignments,
-}));
-vi.mock('./training', () => ({
-  todaySummary: server.summary,
-  todayList: server.list,
-}));
+vi.mock('./assignment-pages', () => ({ todayForkOffers: server.offers }));
+vi.mock('./repertoire-cards', () => ({ repertoireCards: server.cards }));
+vi.mock('./training', () => ({ todaySummary: server.summary }));
 vi.mock('@mychess/db', () => ({ playerCoaches: server.coaches }));
 vi.mock('./db', () => ({ getDb: () => DB }));
 
-/** Repertoire `id`'s row on Today's list, named after it. */
-const row = (id: string, kind: RepertoireKind): TodayListRow => ({
-  repertoireId: id,
+/** Repertoire `id`'s card; trained unless `teaching`. */
+const card = (id: string, teaching = false): RepertoireCardData => ({
+  id,
   name: `Name ${id}`,
   side: 'black',
-  kind,
-  due: 0,
-  toLearn: 0,
-  action: null,
-  standing: {
-    counts: { notStarted: 1, skipped: 0, due: 0, learned: 0 },
-    mastered: false,
+  splitKey: START_KEY,
+  chapters: 1,
+  moves: 1,
+  facts: {
+    kind: 'own',
+    updatedAt: new Date('2026-11-01T08:00:00Z'),
+    forkCoachName: null,
+    assignedTo: teaching ? 3 : 0,
   },
-});
-
-const BADGES: BadgeSet = {
-  overdue: false,
-  paused: false,
-  updated: true,
-};
-
-/** The facts a row keeps: coach, deadline and badges. */
-const FACTS = { coachName: 'Rimantas', deadline: '2026-12-03', badges: BADGES };
-
-/** Repertoire `repertoireId`'s assignment, as todayAssignments gives it. */
-const assigned = (repertoireId: string): TodayAssigned => ({
-  repertoireId,
-  ...FACTS,
-});
-
-describe('pageRows (R-222)', () => {
-  it("gives each assignment its facts by repertoire id, in the rows' order", () => {
-    expect(
-      pageRows(
-        [row('a', 'assigned'), row('o', 'own'), row('b', 'assigned')],
-        [assigned('b'), assigned('a')],
-      ),
-    ).toEqual([
-      { ...row('a', 'assigned'), assignment: FACTS },
-      { ...row('o', 'own'), assignment: null },
-      { ...row('b', 'assigned'), assignment: FACTS },
-    ]);
-  });
-
-  it('never gives an own repertoire assignment facts, even with its id', () => {
-    expect(pageRows([row('o', 'own')], [assigned('o')])).toEqual([
-      { ...row('o', 'own'), assignment: null },
-    ]);
-  });
-
-  it('shows an assignment whose facts are gone as a plain row', () => {
-    expect(pageRows([row('a', 'assigned')], [])).toEqual([
-      { ...row('a', 'assigned'), assignment: null },
-    ]);
-  });
+  training: teaching
+    ? null
+    : {
+        standing: {
+          counts: { notStarted: 1, skipped: 0, due: 0, learned: 0 },
+          mastered: false,
+        },
+        due: 0,
+        toLearn: 1,
+        action: 'learn',
+      },
 });
 
 describe('todayPage', () => {
@@ -109,30 +77,30 @@ describe('todayPage', () => {
   beforeEach(() => {
     server.coaches.mockReset();
     server.summary.mockResolvedValue(SUMMARY);
-    server.list.mockResolvedValue([]);
-    server.assignments.mockResolvedValue({ assigned: [], offers: [] });
+    server.cards.mockResolvedValue([]);
+    server.offers.mockResolvedValue([]);
   });
 
-  it("greets the account and gives the list's rows their assignments' facts", async () => {
-    server.list.mockResolvedValue([row('a', 'assigned'), row('o', 'own')]);
-    server.assignments.mockResolvedValue({
-      assigned: [assigned('a')],
-      offers: [OFFER],
-    });
+  it('greets the account and lists the cards it trains, in their order (R-244, R-251)', async () => {
+    server.cards.mockResolvedValue([card('b'), card('a'), card('t', true)]);
+    server.offers.mockResolvedValue([OFFER]);
     expect(await todayPage(ROKAS, readLinkedQuery({}))).toEqual({
       displayName: 'Rokas',
       summary: SUMMARY,
-      rows: [
-        { ...row('a', 'assigned'), assignment: FACTS },
-        { ...row('o', 'own'), assignment: null },
-      ],
+      // Teaching material is not trained, so Today does not list it (R-221).
+      cards: [card('b'), card('a')],
       offers: [OFFER],
       linked: null,
     });
     // Every part is the session account's, read once (no second session read).
     expect(server.summary).toHaveBeenCalledExactlyOnceWith(ROKAS);
-    expect(server.list).toHaveBeenCalledExactlyOnceWith(ROKAS);
-    expect(server.assignments).toHaveBeenCalledExactlyOnceWith(ROKAS);
+    expect(server.cards).toHaveBeenCalledExactlyOnceWith(ROKAS);
+    expect(server.offers).toHaveBeenCalledExactlyOnceWith(ROKAS);
+  });
+
+  it('has no cards when the account trains nothing', async () => {
+    server.cards.mockResolvedValue([card('t', true)]);
+    expect((await todayPage(ROKAS, readLinkedQuery({}))).cards).toEqual([]);
   });
 
   describe('the linked notice after accepting an invite (R-234)', () => {

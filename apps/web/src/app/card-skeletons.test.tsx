@@ -6,6 +6,7 @@ import { MESSAGES } from '../i18n/catalogue';
 import { CardSkeletons } from './card-skeletons';
 import FideLoading from './fide/loading';
 import InviteLoading from './invite/[token]/loading';
+import RepertoiresLoading from './repertoires/(list)/loading';
 import SettingsLoading from './settings/loading';
 
 // The app's own word for a page loading, not the repertoire page's.
@@ -89,6 +90,35 @@ describe('the loading pages (#381 part 6)', () => {
       }),
     ).toBeDefined();
     expect(within(main).getByText(MESSAGES.fide.intro)).toBeDefined();
+    expectSlowLoading();
+  });
+
+  it('My repertoires is busy under its header, in the shape of the filter and the cards (#412)', () => {
+    renderIn(<RepertoiresLoading />);
+    const main = screen.getByRole('main');
+    expect(main.getAttribute('aria-busy')).toBe('true');
+    expect(
+      within(main).getByRole('heading', {
+        level: 1,
+        name: MESSAGES.repertoires.list.title,
+      }),
+    ).toBeDefined();
+    // The page's own spacing between the header, the filter and the cards.
+    expect(main.className.split(' ')).toContain('gap-4');
+    const blocks = Array.from(
+      main.querySelectorAll('[aria-hidden="true"].bg-sunken'),
+    ).map((block) => block.className.split(' '));
+    // The filter: 44px, full width on a phone, its own width from sm.
+    expect(blocks[0]).toEqual(
+      expect.arrayContaining(['h-11', 'w-full', 'sm:w-84']),
+    );
+    // Three cards with a button: 212px on a phone, 190px from md.
+    const cards = blocks.slice(1);
+    expect(cards).toHaveLength(3);
+    for (const card of cards)
+      expect(card).toEqual(
+        expect.arrayContaining(['h-[212px]', 'w-full', 'md:h-[190px]']),
+      );
     expectSlowLoading();
   });
 

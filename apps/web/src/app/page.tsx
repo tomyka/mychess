@@ -16,7 +16,7 @@ export default async function HomePage({
   const page = await todayPage(account, readLinkedQuery(await searchParams));
   return (
     <AppShell>
-      <TodayView {...page} />
+      <TodayView {...page} now={new Date()} />
     </AppShell>
   );
 }
