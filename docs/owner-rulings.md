@@ -301,6 +301,7 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-265** (#419, 2026-11-30): On a desktop the panel card ends level with the bar under the board.
 - **R-266** (#419, 2026-11-30): On a desktop the repertoire's title is 18px and the share-learned bar runs the panel's width with "N% learned" inline; the chapter line keeps wrapping (R-256; the owner declined clamping it).
 - **R-267** (#419, 2026-11-30): The move list has a thin scrollbar, the board coordinates are larger, and position-evaluation signs (=, +-, -+ and the like) are muted after the move.
+- **R-268** (#424, 2026-11-30): A numbered move is written one way everywhere, with its annotation signs (R-175): the move list, the bar, the board's words, the builder's notices, the review drill and an assignment's changes summary all show "6... a6!? ⩲".
 
 ## Open questions
 
