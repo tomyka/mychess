@@ -134,6 +134,13 @@ Three to five teammates at a time; each one costs tokens.
   do not answer goes to the owner through the lead.
 - **No production data** reaches any teammate. Tests and persona testing use the
   persona seeds.
+- **Test accounts never pile up (owner, 2026-11-30).** Whoever creates
+  accounts while testing deletes them before reporting: after a local E2E
+  run the `e2e-*@mychess.test` accounts (they cascade), after a sign-off or
+  manual check any throwaway account. Local database:
+  `docker exec infra-postgres-1 sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM accounts WHERE email LIKE '\''e2e-%@mychess.test'\''"'`.
+  If another agent's suite is still running, the lead deletes them once it
+  has finished. Every report says how many were deleted.
 - **The working tree is shared.** Teammates never run `git stash`, `git checkout -- <file>`, `git reset` or `git clean`: in a shared tree they move other teammates' uncommitted work. To check whether a failure is yours, run only your own tests.
 - **The index is shared too (#381 part 5).** A teammate's `git mv` or
   `git rm` stages into the one index, so the lead's next commit carries it
