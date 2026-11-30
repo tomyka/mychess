@@ -28,7 +28,7 @@ interface OwnCardFacts {
 }
 
 /** What an assignment's card says of it (R-51, R-46, R-133). */
-interface AssignedCardFacts {
+export interface AssignedCardFacts {
   readonly kind: 'assigned';
   readonly coachName: string;
   readonly deadline: AssignedListItem['deadline'];
@@ -36,7 +36,7 @@ interface AssignedCardFacts {
 }
 
 /** What the account trains of a repertoire today (its Today row). */
-interface CardTraining {
+export interface CardTraining {
   readonly standing: Standing;
   readonly due: number;
   /** The new moves Learn N new teaches (R-243). */
@@ -50,7 +50,7 @@ export interface RepertoireCardData {
   readonly name: string;
   readonly side: Side;
   /** Its split position's key (R-241). */
-  readonly split: string;
+  readonly splitKey: string;
   readonly chapters: number;
   readonly moves: number;
   readonly facts: OwnCardFacts | AssignedCardFacts;
@@ -68,7 +68,7 @@ export interface CardSources {
   readonly graphs: ReadonlyMap<string, RepertoireGraph>;
 }
 
-type Base = Omit<RepertoireCardData, 'split' | 'training'>;
+type Base = Omit<RepertoireCardData, 'splitKey' | 'training'>;
 
 const ownBase = (r: MyRepertoire): Base => ({
   id: r.id,
@@ -133,7 +133,7 @@ export function cardsOf({
     const graph = graphs.get(base.id);
     return {
       ...base,
-      split: graph === undefined ? START_KEY : splitPosition(graph),
+      splitKey: graph === undefined ? START_KEY : splitPosition(graph),
       training,
     };
   };

@@ -42,14 +42,14 @@ import {
 } from '../../src/app/fork-offer-actions';
 import { repertoireRoute } from '../../src/lib/routes';
 import {
+  assignedListItems,
   assignedRepertoireData,
-  myAssignedRepertoires,
   todayAssignments,
 } from '../../src/server/assignment-pages';
 import { coachAssignData } from '../../src/server/coach-assignments';
 import { sharedRepertoireData } from '../../src/server/coach-pages';
 import {
-  myRepertoires,
+  ownRepertoires,
   repertoirePageData,
 } from '../../src/server/repertoires';
 import { requireOnboarded } from '../../src/server/session';
@@ -1401,7 +1401,7 @@ describe('Today’s assignment facts and fork offers', () => {
     const people = await cast();
     const listed = async (who: Person): Promise<unknown> => {
       actAs(who);
-      return (await myAssignedRepertoires()).map(
+      return (await assignedListItems(await requireOnboarded())).map(
         (one) => `${one.name} (${one.side}, ${one.coachName})`,
       );
     };
@@ -1420,7 +1420,7 @@ describe('Today’s assignment facts and fork offers', () => {
     const { rokas, london } = await cast();
     actAs(rokas);
     await outcomeOf(forkAction({}, formOf({ repertoireId: london })));
-    const mine = await myRepertoires();
+    const mine = await ownRepertoires(await requireOnboarded());
     expect(
       mine.map(({ name, forkCoachName }) => ({ name, forkCoachName })),
     ).toEqual([{ name: 'Londono sistema', forkCoachName: 'Rimantas' }]);
@@ -1433,7 +1433,9 @@ describe('Today’s assignment facts and fork offers', () => {
     actAs(rokas);
     await outcomeOf(forkAction({}, formOf({ repertoireId: london })));
     actAs(rimantas);
-    const londonCard = (await myRepertoires()).find((one) => one.id === london);
+    const londonCard = (await ownRepertoires(await requireOnboarded())).find(
+      (one) => one.id === london,
+    );
     expect(londonCard).toMatchObject({ teaching: true, assignedTo: 1 });
   });
 

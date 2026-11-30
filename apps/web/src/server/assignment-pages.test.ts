@@ -9,8 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { graphOf, LONDON } from '../../test/fixtures/repertoires';
 import {
   assignedManageData,
+  assignedListItems,
   assignedRepertoireData,
-  myAssignedRepertoires,
   todayAssignments,
 } from './assignment-pages';
 import { chapterNamesOf } from './chapter-names';
@@ -189,24 +189,24 @@ const OFFER: OpenForkOffer = {
   daysLeft: 12,
 };
 
-describe('todayAssignments', () => {
-  /**
-   * Gabija, the account Today's page already read; not the mocked session
-   * (Rokas), so the loader is seen reading for the account it is given.
-   */
-  const GABIJA: Account = {
-    id: 'gabija',
-    email: 'gabija@example.test',
-    emailVerified: true,
-    displayName: 'Gabija',
-    entitlement: 'free',
-    admin: false,
-    disabledAt: null,
-    onboardedAt: NOW,
-    coachSince: null,
-    createdAt: NOW,
-  };
+/**
+ * Gabija, the account the page already read; not the mocked session
+ * (Rokas), so a loader is seen reading for the account it is given.
+ */
+const GABIJA: Account = {
+  id: 'gabija',
+  email: 'gabija@example.test',
+  emailVerified: true,
+  displayName: 'Gabija',
+  entitlement: 'free',
+  admin: false,
+  disabledAt: null,
+  onboardedAt: NOW,
+  coachSince: null,
+  createdAt: NOW,
+};
 
+describe('todayAssignments', () => {
   it('reads the given player’s assignments and open offers, now', async () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     try {
@@ -243,13 +243,13 @@ describe('todayAssignments', () => {
   });
 });
 
-describe('myAssignedRepertoires', () => {
-  it('reads the session player’s live assignments, now, as Today shows them (R-16)', async () => {
+describe('assignedListItems', () => {
+  it('reads the given player’s live assignments, now, as Today shows them (R-16)', async () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     try {
       server.mine.mockReset().mockResolvedValue([MINE]);
       server.offers.mockReset();
-      expect(await myAssignedRepertoires()).toEqual([
+      expect(await assignedListItems(GABIJA)).toEqual([
         {
           repertoireId: ID,
           name: 'Londono sistema',
@@ -261,7 +261,7 @@ describe('myAssignedRepertoires', () => {
           badges: MINE.badges,
         },
       ]);
-      expect(server.mine).toHaveBeenCalledWith(DB, 'rokas', NOW);
+      expect(server.mine).toHaveBeenCalledExactlyOnceWith(DB, 'gabija', NOW);
       expect(server.offers).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();

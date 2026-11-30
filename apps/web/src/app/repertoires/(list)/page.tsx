@@ -1,10 +1,8 @@
 import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
 import { readRepertoiresQuery, type SearchParams } from '../../../lib/routes';
-import { myAssignedRepertoires } from '../../../server/assignment-pages';
-import { myRepertoires } from '../../../server/repertoires';
+import { repertoireCards } from '../../../server/repertoire-cards';
 import { requireOnboarded } from '../../../server/session';
-import { trainedStandings } from '../../../server/training';
 import { CONTENT } from '../../surfaces';
 import { StatusLine } from '../../status-line';
 import { NewRepertoire } from '../new-repertoire';
@@ -18,33 +16,27 @@ function DeletedNotice({ shown }: { readonly shown: boolean }): JSX.Element {
 
 // In the (list) route group so its loading.tsx wraps this page alone: a
 // streamed child page answers 200 even when it is not found (#331).
-// My repertoires (spec 2026-11-26 "My repertoires"): New and Import PGN in
-// the header, then the account's own repertoires and those assigned to it
-// (#328) by side, each with its standing from the read Today shares (R-225).
+// My repertoires (spec 2026-11-30 "Repertoire cards"): New and Import PGN
+// in the header, then the session account's cards (its own repertoires and
+// those assigned to it) under the side filter, split into "Needs you
+// today" and "Up to date" (R-242).
 export default async function RepertoiresPage({
   searchParams,
 }: {
   readonly searchParams: Promise<SearchParams>;
 }): Promise<JSX.Element> {
-  const [items, assigned, standings] = await Promise.all([
-    myRepertoires(),
-    myAssignedRepertoires(),
-    requireOnboarded().then(trainedStandings),
+  const account = await requireOnboarded();
+  const [cards, query] = await Promise.all([
+    repertoireCards(account),
+    searchParams,
   ]);
-  const { deleted } = readRepertoiresQuery(await searchParams);
+  const { deleted, side } = readRepertoiresQuery(query);
   // With no repertoire at all, the list is its one empty line, above the
   // open form; otherwise the form opens above the list (spec).
-  const empty = items.length + assigned.length === 0;
-  const list = (
-    <RepertoireList
-      items={items}
-      assigned={assigned}
-      standings={standings}
-      now={new Date()}
-    />
-  );
+  const empty = cards.length === 0;
+  const list = <RepertoireList cards={cards} side={side} now={new Date()} />;
   return (
-    <main className={`${CONTENT} gap-8`}>
+    <main className={`${CONTENT} gap-4`}>
       <NewRepertoire startOpen={empty}>
         <DeletedNotice shown={deleted} />
         {empty ? list : null}

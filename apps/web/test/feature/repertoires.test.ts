@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createRepertoireAction } from '../../src/app/repertoires/actions';
-import { myRepertoires } from '../../src/server/repertoires';
+import RepertoiresPage from '../../src/app/repertoires/(list)/page';
+import { repertoireCards } from '../../src/server/repertoire-cards';
+import { requireOnboarded } from '../../src/server/session';
 import { actAs, formOf, person } from './support/coaching';
 import { useRequestHarness } from './support/harness';
 import { outcomeOf, testDb } from './support/request';
@@ -106,7 +108,7 @@ describe('createRepertoireAction', () => {
   });
 });
 
-describe('myRepertoires', () => {
+describe('My repertoires', () => {
   it('lists only the account’s own repertoires, with their counts', async () => {
     const rokas = await person(sql, 'rokas@example.lt', 'Rokas');
     await person(sql, 'gabija@example.lt', 'Gabija');
@@ -121,21 +123,30 @@ describe('myRepertoires', () => {
       name: 'Taimanovas',
     });
     actAs(rokas);
+    // The page's own read: the session account, then its cards.
+    const cards = await repertoireCards(await requireOnboarded());
     expect(
-      (await myRepertoires()).map(({ name, side, chapters, moves }) => ({
+      cards.map(({ name, side, chapters, moves, facts }) => ({
         name,
         side,
         chapters,
         moves,
+        kind: facts.kind,
       })),
     ).toEqual([
-      { name: 'Londono sistema', side: 'white', chapters: 2, moves: 15 },
+      {
+        name: 'Londono sistema',
+        side: 'white',
+        chapters: 2,
+        moves: 15,
+        kind: 'own',
+      },
     ]);
   });
 
   it('sends a signed-out visitor to sign-in', async () => {
-    expect(await outcomeOf(myRepertoires())).toEqual({
-      redirectedTo: '/sign-in',
-    });
+    expect(
+      await outcomeOf(RepertoiresPage({ searchParams: Promise.resolve({}) })),
+    ).toEqual({ redirectedTo: '/sign-in' });
   });
 });

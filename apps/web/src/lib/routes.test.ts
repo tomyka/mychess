@@ -25,6 +25,7 @@ import {
   readRepertoireQuery,
   readRepertoiresQuery,
   readSettingsQuery,
+  repertoiresListPath,
   readTrainingQuery,
   settingsPath,
   trainingPath,
@@ -173,6 +174,14 @@ describe('importIntoRoute', () => {
   });
 });
 
+describe('repertoiresListPath', () => {
+  it('is My repertoires, filtered to a side or not (R-248)', () => {
+    expect(repertoiresListPath(null)).toBe('/repertoires');
+    expect(repertoiresListPath('white')).toBe('/repertoires?side=white');
+    expect(repertoiresListPath('black')).toBe('/repertoires?side=black');
+  });
+});
+
 describe('repertoireDeletedRoute', () => {
   it('is the repertoire list, told a repertoire was deleted', () => {
     expect(repertoireDeletedRoute).toBe('/repertoires?deleted=1');
@@ -278,12 +287,23 @@ describe('query readers (#402)', () => {
   it('reads My repertoires’ deleted notice only from deleted=1', () => {
     expect(readRepertoiresQuery(queryOf(repertoireDeletedRoute))).toEqual({
       deleted: true,
+      side: null,
     });
-    expect(readRepertoiresQuery({ deleted: '0' })).toEqual({ deleted: false });
-    expect(readRepertoiresQuery({ deleted: ['1'] })).toEqual({
-      deleted: false,
-    });
-    expect(readRepertoiresQuery({})).toEqual({ deleted: false });
+    expect(readRepertoiresQuery({ deleted: '0' }).deleted).toBe(false);
+    expect(readRepertoiresQuery({ deleted: ['1'] }).deleted).toBe(false);
+    expect(readRepertoiresQuery({}).deleted).toBe(false);
+  });
+
+  it('reads My repertoires’ side filter: White, Black or none (R-242, R-248)', () => {
+    expect(readRepertoiresQuery(queryOf(repertoiresListPath('white')))).toEqual(
+      { deleted: false, side: 'white' },
+    );
+    expect(readRepertoiresQuery({ side: 'black' }).side).toBe('black');
+    expect(readRepertoiresQuery({}).side).toBeNull();
+    expect(readRepertoiresQuery({ side: 'green' }).side).toBeNull();
+    expect(readRepertoiresQuery({ side: ['white', 'black'] }).side).toBe(
+      'white',
+    );
   });
 
   it('opens the fork question only from fork=1', () => {

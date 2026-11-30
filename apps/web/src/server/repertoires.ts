@@ -158,11 +158,6 @@ export async function importTargets(): Promise<ImportTarget[]> {
   return items.map(({ id, name, side }) => ({ id, name, side }));
 }
 
-/** My repertoires: the session account's own repertoires. */
-export async function myRepertoires(): Promise<MyRepertoire[]> {
-  return ownRepertoires(await requireOnboarded());
-}
-
 /**
  * `account`'s own repertoires as My repertoires shows them; `account` is
  * the session account the page already holds, never one from the request.

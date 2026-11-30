@@ -309,28 +309,6 @@ async function loadTodayList(account: Account): Promise<TodayListRow[]> {
 /** todayList once per request. */
 export const todayList = cache(loadTodayList);
 
-/** A trained repertoire's standing and due count, for My repertoires (R-225). */
-export interface TrainedStanding {
-  readonly standing: Standing;
-  readonly due: number;
-}
-
-/**
- * Every repertoire the session account trains, by id: the same
- * request-cached read as Today's list, so My repertoires adds no query.
- */
-export async function trainedStandings(
-  account: Account,
-): Promise<ReadonlyMap<string, TrainedStanding>> {
-  const rows = await todayList(account);
-  return new Map(
-    rows.map((row) => [
-      row.repertoireId,
-      { standing: row.standing, due: row.due },
-    ]),
-  );
-}
-
 /**
  * What a repertoire page offers a viewer who may train it now: Review and
  * Learn with its counts, what learning one chapter or line of it would

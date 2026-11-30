@@ -157,17 +157,10 @@ export interface TodayAssignments {
 }
 
 /**
- * The session player's live assignments for My repertoires (#328),
+ * `player`'s live assignments as My repertoires lists them (#328),
  * individual and group merged (R-16), with their badges as Today shows
- * them; forked ones are left out (R-128).
- */
-export async function myAssignedRepertoires(): Promise<AssignedListItem[]> {
-  return assignedListItems(await requireOnboarded());
-}
-
-/**
- * `player`'s live assignments as My repertoires lists them; `player` is the
- * session account the page already holds, never an id from the request.
+ * them; forked ones are left out (R-128). `player` is the session account
+ * the page already holds, never an id from the request.
  */
 export async function assignedListItems(
   player: Account,

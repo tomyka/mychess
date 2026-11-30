@@ -125,7 +125,7 @@ describe('cardsOf', () => {
         ]),
       }),
     );
-    expect(cards.map((c) => c.split)).toEqual([
+    expect(cards.map((c) => c.splitKey)).toEqual([
       splitPosition(ITALIAN),
       START_KEY,
       splitPosition(SICILIAN),
@@ -179,7 +179,7 @@ describe('cardsOf', () => {
       side: 'black',
       chapters: 2,
       moves: 30,
-      split: START_KEY,
+      splitKey: START_KEY,
     });
     expect(cards[0]?.facts).toEqual({
       kind: 'assigned',
@@ -276,7 +276,7 @@ describe('repertoireCards', () => {
 
   it('joins the session account’s repertoires, assignments and training', async () => {
     const cards = await repertoireCards(ACCOUNT);
-    expect(cards.map((c) => [c.id, c.split])).toEqual([
+    expect(cards.map((c) => [c.id, c.splitKey])).toEqual([
       ['x', START_KEY],
       ['a', splitPosition(ITALIAN)],
       ['t', splitPosition(SICILIAN)],
@@ -289,6 +289,6 @@ describe('repertoireCards', () => {
     server.day.mockResolvedValue(undefined);
     server.list.mockResolvedValue([]);
     const cards = await repertoireCards(ACCOUNT);
-    expect(cards.map((c) => [c.id, c.split])).toEqual([['t', START_KEY]]);
+    expect(cards.map((c) => [c.id, c.splitKey])).toEqual([['t', START_KEY]]);
   });
 });

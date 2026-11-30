@@ -440,7 +440,11 @@
       "assignedTo": "Assigned to {count}",
       "new": "New",
       "cancel": "Cancel",
-      "import": "Import PGN"
+      "import": "Import PGN",
+      "needsYou": "Needs you today",
+      "upToDate": "Up to date",
+      "filter": "Side",
+      "all": "All"
     },
     "create": {
       "title": "New repertoire",
@@ -869,6 +873,10 @@
     "twoAnswers": {
       "other": "Your other repertoire {name} plays {move} here."
     }
+  },
+  "repertoireCard": {
+    "review": "Review {count}",
+    "learnNew": "Learn {count} new"
   },
   "standing": {
     "learned": "{percent}% learned",

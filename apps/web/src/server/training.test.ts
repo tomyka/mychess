@@ -9,7 +9,6 @@ import {
   repertoireTraining,
   todayList,
   todaySummary,
-  trainedStandings,
 } from './training';
 
 const ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
@@ -494,43 +493,6 @@ describe('todayList (R-221)', () => {
       [OTHER, 'Taimanovas', 'black', 1],
       [ID, 'Londono sistema', 'white', 1],
     ]);
-  });
-});
-
-describe('trainedStandings (R-225)', () => {
-  it('gives every repertoire the player trains, own and assigned, its standing and due count', async () => {
-    const standings = await trainedStandings(ROKAS);
-    expect([...standings.keys()].sort()).toEqual([ID, OTHER].sort());
-    server.snapshot.mockResolvedValue(londonDue(LONDON_KEYS.slice(0, 3)));
-    expect(await trainedStandings(ROKAS)).toEqual(
-      new Map([
-        [
-          ID,
-          {
-            standing: {
-              counts: { notStarted: 0, skipped: 0, due: 3, learned: 5 },
-              mastered: false,
-            },
-            due: 3,
-          },
-        ],
-      ]),
-    );
-  });
-
-  it('reads the same snapshot as Today: every repertoire, as of now', async () => {
-    await trainedStandings(ROKAS);
-    expect(server.snapshot).toHaveBeenCalledExactlyOnceWith(
-      DB,
-      'rokas',
-      { kind: 'all' },
-      NOW,
-    );
-  });
-
-  it('is empty when the player trains nothing', async () => {
-    server.snapshot.mockResolvedValue(undefined);
-    expect((await trainedStandings(ROKAS)).size).toBe(0);
   });
 });
 

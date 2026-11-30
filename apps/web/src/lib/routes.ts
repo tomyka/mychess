@@ -2,7 +2,12 @@
  * The app's pages by what they are for. The paths themselves are Next's
  * file-system routes under `src/app`; this is the one place code names them.
  */
-import type { LearnFocus, TrainingMode } from '@mychess/chess';
+import {
+  sideSchema,
+  type LearnFocus,
+  type Side,
+  type TrainingMode,
+} from '@mychess/chess';
 import { z } from 'zod';
 
 /**
@@ -333,9 +338,26 @@ const DELETED_PARAM = 'deleted';
 /** My repertoires after a delete: its status line says so. */
 export const repertoireDeletedRoute = `${ROUTES.repertoires}?${DELETED_PARAM}=1`;
 
-/** My repertoires' query: whether it says a repertoire was deleted. */
+/** The query parameter My repertoires' side filter lives in (R-248). */
+const SIDE_PARAM = 'side';
+
+/** A side the filter names; anything else is none (All). */
+const sideParam = sideSchema.nullable().catch(null);
+
+/**
+ * My repertoires' query: whether it says a repertoire was deleted, and the
+ * side its filter shows (null for All).
+ */
 export const readRepertoiresQuery = (
   params: SearchParams,
-): { readonly deleted: boolean } => ({
+): { readonly deleted: boolean; readonly side: Side | null } => ({
   deleted: flag.parse(params[DELETED_PARAM]),
+  // A repeated side param counts by its first value.
+  side: sideParam.parse(firstValue.parse(params[SIDE_PARAM]) ?? null),
 });
+
+/** My repertoires filtered to `side`, or all of them (R-242, R-248). */
+export const repertoiresListPath = (side: Side | null): string =>
+  side === null
+    ? ROUTES.repertoires
+    : `${ROUTES.repertoires}?${SIDE_PARAM}=${side}`;

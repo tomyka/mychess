@@ -1,9 +1,10 @@
 import type { LoadedRepertoire, RepertoireListItem } from '@mychess/db';
+import type { Account } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { graphOf, LONDON as LONDON_PGN } from '../../test/fixtures/repertoires';
 import {
   importTargets,
-  myRepertoires,
+  ownRepertoires,
   repertoireManageData,
   repertoirePageData,
 } from './repertoires';
@@ -90,10 +91,28 @@ beforeEach(() => {
   server.assignedByMe.mockReset().mockResolvedValue(new Set([LONDON]));
 });
 
-describe('myRepertoires', () => {
-  it("lists the session account's own repertoires, a fork named by its coach", async () => {
-    server.account.mockResolvedValue({ id: 'rokas', coachSince: null });
-    expect(await myRepertoires()).toEqual([
+/** An onboarded account; a coach from `coachSince` when it is not null. */
+const accountOf = (id: string, coachSince: Date | null): Account => ({
+  id,
+  email: `${id}@example.test`,
+  emailVerified: true,
+  displayName: id,
+  entitlement: 'free',
+  admin: false,
+  disabledAt: null,
+  onboardedAt: NOW,
+  coachSince,
+  createdAt: NOW,
+});
+
+/** Rokas, a player. */
+const ROKAS = accountOf('rokas', null);
+/** Jonas, a coach. */
+const JONAS = accountOf('jonas', NOW);
+
+describe('ownRepertoires', () => {
+  it("lists the account's own repertoires, a fork named by its coach", async () => {
+    expect(await ownRepertoires(ROKAS)).toEqual([
       {
         id: LONDON,
         side: 'white',
@@ -121,14 +140,12 @@ describe('myRepertoires', () => {
   });
 
   it('reads no assignee count nor assignment for an account that is not a coach', async () => {
-    server.account.mockResolvedValue({ id: 'rokas', coachSince: null });
-    await myRepertoires();
+    await ownRepertoires(ROKAS);
     expect(server.counts).not.toHaveBeenCalled();
     expect(server.assignedByMe).not.toHaveBeenCalled();
   });
 
   it("marks a coach's repertoire assigned to anyone as teaching material, one assigned only to an empty group included (R-230)", async () => {
-    server.account.mockResolvedValue({ id: 'jonas', coachSince: NOW });
     const GROUP_ONLY = '5e2d9c1a-7b3f-4a6e-8c0d-1f2e3a4b5c6d';
     server.list.mockResolvedValue([
       ...ITEMS,
@@ -145,7 +162,7 @@ describe('myRepertoires', () => {
     // London is with three players; the Italian only with a group that has
     // no members yet, so no player has it but it is assigned.
     server.assignedByMe.mockResolvedValue(new Set([LONDON, GROUP_ONLY]));
-    const items = await myRepertoires();
+    const items = await ownRepertoires(JONAS);
     expect(
       items.map((item) => [item.id, item.assignedTo, item.teaching]),
     ).toEqual([
@@ -157,22 +174,20 @@ describe('myRepertoires', () => {
   });
 
   it("gives a coach's repertoire how many distinct players it reaches, in one read for all of them (R-225, #395)", async () => {
-    server.account.mockResolvedValue({ id: 'jonas', coachSince: NOW });
-    const items = await myRepertoires();
+    const items = await ownRepertoires(JONAS);
     expect(items.map((item) => [item.id, item.assignedTo])).toEqual([
       [LONDON, 3],
       [FORK, 0],
     ]);
-    // The session coach's id, never one from the request.
+    // The given coach's id, never one from the request.
     expect(server.counts).toHaveBeenCalledExactlyOnceWith(DB, 'jonas');
   });
 
   it('shows a count only on teaching material, and reads none when the coach assigned nothing', async () => {
-    server.account.mockResolvedValue({ id: 'jonas', coachSince: NOW });
     // A count for a repertoire not assigned by the coach is not shown.
     server.counts.mockResolvedValue(new Map([[FORK, 2]]));
     server.assignedByMe.mockResolvedValue(new Set());
-    const items = await myRepertoires();
+    const items = await ownRepertoires(JONAS);
     expect(items.map((item) => [item.id, item.assignedTo])).toEqual([
       [LONDON, 0],
       [FORK, 0],

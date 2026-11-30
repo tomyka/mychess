@@ -1,7 +1,9 @@
+import { START_KEY } from '@mychess/chess';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../../i18n/catalogue';
+import type { RepertoireCardData } from '../../../server/repertoire-cards';
 import RepertoiresLoading from './loading';
 import RepertoiresPage from './page';
 
@@ -9,62 +11,60 @@ import RepertoiresPage from './page';
 // feature suite covers that.
 const ROKAS = { id: 'rokas' };
 
-const LONDON = {
+const STANDING = {
+  counts: { notStarted: 1, skipped: 0, due: 3, learned: 6 },
+  mastered: false,
+};
+
+/** Rokas's own London, three moves due. */
+const LONDON: RepertoireCardData = {
   id: 'r-1',
   side: 'white',
   name: 'Londono sistema',
+  splitKey: START_KEY,
   chapters: 2,
   moves: 21,
-  updatedAt: new Date('2026-10-18T08:00:00Z'),
-  forkCoachName: null,
-  assignedTo: 0,
+  facts: {
+    kind: 'own',
+    updatedAt: new Date('2026-10-18T08:00:00Z'),
+    forkCoachName: null,
+    assignedTo: 0,
+  },
+  training: { standing: STANDING, due: 3, toLearn: 0, action: 'review' },
 };
 
-const CARO = {
-  repertoireId: 'a-1',
+/** Jonas's Caro-Kann, assigned to Rokas, nothing to do today. */
+const CARO: RepertoireCardData = {
+  id: 'a-1',
   name: 'Karo-Kan gynyba',
   side: 'black',
-  coachName: 'Jonas',
-  deadline: null,
-  badges: { overdue: false, paused: false, updated: true },
+  splitKey: START_KEY,
+  chapters: 2,
+  moves: 30,
+  facts: {
+    kind: 'assigned',
+    coachName: 'Jonas',
+    deadline: null,
+    badges: { overdue: false, paused: false, updated: true },
+  },
+  training: { standing: STANDING, due: 0, toLearn: 0, action: null },
 };
 
 const server = vi.hoisted(() => ({
   account: vi.fn<() => Promise<unknown>>(),
-  own: vi.fn<() => Promise<unknown[]>>(),
-  assigned: vi.fn<() => Promise<unknown[]>>(),
-  standings: vi.fn<(account: unknown) => Promise<unknown>>(),
+  cards: vi.fn<(account: unknown) => Promise<unknown[]>>(),
 }));
 
 vi.mock('../../../server/session', () => ({
   requireOnboarded: server.account,
 }));
-vi.mock('../../../server/repertoires', () => ({ myRepertoires: server.own }));
-vi.mock('../../../server/assignment-pages', () => ({
-  myAssignedRepertoires: server.assigned,
-}));
-vi.mock('../../../server/training', () => ({
-  trainedStandings: server.standings,
+vi.mock('../../../server/repertoire-cards', () => ({
+  repertoireCards: server.cards,
 }));
 
 beforeEach(() => {
   server.account.mockReset().mockResolvedValue(ROKAS);
-  server.own.mockReset().mockResolvedValue([LONDON]);
-  server.assigned.mockReset().mockResolvedValue([CARO]);
-  server.standings.mockReset().mockResolvedValue(
-    new Map([
-      [
-        'r-1',
-        {
-          standing: {
-            counts: { notStarted: 1, skipped: 0, due: 3, learned: 6 },
-            mastered: false,
-          },
-          due: 3,
-        },
-      ],
-    ]),
-  );
+  server.cards.mockReset().mockResolvedValue([LONDON, CARO]);
 });
 
 vi.mock('../actions', () => ({ createRepertoireAction: vi.fn() }));
@@ -84,10 +84,10 @@ async function renderPage(params: Record<string, string> = {}): Promise<void> {
 }
 
 describe('My repertoires', () => {
-  it('shows the title, the repertoires with their standing, New and the import link', async () => {
+  it('shows the title, the session account’s cards by what needs it, New and the import link', async () => {
     await renderPage();
-    // The session account's standings, from the read Today shares (R-225).
-    expect(server.standings).toHaveBeenCalledExactlyOnceWith(ROKAS);
+    // The session account's cards, never another account's.
+    expect(server.cards).toHaveBeenCalledExactlyOnceWith(ROKAS);
     expect(screen.getByText('60% learned · 3 due')).toBeDefined();
     expect(
       screen.getByRole('heading', { level: 1, name: l.title }),
@@ -102,7 +102,8 @@ describe('My repertoires', () => {
         .getByRole('link', { name: 'Karo-Kan gynyba' })
         .getAttribute('href'),
     ).toBe('/repertoires/assigned/a-1');
-    expect(screen.queryByText(l.emptyBlack)).toBeNull();
+    expect(screen.getByRole('region', { name: l.needsYou })).toBeDefined();
+    expect(screen.getByRole('region', { name: l.upToDate })).toBeDefined();
     // With repertoires, the create form waits behind New.
     expect(
       screen.getByRole('button', { name: l.new }).getAttribute('aria-expanded'),
@@ -116,10 +117,24 @@ describe('My repertoires', () => {
     expect(screen.queryByText(MESSAGES.repertoires.manage.deleted)).toBeNull();
   });
 
+  it('opens on All (R-248)', async () => {
+    await renderPage();
+    expect(
+      screen.getByRole('link', { name: l.all }).getAttribute('aria-current'),
+    ).toBe('true');
+  });
+
+  it('shows the side the URL names (R-248)', async () => {
+    await renderPage({ side: 'black' });
+    expect(
+      screen.getByRole('link', { name: l.black }).getAttribute('aria-current'),
+    ).toBe('true');
+    expect(screen.getByRole('link', { name: 'Karo-Kan gynyba' })).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Londono sistema' })).toBeNull();
+  });
+
   it('opens the create form for an account with no repertoire at all, under the empty line', async () => {
-    server.own.mockResolvedValue([]);
-    server.assigned.mockResolvedValue([]);
-    server.standings.mockResolvedValue(new Map());
+    server.cards.mockResolvedValue([]);
     await renderPage();
     const empty = screen.getByText(l.empty);
     const form = screen.getByRole('region', {
