@@ -10,13 +10,14 @@ import Link from 'next/link';
 import { useMemo, type JSX } from 'react';
 import { decodeLearnDay } from '../../lib/day-codec';
 import { learnPath } from '../../lib/routes';
-import { TONAL_BUTTON } from '../buttons';
+import { TEXT_LINK } from '../settings/styles';
 import type { TrainNow } from '../../server/training';
 
 /**
  * "Learn this line (n)" or "Learn this chapter (n)" (R-206): the new moves
  * learning it would teach today, within the daily limit; nothing when that
- * is 0.
+ * is 0. A text link, under the move list: Review or Learn today in the
+ * summary is the page's one filled button (R-264).
  */
 export function LearnLink({
   training,
@@ -47,7 +48,7 @@ export function LearnLink({
   );
   if (count === 0) return null;
   return (
-    <Link href={learnPath(repertoireId, focus)} className={TONAL_BUTTON}>
+    <Link href={learnPath(repertoireId, focus)} className={TEXT_LINK}>
       {lineIndex === undefined
         ? t('learnThisChapter', { count })
         : t('learnThisLine', { count })}

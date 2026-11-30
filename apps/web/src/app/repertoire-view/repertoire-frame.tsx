@@ -5,13 +5,17 @@
 // room), the board bar (the board row and the builder row), then the panel.
 // On a desktop a grid: the board on the left over both rows with the bar
 // under it, and on the right the top bar in the first row and the panel in
-// the second, on one card, so the header's top is level with the board's.
+// the second, on one card, so the header's top is level with the board's
+// and the card's bottom with the bar's (R-265).
 import type { JSX, ReactNode } from 'react';
 
 /**
- * The page: the viewport less the shell's chrome at every width, so it
- * never scrolls (Task 18): a column on a phone, the two-column grid on a
- * desktop, whose panel row takes the height the top bar leaves.
+ * The page, which never scrolls (Task 18). On a phone a column, the
+ * viewport less the shell's chrome. On a desktop the two-column grid, as
+ * high as the board, the bar under it and the page's padding (R-265):
+ * the viewport less the chrome when the board is height-bound, less when
+ * it is width-bound, so the card, whose panel row takes the height the
+ * top bar leaves, always ends level with the bar.
  *
  * It names each measure once, as a custom property, for every rule that
  * uses it:
@@ -25,13 +29,15 @@ import type { JSX, ReactNode } from 'react';
  * - `--bar`, the desktop bar with its 12px gap: a 44px row and 16px of
  *   padding, 4.5rem, plus the builder row in Edit mode.
  * - `--board`, the desktop board's side, shared by its cell and the bar:
- *   the height less the page's padding (3rem), the shell's chrome and the
- *   bar, at most 46rem, and never wider than the viewport less the panel,
- *   the gap and the side padding (6rem), so 1024px does not scroll
- *   sideways. At 1280x800: 800 - 48 - 56 - 72 = 624px.
+ *   the viewport's height less the page's padding (3rem), the shell's
+ *   chrome and the bar, at most 46rem, and never wider than the viewport
+ *   less the panel, the gap and the side padding (6rem), so 1024px does
+ *   not scroll sideways. At 1280x800: 800 - 48 - 56 - 72 = 624px, and the
+ *   grid 624 + 72 + 48 = 744px, the viewport less the chrome; at 1024x768
+ *   the board is width-bound, 512px, and the grid 632px.
  */
 const GRID =
-  'flex h-[calc(100dvh-var(--shell-chrome,0px))] flex-col [--builder-h:3.25rem] [--panel-w:26rem] [--rows-out:3.75rem] data-builder:[--rows-out:calc(3.75rem+var(--builder-h))] lg:grid lg:h-[calc(100dvh-var(--shell-chrome,0px))] lg:grid-cols-[auto_var(--panel-w)] lg:grid-rows-[auto_minmax(0,1fr)] lg:items-start lg:justify-center lg:gap-x-8 lg:px-gutter-wide lg:py-6 lg:[--bar:4.5rem] lg:data-builder:[--bar:calc(4.5rem+var(--builder-h))] lg:[--board:min(calc(100dvh-3rem-var(--shell-chrome,0px)-var(--bar)),46rem,calc(100vw-var(--panel-w)-6rem))]';
+  'flex h-[calc(100dvh-var(--shell-chrome,0px))] flex-col [--builder-h:3.25rem] [--panel-w:26rem] [--rows-out:3.75rem] data-builder:[--rows-out:calc(3.75rem+var(--builder-h))] lg:grid lg:h-[calc(var(--board)+var(--bar)+3rem)] lg:grid-cols-[auto_var(--panel-w)] lg:grid-rows-[auto_minmax(0,1fr)] lg:items-start lg:justify-center lg:gap-x-8 lg:px-gutter-wide lg:py-6 lg:[--bar:4.5rem] lg:data-builder:[--bar:calc(4.5rem+var(--builder-h))] lg:[--board:min(calc(100dvh-3rem-var(--shell-chrome,0px)-var(--bar)),46rem,calc(100vw-var(--panel-w)-6rem))]';
 
 /**
  * The desktop card behind the top bar and the panel, one surface for both
@@ -194,7 +200,7 @@ export function RepertoireFrame({
         <div className={BOARD_SQUARE}>{board}</div>
       </div>
       <div className={BAR_CELL}>
-        <div className={BOARD_ROW}>
+        <div data-board-row="" className={BOARD_ROW}>
           <div className={BOARD_ROW_MAIN}>{boardRow}</div>
           {barAction === null ? null : (
             <div className={BAR_ACTION}>{barAction}</div>

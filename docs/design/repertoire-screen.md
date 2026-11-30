@@ -14,7 +14,12 @@ the same day, and the phone board height and long names were decided then
 tidied in #415 (spec
 `docs/superpowers/specs/2026-11-30-repertoire-view-tidy-design.md`, rulings
 R-253 to R-256: the board bar, the inline move list, folding, the summary
-on `lg`), signed off 2026-11-30. Vocabulary from
+on `lg`), signed off 2026-11-30, and made clearer in #419 (spec
+`docs/superpowers/specs/2026-11-30-repertoire-view-clarity-design.md`,
+rulings R-260 to R-267: muted and shortened variations, the "+N" badge,
+the position in the desktop bar, one filled button, the card level with
+the bar, the compact header, larger coordinates), signed off 2026-11-30
+(README, Sign-off). Vocabulary from
 `docs/CONTEXT.md` (Repertoire, Chapter, Move, Answer, Line,
 Transposition, Comment, Coach note, Personal note);
 tokens from `apps/web/src/app/tokens.css` (see `README.md`); shared classes
@@ -282,15 +287,16 @@ without Edit. A new repertoire with no chapters opens in builder mode.
 |                                      |  pinned; 2 lines, then More
 +--------------------------------------+
 | 16% learned [Review 51] [Learn 10 to-|  the panel scrolls from here:
-|  day]                                |  summary row (compact TONAL);
+|  day]                                |  summary row (first filled, R-264);
 | R. Vaitkus · due Dec 20 · in 24 days |  status strip (assigned only);
 | Ch 1/6 · Sicilian Defense: Taim...  v|  chapter line (closed);
 | 1. e4  c5  2. Nf3  e6  3. d4  cxd4   |  move list, inline, wrapping
 | 4. Nxd4  Nc6 ... 7. Qd2              |  (R-254), 44px chips
-| | 7. Qf3  Ne5  8. Qg3  [+1 line]     |  variation block; nested run
-| 7... Nf6  8. O-O-O ...               |  folded (R-255)
-| [Learn this line (4)] [Learn this    |  Train here (browse, when it
-|  chapter (12)]                       |  trains): TONAL, each when N > 0
+| | 7. Qf3  Ne5  8. Qg3 (+1)  8... h5  |  variation: text-sm, muted (R-260);
+| |  9. Qh4  Nf6 [... 3 more]          |  shortened (R-261); "+N" (R-262)
+| 7... Nf6  8. O-O-O ...               |
+| Learn this line (4)  Learn this      |  Train here (browse, when it
+|  chapter (12)                        |  trains): text links, each N > 0
 | [ I know this v ]                    |  SECONDARY with chevron
 | My note ...                          |  personal note (R-21), on a move
 +--------------------------------------+
@@ -361,13 +367,16 @@ without Edit. A new repertoire with no chapters opens in builder mode.
 - **Summary row:** "16% learned" (the list card's progress words without
   the due part: "New · N moves", "Mastered" as the pill), then **Review N**
   and **Learn N today** (R-62), each only when N > 0, on one wrapping row
-  (`flex flex-wrap items-center gap-x-2 gap-y-1`). The two buttons are
-  `COMPACT_TONAL` (`buttons.ts`: the tonal colours at `px-3 text-sm`,
-  still `min-h-touch`), so
+  (`flex flex-wrap items-center gap-x-2 gap-y-1`). The first button shown
+  is the page's one filled button (R-264): Review N when moves are due,
+  else Learn N today, `COMPACT_PRIMARY`; the other is `COMPACT_TONAL`
+  (`buttons.ts`: both at `px-3 text-sm`, still `min-h-touch`), so
   "16% learned [Review 51] [Learn 10 today]" fits 343px. Side and chapter
   count are not repeated (the board's orientation and "Ch 1/6" say them).
   Builder mode and an empty repertoire have no summary row. From `lg`
-  (R-256) the share learned has its `LearnedBar` above the words, and when
+  (R-256, R-266) the `LearnedBar` runs across the panel with the words
+  ("16% learned", "New · 12 moves") at the end of its row, and the
+  buttons sit on their own row under it; when
   today's new moves are used the daily-limit sentence becomes one short
   line, "Today's 10 new moves are done." and the settings link **Change**
   (`repertoires.summary.limitDone`, `limitChange`); the phone keeps the
@@ -399,7 +408,13 @@ without Edit. A new repertoire with no chapters opens in builder mode.
   "64% learned · 4 due" / "New · 18 moves" / Mastered. The current
   chapter's row is `accent-subtle`. No icons in browse.
 - **Train here** (browse, a player who trains it): **Learn this line (N)**,
-  **Learn this chapter (N)** (R-206), then, below `lg`, **I know this**
+  **Learn this chapter (N)** (R-206) as text links (`TEXT_LINK`, still
+  44px high, `gap-x-4`; R-264: the summary's button is the one filled
+  action), on their own row at every width. Below `lg` **I know this**
+  takes the next row rather than sharing the links' row: at 390 the two
+  links take about 320px, so a shared row would wrap anyway, and a
+  button between links reads as a third link (sign-off #419). **I know
+  this**
   (R-227; from `lg` it is in the board bar, R-253): open, it lists "This move, 5... Qc7" (own-side moves only), "This line, N moves",
   "This chapter, N moves", each with **Mark known (N moves)**, or "Known"
   with **Learn again**, or "already in review"; line and chapter keep the
@@ -457,21 +472,22 @@ without Edit. A new repertoire with no chapters opens in builder mode.
 |  |                                      |  | [<]              Edit[o ] [:] | | header: the card's
 |  |                                      |  | Sicilijos gynyba, Taimanovo   | | first rows, top level
 |  |                                      |  | variantas                     | | with the board's top;
-|  |              B O A R D               |  | 5... Qc7 Perejimas ...        | | name text-xl, in full;
-|  |   --board = min(100dvh - 3rem -      |  | ====---                       | | comment strip;
-|  |     chrome - --bar, 46rem,           |  | 16% learned [Review 51]       | | summary with its bar
-|  |     100vw - 26rem - 6rem)            |  | Ch 1/6 · Sicilian Defense:    | | chapter line, wraps
-|  |   = 624px at 1280 x 800              |  | Taimanov Variation, Bastri- v | | in full
+|  |              B O A R D               |  | 5... Qc7 Perejimas ...        | | name text-lg (R-266);
+|  |   --board = min(100dvh - 3rem -      |  | =========------  16% learned  | | comment strip; bar
+|  |     chrome - --bar, 46rem,           |  | [Review 51] [Learn 10 today]  | | across, words on its
+|  |     100vw - 26rem - 6rem)            |  | Ch 1/6 · Sicilian Defense:    | | row; buttons under it
+|  |   = 624px at 1280 x 800              |  | Taimanov Variation, Bastri- v | | (first one filled)
 |  |   sticky                             |  | 1. e4 c5 2. Nf3 e6 3. d4 cxd4 | | move list inline
 |  |                    +---------------+ |  | 4. Nxd4 Nc6 ... 7. Qd2        | |
-|  |                    | This move ... | |  | | 7. Qf3 Ne5 8. Qg3 (+1 line) | | variation block,
-|  |                    | This line ... | |  | | 8... h5                     | | border-l-2
+|  |                    | This move ... | |  | | 7. Qf3 Ne5 8. Qg3 (+1) 8... | | variation: text-sm,
+|  |                    | This line ... | |  | | h5 9. Qh4 Nf6 (... 3 more)  | | muted, shortened
 |  |                    | This chapter  | |  | 7... Nf6 8. O-O-O Bb4 ...     | | main line resumes
 |  +--------------------+---------------+-+  |                               | |
-|  12px                                    |  |                               | |
-|  +--------------------------------------+  |                               | |
-|  |        [|<] [<] [>] [I know this ^]  |  | [My note]                     | | board bar (R-253):
-|  +--------------------------------------+  +------------------------------+ | surface card, p-2
+|  12px                                    |  | Learn this line (4)  Learn    | | text links
+|  +--------------------------------------+  | this chapter (12)             | |
+|  | 7. Qd2  [|<] [<] [>] [I know this ^] |  | [My note]                     | | board bar (R-253):
+|  | B48 · Sicilian Def...                |  |                               | | position (R-263),
+|  +--------------------------------------+  +------------------------------+ | steps; bottoms level
 |    <------------- 624 ---------------->  32  <------ panel 416 ------>      |
 +------------------------------------------------------------------------------+
 ```
@@ -483,8 +499,8 @@ then the builder row (Remove move, Draw); "I know this" is not there.
   header and the panel are the right column's two rows on one card
   (the frame's card: `surface`, `shadow-card`), so the header's top is level
   with the board's (both at 80px at 1280 x 800). The header is back, Edit
-  and More on one row, then the name on its own full-width row (`text-xl`,
-  never clamped). The name is placed after Edit and More by CSS order
+  and More on one row, then the name on its own full-width row (`text-lg`
+  since R-266, `text-xl` before; never clamped). The name is placed after Edit and More by CSS order
   (`lg:order-last`) while it comes after back in the page order; it is a
   heading, not focusable, so Tab order still follows the screen. The panel
   is 26rem (416px) on this page, wider than `--spacing-panel` (22.5rem), so
@@ -496,12 +512,29 @@ then the builder row (Remove move, Draw); "I know this" is not there.
   `p-2`). `--bar` is the bar with its gap: 4.5rem (a 44px row, 16px of
   padding, 12px gap); in Edit mode 7.75rem (the builder row adds 3.25rem),
   through `data-builder` on the frame, so the board is smaller only in
-  Edit. Measured on a dev build, 2026-11-30 (browse / Edit): **1280 x
-  800** board 624 / 572, the bar's bottom level with the card's (776);
-  **1440 x 900** 724 / 672, level (876); **1024 x 768** 512 both (the
-  width term binds), the bar ending 80px (Edit 28px) above the card's
-  bottom, accepted: the board cannot grow there, and shortening the card
-  would only take room from the move list. No width scrolls the page.
+  Edit. The grid is `--board + --bar + 3rem` high (R-265), so the card's
+  bottom is always the bar's: the viewport less the chrome while the
+  board is height-bound, less where the width term binds, leaving the
+  page's colour under the grid. Measured on a dev build, 2026-11-30
+  (#419, browse): **1280 x 800** board 624, card and bar both end at 776
+  (Edit: board 572, both 776); **1440 x 900** 724, both 876; **1191 x
+  945** 679 (width-bound), both 831, 114px of page under them; **1024 x
+  768** 512 (width-bound), both 664, 104px under them. The empty band
+  under a width-bound grid is accepted (R-265): before #419 the card ran
+  on 80px below the bar at 1024 x 768, which read as two blocks out of
+  line, and the board cannot use the height. No width scrolls the page (document
+  = viewport, 1024 to 1440, and 640 at 200% zoom).
+- **The position in the bar** (R-263; browse from `lg`, `BarPosition`):
+  at the bar's start, before the steps, two lines that each truncate with
+  an ellipsis so the bar never grows: the current move with its number
+  (`text-sm/5 font-semibold`, "6. Qb3") and the opening of the position,
+  "D00 · Queen's Pawn Game: Accelerated London System" (`text-xs/4
+  fg-muted`, the deepest named position on the path, so a transposition
+  is named). Nothing at the chapter root (the steps alone, right-aligned);
+  the move alone where no opening names the position. Not below `lg`
+  (the phone's board row keeps the steps, R-253) and not in Edit (the
+  bar holds the typed move). At 1024 the name keeps about 25 characters,
+  at 1280 about 40, at 1191 and 1440 the whole of this one.
 - **"I know this" in the bar** (browse, a player who trains it): at the
   bar's end after the steps, its chevron pointing up while closed (where
   the choices open) and down while open. The choices open in a popover
@@ -513,9 +546,10 @@ then the builder row (Remove move, Draw); "I know this" is not there.
   button; a click outside closes it. The choices and their confirmation
   are `KnowChoice`, unchanged (R-227, R-147). Below `lg` the bar's copy is
   `display: none` and the one under the move list shows (decision 3).
-- **The page never scrolls** (#381 part 5, Task 18): the grid is the
-  viewport less the shell chrome high (`100dvh - shell chrome`, rows
-  `auto minmax(0, 1fr)`), and the card is exactly the board's height. One
+- **The page never scrolls** (#381 part 5, Task 18): the grid is at most
+  the viewport less the shell chrome high (R-265 above, rows
+  `auto minmax(0, 1fr)`), and the card is exactly the board's and the
+  bar's height. One
   block of equal height reads calmer than a short card floating by a tall
   board. Measured on a production build at 1280 x 800 and 1440 x 900: the
   document is the viewport's height on the owner's, the assigned and the
@@ -538,13 +572,15 @@ then the builder row (Remove move, Draw); "I know this" is not there.
 
 ```
  1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Nc3 Qc7 6. Be3 a6 7. Qd2
- | 7. Qf3 Ne5 8. Qg3 (+1 line) 8... h5         folded nested run
+ | 7. Qf3 Ne5 8. Qg3 (+1) 8... h5 9. Qh4 Nf6     text-sm, muted; "+1": a
+ | (... 3 more)                                 folded nested run; 6 shown
  7... Nf6 8. O-O-O Bb4 9. f3 Ne5 10. Nb3 b5
 
  opened:
- | 7. Qf3 Ne5 8. Qg3 (Fold)
+ | 7. Qf3 Ne5 8. Qg3 (Fold)                     the nested run's Fold
  | | 8. Qe2 Nf6
- | 8... h5
+ | 8... h5 9. Qh4 Nf6 (Fold) 10. Qg3 Ng6 11. Qe3 the variation's Fold, where
+                                                "... 3 more" was
 ```
 
 - **Inline at every width** (R-254): the main line is written as text,
@@ -552,18 +588,41 @@ then the builder row (Remove move, Draw); "I know this" is not there.
   full-width block with a 2px guide line (`border-l-2 border-border`,
   `pl-3`), its moves inline; after the run the main line goes on in a new
   line. Indentation stops growing after three levels.
+- **Variations are quieter than the main line** (R-260): a variation
+  block is `text-sm`; its moves `fg-muted`, the player's own moves
+  semibold in `fg` at 80% (`text-fg/80`, 9.2:1 on `surface` in both
+  themes, a step above `fg-muted` at 6.3 / 6.7:1); the numbers stay
+  `fg-muted`. The main line keeps `text-base` and `fg`. The 80% tone is
+  kept as an opacity of `fg` rather than a token of its own: it is used
+  on `surface` only, and a new token would name one use (sign-off #419).
+  An evaluation glyph after a move (`⩲`, `+-`, the `POSITION_GLYPHS`
+  part of the SAN) is `fg-muted` in its own span (R-267), on the accent
+  in the current chip's colour; the chip's name is unchanged.
+- **Long variations are shortened** (R-261): a first-level block over 6
+  half-moves shows its first 6 (nested runs among them included), then
+  **... N more** (N = the half-moves hidden on that line), `aria-expanded`.
+  It wears the Fold control's look (below), so the two read as one kind of
+  control. Opened, it reads **Fold** in the same place, so the control
+  does not move under the pointer, and the rest of the line follows it.
+  A block whose hidden part holds the current move shows whole, with no
+  control. The open state is kept per block and reset on a chapter change.
 - **Numbers, one style everywhere:** White's moves always numbered,
   Black's only at the start of a block or after variations ("7... Nf6").
   Moves are numbered from the chapter root (a position key has no move
-  counter, Q27). The number is `fg-muted` and sits right against its move
-  (no gap from `lg`, the chip's own 6px padding), while a move and the
+  counter, Q27). The number is `fg-muted` and sits close to its move
+  (2px from `lg` plus the chip's own 6px padding; 2px keeps "6." off the
+  current chip's accent fill, sign-off #419), while a move and the
   next number are 10px apart, so "c5 2. Nf3" groups as pairs.
-- **Folding** (R-255): first-level variations always show. A run nested
-  inside a variation shows as one control, **+N lines** (N = the lines it
-  holds), `aria-expanded`; a click opens it and the control reads
-  **Fold**, before the opened blocks. It looks like a control, not a move:
-  `text-sm fg-muted` in a 1px `border` outline (`border-strong` on hover),
-  a 28px pill from `lg`, a 44px `rounded-control` button on a phone. A run
+- **Folding** (R-255, R-262): first-level variations always show. A run
+  nested inside a variation shows as a badge, **+N** (N = the lines it
+  holds; `text-xs` `fg-muted` in a `sunken` pill, 5.3 / 7.7:1), right
+  after its move with the row's gap taken back (`-ml-1`), named "N more
+  lines", `aria-expanded`. The badge's target is 44x44 on a phone (the
+  pill at its start, so it stays by its move) and 25x28 from `lg`. A
+  click opens it and the control reads **Fold**, before the opened
+  blocks: `text-sm fg-muted` in a 1px `border` outline (`border-strong`
+  on hover), a 28px pill from `lg`, a 44px `rounded-control` button on
+  a phone. A run
   holding the current move opens by itself (no Fold then, so the current
   move is never hidden). The open runs are kept per run while the chapter
   is shown and reset on a chapter change.
@@ -607,7 +666,7 @@ over the board.
   back, forward, [browsing from `lg`: I know this and, open, its choices],
   [in Edit below `lg`: Type], [builder row], [status action], comment
   strip's More, Review, Learn (or the coach's Progress), chapter line,
-  moves and the +N lines controls, Train here, note.
+  moves with the "+N" and "... N more" controls, Train here, note.
 - The board is one tab stop (`role="application"`, "Chess board, <name>,
   <chapter>"): arrows move the `board-focus` cursor, Enter or Space picks up
   and drops, Escape cancels; announcements as in `training-screen.md`.
@@ -810,7 +869,7 @@ selectors with tokens (plan Task 13):
 | Legal destination (dot), capture (ring) | `square.move-dest`, `square.move-dest.oc` | `board-target` |
 | King in check | `square.check` | `board-check` |
 | Keyboard cursor | `square.cursor` (`highlight.custom`) | `board-focus`, inset 3px |
-| Coordinates | `coords` (`coord-light` / `coord-dark`) | `board-coord-on-light` (`#7a5232`) / `board-coord-on-dark` (`#ffffff`), bold, 0.75rem, 0.875rem from `lg` |
+| Coordinates | `coords` (`coord-light` / `coord-dark`) | `board-coord-on-light` (`#7a5232`) / `board-coord-on-dark` (`#ffffff`), bold, 0.875rem, 1rem from `lg` (R-267, #419; every board, the training board too) |
 | Arrows and circles: green, red, yellow, blue | `drawable.brushes` `g`, `r`, `y`, `b` | `board-mark-green`, `board-mark-red`, `board-mark-yellow`, `board-mark-blue` (to be added, below) |
 
 - **Arrow and circle colours.** Chessground sets the brush colour as an SVG

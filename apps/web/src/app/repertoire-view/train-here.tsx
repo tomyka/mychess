@@ -13,7 +13,8 @@ export type TrainHereProps = KnowThisProps;
 
 /**
  * Train here (spec, "Train here (browse)"): Learn this line and Learn this
- * chapter (R-206), each only while it would teach something today, and,
+ * chapter (R-206) as text links (R-264), each only while it would teach
+ * something today, and,
  * below `lg`, one "I know this" (R-227) that opens the move, line and
  * chapter choices inline, each counted as it opens. On a desktop "I know
  * this" is at the end of the board bar instead (R-253, KnowThisInBar).
@@ -27,7 +28,7 @@ export function TrainHere(props: TrainHereProps): JSX.Element {
     // with none, the section is hidden, so it adds no gap to the scroller.
     <section
       aria-label={t('section')}
-      className="flex flex-wrap gap-2 lg:hidden lg:has-[>a]:flex"
+      className="flex flex-wrap gap-x-4 gap-y-2 lg:hidden lg:has-[>a]:flex"
     >
       {line === null ? null : (
         <LearnLink

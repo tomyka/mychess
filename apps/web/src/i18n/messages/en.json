@@ -512,7 +512,9 @@
     },
     "moves": {
       "title": "Moves",
-      "moreLines": "+{count, plural, one {# line} other {# lines}}",
+      "moreLines": "{count, plural, one {# more line} other {# more lines}}",
+      "moreLinesBadge": "+{count}",
+      "moreMoves": "... {count} more",
       "fold": "Fold",
       "hasComment": "has a comment",
       "hasNote": "has my note",
@@ -546,6 +548,9 @@
       "dueToday": "due today",
       "limitDone": "{count, plural, =0 {Review only: no new moves.} one {Today's # new move is done.} other {Today's # new moves are done.}}",
       "limitChange": "Change"
+    },
+    "bar": {
+      "opening": "{code} · {name}"
     },
     "mode": {
       "build": "Edit",

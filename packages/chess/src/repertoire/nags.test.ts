@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { annotatedSan, hasGlyph, isNag } from './nags';
+import { annotatedSan, hasGlyph, isNag, sanParts } from './nags';
 
 describe('annotatedSan: the glyphs shown (R-175, decision 2)', () => {
   it.each([
@@ -57,6 +57,27 @@ describe('annotatedSan', () => {
 
   it('writes the move assessment first, then the position, skipping the rest', () => {
     expect(annotatedSan('e4', [14, 36, 1])).toBe('e4! ⩲');
+  });
+});
+
+describe('sanParts: the move and its position assessment apart (R-267)', () => {
+  it('writes the move assessment with the SAN, the position assessment apart, ready to append', () => {
+    expect(sanParts('e4', [14, 36, 1])).toEqual({
+      move: 'e4!',
+      position: ' ⩲',
+    });
+    expect(sanParts('Ba8', [18])).toEqual({ move: 'Ba8', position: ' +-' });
+    expect(sanParts('Qxc4', [5])).toEqual({ move: 'Qxc4!?', position: '' });
+    expect(sanParts('e4', [])).toEqual({ move: 'e4', position: '' });
+  });
+
+  it('makes annotatedSan: the two parts joined', () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 1, max: 255 })), (nags) => {
+        const { move, position } = sanParts('e4', nags);
+        expect(annotatedSan('e4', nags)).toBe(`${move}${position}`);
+      }),
+    );
   });
 });
 

@@ -73,11 +73,12 @@ describe('SummaryLine (spec, Summary row)', () => {
     const learned = screen.getByText('64% learned');
     expect(href('Review 4')).toBe(`/training?mode=review&r=${ID}`);
     expect(href('Learn 9 today')).toBe(`/training?mode=learn&r=${ID}`);
-    // One row: the words and both buttons share it.
+    // One row on a phone: the words and both buttons share it (the
+    // buttons' box is `contents` there, R-266).
     const row = learned.parentElement?.parentElement;
     expect(row?.className).toContain('flex-wrap');
     const review = screen.getByRole('link', { name: 'Review 4' });
-    expect(review.parentElement).toBe(row);
+    expect(review.parentElement?.parentElement).toBe(row);
     // The share learned draws its bar on a desktop only (R-256).
     const bar = learned.parentElement?.querySelector('.bg-learned');
     expect(bar?.closest('.lg\\:block')?.className).toContain('hidden');
@@ -85,15 +86,47 @@ describe('SummaryLine (spec, Summary row)', () => {
     expect(screen.queryByText(/chapter|White|Black/u)).toBeNull();
   });
 
-  it('draws Review and Learn as compact tonal buttons, still 44px high', () => {
+  it('draws the first train link filled, the page’s one primary button, and the other tonal, both compact and 44px high (R-264)', () => {
+    const looks = (): readonly (readonly string[])[] =>
+      ['Review 4', 'Learn 9 today'].map((name) =>
+        screen.getByRole('link', { name }).className.split(/\s+/u),
+      );
     renderLine({ training: trained(4, 9) });
-    for (const name of ['Review 4', 'Learn 9 today']) {
-      const { className } = screen.getByRole('link', { name });
-      expect(className).toContain('bg-accent-subtle');
-      expect(className).toContain('px-3');
-      expect(className).toContain('text-sm');
-      expect(className).toContain('min-h-touch');
-    }
+    const [review, learn] = looks();
+    expect(review).toEqual(
+      expect.arrayContaining(['bg-accent', 'text-accent-fg', 'px-3']),
+    );
+    expect(review).not.toContain('bg-accent-subtle');
+    expect(learn).toEqual(
+      expect.arrayContaining(['bg-accent-subtle', 'text-accent', 'px-3']),
+    );
+    for (const look of [review, learn])
+      expect(look).toEqual(expect.arrayContaining(['text-sm', 'min-h-touch']));
+  });
+
+  it('fills Learn today when nothing is due (R-264)', () => {
+    renderLine({ training: trained(0, 9) });
+    const learn = screen
+      .getByRole('link', { name: 'Learn 9 today' })
+      .className.split(/\s+/u);
+    expect(learn).toContain('bg-accent');
+    expect(learn).not.toContain('bg-accent-subtle');
+  });
+
+  it('runs the learned bar across the panel on a desktop with the words on its row, the train links on the row under it; one wrapping row on a phone (R-266)', () => {
+    renderLine({ training: trained(4, 9) });
+    const standing = screen.getByText('64% learned').parentElement;
+    const row = standing?.parentElement;
+    expect(row?.className.split(/\s+/u)).toEqual(
+      expect.arrayContaining(['flex-wrap', 'lg:flex-col', 'lg:items-stretch']),
+    );
+    const links = screen.getByRole('link', { name: 'Review 4' }).parentElement;
+    expect(links?.parentElement).toBe(row);
+    expect(links?.previousElementSibling).toBe(standing);
+    // Its own row on a desktop; on a phone the links stay items of the row.
+    expect(links?.className.split(/\s+/u)).toEqual(
+      expect.arrayContaining(['contents', 'lg:flex', 'lg:flex-wrap']),
+    );
   });
 
   it('says New with the size while nothing is started', () => {

@@ -49,7 +49,8 @@ function StandingText({
  * started, R-151), or the share learned and the due count when above zero.
  * Nothing for a set without own moves. `bar={false}` drops the bar;
  * `bar="lg"` draws it on a desktop only, for the repertoire page's summary
- * row, which says the words alone on a phone (R-256).
+ * row, which says the words alone on a phone (R-256): there the bar takes
+ * the row's width and the words end it, on the bar's row (R-266).
  */
 export function StandingLine({
   standing,
@@ -68,15 +69,18 @@ export function StandingLine({
     <StandingText standing={standing} percent={percent} due={due} />
   );
   if (!bar) return words;
-  return (
-    <span className="flex flex-col gap-1">
-      {bar === 'lg' ? (
-        <span className="hidden lg:block">
+  if (bar === 'lg')
+    return (
+      <span className="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-3">
+        <span className="hidden lg:block lg:flex-1">
           <LearnedBar percent={percent} />
         </span>
-      ) : (
-        <LearnedBar percent={percent} />
-      )}
+        {words}
+      </span>
+    );
+  return (
+    <span className="flex flex-col gap-1">
+      <LearnedBar percent={percent} />
       {words}
     </span>
   );

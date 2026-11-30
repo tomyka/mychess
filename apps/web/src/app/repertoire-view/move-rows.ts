@@ -99,6 +99,64 @@ export function runHolds(
   );
 }
 
+/**
+ * Does `path` go through one of `tokens`: one of its moves, or into one of
+ * its runs? Then the current move is among them.
+ */
+export function tokensHold(
+  tokens: readonly Token[],
+  path: readonly RepertoireMove[],
+): boolean {
+  return tokens.some((token) =>
+    token.kind === 'move'
+      ? startsWith(path, token.path)
+      : runHolds(token.blocks, path),
+  );
+}
+
+/** The half-moves a long first-level variation shows before "... N more" (R-261). */
+const SHOWN_HALF_MOVES = 6;
+
+/** A variation block cut after its first half-moves (R-261). */
+interface ShortBlock {
+  /** Its first half-moves, with the runs among them and after the last. */
+  readonly shown: readonly Token[];
+  /** The rest, its runs folded with it; its first move numbered, as after a break. */
+  readonly hidden: readonly Token[];
+  /** The half-moves of the block's own line in `hidden`, its runs' not counted. */
+  readonly hiddenMoves: number;
+}
+
+/** Where `block` is cut: at its move after the first `SHOWN_HALF_MOVES`. */
+function cutOf(block: readonly Token[]): number {
+  let moves = 0;
+  for (const [index, token] of block.entries()) {
+    if (token.kind !== 'move') continue;
+    if (moves === SHOWN_HALF_MOVES) return index;
+    moves += 1;
+  }
+  return block.length;
+}
+
+/**
+ * A variation block shortened to its first `SHOWN_HALF_MOVES` half-moves
+ * (R-261); a block no longer than that hides nothing.
+ */
+export function shortened(block: readonly Token[]): ShortBlock {
+  const cut = cutOf(block);
+  // The rest starts after a break, so Black's first move shows its number.
+  const hidden = block
+    .slice(cut)
+    .map((token, i) =>
+      i === 0 && token.kind === 'move' ? { ...token, numbered: true } : token,
+    );
+  return {
+    shown: block.slice(0, cut),
+    hidden,
+    hiddenMoves: hidden.filter((token) => token.kind === 'move').length,
+  };
+}
+
 /** A stretch of the main line's moves, written as one wrapping line. */
 interface LineStretch {
   readonly kind: 'line';

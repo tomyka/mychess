@@ -5,19 +5,22 @@
 // list on a phone and in the bar under the board on a desktop (R-227,
 // R-253, R-147); on a desktop choosing a move scrolls only the move list's
 // box, never the page (finding 8), and the page never scrolls at all; a
-// variation nested in a variation folds into "+N lines" (R-255). Rokas's
+// variation nested in a variation folds into a "+N" badge (R-255, R-262).
+// #419's move list and bar are in repertoire-clarity.spec.ts. Rokas's
 // Italian (docs/personas/u1400.md), Dovydas's long chapter
 // (docs/personas/2000plus.md) and Gabija's Taimanov
 // (docs/personas/1400-2000.md).
 import { ecoName } from '@mychess/chess';
-import {
-  expect,
-  type APIRequestContext,
-  type Locator,
-  type Page,
-} from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { fixture, importRepertoire } from './support/assignments';
 import { en, format, newOnboardedAccount, test } from './support/journey';
+import {
+  boxOf,
+  DESKTOPS,
+  expectNoPageScroll,
+  settle,
+  type Box,
+} from './support/page-layout';
 import {
   anyCount,
   chapterLine,
@@ -32,8 +35,7 @@ import {
 import {
   ITALIAN,
   ITALIAN_PGN,
-  LONG_CHAPTER,
-  LONG_CHAPTER_PGN,
+  dovydasWithLongChapter,
   italian,
   longChapter,
 } from './support/training-cast';
@@ -155,28 +157,6 @@ test(
   },
 );
 
-/** Dovydas, new, with his long chapter imported, on its page. */
-async function dovydasWithLongChapter(
-  page: Page,
-  request: APIRequestContext,
-): Promise<void> {
-  await newOnboardedAccount(page, request, 'Dovydas Jankauskas');
-  await importRepertoire(page, en, {
-    file: LONG_CHAPTER_PGN,
-    side: 'white',
-    name: LONG_CHAPTER,
-  });
-}
-
-/** Past the frame a reveal or a layout runs in. */
-const settle = (page: Page): Promise<unknown> =>
-  page.evaluate(
-    () =>
-      new Promise((done) => {
-        requestAnimationFrame(() => requestAnimationFrame(done));
-      }),
-  );
-
 test('#381 finding 8: choosing the last move of a long chapter does not scroll the page', async ({
   page,
   request,
@@ -217,25 +197,6 @@ test('#381 finding 8: choosing the last move of a long chapter does not scroll t
   expect(await scrollY()).toBe(shown);
 });
 
-interface Box {
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
-}
-
-/** `locator`'s box in the viewport. */
-async function boxOf(locator: Locator): Promise<Box> {
-  const box = await locator.boundingBox();
-  if (box === null) throw new Error(`${locator.toString()} has no box`);
-  return {
-    left: box.x,
-    right: box.x + box.width,
-    top: box.y,
-    bottom: box.y + box.height,
-  };
-}
-
 /** Half a pixel either way: boxes are fractional. */
 const SLACK = 0.5;
 
@@ -246,28 +207,6 @@ async function expectUnderBoard(board: Box, control: Locator): Promise<void> {
   expect(box.left).toBeGreaterThanOrEqual(board.left - SLACK);
   expect(box.right).toBeLessThanOrEqual(board.right + SLACK);
 }
-
-/** The document scrolls neither way: its content fits the viewport (Task 18). */
-async function expectNoPageScroll(page: Page): Promise<void> {
-  await settle(page);
-  const sizes = await page.evaluate(() => {
-    const root = document.documentElement;
-    return {
-      scrollHeight: root.scrollHeight,
-      clientHeight: root.clientHeight,
-      scrollWidth: root.scrollWidth,
-      clientWidth: root.clientWidth,
-    };
-  });
-  expect(sizes.scrollHeight).toBe(sizes.clientHeight);
-  expect(sizes.scrollWidth).toBe(sizes.clientWidth);
-}
-
-/** The desktop sizes the page must fit without scrolling (#415). */
-const DESKTOPS = [
-  { width: 1280, height: 800 },
-  { width: 1024, height: 768 },
-] as const;
 
 test('#415 R-253: on a desktop the steps and I know this sit in the bar under the board, its choices open upward, and the page never scrolls', async ({
   page,
@@ -326,7 +265,7 @@ test('#415 R-253: on a desktop the steps and I know this sit in the bar under th
 });
 
 test(
-  '#415 R-255: a variation inside a variation folds into +N lines, opens and folds on a click, and stays open while the current move is in it',
+  '#415 R-255, #419 R-262: a variation inside a variation folds into a +N badge named N more lines, opens and folds on a click, and stays open while the current move is in it',
   { tag: '@mobile' },
   async ({ page, request }) => {
     test.setTimeout(180_000);
@@ -349,6 +288,8 @@ test(
     await expect(chip(page, '7. Bd3')).toBeVisible();
     await expect(chip(page, '8. O-O')).toBeVisible();
     await expect(more).toHaveAttribute('aria-expanded', 'false');
+    // R-262: the badge says "+1"; its name, "1 more line".
+    await expect(more).toHaveText(format(t.moreLinesBadge, { count: '1' }));
     await expect(nested).toHaveCount(0);
     // A click opens it, Fold folds it again.
     await more.click();

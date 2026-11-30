@@ -118,9 +118,10 @@ function UnderMoves({
  * The move list's box: on a desktop it takes the room the panel leaves (at
  * least 10rem) and scrolls on its own, so selecting a move scrolls only
  * this box and the page never scrolls (Task 18); on a phone the whole
- * panel scrolls.
+ * panel scrolls. Its scrollbar is thin, its thumb the border colour (R-267).
  */
-const MOVES_BOX = 'lg:min-h-40 lg:flex-1 lg:overflow-y-auto';
+const MOVES_BOX =
+  'lg:min-h-40 lg:flex-1 lg:overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--color-border)_transparent]';
 
 /**
  * What scrolls in the panel (the frame's scroller): the view's summary

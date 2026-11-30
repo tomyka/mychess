@@ -31,7 +31,7 @@ export const CATALAN = 'Katalonų pradžia';
 export const CATALAN_A4 = 'Katalonų pradžia: 8.a4 sistema';
 export const BACKLOG = 'Visas repertuaras';
 export const KARO_KAN = 'Karo-Kan gynyba: pagrindai';
-export const LONG_CHAPTER = 'Ilgas skyrius';
+const LONG_CHAPTER = 'Ilgas skyrius';
 
 /**
  * Rokas's eight Italian lines (docs/personas/u1400.md): the Giuoco
@@ -54,7 +54,7 @@ export const BACKLOG_PGN = fixture('backlog.pgn');
  * (generated with chess.js, proven legal by bookOf), long enough to
  * overflow the desktop move list written inline (R-254).
  */
-export const LONG_CHAPTER_PGN = fixture('ilgas-skyrius.pgn');
+const LONG_CHAPTER_PGN = fixture('ilgas-skyrius.pgn');
 /** The coach's five Caro-Kann lines (Black, docs/personas/coach.md). */
 export const KARO_KAN_PGN = fixture('karo-kan.pgn');
 
@@ -104,6 +104,19 @@ export async function rokasWithItalian(
     name: ITALIAN,
   });
   return email;
+}
+
+/** Dovydas, new, with his long chapter imported, on its page. */
+export async function dovydasWithLongChapter(
+  page: Page,
+  request: APIRequestContext,
+): Promise<void> {
+  await newOnboardedAccount(page, request, 'Dovydas Jankauskas');
+  await importRepertoire(page, en, {
+    file: LONG_CHAPTER_PGN,
+    side: 'white',
+    name: LONG_CHAPTER,
+  });
 }
 
 /** On the Italian's page: learns its first line, typed, to the done summary. */

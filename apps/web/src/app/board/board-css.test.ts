@@ -28,10 +28,10 @@ describe('board.css coordinates', () => {
     expect(rule('.cg-wrap coords.files')).toContain('text-transform: none;');
   });
 
-  it('writes them at 0.75rem, and 0.875rem from lg up', () => {
-    expect(rule('.cg-wrap coords')).toContain('font-size: 0.75rem;');
+  it('writes them at 0.875rem, and 1rem from lg up: one step larger than before, on every board (R-267)', () => {
+    expect(rule('.cg-wrap coords')).toContain('font-size: 0.875rem;');
     const lg = CSS.slice(CSS.indexOf('@media (width >= 64rem) {'));
-    expect(rule('.cg-wrap coords', lg)).toContain('font-size: 0.875rem;');
+    expect(rule('.cg-wrap coords', lg)).toContain('font-size: 1rem;');
   });
 });
 

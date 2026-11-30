@@ -183,6 +183,15 @@ async function checkLondon(
   const t = messages.repertoires;
   await page.reload();
   await expect(chip(page, '8. Bd3')).toBeVisible();
+  // R-261: the 1...Nf6 line shows its first six half-moves, its other
+  // eight behind "... 8 more".
+  await expect(chip(page, '8. O-O')).toHaveCount(0);
+  await page
+    .getByRole('button', {
+      name: plural(t.moves.moreMoves, { count: 8 }),
+      exact: true,
+    })
+    .click();
   await expect(chip(page, '8. O-O')).toBeVisible();
   // The chapter line starts closed, at every width (spec, Chapter line).
   await expect(disclosure(page)).toHaveAttribute('aria-expanded', 'false');

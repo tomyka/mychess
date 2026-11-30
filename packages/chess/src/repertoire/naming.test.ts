@@ -6,6 +6,7 @@ import { ecoName } from '../openings/classify';
 import {
   chapterOpening,
   namedByMoves,
+  pathOpening,
   renamedByMoves,
   taxonomyNamed,
   taxonomyNames,
@@ -128,6 +129,39 @@ describe('chapterOpening (R-216)', () => {
     expect(
       chapterOpening(chapter({ kind: 'index', number: 1 }), []),
     ).toBeNull();
+  });
+});
+
+describe('pathOpening (R-263)', () => {
+  it('names the current position after the deepest named position the path passes, transpositions included', () => {
+    const g = graphOf(
+      '1. d4 Nf6 2. c4 e6 3. g3 d5 4. Bg2 Be7 5. Nf3 O-O 6. O-O dxc4 *',
+    );
+    expect(pathOpening(g.moves)).toMatchObject({
+      code: 'E05',
+      name: 'Catalan Opening: Open Defense, Classical Line',
+    });
+  });
+
+  it('counts the current position, the last move’s end', () => {
+    const line = graphOf('1. e4 e5 2. Nf3 *').moves;
+    expect(pathOpening(line)?.code).toBe('C40');
+    expect(pathOpening(line.slice(0, 2))?.code).not.toBe('C40');
+  });
+
+  it('keeps a name passed earlier on the path when later positions have none', () => {
+    const line = graphOf('1. e4 e5 2. Nf3 Nc6 3. h4 h5 4. Rh3 Rh6 *').moves;
+    expect(pathOpening(line)).not.toBeNull();
+    expect(pathOpening(line)).toEqual(pathOpening(line.slice(0, 4)));
+  });
+
+  it('names a path from a chapter not rooted at the standard start', () => {
+    const g = graphOf(`${AFTER_E4_E5_TAG}\n\n2. Nf3 *`);
+    expect(pathOpening(g.moves)?.code).toBe('C40');
+  });
+
+  it('is null at the root', () => {
+    expect(pathOpening([])).toBeNull();
   });
 });
 

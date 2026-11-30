@@ -26,8 +26,8 @@ export interface TopBarProps {
 /** Where the name goes: the full desktop row, after the controls. */
 const NAME_ROW = 'min-w-0 flex-1 lg:order-last lg:basis-full';
 
-/** The name: 16px on 20px lines, two in the 44px row; larger on a desktop. */
-const NAME_TEXT = 'text-base/5 font-semibold break-words lg:text-xl';
+/** The name: 16px on 20px lines, two in the 44px row; 18px on a desktop (R-266). */
+const NAME_TEXT = 'text-base/5 font-semibold break-words lg:text-lg';
 
 /**
  * The name, and the tag under it in one column when there is one, so the

@@ -125,7 +125,13 @@ describe('TrainHere: Learn this line and this chapter (R-206)', () => {
     renderHere(AT_QC7, { learnedToday: 20 });
     const section = screen.getByRole('region', { name: know.section });
     expect(section.className.split(/\s+/u)).toEqual(
-      expect.arrayContaining(['lg:hidden', 'lg:has-[>a]:flex']),
+      expect.arrayContaining([
+        'lg:hidden',
+        'lg:has-[>a]:flex',
+        // Text links (R-264): 16px apart, so the two underlines do not run on.
+        'gap-x-4',
+        'gap-y-2',
+      ]),
     );
     // The links are its direct children, which the selector needs.
     cleanup();

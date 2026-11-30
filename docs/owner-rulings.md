@@ -293,6 +293,14 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-257** (#418, 2026-11-30): My repertoires groups the cards by opening inside each of its two sections (R-242): the sections stay, and each holds opening headings with their cards. Today's list is not grouped (R-251).
 - **R-258** (#418, 2026-11-30): A repertoire's opening is the family (the name before the first `:`, as R-189) of the deepest named position on chapter 1's main line up to its split position (R-241): the split position's own name, else the last named position before it.
 - **R-259** (#418, 2026-11-30): Opening groups are in alphabetical order, with the repertoires that have no named position under "Other", last; within a group the cards keep their section's order (R-207, R-145, R-247), so teaching material is last within its opening group rather than last in "Up to date".
+- **R-260** (#419, 2026-11-30): The move list writes variations smaller and muted; the main line keeps its size and colour. Amends R-254.
+- **R-261** (#419, 2026-11-30): A first-level variation longer than 6 half-moves shows its first 6, then "... N more"; a click opens it, and it opens by itself while the current move is in it. Amends R-255 (first-level variations always show).
+- **R-262** (#419, 2026-11-30): A folded nested run is a small "+N" badge right after its move, its accessible name "N more lines". Amends R-255's "+N lines" chip.
+- **R-263** (#419, 2026-11-30): On a desktop the bar under the board shows, on its left, the current move ("7. Qc2") and the opening name of the current position (the deepest named position, as R-63). Not shown below `lg`.
+- **R-264** (#419, 2026-11-30): Review or Learn today in the repertoire page's summary is the page's one filled button; Learn this line and Learn this chapter become links under the move list.
+- **R-265** (#419, 2026-11-30): On a desktop the panel card ends level with the bar under the board.
+- **R-266** (#419, 2026-11-30): On a desktop the repertoire's title is 18px and the share-learned bar runs the panel's width with "N% learned" inline; the chapter line keeps wrapping (R-256; the owner declined clamping it).
+- **R-267** (#419, 2026-11-30): The move list has a thin scrollbar, the board coordinates are larger, and position-evaluation signs (=, +-, -+ and the like) are muted after the move.
 
 ## Open questions
 

@@ -64,6 +64,15 @@ describe('RepertoireTopBar (spec, Header)', () => {
     expect(name.className).toContain('text-base/5');
   });
 
+  it('sets the name in 18px on a desktop, a compact header (R-266)', () => {
+    renderBar({});
+    const classes = screen
+      .getByRole('heading', { level: 1, name: NAME })
+      .className.split(/\s+/u);
+    expect(classes).toContain('lg:text-lg');
+    expect(classes).not.toContain('lg:text-xl');
+  });
+
   it('gives the row to the name: no account menu in it (one tab away, spec)', () => {
     renderBar({
       edit: <button type="button">Edit</button>,

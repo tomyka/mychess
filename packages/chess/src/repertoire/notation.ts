@@ -10,8 +10,12 @@ import type { Side } from './graph';
 export function moveNumber(ply: number, whiteFirst: boolean): string {
   const half = ply + (whiteFirst ? 0 : 1);
   const number = String(Math.floor(half / 2) + 1);
-  return half % 2 === 0 ? `${number}.` : `${number}...`;
+  return isWhitePly(ply, whiteFirst) ? `${number}.` : `${number}...`;
 }
+
+/** Is the move `ply` half-moves after a chapter's root White's? */
+export const isWhitePly = (ply: number, whiteFirst: boolean): boolean =>
+  ply % 2 === (whiteFirst ? 0 : 1);
 
 /**
  * `san`, `side`'s move at full move `fullMove`, as players read it alone:
@@ -42,7 +46,9 @@ export function lineText(
 ): string {
   const words = sans.slice(fromPly).map((san, index) => {
     const number = moveNumber(fromPly + index, whiteFirst);
-    return index === 0 || !number.endsWith('...') ? `${number} ${san}` : san;
+    return index === 0 || isWhitePly(fromPly + index, whiteFirst)
+      ? `${number} ${san}`
+      : san;
   });
   return (fromPly === 0 ? words : [FROM_LATER, ...words]).join(' ');
 }

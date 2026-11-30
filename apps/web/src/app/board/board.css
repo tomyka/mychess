@@ -69,10 +69,11 @@
    the a-file edge, which its own colour classes do not assume). Chessground
    gives each label `coord-light` or `coord-dark` for the square it sits on;
    the text takes that square's coordinate colour, 3:1 on it (tokens.css).
-   From lg (64rem) the board is larger, and so are its coordinates. */
+   From lg (64rem) the board is larger, and so are its coordinates. Both
+   sizes are one step up from #381's (R-267), on every board. */
 .cg-wrap coords {
   font-family: var(--font-sans);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1;
   opacity: 1;
@@ -80,7 +81,7 @@
 
 @media (width >= 64rem) {
   .cg-wrap coords {
-    font-size: 0.875rem;
+    font-size: 1rem;
   }
 }
 

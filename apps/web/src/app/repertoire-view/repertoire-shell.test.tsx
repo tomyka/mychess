@@ -261,7 +261,7 @@ describe('RepertoireShell', () => {
   it('ends the desktop bar with "I know this" while a player who trains it browses (R-253)', () => {
     renderView({ training: pageTraining({}) });
     const forwardButton = screen.getByRole('button', { name: r.nav.forward });
-    const row = forwardButton.closest('.lg\\:flex');
+    const row = forwardButton.closest('[data-board-row]');
     const ends = within(
       row instanceof HTMLElement ? row : document.body,
     ).getAllByRole('button', { name: MESSAGES.training.know.iKnowThis });
@@ -275,6 +275,18 @@ describe('RepertoireShell', () => {
         name: MESSAGES.training.know.iKnowThis,
       }).className,
     ).toContain('lg:hidden');
+  });
+
+  it('starts the desktop bar with the current move and its opening while browsing, and nothing but the steps at the root (R-263)', () => {
+    renderView();
+    const forwardButton = screen.getByRole('button', { name: r.nav.forward });
+    const found = forwardButton.closest('[data-board-row]');
+    const row = within(found instanceof HTMLElement ? found : document.body);
+    expect(row.queryByText(/·/u)).toBeNull();
+    forward();
+    const label = row.getByText('1. d4');
+    expect(label.nextElementSibling?.textContent).toMatch(/^A40 · /u);
+    expect(outOfOrder([label, forwardButton])).toEqual([]);
   });
 
   it('has no "I know this" in the bar for a viewer who does not train it', () => {

@@ -8,6 +8,7 @@ import {
   sideToMove,
   START_KEY,
   type RepertoireGraph,
+  type RepertoireMove,
   type Side,
 } from '@mychess/chess';
 
@@ -30,6 +31,26 @@ export const TAIMANOV = [
   '6. Be3 (6. Be2 a6 7. O-O (7. Be3 Nf6) 7... Nf6) (6. g3 a6) 6... a6',
   '{ Flexible } 7. Qd2 Nf6 *',
 ].join('\n');
+
+/**
+ * The moves `sans` play from `root` (the start by default), as `graph`
+ * holds them; a thrown error for a SAN it does not hold there.
+ */
+export function pathOf(
+  graph: RepertoireGraph,
+  sans: readonly string[],
+  root = START_KEY,
+): RepertoireMove[] {
+  const path: RepertoireMove[] = [];
+  let key = root;
+  for (const san of sans) {
+    const move = graph.moves.find((m) => m.from === key && m.san === san);
+    if (move === undefined) throw new Error(`no move ${san}`);
+    path.push(move);
+    key = move.to;
+  }
+  return path;
+}
 
 /** The graph `text` imports to, or a thrown error. */
 export function graphOf(text: string, side: Side = 'white'): RepertoireGraph {

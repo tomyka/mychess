@@ -39,13 +39,36 @@ const glyphsOf = (
   table: Readonly<Record<number, string>>,
 ): string => nags.map((nag) => table[nag] ?? '').join('');
 
+/** A move's SAN with its move assessment, and its position assessment apart. */
+export interface SanParts {
+  /** The SAN and the move glyphs right after it: "e4!". */
+  readonly move: string;
+  /**
+   * The position glyphs after their space, ready to append (" ⩲"), or ""
+   * when none shows.
+   */
+  readonly position: string;
+}
+
+/**
+ * `san`'s move and position assessments apart (R-267), so the list can
+ * write the position's muted: `annotatedSan` is the two joined.
+ */
+export function sanParts(san: string, nags: readonly number[]): SanParts {
+  const position = glyphsOf(nags, POSITION_GLYPHS);
+  return {
+    move: `${san}${glyphsOf(nags, MOVE_GLYPHS)}`,
+    position: position === '' ? '' : ` ${position}`,
+  };
+}
+
 /**
  * `san` with the glyphs of its shown NAGs: "Qxc4!", "Ba8 ⩲", "e4! ⩲". A NAG
  * without a glyph adds nothing.
  */
 export function annotatedSan(san: string, nags: readonly number[]): string {
-  const position = glyphsOf(nags, POSITION_GLYPHS);
-  return `${san}${glyphsOf(nags, MOVE_GLYPHS)}${position === '' ? '' : ` ${position}`}`;
+  const { move, position } = sanParts(san, nags);
+  return `${move}${position}`;
 }
 
 /**

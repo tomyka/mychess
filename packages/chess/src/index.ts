@@ -56,14 +56,20 @@ export {
   type ChapterDistinction,
   type DistinctMove,
 } from './repertoire/distinctions';
-export { taxonomyNames } from './repertoire/naming';
+export { pathOpening, taxonomyNames } from './repertoire/naming';
 export {
+  isWhitePly,
   lineText,
   lineTextsFromTrunk,
   moveNumber,
   numberedMove,
 } from './repertoire/notation';
-export { annotatedSan, hasGlyph } from './repertoire/nags';
+export {
+  annotatedSan,
+  hasGlyph,
+  sanParts,
+  type SanParts,
+} from './repertoire/nags';
 export {
   mergeInto,
   type AddedAnnotation,

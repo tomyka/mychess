@@ -31,8 +31,12 @@ const UNAVAILABLE = 'aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 /** The tonal colours and the unavailable fade, whatever the button's size. */
 const TONAL_LOOK = `${UNAVAILABLE} bg-accent-subtle text-accent`;
 
+/** The primary colours, not faded: disabled, muted on the sunken surface. */
+const PRIMARY_LOOK =
+  'bg-accent text-accent-fg disabled:bg-sunken disabled:text-fg-muted';
+
 /** The page's main action; disabled, muted on the sunken surface. */
-export const PRIMARY_BUTTON = `${SHAPE} bg-accent text-accent-fg disabled:bg-sunken disabled:text-fg-muted`;
+export const PRIMARY_BUTTON = `${SHAPE} ${PRIMARY_LOOK}`;
 
 /** Any other action. */
 export const SECONDARY_BUTTON = `${FADING_BUTTON} ${UNAVAILABLE} border border-border-strong bg-surface text-fg`;
@@ -75,6 +79,12 @@ export const TONAL_BUTTON = `${FADING_BUTTON} ${TONAL_LOOK}`;
  * today]"): smaller padding and text, still a 44px touch target.
  */
 export const COMPACT_TONAL = `${FRAME} px-3 text-sm ${FADE} ${TONAL_LOOK}`;
+
+/**
+ * The primary button in the compact tonal one's size, for the main action
+ * of such a row (the summary row's first train link, R-264).
+ */
+export const COMPACT_PRIMARY = `${FRAME} px-3 text-sm ${PRIMARY_LOOK}`;
 
 /** A way out that must not compete with the page's work (End session, Done beside a next step). */
 export const QUIET_ACTION = `${FADING_BUTTON} text-fg-muted hover:text-fg`;

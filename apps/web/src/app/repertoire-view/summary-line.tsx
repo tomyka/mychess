@@ -6,7 +6,7 @@ import type { JSX } from 'react';
 import { decodeAllowance } from '../../lib/day-codec';
 import { ROUTES, trainingPath } from '../../lib/routes';
 import { AssignmentBadges } from '../assignment-badges';
-import { COMPACT_TONAL } from '../buttons';
+import { COMPACT_PRIMARY, COMPACT_TONAL } from '../buttons';
 import { TEXT_LINK } from '../settings/styles';
 import { StandingLine } from '../standing-line';
 import { useShortDeadline } from '../use-deadline';
@@ -106,8 +106,12 @@ function LimitReached({
 
 /**
  * Review N and Learn N today (R-142, R-62), each only while its count is
- * above zero. Once today's new moves are used while moves are left, Learn
- * gives way to a line that says so and leads to the setting (decision 11).
+ * above zero; the first one shown is the page's one filled button, the
+ * other tonal (R-264). Once today's new moves are used while moves are
+ * left, Learn gives way to a line that says so and leads to the setting
+ * (decision 11). On a phone the links are items of the summary's one
+ * wrapping row (`contents`); on a desktop a row of their own under the
+ * learned bar (R-266).
  */
 function TrainLinks({
   training,
@@ -116,12 +120,13 @@ function TrainLinks({
 }): JSX.Element {
   const t = useTranslations('repertoires.summary');
   const { repertoireId, counts, limitReached } = training;
+  const reviews = counts.due > 0;
   return (
-    <>
-      {counts.due > 0 ? (
+    <div className="contents lg:flex lg:flex-wrap lg:items-center lg:gap-2">
+      {reviews ? (
         <Link
           href={trainingPath('review', repertoireId)}
-          className={COMPACT_TONAL}
+          className={COMPACT_PRIMARY}
         >
           {t('review', { count: counts.due })}
         </Link>
@@ -130,12 +135,12 @@ function TrainLinks({
       {!limitReached && counts.toLearn > 0 ? (
         <Link
           href={trainingPath('learn', repertoireId)}
-          className={COMPACT_TONAL}
+          className={reviews ? COMPACT_TONAL : COMPACT_PRIMARY}
         >
           {t('learnToday', { count: counts.toLearn })}
         </Link>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -197,8 +202,9 @@ function StatusStrip({
 
 /**
  * The share learned in the list card's words, with its bar on a desktop
- * only (R-256) and no due part (Review says it), then Review and Learn, on
- * one wrapping row.
+ * only (R-256) and no due part (Review says it), then Review and Learn: on
+ * one wrapping row on a phone; on a desktop the bar across the panel with
+ * the words on its row, and the links on the row under it (R-266).
  */
 function SummaryRow({
   standing,
@@ -208,7 +214,7 @@ function SummaryRow({
   readonly links: TrainNow | undefined;
 }): JSX.Element {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 lg:flex-col lg:items-stretch lg:gap-2">
       {standing === undefined ? null : (
         <StandingLine standing={standing} due={0} bar="lg" />
       )}

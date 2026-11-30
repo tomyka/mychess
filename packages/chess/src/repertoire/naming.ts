@@ -32,6 +32,18 @@ export function chapterOpening(
 }
 
 /**
+ * The opening of the position a path of moves reaches (R-263): the deepest
+ * named position among the ones it passes, each move's start and then its
+ * end, so a transposition is named whatever the move order and whatever
+ * the chapter's root. Null at the root (no move) or when none is named.
+ */
+export function pathOpening(path: readonly RepertoireMove[]): EcoEntry | null {
+  const last = path.at(-1);
+  if (last === undefined) return null;
+  return classifyKeys([...path.map((move) => move.from), last.to]);
+}
+
+/**
  * `chapter` named after the deepest named line its main line reaches from
  * the standard start; the same chapter when there is none or its stored
  * code is already that line's.

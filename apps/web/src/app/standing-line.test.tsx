@@ -148,4 +148,21 @@ describe('StandingLine with the bar from `lg` (the summary row, R-256)', () => {
     // The words are not hidden with it.
     expect(screen.getByText('60% learned').closest('.hidden')).toBeNull();
   });
+
+  it('puts the words on the bar’s row on a desktop, the bar taking the row’s width (R-266)', () => {
+    const { container } = render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <StandingLine standing={standing(6, 3, 1)} due={0} bar="lg" />
+      </NextIntlClientProvider>,
+    );
+    const line = container.firstElementChild;
+    expect(line?.className.split(/\s+/u)).toEqual(
+      expect.arrayContaining(['flex-col', 'lg:flex-row', 'lg:items-center']),
+    );
+    const shown = container
+      .querySelector('.bg-learned')
+      ?.closest('.lg\\:block');
+    expect(shown?.className.split(/\s+/u)).toContain('lg:flex-1');
+    expect(shown?.nextElementSibling?.textContent).toBe('60% learned');
+  });
 });

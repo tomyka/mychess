@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  COMPACT_PRIMARY,
   COMPACT_TONAL,
   DANGER_OUTLINE_BUTTON,
   DANGER_ROW,
@@ -55,6 +56,24 @@ describe('button classes', () => {
     expect(compact).not.toContain('px-4');
     expect(compact).not.toContain('text-base');
     expect(COMPACT_TONAL).not.toContain('!');
+  });
+
+  it('draws the compact primary button as the primary one at px-3 and text-sm, still 44px high, not faded (R-264)', () => {
+    const compact = classes(COMPACT_PRIMARY);
+    expect(compact).toEqual(
+      expect.arrayContaining([
+        'min-h-touch',
+        'px-3',
+        'text-sm',
+        'bg-accent',
+        'text-accent-fg',
+        'disabled:bg-sunken',
+        'disabled:text-fg-muted',
+      ]),
+    );
+    expect(compact).not.toContain('px-4');
+    expect(compact).not.toContain('text-base');
+    expect(COMPACT_PRIMARY).not.toMatch(/disabled:opacity/);
   });
 
   it('outlines a button that takes away in the error tone, with no overrides', () => {

@@ -46,16 +46,20 @@ const classesOf = (element: Element | null | undefined): readonly string[] =>
   (element?.getAttribute('class') ?? '').split(/\s+/u);
 
 describe('RepertoireFrame', () => {
-  it('is a fixed-height column on a phone and a viewport-high two-column grid on a desktop, so the page never scrolls (Task 18)', () => {
+  it('is a viewport-high column on a phone and, on a desktop, a two-column grid as high as the board and the bar under it, so the card ends level with the bar and the page never scrolls (Task 18, R-265)', () => {
     const main = renderFrame();
     const classes = classesOf(main);
+    expect(classes).not.toContain(
+      'lg:h-[calc(100dvh-var(--shell-chrome,0px))]',
+    );
     expect(classes).toEqual(
       expect.arrayContaining([
         'flex',
         'flex-col',
         'h-[calc(100dvh-var(--shell-chrome,0px))]',
         'lg:grid',
-        'lg:h-[calc(100dvh-var(--shell-chrome,0px))]',
+        // The board, the bar with its gap, and the page's padding.
+        'lg:h-[calc(var(--board)+var(--bar)+3rem)]',
         // Each measure named once: the panel, wider than the token (R-256),
         // the builder row, and what of the phone budget the bar's cell holds.
         '[--panel-w:26rem]',

@@ -13,12 +13,21 @@ export const EMPTY_BOARD = {
   backgroundSize: '25% 25%',
 };
 
-/** The top bar's shape (RepertoireTopBar): back and the name, one row. */
+/**
+ * The top bar's shape (RepertoireTopBar): back and the name, one row on a
+ * phone; on a desktop back on the first row and the 18px name on its own
+ * row under it (R-266), so the panel under it does not move either.
+ */
 function TopBarSkeleton(): JSX.Element {
   return (
-    <div className="flex min-h-touch items-center gap-2">
-      <div className="size-6 rounded-control bg-sunken" />
-      <div className={`${SKELETON_LINE} w-48`} />
+    <div
+      data-skeleton="top-bar"
+      className="flex min-h-touch items-center gap-2 lg:flex-wrap lg:gap-y-2"
+    >
+      <div className="size-6 rounded-control bg-sunken lg:my-2.5" />
+      <div data-skeleton="name" className="lg:order-last lg:basis-full">
+        <div className={`${SKELETON_LINE} w-48 lg:h-7`} />
+      </div>
     </div>
   );
 }
@@ -53,7 +62,10 @@ export function RepertoireLoadingShell({
       }
       boardRow={
         // As high as the steps, so the bar (and the board) does not move.
-        <div className="flex min-h-touch items-center justify-end">
+        <div
+          data-skeleton="board-row"
+          className="flex min-h-touch items-center justify-end"
+        >
           <div className={`${SKELETON_LINE} w-40`} />
         </div>
       }

@@ -519,6 +519,19 @@ describe('RepertoireScreen: builder mode', () => {
     expect(named(b.draw)).toBeDefined();
   });
 
+  it('keeps the typed-move field, not the move and its opening, at the left of the bar in Edit (R-263)', () => {
+    building();
+    fireEvent.click(screen.getByRole('button', { name: r.nav.forward }));
+    const found = screen
+      .getByRole('button', { name: r.nav.forward })
+      .closest('[data-board-row]');
+    const row = within(found instanceof HTMLElement ? found : document.body);
+    expect(row.queryByText('1. d4')).toBeNull();
+    expect(row.queryByText(/^A40 · /u)).toBeNull();
+    fireEvent.click(modeSwitch());
+    expect(row.getByText('1. d4')).toBeDefined();
+  });
+
   it('saves a move the chapter does not have, from the current position', async () => {
     const afterD4 = must(GRAPH.moves[0]).to;
     server.edit.mockResolvedValue(savedAs(addMove(GRAPH, 'c1', afterD4, 'e5')));

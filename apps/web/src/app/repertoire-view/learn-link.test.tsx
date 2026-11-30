@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
-import { TONAL_BUTTON } from '../buttons';
+import { TEXT_LINK } from '../settings/styles';
 import { LearnLink } from './learn-link';
 import type { TrainNow } from '../../server/training';
 import { learning, trainNow } from './test-training';
@@ -36,13 +36,13 @@ function renderLink(
 }
 
 describe('LearnLink (R-206)', () => {
-  it('links to learning the chapter, with its count, as a tonal button', () => {
+  it('links to learning the chapter, with its count, as a text link under the move list, not a button (R-264)', () => {
     renderLink(0, { chapterId });
     const link = screen.getByRole('link', { name: 'Learn this chapter (2)' });
     expect(link.getAttribute('href')).toBe(
       `/training?mode=learn&r=r1&chapter=${chapterId}`,
     );
-    expect(link.className).toBe(TONAL_BUTTON);
+    expect(link.className).toBe(TEXT_LINK);
   });
 
   it('counts what is left of today’s new moves', () => {

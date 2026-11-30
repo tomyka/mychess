@@ -204,7 +204,7 @@ same rule, but prefer tokens: a component should need no `dark:` class.
 | `board-badge-glyph` on `board-badge-correct` / `-wrong` (2026-11-26, owner choice D, #381; static, both themes; graphic, 3:1) | 3.9 / 3.9 | 3.9 / 3.9 |
 | `board-hint-edge` on light / dark square (2026-10-26, dark theme re-measured 2026-11-25 on `#d7c2a0` / `#946f4f`; static, both themes; the amber `board-hint` ring alone is 1.0 - 2.5, a hue cue only) | 10.7 / 4.7 | 8.5 / 3.3 |
 | `board-hint` on `board-hint-edge` | 8.2 | 8.2 |
-| Board coordinates (2026-11-26, #381 part 4; `board.css`, bold, 0.75rem, 0.875rem from `lg`, inside the corner squares; static, both themes): `board-coord-on-light` (`#7a5232`) on a light square / `board-coord-on-dark` (`#ffffff`) on a dark square | 4.97 / 3.15 | 3.93 / 4.52 |
+| Board coordinates (2026-11-26, #381 part 4; `board.css`, bold, 0.875rem, 1rem from `lg` since #419 (R-267, every board; 0.75rem / 0.875rem before), inside the corner squares; static, both themes): `board-coord-on-light` (`#7a5232`) on a light square / `board-coord-on-dark` (`#ffffff`) on a dark square | 4.97 / 3.15 | 3.93 / 4.52 |
 | The sheet over its `scrim` (2026-11-27, #381 part 5; `Sheet`'s `::backdrop`): the sheet's `surface` against the scrimmed `bg` / scrimmed `surface`. Not text and not a control state, so no AA minimum; the sheet reads by its place (bottom edge on a phone, centred from `md`), its rounded top, its heading and the dimmed page. In dark the scrim cannot lift it further (`surface` on pure black is 1.27), only an edge can | 2.70 / 2.52 | 1.19 / 1.16 |
 | The selected radio card (2026-11-27, #381 part 5, dark finding 15): the `accent` ring on `surface`; the `accent-subtle` fill against `surface` (a tint, not the signal: the ring and the checked radio carry the state) | 5.82; 1.17 | 7.33; 1.11 |
 | Coach screens (2026-11-27, #381 part 5): Needs attention's 3px edges on `surface`, `error` / `due` / idle `border-strong` (graphic, 3:1) | 6.54 / 5.86 / 3.70 | 7.40 / 8.49 / 3.55 |
@@ -212,6 +212,7 @@ same rule, but prefer tokens: a component should need no `dark:` class.
 | My repertoires' side filter (2026-11-30, #412): the chosen segment's inset 1px `border-strong` ring on the `sunken` track / on its own `surface` fill (graphic, 3:1; the ring carries the choice); the `surface` fill against `sunken` (a tint, not the signal); chosen `fg` on `surface`; the other segments' `fg-muted` on `sunken` | 3.13 / 3.70; 1.18; 17.4; 5.34 | 4.09 / 3.55; 1.15; 13.9; 7.66 |
 | The repertoire card (2026-11-30, #412): its tonal button, `accent` on `accent-subtle`; the button's fill against the card's `surface` (the label names it a button, WCAG 1.4.11 needs no edge); the Own copy tag, `fg-muted` on `sunken`; the card's focus ring (`focus`, 2px, offset 2px) on `bg` | 4.96; 1.17; 5.34; 5.34 | 6.61; 1.11; 7.66; 8.13 |
 | Loading skeletons: `sunken` blocks on `bg` (2026-11-30; decorative, no minimum) | 1.09 | 1.04 |
+| The repertoire move list (2026-11-30, #419, R-260, R-262, R-267): variation moves `fg-muted` on `surface`; the player's moves in a variation `fg` at 80% (`text-fg/80`, #434851 / #bdc0c8 over `surface`) on `surface`; `fg/80` against `fg-muted` (a tone step, with the semibold weight; not a meaning); the "+N" badge `fg-muted` on `sunken`; the evaluation glyphs `fg-muted` on `surface` | 6.31; 9.19; 1.46; 5.34; 6.31 | 6.66; 9.29; 1.39; 7.66; 6.66 |
 
 `apps/web/src/app/tokens.test.ts` enforces the text, control and focus
 pairs above (AA, both themes) on every run, so a token change that drops
@@ -348,3 +349,45 @@ dialog's first focus is the "download your data" link rather than the name
 field; the desktop entry frame sits about 18vh from the top rather than
 centred, so the group invite card reaches the bottom edge at 1280x800
 (Accept stays in view).
+
+### Repertoire page clarity (#419), 2026-11-30
+
+Dev server on the #419 working tree (bf646805 plus the change), a
+throwaway account (deleted afterwards) with
+`apps/web/e2e/fixtures/londono-variantai.pgn` (a 13-half-move variation
+holding a nested one); 1280x800, 1440x900, 1191x945, 1024x768 and
+390x844, light and dark, Edit at 1280x800, plus 640x400 (1280 at 200%)
+and a keyboard pass. Spec
+`docs/superpowers/specs/2026-11-30-repertoire-view-clarity-design.md`,
+rulings R-260 to R-267; the screen note is `repertoire-screen.md`
+(section 2).
+
+**Signed off.** Measured: the card's bottom is the bar's at every desktop
+size (776 / 876 / 831 / 664); the document is the viewport at every size,
+no sideways scroll at 1024 or at 200%; the bar's move and "D00 · Queen's
+Pawn Game: Accelerated London System" truncate on one line each (about 25
+characters of the name at 1024, 40 at 1280, all of it at 1191 and 1440);
+"+1" 25x28 from `lg`; "... 5 more" and Fold 28px pills from `lg`, 44px on
+a phone; the text links 44px high; focus visible on "... N more", "+N"
+and Fold, Enter toggles them and focus stays on the control. Contrast:
+Contrast table, "The repertoire move list" row.
+
+Decided at sign-off: the player's moves in a variation keep `text-fg/80`
+(no token; 9.2:1, used on `surface` only); the phone keeps Learn this
+line / chapter on their own row with I know this under them (both links
+take about 320px at 390, so a shared row would wrap anyway); the band of
+page under a width-bound grid (104px at 1024x768, 114 at 1191x945) is
+R-265's intent; "Fold" replaces "... N more" in place.
+
+Fixed at sign-off (spacing, `repertoire-view/`): the "+N" badge was 25px
+wide on a phone, now a 44x44 target with the pill at its start
+(`move-list.tsx`, `min-w-touch lg:min-w-0`); the move number touched the
+current chip's accent fill from `lg` ("6.Qb3"), now 2px apart
+(`move-chip.tsx`, `lg:gap-x-0.5`).
+
+Fixed after sign-off: the "+N" badge now sits in its move's no-wrap span,
+so it no longer wraps away from its move on a phone, and the bar's
+truncated move and opening lines carry a `title` with their full text.
+At 640x400 (200% zoom) the 112px board's 14px
+coordinates fill about a third of each square (R-267 accepted larger
+coordinates; noted only).

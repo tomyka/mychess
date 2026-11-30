@@ -1,9 +1,4 @@
-import {
-  moveKey,
-  START_KEY,
-  type RepertoireGraph,
-  type RepertoireMove,
-} from '@mychess/chess';
+import { moveKey, type RepertoireMove } from '@mychess/chess';
 import {
   cleanup,
   fireEvent,
@@ -13,7 +8,12 @@ import {
 } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { graphOf, LONDON, TAIMANOV } from '../../../test/fixtures/repertoires';
+import {
+  graphOf,
+  LONDON,
+  pathOf,
+  TAIMANOV,
+} from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
 import { MoveList, type MoveListProps } from './move-list';
 
@@ -65,9 +65,9 @@ function rowAt(index: number): HTMLElement {
   return row;
 }
 
-/** The folded run's chip, "+N lines". */
+/** The folded run's "+N" badge, named "N more lines" (R-262). */
 const moreLines = (count: number) =>
-  chip(`+${String(count)} ${count === 1 ? 'line' : 'lines'}`);
+  chip(`${String(count)} more ${count === 1 ? 'line' : 'lines'}`);
 
 /** The open run's fold control. */
 const foldControl = () => chip(MESSAGES.repertoires.moves.fold);
@@ -108,6 +108,25 @@ describe('MoveList', () => {
     ]);
   });
 
+  it('writes variations smaller and muted, the main line in full (R-260)', () => {
+    renderList();
+    const main = chip('1. d4, has a comment').classList;
+    expect(main).toContain('text-base');
+    expect(main).toContain('text-fg');
+    const variation = chip('3... c5').closest('[data-variation]');
+    expect(variation?.classList).toContain('text-sm');
+    // The opponent's move muted, the player's semibold in a stronger tone.
+    const theirs = chip('3... c5').classList;
+    expect(theirs).toContain('text-sm');
+    expect(theirs).toContain('text-fg-muted');
+    expect(theirs).not.toContain('text-base');
+    expect(theirs).not.toContain('font-semibold');
+    const mine = chip('4. c3').classList;
+    expect(mine).toContain('font-semibold');
+    expect(mine).toContain('text-fg/80');
+    expect(mine).not.toContain('text-base');
+  });
+
   it('marks a move that transposes into a position the list already shows (#331)', () => {
     // 1... e6 2. c4 d5 reaches the position after 1... d5 2. c4 e6.
     renderList({
@@ -138,6 +157,24 @@ describe('MoveList', () => {
     ]);
     expect(chip('1. d4!')).toBeTruthy();
     expect(chip('2. c4 ⩲')).toBeTruthy();
+  });
+
+  it('writes the position assessment muted after the move, the name unchanged (R-267)', () => {
+    const graph = graphOf('1. d4 $1 $14 d5 2. c4 *');
+    renderList({ graph });
+    const d4 = chip('1. d4! ⩲');
+    const position = d4.querySelector('[data-position-glyph]');
+    expect(position?.textContent.trim()).toBe('⩲');
+    expect(position?.classList).toContain('text-fg-muted');
+    // The move assessment stays with the SAN.
+    expect(position?.previousSibling?.textContent).toBe('d4!');
+    expect(chip('1... d5').querySelector('[data-position-glyph]')).toBeNull();
+    cleanup();
+    // On the current move's accent, it keeps the accent's text colour.
+    renderList({ graph, path: pathOf(graph, ['d4']) });
+    expect(
+      chip('1. d4! ⩲').querySelector('[data-position-glyph]')?.classList,
+    ).not.toContain('text-fg-muted');
   });
 
   it('goes to a move with the moves from the root', () => {
@@ -214,7 +251,7 @@ describe('MoveList', () => {
     renderList({ graph: graphOf(TAIMANOV, 'black'), chapterId: 'c1' });
     expect(rows()).toEqual([
       '1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Nc3 Qc7 6. Be3',
-      '(6. Be2 a6 7. O-O +1 line 7... Nf6) (6. g3 a6)',
+      '(6. Be2 a6 7. O-O +1 7... Nf6) (6. g3 a6)',
       '6... a6 7. Qd2 Nf6',
     ]);
     expect(
@@ -248,11 +285,32 @@ describe('MoveList', () => {
       });
       expect(rows()).toEqual([
         '1. e4 e5',
-        '(1... c5 2. Nf3 d6 +3 lines 3. d4)',
+        '(1... c5 2. Nf3 d6 +3 3. d4)',
         '2. Nf3',
       ]);
       expect(moreLines(3).getAttribute('aria-expanded')).toBe('false');
       expect(screen.queryByRole('button', { name: /^2\.\.\. Nc6/ })).toBeNull();
+    });
+
+    it('shows the folded run as a small “+N” badge right after its move (R-262)', () => {
+      renderList({ graph: TAIMANOV_GRAPH });
+      const badge = moreLines(1);
+      expect(badge.textContent).toBe('+1');
+      // Right after 7. O-O, with no gap before it.
+      expect(badge.previousElementSibling).toBe(chip('7. O-O'));
+      expect(badge.classList).toContain('-ml-1');
+      // It wraps with its move, never alone at the start of the next row.
+      const wrapper = badge.parentElement;
+      expect(wrapper?.classList).toContain('whitespace-nowrap');
+      expect(wrapper?.contains(chip('7. O-O'))).toBe(true);
+      const pill = badge.firstElementChild;
+      expect(pill?.classList).toContain('text-xs');
+      expect(pill?.classList).toContain('rounded-pill');
+      expect(pill?.classList).toContain('bg-sunken');
+      // Still a touch target on a phone.
+      expect(badge.classList).toContain('min-h-touch');
+      fireEvent.click(badge);
+      expect(foldControl().textContent).toBe(MESSAGES.repertoires.moves.fold);
     });
 
     it('opens the run on a click, and folds it again with its fold control', () => {
@@ -310,6 +368,91 @@ describe('MoveList', () => {
       rerender(view('c2'));
       rerender(view('c1'));
       expect(moreLines(1).getAttribute('aria-expanded')).toBe('false');
+    });
+  });
+
+  describe('shortening a long first-level variation (R-261)', () => {
+    /** 1... c5 runs 11 half-moves on its own line, a run after the 5th and the 9th. */
+    const LONG_GRAPH = graphOf(
+      '1. e4 e5 (1... c5 2. Nf3 d6 3. d4 cxd4 (3... Nf6 4. Nc3) 4. Nxd4 Nf6 5. Nc3 a6 (5... Nc6) 6. Be3 e5) 2. Nf3 *',
+    );
+    const TO_NXD4 = ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4'];
+    const more = (count: number) => chip(`... ${String(count)} more`);
+    const c5Block = () => chip('1... c5').closest('[data-variation]');
+
+    it('shows its first 6 half-moves with the runs among them, then “... N more”', () => {
+      renderList({ graph: LONG_GRAPH });
+      expect(rows()).toEqual([
+        '1. e4 e5',
+        '(1... c5 2. Nf3 d6 3. d4 cxd4 +1 4. Nxd4 ... 5 more)',
+        '2. Nf3',
+      ]);
+      expect(more(5).getAttribute('aria-expanded')).toBe('false');
+      expect(screen.queryByRole('button', { name: '6. Be3' })).toBeNull();
+      expect(screen.queryByRole('button', { name: '5... Nc6' })).toBeNull();
+    });
+
+    it('opens on a click, and folds again with its fold control', () => {
+      renderList({ graph: LONG_GRAPH });
+      fireEvent.click(more(5));
+      expect(text(c5Block())).toBe(
+        '1... c5 2. Nf3 d6 3. d4 cxd4 +1 4. Nxd4 Fold 4... Nf6 5. Nc3 a6 +1 6. Be3 e5',
+      );
+      expect(foldControl().getAttribute('aria-expanded')).toBe('true');
+      fireEvent.click(foldControl());
+      expect(screen.queryByRole('button', { name: '6. Be3' })).toBeNull();
+      expect(more(5)).toBeDefined();
+    });
+
+    it('opens by itself while the current move is in its hidden part, a nested run’s too', () => {
+      renderList({
+        graph: LONG_GRAPH,
+        path: pathOf(LONG_GRAPH, [...TO_NXD4, 'Nf6', 'Nc3', 'Nc6']),
+      });
+      expect(chip('5... Nc6').getAttribute('aria-current')).toBe('true');
+      // No break before the rest, so Black's move goes on unnumbered.
+      expect(text(c5Block())).toBe(
+        '1... c5 2. Nf3 d6 3. d4 cxd4 +1 4. Nxd4 Nf6 5. Nc3 a6 5... Nc6 6. Be3 e5',
+      );
+      expect(screen.queryByRole('button', { name: /more$/ })).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: MESSAGES.repertoires.moves.fold }),
+      ).toBeNull();
+    });
+
+    it('stays shortened while the current move is in its shown part', () => {
+      renderList({ graph: LONG_GRAPH, path: pathOf(LONG_GRAPH, TO_NXD4) });
+      expect(chip('4. Nxd4').getAttribute('aria-current')).toBe('true');
+      expect(more(5)).toBeDefined();
+    });
+
+    it('is shortened again when the chapter changes', () => {
+      const view = (chapterId: string) => (
+        <NextIntlClientProvider locale="en" messages={MESSAGES}>
+          <MoveList
+            graph={LONG_GRAPH}
+            chapterId={chapterId}
+            path={[]}
+            notedMoves={{}}
+            onGoto={vi.fn()}
+          />
+        </NextIntlClientProvider>
+      );
+      const { rerender } = render(view('c1'));
+      fireEvent.click(more(5));
+      rerender(view('c2'));
+      rerender(view('c1'));
+      expect(more(5).getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('leaves a variation of 6 half-moves whole', () => {
+      renderList({
+        graph: graphOf(
+          '1. e4 e5 (1... c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4) 2. Nf3 *',
+        ),
+      });
+      expect(screen.queryByRole('button', { name: /more$/ })).toBeNull();
+      expect(chip('4. Nxd4')).toBeDefined();
     });
   });
 
@@ -471,17 +614,3 @@ describe('MoveList', () => {
     ).toBeDefined();
   });
 });
-
-/** The moves `sans` play from the start, as the graph has them. */
-function pathOf(
-  graph: RepertoireGraph,
-  sans: readonly string[],
-): RepertoireMove[] {
-  let at = START_KEY;
-  return sans.map((san) => {
-    const move = graph.moves.find((m) => m.from === at && m.san === san);
-    if (move === undefined) throw new Error(`no move ${san}`);
-    at = move.to;
-    return move;
-  });
-}

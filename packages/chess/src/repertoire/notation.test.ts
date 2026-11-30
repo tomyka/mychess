@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isWhitePly,
   lineText,
   lineTextsFromTrunk,
   moveNumber,
@@ -22,6 +23,33 @@ describe('moveNumber', () => {
       '2.',
       '2...',
     ]);
+  });
+});
+
+describe('isWhitePly', () => {
+  it('is White on the even plies from a root with White to move', () => {
+    expect([0, 1, 2, 3].map((ply) => isWhitePly(ply, true))).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it('is White on the odd plies from a root with Black to move', () => {
+    expect([0, 1, 2].map((ply) => isWhitePly(ply, false))).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it('agrees with moveNumber: White’s number has no dots after it', () => {
+    for (const whiteFirst of [true, false])
+      for (let ply = 0; ply < 6; ply += 1)
+        expect(isWhitePly(ply, whiteFirst)).toBe(
+          !moveNumber(ply, whiteFirst).endsWith('...'),
+        );
   });
 });
 

@@ -1,0 +1,6 @@
+[Event "Prieš 1...d5, su ...c5"]
+[White "Rokas Petrauskas"]
+[Black "?"]
+[Result "*"]
+
+1. d4 d5 2. Bf4 Nf6 3. e3 e6 (3... c5 4. c3 Nc6 5. Nd2 Qb6 6. Qb3 c4 7. Qc2 Bf5 (7... Bg4 8. Ngf3) 8. Qc1 e6) 4. Nf3 Bd6 5. Bg3 O-O 6. Bd3 *

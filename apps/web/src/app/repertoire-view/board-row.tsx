@@ -4,6 +4,7 @@ import { chapterChildren } from '@mychess/chess';
 import type { ActionDispatch, JSX } from 'react';
 import { MoveEntry } from '../board/move-entry';
 import { PromotionPicker } from '../board/promotion-picker';
+import { BarPosition } from './bar-position';
 import { NavButtons } from './nav-buttons';
 import {
   currentKey,
@@ -38,9 +39,21 @@ export function BoardRow({
       />
     );
   const steps = <Steps state={state} dispatch={dispatch} />;
-  // R-240: the typed move is for building; browsing has the steps only.
+  // R-240: the typed move is for building; browsing has the steps, after
+  // where the board is on a desktop (R-263).
   if (state.mode !== 'build')
-    return <div className="flex justify-end">{steps}</div>;
+    return (
+      <div className="flex items-center justify-end gap-2">
+        {state.chapterId === null ? null : (
+          <BarPosition
+            graph={state.graph}
+            chapterId={state.chapterId}
+            path={state.path}
+          />
+        )}
+        {steps}
+      </div>
+    );
   return (
     <MoveEntry onTyped={play.onTyped} disabled={state.saving} oneRowAtLg>
       {steps}

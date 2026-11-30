@@ -1,12 +1,8 @@
-import {
-  START_KEY,
-  type RepertoireGraph,
-  type RepertoireMove,
-} from '@mychess/chess';
+import type { RepertoireGraph, RepertoireMove } from '@mychess/chess';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { graphOf, TAIMANOV } from '../../../test/fixtures/repertoires';
+import { graphOf, pathOf, TAIMANOV } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
 import { CommentStrip, type CommentStripProps } from './comment-strip';
 
@@ -50,22 +46,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-
-/** The moves `sans` play from the start, as the repertoire holds them. */
-function pathOf(
-  graph: RepertoireGraph,
-  sans: readonly string[],
-): RepertoireMove[] {
-  const path: RepertoireMove[] = [];
-  let key = START_KEY;
-  for (const san of sans) {
-    const move = graph.moves.find((m) => m.from === key && m.san === san);
-    if (move === undefined) throw new Error(`no ${san}`);
-    path.push(move);
-    key = move.to;
-  }
-  return path;
-}
 
 const TO_A6 = ['e4', 'c5', 'Nf3', 'e6', 'd4', 'cxd4', 'Nxd4', 'Nc6'];
 const MAIN = [...TO_A6, 'Nc3', 'Qc7', 'Be3', 'a6'];
