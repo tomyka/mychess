@@ -30,8 +30,7 @@ const CARD: RepertoireCardData = {
       mastered: false,
     },
     due: 3,
-    toLearn: 0,
-    action: 'review',
+    action: { kind: 'review', count: 3 },
   },
 };
 

@@ -26,7 +26,6 @@ const standing = (
 const IDLE: CardTraining = {
   standing: standing(82, 0, 18),
   due: 0,
-  toLearn: 0,
   action: null,
 };
 
@@ -35,6 +34,9 @@ const training = (over: Partial<CardTraining>): CardTraining => ({
   ...IDLE,
   ...over,
 });
+
+/** Eight moves due: Review 8. */
+const REVIEW_8 = training({ due: 8, action: { kind: 'review', count: 8 } });
 
 const NO_BADGES = { overdue: false, paused: false, updated: false };
 
@@ -126,14 +128,16 @@ describe('RepertoireCard', () => {
   });
 
   it('offers Review N when moves are due, described by the name (R-243)', () => {
-    show(card({ training: training({ action: 'review', due: 8 }) }));
+    show(card({ training: REVIEW_8 }));
     const review = screen.getByRole('link', { name: 'Review 8' });
     expect(review.getAttribute('href')).toBe('/training?mode=review&r=r-1');
     expect(descriptionOf(review)).toEqual(['Sicilian, Taimanov']);
   });
 
   it('offers Learn N new when new moves are left today (R-243)', () => {
-    show(card({ training: training({ action: 'learn', toLearn: 10 }) }));
+    show(
+      card({ training: training({ action: { kind: 'learn', count: 10 } }) }),
+    );
     expect(
       screen.getByRole('link', { name: 'Learn 10 new' }).getAttribute('href'),
     ).toBe('/training?mode=learn&r=r-1');
@@ -178,7 +182,7 @@ describe('RepertoireCard', () => {
   });
 
   it('keeps the button outside the name link, so it is its own target', () => {
-    show(card({ training: training({ action: 'review', due: 8 }) }));
+    show(card({ training: REVIEW_8 }));
     const review = screen.getByRole('link', { name: 'Review 8' });
     expect(nameLink().contains(review)).toBe(false);
     expect(review.contains(nameLink())).toBe(false);

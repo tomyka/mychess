@@ -20,7 +20,6 @@ const IDLE: CardTraining = {
     mastered: false,
   },
   due: 0,
-  toLearn: 0,
   action: null,
 };
 
@@ -50,7 +49,7 @@ const PAUSED: RepertoireCardData = {
     deadline: '2026-12-03',
     badges: { overdue: true, paused: true, updated: false },
   },
-  training: { ...IDLE, due: 4, toLearn: 2 },
+  training: { ...IDLE, due: 4 },
 };
 
 function renderRows(cards: readonly RepertoireCardData[]): void {
@@ -122,7 +121,7 @@ describe('TodayCards (R-221, R-244, R-251)', () => {
   });
 
   it('offers Review N on a card with due moves', () => {
-    renderRows([own({ due: 8, toLearn: 3, action: 'review' })]);
+    renderRows([own({ due: 8, action: { kind: 'review', count: 8 } })]);
     expect(linksOf('Sicilian Najdorf')).toEqual([
       'Sicilian Najdorf',
       'Review 8',
@@ -133,7 +132,7 @@ describe('TodayCards (R-221, R-244, R-251)', () => {
   });
 
   it('offers Learn N new on a card with new moves left today (R-243)', () => {
-    renderRows([own({ toLearn: 3, action: 'learn' })]);
+    renderRows([own({ action: { kind: 'learn', count: 3 } })]);
     expect(
       screen.getByRole('link', { name: 'Learn 3 new' }).getAttribute('href'),
     ).toBe(`/training?mode=learn&r=${OWN_ID}`);

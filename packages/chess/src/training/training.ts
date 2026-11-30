@@ -163,7 +163,7 @@ export type {
   TrainingProgress,
   DayStanding,
 } from './training-day';
-export { needsYouToday, todayRows, trackedReviews } from './today-rows';
+export { todayAction, todayRows, trackedReviews } from './today-rows';
 export type { TodayAction, TodayRow } from './today-rows';
 export { learnAgainKeys, twoAnswers } from './answers';
 export type { OtherAnswer } from './answers';

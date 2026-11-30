@@ -46,8 +46,7 @@ const card = (id: string, teaching = false): RepertoireCardData => ({
           mastered: false,
         },
         due: 0,
-        toLearn: 1,
-        action: 'learn',
+        action: { kind: 'learn', count: 1 },
       },
 });
 

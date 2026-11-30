@@ -90,7 +90,10 @@ describe('cardsOf', () => {
     const cards = cardsOf(
       sources({
         own: [own('a', 'Alpha'), own('b', 'Beta')],
-        rows: [row('b', { due: 2, action: 'review' }), row('a')],
+        rows: [
+          row('b', { due: 2, action: { kind: 'review', count: 2 } }),
+          row('a'),
+        ],
       }),
     );
     expect(cards.map((c) => c.id)).toEqual(['b', 'a']);
@@ -189,18 +192,23 @@ describe('cardsOf', () => {
     });
   });
 
-  it('carries a row’s due, toLearn and action as the card’s training', () => {
+  it('carries a row’s standing, due and action as the card’s training', () => {
     const cards = cardsOf(
       sources({
         own: [own('a', 'Alpha')],
-        rows: [row('a', { due: 1, toLearn: 4, action: 'learn' })],
+        rows: [
+          row('a', {
+            due: 1,
+            toLearn: 4,
+            action: { kind: 'learn', count: 4 },
+          }),
+        ],
       }),
     );
     expect(cards[0]?.training).toEqual({
       standing: STANDING,
       due: 1,
-      toLearn: 4,
-      action: 'learn',
+      action: { kind: 'learn', count: 4 },
     });
   });
 

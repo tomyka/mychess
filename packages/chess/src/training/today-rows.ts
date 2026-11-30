@@ -11,8 +11,15 @@ import type { TrackedReview } from './move-state';
 import type { TrainingRepertoire } from './scope';
 import { dueByRepertoire, type TrainingDay } from './training-day';
 
-/** What a row's button starts: due moves before new ones, or nothing. */
-export type TodayAction = 'review' | 'learn' | null;
+/**
+ * What a button starts, with the count it shows (R-243): Review N when
+ * moves are due, else Learn N new when new moves are left today, else
+ * nothing.
+ */
+export type TodayAction =
+  | { readonly kind: 'review'; readonly count: number }
+  | { readonly kind: 'learn'; readonly count: number }
+  | null;
 
 /** One repertoire as Today lists it. */
 export interface TodayRow {
@@ -24,7 +31,7 @@ export interface TodayRow {
    * (`repertoireToLearn`); 0 when paused or the allowance is used.
    */
   readonly toLearn: number;
-  /** Review when moves are due, else learn when it can, else nothing. */
+  /** Its button: `todayAction` of its due and new moves. */
   readonly action: TodayAction;
   /** Its moves' R-151 states and whether it is mastered. */
   readonly standing: Standing;
@@ -41,10 +48,15 @@ export const trackedReviews = (
     ]),
   );
 
-const actionOf = (due: number, learn: boolean): TodayAction => {
-  if (due > 0) return 'review';
-  return learn ? 'learn' : null;
-};
+/**
+ * The one rule for what to start (R-243): review `due` moves before
+ * learning `toLearn` new ones, else nothing. A row's button and Today's
+ * hero both take it.
+ */
+export function todayAction(due: number, toLearn: number): TodayAction {
+  if (due > 0) return { kind: 'review', count: due };
+  return toLearn > 0 ? { kind: 'learn', count: toLearn } : null;
+}
 
 /** A row of `repertoire` with `due` Reviews due now. */
 function rowOf(
@@ -60,17 +72,10 @@ function rowOf(
     repertoireId: repertoire.id,
     due,
     toLearn,
-    action: actionOf(due, toLearn > 0),
+    action: todayAction(due, toLearn),
     standing,
   };
 }
-
-/**
- * Whether My repertoires lists the row under "Needs you today" (R-242,
- * R-246): it has a button, Review or Learn (R-243).
- */
-export const needsYouToday = (row: Pick<TodayRow, 'action'>): boolean =>
-  row.action !== null;
 
 /** Today's rows at `now`. */
 export function todayRows(day: TrainingDay, now: Date): TodayRow[] {

@@ -30,7 +30,11 @@ const LONDON: RepertoireCardData = {
     forkCoachName: null,
     assignedTo: 0,
   },
-  training: { standing: STANDING, due: 3, toLearn: 0, action: 'review' },
+  training: {
+    standing: STANDING,
+    due: 3,
+    action: { kind: 'review', count: 3 },
+  },
 };
 
 /** Jonas's Caro-Kann, assigned to Rokas, nothing to do today. */
@@ -47,7 +51,7 @@ const CARO: RepertoireCardData = {
     deadline: null,
     badges: { overdue: false, paused: false, updated: true },
   },
-  training: { standing: STANDING, due: 0, toLearn: 0, action: null },
+  training: { standing: STANDING, due: 0, action: null },
 };
 
 const server = vi.hoisted(() => ({

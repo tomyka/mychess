@@ -18,12 +18,15 @@ const IDLE: CardTraining = {
     mastered: false,
   },
   due: 0,
-  toLearn: 0,
   action: null,
 };
 
-const REVIEW: CardTraining = { ...IDLE, due: 3, action: 'review' };
-const LEARN: CardTraining = { ...IDLE, toLearn: 5, action: 'learn' };
+const REVIEW: CardTraining = {
+  ...IDLE,
+  due: 3,
+  action: { kind: 'review', count: 3 },
+};
+const LEARN: CardTraining = { ...IDLE, action: { kind: 'learn', count: 5 } };
 
 /** An own card named `name`, its id the name. */
 const card = (

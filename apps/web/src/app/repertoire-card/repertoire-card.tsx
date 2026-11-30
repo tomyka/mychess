@@ -1,3 +1,4 @@
+import type { TodayAction } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, type JSX } from 'react';
@@ -6,10 +7,7 @@ import {
   repertoireRoute,
   trainingPath,
 } from '../../lib/routes';
-import type {
-  CardTraining,
-  RepertoireCardData,
-} from '../../server/repertoire-cards';
+import type { RepertoireCardData } from '../../server/repertoire-cards';
 import { AssignmentBadges } from '../assignment-badges';
 import { BoardThumbnail } from '../board/board-thumbnail';
 import { TONAL_BUTTON } from '../buttons';
@@ -33,30 +31,29 @@ const NAME_LINK =
 const ACTION = `${TONAL_BUTTON} relative z-10 self-start`;
 
 /**
- * The card's one button (R-243): Review N when moves are due, Learn N new
- * when new moves are left today; none otherwise. The domain decides the
- * action (todayRows): it is null for a paused assignment, and teaching
- * material has no training at all.
+ * The card's one button (R-243): Review N or Learn N new, with the count
+ * its action carries; none otherwise. The domain decides the action
+ * (todayAction): it is null for a paused assignment, and teaching material
+ * has no training at all.
  */
 function CardAction({
   id,
-  training,
+  action,
   describedBy,
 }: {
   readonly id: string;
-  readonly training: CardTraining;
+  readonly action: TodayAction;
   readonly describedBy: string;
 }): JSX.Element | null {
   const t = useTranslations('repertoireCard');
-  const { action } = training;
   if (action === null) return null;
   const label =
-    action === 'review'
-      ? t('review', { count: training.due })
-      : t('learnNew', { count: training.toLearn });
+    action.kind === 'review'
+      ? t('review', { count: action.count })
+      : t('learnNew', { count: action.count });
   return (
     <Link
-      href={trainingPath(action, id)}
+      href={trainingPath(action.kind, id)}
       aria-describedby={describedBy}
       className={ACTION}
     >
@@ -120,7 +117,11 @@ export function RepertoireCard({
             <span id={standingId}>
               <StandingLine standing={training.standing} due={training.due} />
             </span>
-            <CardAction id={card.id} training={training} describedBy={nameId} />
+            <CardAction
+              id={card.id}
+              action={training.action}
+              describedBy={nameId}
+            />
           </>
         )}
       </div>

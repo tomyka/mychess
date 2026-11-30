@@ -1,4 +1,4 @@
-import { needsYouToday, type Side } from '@mychess/chess';
+import type { Side } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import { useId, type JSX } from 'react';
 import type { RepertoireCardData } from '../../server/repertoire-cards';
@@ -9,7 +9,7 @@ const EMPTY_KEY = { white: 'emptyWhite', black: 'emptyBlack' } as const;
 
 /** Whether a card has its button today (R-246); teaching material never. */
 const needsYou = (card: RepertoireCardData): boolean =>
-  card.training !== null && needsYouToday(card.training);
+  card.training !== null && card.training.action !== null;
 
 /** One section of cards, two columns from md (R-249); none when empty (R-250). */
 function Section({

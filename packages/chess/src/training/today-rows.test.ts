@@ -8,7 +8,7 @@ import {
 import { allowanceOf } from './allowance';
 import { DAY_MS, startReview, type ReviewState } from './schedule';
 import type { TrainingRepertoire } from './scope';
-import { needsYouToday, todayRows, trackedReviews } from './today-rows';
+import { todayAction, todayRows, trackedReviews } from './today-rows';
 import type { TrainingDay } from './training-day';
 
 const NOW = new Date('2026-11-25T08:00:00Z');
@@ -147,8 +147,8 @@ describe('todayRows', () => {
     // 'w' has a due move and new moves to learn; 'b' only new moves.
     const rows = todayRows(day([W, B], [dueNow(E4)]), NOW);
     expect(rows.map((r) => [r.repertoireId, r.toLearn, r.action])).toEqual([
-      ['w', 2, 'review'],
-      ['b', 2, 'learn'],
+      ['w', 2, { kind: 'review', count: 1 }],
+      ['b', 2, { kind: 'learn', count: 2 }],
     ]);
   });
 
@@ -173,7 +173,7 @@ describe('todayRows', () => {
       NOW,
     );
     expect(rows.map((r) => [r.repertoireId, r.toLearn, r.action])).toEqual([
-      ['w', 0, 'review'],
+      ['w', 0, { kind: 'review', count: 1 }],
       ['b', 0, null],
     ]);
   });
@@ -296,32 +296,47 @@ describe('Learn N new (R-243)', () => {
   it('is learn only when nothing is due', () => {
     const rows = todayRows(day([W], [dueNow(E4)]), NOW);
     expect(rows.map((r) => [r.due, r.toLearn, r.action])).toEqual([
-      [1, 2, 'review'],
+      [1, 2, { kind: 'review', count: 1 }],
     ]);
   });
 });
 
-describe('needsYouToday (R-242, R-246)', () => {
-  it('holds a repertoire with a button, not one without', () => {
+describe('a row’s action (R-243, R-246)', () => {
+  it('is Learn N new for a repertoire with new moves, none without', () => {
     const rows = todayRows(day([W, B], [fresh(C6), fresh(D5)]), NOW);
-    expect(rows.map((r) => [r.repertoireId, needsYouToday(r)])).toEqual([
-      ['w', true],
-      ['b', false],
+    expect(rows.map((r) => [r.repertoireId, r.action])).toEqual([
+      ['w', { kind: 'learn', count: 3 }],
+      ['b', null],
     ]);
   });
 
-  it('holds a repertoire with moves due', () => {
+  it('is Review N for a repertoire with moves due', () => {
     const rows = todayRows(day([B], [dueNow(C6), fresh(D5)]), NOW);
-    expect(rows.map(needsYouToday)).toEqual([true]);
+    expect(rows.map((r) => r.action)).toEqual([{ kind: 'review', count: 1 }]);
   });
 
-  it('leaves out a repertoire whose allowance is used, moves left (R-246)', () => {
+  it('is none for a repertoire whose allowance is used, moves left (R-246)', () => {
     const rows = todayRows(
       day([W], [], {
         allowance: allowanceOf({ newPerDay: 10, taught: new Map([['w', 10]]) }),
       }),
       NOW,
     );
-    expect(rows.map(needsYouToday)).toEqual([false]);
+    expect(rows.map((r) => r.action)).toEqual([null]);
+  });
+});
+
+describe('todayAction (R-243, the hero)', () => {
+  it('reviews the due moves first, whatever is left to learn', () => {
+    expect(todayAction(3, 5)).toEqual({ kind: 'review', count: 3 });
+    expect(todayAction(1, 0)).toEqual({ kind: 'review', count: 1 });
+  });
+
+  it('learns the new moves when nothing is due', () => {
+    expect(todayAction(0, 4)).toEqual({ kind: 'learn', count: 4 });
+  });
+
+  it('starts nothing when nothing is due or left to learn', () => {
+    expect(todayAction(0, 0)).toBeNull();
   });
 });

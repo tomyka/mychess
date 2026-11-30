@@ -1,6 +1,16 @@
+import { todayAction } from '@mychess/chess';
+
 // Which of the hero card's four states Today shows (spec, "The hero card").
 export type HeroState = 'due' | 'learn' | 'done' | 'empty';
 
+/** The hero's state for each action the day's counts start (todayAction). */
+const STATE_OF = { review: 'due', learn: 'learn' } as const;
+
+/**
+ * Empty without a trained repertoire; otherwise what the day's counts
+ * start, by the rule a card's button follows: Review before Learn, else
+ * done.
+ */
 export function heroState({
   due,
   toLearn,
@@ -12,6 +22,6 @@ export function heroState({
   readonly cards: number;
 }): HeroState {
   if (cards === 0) return 'empty';
-  if (due > 0) return 'due';
-  return toLearn > 0 ? 'learn' : 'done';
+  const action = todayAction(due, toLearn);
+  return action === null ? 'done' : STATE_OF[action.kind];
 }

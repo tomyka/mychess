@@ -9,8 +9,6 @@ import {
   START_KEY,
   type RepertoireGraph,
   type Side,
-  type Standing,
-  type TodayAction,
   type TodayRow,
 } from '@mychess/chess';
 import { byName, type Account } from '@mychess/domain';
@@ -35,14 +33,11 @@ export interface AssignedCardFacts {
   readonly badges: AssignedListItem['badges'];
 }
 
-/** What the account trains of a repertoire today (its Today row). */
-export interface CardTraining {
-  readonly standing: Standing;
-  readonly due: number;
-  /** The new moves Learn N new teaches (R-243). */
-  readonly toLearn: number;
-  readonly action: TodayAction;
-}
+/**
+ * What a card shows of the account's training of a repertoire today: the
+ * parts of its Today row the standing line and the button (R-243) read.
+ */
+export type CardTraining = Pick<TodayRow, 'standing' | 'due' | 'action'>;
 
 /** One repertoire card (R-241 to R-244). */
 export interface RepertoireCardData {
@@ -101,7 +96,6 @@ const assignedBase = (a: AssignedListItem): Base => ({
 const trainingOf = (row: TodayRow): CardTraining => ({
   standing: row.standing,
   due: row.due,
-  toLearn: row.toLearn,
   action: row.action,
 });
 
