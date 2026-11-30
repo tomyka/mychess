@@ -160,7 +160,16 @@ export async function importTargets(): Promise<ImportTarget[]> {
 
 /** My repertoires: the session account's own repertoires. */
 export async function myRepertoires(): Promise<MyRepertoire[]> {
-  const account = await requireOnboarded();
+  return ownRepertoires(await requireOnboarded());
+}
+
+/**
+ * `account`'s own repertoires as My repertoires shows them; `account` is
+ * the session account the page already holds, never one from the request.
+ */
+export async function ownRepertoires(
+  account: Account,
+): Promise<MyRepertoire[]> {
   const items = await listRepertoires(getDb(), account.id);
   const assigned = await assignedByAccount(account);
   const counts = await assigneeCounts(account, assigned);

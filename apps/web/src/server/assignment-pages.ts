@@ -162,7 +162,16 @@ export interface TodayAssignments {
  * them; forked ones are left out (R-128).
  */
 export async function myAssignedRepertoires(): Promise<AssignedListItem[]> {
-  const player = await requireOnboarded();
+  return assignedListItems(await requireOnboarded());
+}
+
+/**
+ * `player`'s live assignments as My repertoires lists them; `player` is the
+ * session account the page already holds, never an id from the request.
+ */
+export async function assignedListItems(
+  player: Account,
+): Promise<AssignedListItem[]> {
   const mine = await playerAssignments(getDb(), player.id, new Date());
   return mine.map(
     ({

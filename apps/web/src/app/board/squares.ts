@@ -1,4 +1,4 @@
-import type { BoardMove } from '@mychess/chess';
+import { boardPieces, type BoardMove, type PlacedPiece } from '@mychess/chess';
 import type { Key } from '@lichess-org/chessground/types';
 
 const SQUARE = /^[a-h][1-8]$/;
@@ -28,33 +28,18 @@ export function destsOf(moves: readonly BoardMove[]): Map<Key, Key[]> {
 }
 
 /** A piece as the board's announcements name it (`board.pieces`). */
-export interface BoardPiece {
-  readonly color: 'white' | 'black';
-  readonly role: 'king' | 'queen' | 'rook' | 'bishop' | 'knight' | 'pawn';
-}
-
-const ROLES: ReadonlyMap<string, BoardPiece['role']> = new Map([
-  ['k', 'king'],
-  ['q', 'queen'],
-  ['r', 'rook'],
-  ['b', 'bishop'],
-  ['n', 'knight'],
-  ['p', 'pawn'],
-]);
-
-/** One FEN rank with each run of empty squares spelled out as spaces. */
-const spelledOut = (rank: string): string =>
-  rank.replace(/\d/g, (run) => ' '.repeat(Number(run)));
+export type BoardPiece = Pick<PlacedPiece, 'color' | 'role'>;
 
 /**
  * The piece on `square` of a FEN's board, or null: the board's cursor
- * announcement reads it without chess.js (plan Task 16).
+ * announcement reads it without chess.js (plan Task 16), from the same
+ * placement reader as the card's thumbnail.
  */
 export function pieceAt(fen: string, square: Key): BoardPiece | null {
-  const ranks = fen.split(' ')[0]?.split('/') ?? [];
-  const rank = ranks[8 - Number(square.charAt(1))] ?? '';
-  const letter = spelledOut(rank).charAt('abcdefgh'.indexOf(square.charAt(0)));
-  const role = ROLES.get(letter.toLowerCase());
-  if (role === undefined) return null;
-  return { color: letter === letter.toLowerCase() ? 'black' : 'white', role };
+  const file = 'abcdefgh'.indexOf(square.charAt(0));
+  const rank = Number(square.charAt(1)) - 1;
+  const piece = boardPieces(fen).find(
+    (p) => p.file === file && p.rank === rank,
+  );
+  return piece === undefined ? null : { color: piece.color, role: piece.role };
 }

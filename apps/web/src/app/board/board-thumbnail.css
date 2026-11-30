@@ -1,0 +1,24 @@
+/* The repertoire card's static board (R-241, #412): the live board's
+   squares (board.css) and chessground's cburnett pieces, without
+   chessground. `.cg-wrap` is on the root only so the cburnett rules
+   (`.cg-wrap piece.<role>.<color>`) apply. */
+.board-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: conic-gradient(
+      var(--color-board-dark) 25%,
+      var(--color-board-light) 0 50%,
+      var(--color-board-dark) 0 75%,
+      var(--color-board-light) 0
+    )
+    0 0 / 25% 25%;
+}
+
+.board-thumb piece {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  background-size: cover;
+}

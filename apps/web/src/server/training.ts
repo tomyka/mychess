@@ -210,16 +210,20 @@ interface DayRead extends SnapshotRead {
 }
 
 /**
- * The training day of `allSnapshot`, built once per request: Today's
- * summary and list read the same day object, so chess works out its learn
- * outlook (each repertoire's learn plan) once for both.
+ * The session account's all-repertoire training read and its day, built
+ * once per request: Today's summary and list and the repertoire cards read
+ * the same day object, so chess works out its learn outlook (each
+ * repertoire's learn plan) once for all of them.
+ * Undefined only when the snapshot read is.
  */
-const allDay = cache(async (account: Account): Promise<DayRead | undefined> => {
-  const read = await allSnapshot(account);
-  return read === undefined
-    ? undefined
-    : { ...read, day: snapshotDay(read.snapshot) };
-});
+export const trainingDay = cache(
+  async (account: Account): Promise<DayRead | undefined> => {
+    const read = await allSnapshot(account);
+    return read === undefined
+      ? undefined
+      : { ...read, day: snapshotDay(read.snapshot) };
+  },
+);
 
 /** Today's summary (U1-M1-3): what is due and to learn, before starting. */
 export interface TodaySummary extends TrainingCounts {
@@ -239,7 +243,7 @@ export interface TodaySummary extends TrainingCounts {
  * computes no rows.
  */
 async function loadTodaySummary(account: Account): Promise<TodaySummary> {
-  const read = await allDay(account);
+  const read = await trainingDay(account);
   if (read === undefined)
     return {
       due: 0,
@@ -292,7 +296,7 @@ function entryOf(
  * per-repertoire work stays off the shell's badge.
  */
 async function loadTodayList(account: Account): Promise<TodayListRow[]> {
-  const read = await allDay(account);
+  const read = await trainingDay(account);
   if (read === undefined) return [];
   const { snapshot, now, day } = read;
   const entries = new Map(snapshot.entries.map((e) => [e.repertoire.id, e]));
