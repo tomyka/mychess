@@ -249,6 +249,10 @@ export {
   type AssignedAccountRepertoire,
   type OwnAccountRepertoire,
 } from './training/account-repertoires';
+export {
+  chaptersStartedBetween,
+  openChapters,
+} from './training/chapter-learning';
 export { knowCounts, learnAgain, markKnown } from './training/know';
 export {
   learnedByRepertoireBetween,

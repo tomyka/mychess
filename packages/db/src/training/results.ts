@@ -10,6 +10,7 @@ import {
   playerKeys,
   startReview,
   type Outcome,
+  type RepertoireGraph,
   type ReviewState,
 } from '@mychess/chess';
 import {
@@ -28,6 +29,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor, Tx } from '../client';
 import { reviewResults, reviews } from '../training-schema';
+import { noteChapterLearned } from './chapter-learning';
 import { trainingEntries } from './entries';
 import { lockReviews, reviewRow } from './reviews';
 import { serialiseTraining } from './serialise';
@@ -39,6 +41,8 @@ type Status = Exclude<ResultStatus, 'duplicate'>;
 interface Trained {
   readonly active: boolean;
   readonly keys: ReadonlySet<string>;
+  /** Its graph, which chapter learning reads (R-270). */
+  readonly graph: RepertoireGraph;
 }
 
 /** What one batch is recorded against, inside its transaction. */
@@ -101,15 +105,42 @@ function decide(rec: Recording, result: TrainingResult): Decision {
 const insertedSchema = z.array(z.object({ moveKey: z.string() }));
 
 /**
- * Starts the Review of a learned move, taught by `repertoireId` (R-238).
- * Another batch may have learned it since the lock was taken (no row
- * existed to lock); then this one is stale.
+ * Tells chapter learning a move its result says chapter `chapterId` taught
+ * (R-270); a result naming no chapter (an older tab) starts none. A
+ * concurrent edit deleting that chapter can make the batch fail on
+ * chapter_learning_chapter_fk; the browser keeps the batch and its retry
+ * heals itself, as the chapter is then gone from the graph and starts
+ * nothing (`holds` is false). Do not add a retry on 23503 here.
+ */
+async function noteChapter(
+  rec: Recording,
+  { moveKey, repertoireId, chapterId }: TrainingResult,
+  at: Date,
+): Promise<void> {
+  const trained = rec.trained.get(repertoireId);
+  if (chapterId === undefined || trained === undefined) return;
+  await noteChapterLearned(rec.tx, {
+    playerId: rec.playerId,
+    repertoireId,
+    graph: trained.graph,
+    chapterId,
+    moveKey,
+    at,
+    now: rec.now,
+  });
+}
+
+/**
+ * Starts the Review of a learned move, taught by `repertoireId` (R-238),
+ * and notes its chapter (R-270). Another batch may have learned it since
+ * the lock was taken (no row existed to lock); then this one is stale.
  */
 async function learn(
   rec: Recording,
-  { moveKey, repertoireId }: TrainingResult,
+  result: TrainingResult,
   at: Date,
 ): Promise<Status> {
+  const { moveKey, repertoireId } = result;
   const review = startReview(moveKey, at);
   const inserted = insertedSchema.parse(
     await rec.tx
@@ -127,6 +158,7 @@ async function learn(
   );
   if (inserted.length === 0) return 'stale';
   rec.reviews.set(moveKey, review);
+  await noteChapter(rec, result, at);
   return 'applied';
 }
 
@@ -213,6 +245,7 @@ async function trainedBy(
       {
         active: repertoire.active,
         keys: new Set(playerKeys(repertoire.graph)),
+        graph: repertoire.graph,
       },
     ]),
   );

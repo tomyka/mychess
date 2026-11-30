@@ -9,15 +9,17 @@ import {
   boolean,
   check,
   doublePrecision,
+  foreignKey,
   index,
   integer,
   pgTable,
   primaryKey,
   smallint,
   text,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { accounts, repertoires } from './schema';
+import { accounts, chapters, repertoires } from './schema';
 import { at, between, oneOf } from './schema-columns';
 
 /**
@@ -129,5 +131,42 @@ export const repertoireTrainingSettings = pgTable(
       'repertoire_training_settings_new_per_day_check',
       between(t.newPerDay, NEW_PER_DAY.min, NEW_PER_DAY.max),
     ),
+  ],
+);
+
+/**
+ * A chapter a player started learning (R-269, R-270): written with its
+ * first move a learn pass taught, completed when it has no untracked own
+ * move left, whether its last one was learned or an edit removed it
+ * (R-271). At most one open (uncompleted) row per player and repertoire.
+ * Deleting the chapter deletes its rows.
+ */
+export const chapterLearning = pgTable(
+  'chapter_learning',
+  {
+    playerId: text('player_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    repertoireId: uuid('repertoire_id').notNull(),
+    chapterId: text('chapter_id').notNull(),
+    startedAt: at('started_at').notNull(),
+    completedAt: at('completed_at'),
+  },
+  (t) => [
+    primaryKey({
+      name: 'chapter_learning_pk',
+      columns: [t.playerId, t.repertoireId, t.chapterId, t.startedAt],
+    }),
+    foreignKey({
+      name: 'chapter_learning_chapter_fk',
+      columns: [t.repertoireId, t.chapterId],
+      foreignColumns: [chapters.repertoireId, chapters.chapterId],
+    }).onDelete('cascade'),
+    uniqueIndex('chapter_learning_one_open')
+      .on(t.playerId, t.repertoireId)
+      .where(sql`${t.completedAt} is null`),
+    index('chapter_learning_player_started_idx').on(t.playerId, t.startedAt),
+    // A chapter delete cascades through it; an edit reads the repertoire's open rows.
+    index('chapter_learning_chapter_idx').on(t.repertoireId, t.chapterId),
   ],
 );

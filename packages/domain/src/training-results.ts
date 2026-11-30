@@ -23,6 +23,12 @@ export const trainingResultSchema = z.object(
     moveKey: z.string({ error }).min(3, { error }).max(200, { error }),
     repertoireId: z.uuid({ error }),
     answeredAt: z.coerce.date({ error }),
+    /** The chapter whose learn pass taught a learned move (R-270); absent on graded results. */
+    chapterId: z
+      .string({ error })
+      .min(1, { error })
+      .max(20, { error })
+      .optional(),
   },
   { error },
 );

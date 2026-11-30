@@ -13,6 +13,7 @@ import {
   CHAPTER_REFUSALS,
   chapterToLearn,
   inProgress,
+  isChapterComplete,
   untrackedIn,
 } from './chapter-learning';
 
@@ -62,6 +63,26 @@ describe('untrackedIn', () => {
 
   it('is empty for a chapter the graph does not hold', () => {
     expect(untrackedIn(italian, 'gone', none)).toEqual([]);
+  });
+});
+
+describe('isChapterComplete', () => {
+  it('is false while the chapter has an untracked own move', () => {
+    const allButLast = new Set(
+      untrackedIn(italian, first ?? '', none).slice(0, 3),
+    );
+    expect(isChapterComplete(italian, first ?? '', none)).toBe(false);
+    expect(isChapterComplete(italian, first ?? '', allButLast)).toBe(false);
+  });
+
+  it('is true once every own move is tracked, through any chapter', () => {
+    const all = new Set(allKeys(italian));
+    expect(isChapterComplete(italian, first ?? '', all)).toBe(true);
+    expect(isChapterComplete(italian, second ?? '', all)).toBe(true);
+  });
+
+  it('is true for a chapter the graph does not hold', () => {
+    expect(isChapterComplete(italian, 'gone', none)).toBe(true);
   });
 });
 

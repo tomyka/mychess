@@ -169,6 +169,13 @@
       "when": 1795956376459,
       "tag": "0023_per_repertoire_new_moves",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796080777503,
+      "tag": "0024_chapter_learning",
+      "breakpoints": true
     }
   ]
 }

@@ -153,6 +153,7 @@ export {
   grade,
   hintReview,
   inProgress,
+  isChapterComplete,
   isUnstarted,
   knowThis,
   learnAgainKeys,

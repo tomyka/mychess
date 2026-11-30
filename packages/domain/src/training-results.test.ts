@@ -71,6 +71,21 @@ describe('resultBatchSchema', () => {
     expect(issuesOf(input)).toEqual([BAD_BATCH]);
   });
 
+  it('keeps the chapter a learned result names (R-270)', () => {
+    const learned = { ...RESULT, kind: 'learned', chapterId: 'c1' };
+    expect(resultBatchSchema.parse([learned])[0]?.chapterId).toBe('c1');
+  });
+
+  it.each([
+    ['an empty chapter id', ''],
+    ['a chapter id too long', 'c'.repeat(21)],
+    ['a chapter id that is no string', 7],
+  ])('refuses %s with the badBatch key', (_, chapterId) => {
+    expect(issuesOf([{ ...RESULT, kind: 'learned', chapterId }])).toEqual([
+      BAD_BATCH,
+    ]);
+  });
+
   it.each(['learned', 'pass', 'lapse', 'hint'])(
     'accepts the kind %s',
     (kind) => {

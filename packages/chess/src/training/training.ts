@@ -82,6 +82,7 @@ export {
   CHAPTER_REFUSALS,
   chapterToLearn,
   inProgress,
+  isChapterComplete,
   untrackedIn,
 } from './chapter-learning';
 export type {

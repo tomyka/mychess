@@ -5,8 +5,9 @@
  * whether this viewer may edit it from this version (canEditRepertoireAt),
  * reads the graph once, asks chess for the new graph (applyChange), asks
  * the domain whether the owner may hold that many moves (canHoldMoves,
- * R-162), writes the minimal diff and records what changed for players
- * (R-121, R-133).
+ * R-162), writes the minimal diff, completes every player's chapter in
+ * progress it left with no untracked move (R-271) and records what changed
+ * for players (R-121, R-133).
  * The caller never sends a graph.
  */
 import {
@@ -38,6 +39,7 @@ import { recordChanges } from '../assignments/move-changes';
 import type { Executor } from '../client';
 import { isUuid } from '../ids';
 import { repertoires } from '../schema';
+import { completeEmptiedChapters } from '../training/chapter-learning';
 import { graphRows, lockForEdit } from './repository';
 import { repertoireScope } from './scope';
 import { writeChanges } from './write';
@@ -104,6 +106,7 @@ async function save(
 ): Promise<EditedRepertoire> {
   const version = await bumpVersion(tx, id, now);
   await writeChanges(tx, id, graphChanges(before, applied.graph));
+  await completeEmptiedChapters(tx, id, applied.graph, now);
   const changes = playerMoveChanges(before, applied.graph);
   await recordChanges(tx, { repertoireId: id, version, changes, now });
   return {

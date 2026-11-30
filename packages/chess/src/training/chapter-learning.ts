@@ -55,6 +55,17 @@ export const untrackedIn = (
   );
 
 /**
+ * Whether the chapter has no untracked own move: its learning is complete
+ * (R-270), whether its last move was learned or an edit removed it
+ * (R-271). A chapter the graph does not hold is complete.
+ */
+export const isChapterComplete = (
+  graph: RepertoireGraph,
+  chapterId: string,
+  tracked: ReadonlySet<string>,
+): boolean => untrackedIn(graph, chapterId, tracked).length === 0;
+
+/**
  * The repertoire's chapter in progress: its open chapter while it has
  * untracked moves (R-270, R-271); else null. A chapter the graph no longer
  * holds has none.
@@ -67,7 +78,7 @@ export function inProgress(
 ): string | null {
   const chapterId = open.get(repertoireId);
   if (chapterId === undefined) return null;
-  return untrackedIn(graph, chapterId, tracked).length > 0 ? chapterId : null;
+  return isChapterComplete(graph, chapterId, tracked) ? null : chapterId;
 }
 
 /**
