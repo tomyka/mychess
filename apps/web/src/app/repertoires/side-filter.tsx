@@ -11,10 +11,12 @@ const TRACK = 'flex rounded-control bg-sunken sm:self-start';
  * A segment is the whole 44px target; its 4px transparent border, with the
  * fill clipped to the padding box, insets the chosen one's surface pill in
  * the track. The chosen one's 1px border-strong edge (inset-ring, 3:1 on
- * sunken) carries the choice, not the near-white fill alone.
+ * sunken) carries the choice, not the near-white fill alone. In forced
+ * colors, where fills and rings are dropped, the chosen one's border
+ * turns Highlight.
  */
 const SEGMENT =
-  'flex min-h-touch flex-1 items-center justify-center rounded-control border-4 border-transparent bg-clip-padding px-3 text-sm font-semibold text-fg-muted sm:min-w-28 sm:flex-none aria-[current=true]:bg-surface aria-[current=true]:text-fg aria-[current=true]:inset-ring aria-[current=true]:inset-ring-border-strong';
+  'flex min-h-touch flex-1 items-center justify-center rounded-control border-4 border-transparent bg-clip-padding px-3 text-sm font-semibold text-fg-muted sm:min-w-28 sm:flex-none aria-[current=true]:bg-surface aria-[current=true]:text-fg aria-[current=true]:inset-ring aria-[current=true]:inset-ring-border-strong forced-colors:border-[Canvas] forced-colors:aria-[current=true]:border-[Highlight]';
 
 /** The filter's choices: All (null), then each side. */
 const CHOICES: readonly (Side | null)[] = [null, ...SIDES];

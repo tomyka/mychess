@@ -40,4 +40,15 @@ describe('SideFilter (R-242, R-248)', () => {
       show('black').map((link) => link.getAttribute('aria-current')),
     ).toEqual([null, null, 'true']);
   });
+
+  it('keeps the chosen segment visible in forced-colors mode', () => {
+    for (const link of show('white')) {
+      expect([...link.classList]).toEqual(
+        expect.arrayContaining([
+          'forced-colors:border-[Canvas]',
+          'forced-colors:aria-[current=true]:border-[Highlight]',
+        ]),
+      );
+    }
+  });
 });

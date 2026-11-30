@@ -30,6 +30,20 @@ function expectSlowLoading(): void {
   expect(status.textContent).toBe(LOADING);
 }
 
+/** An element's children, none when it is missing. */
+const childrenOf = (element: Element | null | undefined): Element[] =>
+  Array.from(element?.children ?? []);
+
+/** `element` is drawn with each of `classes`. */
+function expectClasses(
+  element: Element | undefined,
+  classes: readonly string[],
+): void {
+  expect([...(element?.classList ?? [])]).toEqual(
+    expect.arrayContaining([...classes]),
+  );
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
 });
@@ -93,33 +107,54 @@ describe('the loading pages (#381 part 6)', () => {
     expectSlowLoading();
   });
 
-  it('My repertoires is busy under its header, in the shape of the filter and the cards (#412)', () => {
+  it('My repertoires is busy under its header, New and Import PGN holding their places (#412)', () => {
     renderIn(<RepertoiresLoading />);
     const main = screen.getByRole('main');
     expect(main.getAttribute('aria-busy')).toBe('true');
-    expect(
-      within(main).getByRole('heading', {
-        level: 1,
-        name: MESSAGES.repertoires.list.title,
-      }),
-    ).toBeDefined();
+    const title = within(main).getByRole('heading', {
+      level: 1,
+      name: MESSAGES.repertoires.list.title,
+    });
+    // The two buttons' blocks sit in the title row, so the title wraps as
+    // on the loaded page.
+    const buttons = childrenOf(title.parentElement).filter(
+      (child) => child.getAttribute('aria-hidden') === 'true',
+    );
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons)
+      expectClasses(button, ['h-11', 'rounded-control', 'bg-sunken']);
+    expectSlowLoading();
+  });
+
+  it('My repertoires is in the shape of the filter and a section of cards (#412)', () => {
+    renderIn(<RepertoiresLoading />);
+    const main = screen.getByRole('main');
     // The page's own spacing between the header, the filter and the cards.
     expect(main.className.split(' ')).toContain('gap-4');
-    const blocks = Array.from(
-      main.querySelectorAll('[aria-hidden="true"].bg-sunken'),
-    ).map((block) => block.className.split(' '));
-    // The filter: 44px, full width on a phone, its own width from sm.
-    expect(blocks[0]).toEqual(
-      expect.arrayContaining(['h-11', 'w-full', 'sm:w-84']),
+    const [filter, section] = Array.from(
+      main.querySelectorAll(':scope > [aria-hidden="true"]'),
     );
-    // Three cards with a button: 212px on a phone, 190px from md.
-    const cards = blocks.slice(1);
-    expect(cards).toHaveLength(3);
+    // The filter: 44px, full width on a phone, its own width from sm.
+    expectClasses(filter, ['h-11', 'w-full', 'sm:w-84', 'bg-sunken']);
+    // A section: its heading, then four cards with a button, two columns
+    // from md, 212px high on a phone and 190px from md.
+    const [heading, grid] = childrenOf(section);
+    expectClasses(heading, [
+      'h-[26px]',
+      'w-40',
+      'rounded-control',
+      'bg-sunken',
+    ]);
+    expectClasses(grid, ['grid', 'gap-3', 'md:grid-cols-2']);
+    const cards = childrenOf(grid);
+    expect(cards).toHaveLength(4);
     for (const card of cards)
-      expect(card).toEqual(
-        expect.arrayContaining(['h-[212px]', 'w-full', 'md:h-[190px]']),
-      );
-    expectSlowLoading();
+      expectClasses(card, [
+        'h-[212px]',
+        'md:h-[190px]',
+        'rounded-card',
+        'bg-sunken',
+      ]);
   });
 
   it('the invite page is busy in the entry frame', () => {

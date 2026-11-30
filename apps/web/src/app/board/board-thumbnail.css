@@ -7,6 +7,8 @@
   display: block;
   aspect-ratio: 1;
   overflow: hidden;
+  /* Forced colors would drop the squares and leave the pieces on Canvas. */
+  forced-color-adjust: none;
   background: conic-gradient(
       var(--color-board-dark) 25%,
       var(--color-board-light) 0 50%,

@@ -18,6 +18,18 @@ type CardTag = 'assigned' | 'fork' | null;
 /** Its own facts: an own repertoire's. */
 type OwnFacts = Exclude<RepertoireCardData['facts'], AssignedCardFacts>;
 
+/**
+ * A meta part's text, and whether it may break across lines: a fact stays
+ * whole ("due Dec 20"), only the longer fork line wraps (UX sign-off).
+ */
+interface MetaPart {
+  readonly text: string;
+  readonly wrap: boolean;
+}
+
+/** A fact that stays on one line. */
+const fact = (text: string): MetaPart => ({ text, wrap: false });
+
 /** The list's translator, which every meta part is worded by. */
 type ListT = ReturnType<typeof useTranslations<'repertoires.list'>>;
 
@@ -31,13 +43,13 @@ const changedFormat = (updatedAt: Date, now: Date): DateTimeFormatOptions =>
     : shortDateFormat(updatedAt, now);
 
 /** An own card's facts after its size: its change, a fork's coach, assignees. */
-const ownParts = (t: ListT, changed: string, facts: OwnFacts): string[] => [
-  t('changed', { date: changed }),
+const ownParts = (t: ListT, changed: string, facts: OwnFacts): MetaPart[] => [
+  fact(t('changed', { date: changed })),
   ...(facts.forkCoachName === null
     ? []
-    : [t('forkOf', { coach: facts.forkCoachName })]),
+    : [{ text: t('forkOf', { coach: facts.forkCoachName }), wrap: true }]),
   ...(facts.assignedTo > 0
-    ? [t('assignedTo', { count: facts.assignedTo })]
+    ? [fact(t('assignedTo', { count: facts.assignedTo }))]
     : []),
 ];
 
@@ -46,11 +58,13 @@ const assignedParts = (
   t: ListT,
   date: (day: string) => string,
   facts: AssignedCardFacts,
-): string[] => [
-  facts.coachName,
-  facts.deadline === null
-    ? t('noDeadline')
-    : t('due', { date: date(facts.deadline) }),
+): MetaPart[] => [
+  fact(facts.coachName),
+  fact(
+    facts.deadline === null
+      ? t('noDeadline')
+      : t('due', { date: date(facts.deadline) }),
+  ),
 ];
 
 /**
@@ -71,7 +85,7 @@ export function CardMeta({
   const format = useFormatter();
   const date = useDeadline((day) => shortDateFormat(day, now));
   const { facts } = card;
-  const size = t('meta', { chapters: card.chapters, moves: card.moves });
+  const size = fact(t('meta', { chapters: card.chapters, moves: card.moves }));
   const parts =
     facts.kind === 'assigned'
       ? [...assignedParts(t, date, facts), size]
@@ -86,7 +100,7 @@ export function CardMeta({
             facts,
           ),
         ];
-  return <MetaLine id={id} parts={[t(card.side), ...parts]} />;
+  return <MetaLine id={id} parts={[fact(t(card.side)), ...parts]} />;
 }
 
 const TAG_STYLE = {
@@ -118,13 +132,16 @@ export function Tag({ tag }: { readonly tag: CardTag }): JSX.Element | null {
   );
 }
 
-/** The meta line, its parts separated by a middle dot. */
+/**
+ * The meta line, its parts separated by a middle dot after a no-break
+ * space, so a line never starts with the dot.
+ */
 function MetaLine({
   id,
   parts,
 }: {
   readonly id: string;
-  readonly parts: readonly string[];
+  readonly parts: readonly MetaPart[];
 }): JSX.Element {
   const t = useTranslations('repertoires.list');
   return (
@@ -132,7 +149,9 @@ function MetaLine({
       {parts.map((part, index) => (
         <Fragment key={index}>
           {index === 0 ? null : t('separator')}
-          <span>{part}</span>
+          <span className={part.wrap ? undefined : 'whitespace-nowrap'}>
+            {part.text}
+          </span>
         </Fragment>
       ))}
     </span>

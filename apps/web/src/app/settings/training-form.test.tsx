@@ -200,11 +200,15 @@ describe('TrainingForm, each repertoire’s new moves a day (R-238)', () => {
     expect(sicilian.value).toBe('');
     expect(sicilian.placeholder).toBe('10');
     expect(sicilian.name).toBe('repertoire:r-1');
-    expect(sicilian.labels?.[0]?.textContent).toBe('Sicilian · Black');
+    // The list's separator: a no-break space, the dot, a space.
+    const separator = MESSAGES.repertoires.list.separator;
+    expect(sicilian.labels?.[0]?.textContent).toBe(`Sicilian${separator}Black`);
     const london = repertoireField(/London/u);
     expect(london.value).toBe('3');
     expect(london.name).toBe('repertoire:r-2');
-    expect(london.labels?.[0]?.textContent).toBe('London · White Paused');
+    expect(london.labels?.[0]?.textContent).toBe(
+      `London${separator}White Paused`,
+    );
     expect(london.min).toBe('0');
     expect(london.max).toBe('50');
   });

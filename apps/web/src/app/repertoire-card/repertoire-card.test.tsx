@@ -77,6 +77,9 @@ function show(data: RepertoireCardData): HTMLElement {
 }
 
 const l = MESSAGES.repertoires.list;
+
+/** Before each separator's dot, so a meta line never starts with it. */
+const NBSP = String.fromCodePoint(0xa0);
 const badge = MESSAGES.assignment.badge;
 
 /** The texts an element's aria-describedby points at, in order. */
@@ -117,7 +120,7 @@ describe('RepertoireCard', () => {
       card({ training: training({ standing: standing(82, 3, 15), due: 3 }) }),
     );
     expect(descriptionOf(nameLink())).toEqual([
-      'Black · 6 chapters · 125 moves · changed 11:00',
+      `Black${NBSP}· 6 chapters · 125 moves${NBSP}· changed 11:00`,
       '82% learned · 3 due',
     ]);
   });
@@ -216,7 +219,7 @@ describe('RepertoireCard', () => {
       }),
     );
     expect(descriptionOf(nameLink('Itališkoji partija'))[0]).toBe(
-      'White · Jonas · due Oct 1 · 4 chapters · 96 moves',
+      `White${NBSP}· Jonas${NBSP}· due Oct 1${NBSP}· 4 chapters · 96 moves`,
     );
     const item = cardItem();
     expect(within(item).getByText(l.tagAssigned)).toBeDefined();
@@ -273,7 +276,35 @@ describe('RepertoireCard', () => {
     const label = l.forkOf.replace('{coach}', 'Jonas');
     expect(within(cardItem()).getByText(l.tagFork)).toBeDefined();
     expect(descriptionOf(nameLink())[0]).toBe(
-      `Black · 6 chapters · 125 moves · changed 11:00 · ${label}`,
+      `Black${NBSP}· 6 chapters · 125 moves${NBSP}· changed 11:00${NBSP}· ${label}`,
+    );
+  });
+
+  it('keeps each meta fact on one line, but lets the fork line wrap', () => {
+    show(
+      card({
+        facts: {
+          kind: 'own',
+          updatedAt: NOW,
+          forkCoachName: 'Jonas',
+          assignedTo: 1,
+        },
+      }),
+    );
+    const meta = within(cardItem());
+    const nowrap = (text: string): boolean =>
+      meta.getByText(text).classList.contains('whitespace-nowrap');
+    expect(nowrap(l.black)).toBe(true);
+    expect(nowrap('6 chapters · 125 moves')).toBe(true);
+    expect(nowrap('changed 11:00')).toBe(true);
+    expect(nowrap('Assigned to 1')).toBe(true);
+    expect(nowrap(l.forkOf.replace('{coach}', 'Jonas'))).toBe(false);
+  });
+
+  it('keeps the separator’s dot off a line start (no-break space before it)', () => {
+    show(card());
+    expect(descriptionOf(nameLink())[0]).toBe(
+      'Black\u00a0· 6 chapters · 125 moves\u00a0· changed 11:00',
     );
   });
 
