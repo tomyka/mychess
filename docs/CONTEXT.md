@@ -104,7 +104,7 @@ The Position a Repertoire's card shows: following Chapter 1's main line from its
 _Avoid_: Key position, signature position, thumbnail position
 
 **Needs you today**:
-A Repertoire whose card offers a training action today: Review N (Moves due) or Learn N new (new Moves left in today's allowance) (R-242, R-243, R-246). The rest are "Up to date".
+A Repertoire whose card offers a training action today: Review N (Moves due) or Learn 1 chapter (a Chapter it may learn today) (R-242, R-243, R-246, R-273). The rest are "Up to date".
 _Avoid_: Pending, active
 
 **Starter repertoire**:
@@ -176,14 +176,21 @@ _Avoid_: Practice, lesson, teach mode
 The order new Moves are taught in by default: the Player's Repertoires in their order, then each Chapter's walk (R-145).
 
 **Focus**:
-One Chapter, or one Line of it, that a learn session teaches instead of the Learn order (R-206). The Allowance still applies.
+The one Chapter a learn session teaches (R-206, R-272); a Line is no longer a focus. Without one, the session teaches the Chapter to learn (R-273).
+
+**Chapter in progress**:
+The one Chapter of a Repertoire whose learning a Player started (its first Move taught by a Learn pass) and that still has untracked own-side new Moves (R-270). While it exists, no other Chapter of that Repertoire starts learning. A Move tracked through a transposition never starts one.
+_Avoid_: active chapter, current chapter (that is the Chapter open on the page)
+
+**Chapters a day**:
+The daily learning limit (R-269): how many Chapters a Player may start learning per Repertoire per day, the Repertoire's own number from Settings, else the Player's default. Continuing the Chapter in progress uses none. A learn session teaches the whole Chapter.
 
 **Review**:
-The spaced-repetition schedule for one own-side Move, started by its Learn pass or "I know this", one per (Player, Repertoire Move). Also the session in which due Reviews are drilled.
+The spaced-repetition schedule for one own-side Move, started by its Learn pass (or, before R-274, "I know this"), one per (Player, Repertoire Move). Also the session in which due Reviews are drilled.
 _Avoid_: Card (implementation word), practice pool, drill (fine as a verb; in code, "drill" also names the training screen's interactive session, ReviewDrill and LearnDrill, R-149)
 
 **Tracked** (Move):
-An own-side Move the Player has a Review of: its Learn pass finished or "I know this" (R-58). An Assignment is **done** when every own-side Move of its Repertoire as it is now is Tracked, so a Coach edit that adds Moves makes it not done again (R-129, R-181). Tracked says nothing about recall: a Due or skipped Move is still Tracked.
+An own-side Move the Player has a Review of: its Learn pass finished (or, before R-274, "I know this", R-58). An Assignment is **done** when every own-side Move of its Repertoire as it is now is Tracked, so a Coach edit that adds Moves makes it not done again (R-129, R-181). Tracked says nothing about recall: a Due or skipped Move is still Tracked.
 _Avoid_: Learned (that is a Move state, R-151), known, completed
 
 **Due**:
@@ -194,7 +201,7 @@ _Avoid_: Overdue (unless meaning past due by a stated margin), pending
 The earliest time after now at which a Review of an active Repertoire becomes Due; none when no such Review is waiting. Shown when nothing is Due.
 
 **Allowance**:
-How many new Moves the Player may still learn today in one Repertoire: that Repertoire's daily limit (its own number from Settings, else the Player's default) minus the Moves its learn passes taught since midnight in the Player's time zone, never below zero (R-62, R-146, R-238). A Move counts against the Repertoire that taught it; "I know this" counts against none. An unscoped learn session teaches the first Repertoire in the Learn order with Allowance and Moves left (R-239).
+How many Chapters the Player may still start learning today in one Repertoire: its Chapters a day less the Chapters started there since midnight in the Player's time zone, never below zero (R-269). Continuing the Chapter in progress needs none. An unscoped learn session teaches the first Repertoire in the Learn order that has a Chapter to learn (R-239, R-273).
 _Avoid_: quota, budget
 
 **Training day**:
@@ -276,7 +283,7 @@ A Move or Line where a Player keeps lapsing, surfaced on the Coach dashboard.
 _Avoid_: Problem area, blunder
 
 **Move state**:
-Where one own-side Move of a Repertoire stands for a Player, as the Coach sees it, in exactly one of four (R-151): not started (no Review), skipped ("I know this", never graded since), Due, learned. Counted for a Repertoire, a Chapter and a Line; Mastered is a badge on those, not a fifth state. A Review counts wherever the Player trained the Move (R-156).
+Where one own-side Move of a Repertoire stands for a Player, as the Coach sees it, in exactly one of four (R-151): not started (no Review), skipped ("I know this" before R-274, never graded since), Due, learned. Counted for a Repertoire, a Chapter and a Line; Mastered is a badge on those, not a fifth state. A Review counts wherever the Player trained the Move (R-156).
 _Avoid_: Status, progress level
 
 **Standing**:
