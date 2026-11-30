@@ -5,7 +5,12 @@ import 'server-only';
 // account trains it, its training today, in the domain's card order
 // (repertoireCardOrder: Today's order, then teaching material by name,
 // R-247). Every read starts from the session account the page holds.
-import { splitPosition, type Side, type TodayRow } from '@mychess/chess';
+import {
+  repertoireOpening,
+  splitPosition,
+  type Side,
+  type TodayRow,
+} from '@mychess/chess';
 import type { AccountRepertoire, AssignedAccountRepertoire } from '@mychess/db';
 import { repertoireCardOrder, type Account } from '@mychess/domain';
 import { trainedRows, trainingDay } from './training';
@@ -40,6 +45,8 @@ export interface RepertoireCardData {
   readonly side: Side;
   /** Its split position's key (R-241). */
   readonly splitKey: string;
+  /** The opening family it is grouped under (R-258); null for none. */
+  readonly opening: string | null;
   readonly chapters: number;
   readonly moves: number;
   readonly facts: OwnCardFacts | AssignedCardFacts;
@@ -66,6 +73,7 @@ const cardOf = (
   name: repertoire.name,
   side: repertoire.side,
   splitKey: splitPosition(repertoire.graph),
+  opening: repertoireOpening(repertoire.graph),
   chapters: repertoire.chapters,
   moves: repertoire.moves,
   facts: factsOf(repertoire),

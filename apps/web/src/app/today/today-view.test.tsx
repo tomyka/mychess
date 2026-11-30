@@ -21,6 +21,7 @@ const CARD: RepertoireCardData = {
   name: 'Sicilian Najdorf',
   side: 'black',
   splitKey: START_KEY,
+  opening: null,
   chapters: 1,
   moves: 10,
   facts: { kind: 'own', updatedAt: NOW, forkCoachName: null, assignedTo: 0 },

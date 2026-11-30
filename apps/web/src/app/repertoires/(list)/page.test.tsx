@@ -22,6 +22,7 @@ const LONDON: RepertoireCardData = {
   side: 'white',
   name: 'Londono sistema',
   splitKey: START_KEY,
+  opening: null,
   chapters: 2,
   moves: 21,
   facts: {
@@ -43,6 +44,7 @@ const CARO: RepertoireCardData = {
   name: 'Karo-Kan gynyba',
   side: 'black',
   splitKey: START_KEY,
+  opening: null,
   chapters: 2,
   moves: 30,
   facts: {

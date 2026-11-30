@@ -29,6 +29,7 @@ const own = (training: Partial<CardTraining> = {}): RepertoireCardData => ({
   name: 'Sicilian Najdorf',
   side: 'white',
   splitKey: START_KEY,
+  opening: null,
   chapters: 2,
   moves: 100,
   facts: { kind: 'own', updatedAt: NOW, forkCoachName: null, assignedTo: 0 },
@@ -41,6 +42,7 @@ const PAUSED: RepertoireCardData = {
   name: 'Caro-Kann',
   side: 'black',
   splitKey: START_KEY,
+  opening: null,
   chapters: 1,
   moves: 40,
   facts: {

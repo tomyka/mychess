@@ -1,4 +1,4 @@
-import type { Side } from '@mychess/chess';
+import { openingFamily, type Side } from '@mychess/chess';
 import { z } from 'zod';
 import { fideIdSchema, type FideId } from './fide-id';
 
@@ -144,31 +144,6 @@ export function gameForPlayer(game: BroadcastPairing, id: FideId): PlayerGame {
         opponent: { name: game.white, fideId: game.whiteFideId },
         outcome: BLACK_OUTCOME[game.result],
       };
-}
-
-/**
- * The family of a Lichess opening name (R-189): the part before the first
- * `:`, trimmed, so "Sicilian Defense: Najdorf Variation" is "Sicilian
- * Defense". Null for a game with no opening name, or none before the `:`.
- */
-export function openingFamily(opening: string | null): string | null {
-  if (opening === null) return null;
-  const colon = opening.indexOf(':');
-  const family = (colon === -1 ? opening : opening.slice(0, colon)).trim();
-  return family === '' ? null : family;
-}
-
-/**
- * The variation of a Lichess opening name within its family (#347 F2): the
- * part after the first `:`, trimmed, so "Sicilian Defense: Najdorf
- * Variation" is "Najdorf Variation". Null for a name that is its family
- * alone, or that has no family to be a variation of.
- */
-export function openingVariation(opening: string | null): string | null {
-  if (opening === null || openingFamily(opening) === null) return null;
-  const colon = opening.indexOf(':');
-  const variation = colon === -1 ? '' : opening.slice(colon + 1).trim();
-  return variation === '' ? null : variation;
 }
 
 /**

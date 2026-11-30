@@ -69,7 +69,6 @@ export {
   broadcastGameSchema,
   gameForPlayer,
   groupByColourAndFamily,
-  openingVariation,
   preferOfficialCopies,
   type BroadcastGame,
   type BroadcastGameInput,
@@ -306,6 +305,7 @@ export {
 } from './sign-in';
 export { isTeachingMaterial } from './teaching';
 export { repertoireCardOrder, type CardInOrder } from './card-order';
+export { openingGroups, type OpeningGroup } from './opening-groups';
 export {
   DEFAULT_TRAINING_SETTINGS,
   RESULT_KINDS,

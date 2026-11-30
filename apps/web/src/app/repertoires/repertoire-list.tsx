@@ -1,4 +1,5 @@
 import type { Side } from '@mychess/chess';
+import { openingGroups, type OpeningGroup } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { useId, type JSX } from 'react';
 import type { RepertoireCardData } from '../../server/repertoire-cards';
@@ -11,7 +12,31 @@ const EMPTY_KEY = { white: 'emptyWhite', black: 'emptyBlack' } as const;
 const needsYou = (card: RepertoireCardData): boolean =>
   card.training !== null && card.training.action !== null;
 
-/** One section of cards, two columns from md (R-249); none when empty (R-250). */
+/** One opening's cards under its name, two columns from md (R-249, R-257). */
+function OpeningGroupList({
+  group,
+  now,
+}: {
+  readonly group: OpeningGroup<RepertoireCardData>;
+  readonly now: Date;
+}): JSX.Element {
+  const t = useTranslations('repertoires.list');
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-2">
+      <h3 id={titleId} className="text-sm font-semibold text-fg-muted">
+        {group.opening ?? t('otherOpening')}
+      </h3>
+      <ul className="grid gap-3 md:grid-cols-2">
+        {group.items.map((card) => (
+          <RepertoireCard key={card.id} card={card} now={now} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** One section of cards by opening (R-257, R-259); none when empty (R-250). */
 function Section({
   title,
   cards,
@@ -28,19 +53,18 @@ function Section({
       <h2 id={titleId} className="text-lg font-semibold">
         {title}
       </h2>
-      <ul className="grid gap-3 md:grid-cols-2">
-        {cards.map((card) => (
-          <RepertoireCard key={card.id} card={card} now={now} />
-        ))}
-      </ul>
+      {openingGroups(cards).map((group) => (
+        <OpeningGroupList key={group.opening ?? ''} group={group} now={now} />
+      ))}
     </section>
   );
 }
 
 /**
  * My repertoires (R-242): the side filter, then "Needs you today" and "Up
- * to date", each in the cards' order (R-207, R-145), teaching material
- * last (R-247); one line when there is no repertoire at all.
+ * to date", each grouped by opening (R-257 to R-259) and in the cards'
+ * order within a group (R-207, R-145), teaching material last (R-247);
+ * one line when there is no repertoire at all.
  */
 export function RepertoireList({
   cards,

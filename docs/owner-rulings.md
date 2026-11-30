@@ -290,6 +290,9 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-254** (#415, 2026-11-30): The move list is written inline at every width: the main line wraps as text, each run of variations is an indented block with a guide line, then the main line goes on with its number ("5... Nfd7"). The two-column rows are dropped.
 - **R-255** (#415, 2026-11-30): A variation nested inside a variation is folded into a "+N lines" chip at every width; a click opens it, and it opens by itself while the current move is inside it. First-level variations always show.
 - **R-256** (#415, 2026-11-30): On a desktop the summary shows the share learned with its bar, and the daily-limit sentence becomes one short line with the settings link; the closed chapter line wraps in full on a desktop.
+- **R-257** (#418, 2026-11-30): My repertoires groups the cards by opening inside each of its two sections (R-242): the sections stay, and each holds opening headings with their cards. Today's list is not grouped (R-251).
+- **R-258** (#418, 2026-11-30): A repertoire's opening is the family (the name before the first `:`, as R-189) of the deepest named position on chapter 1's main line up to its split position (R-241): the split position's own name, else the last named position before it.
+- **R-259** (#418, 2026-11-30): Opening groups are in alphabetical order, with the repertoires that have no named position under "Other", last; within a group the cards keep their section's order (R-207, R-145, R-247), so teaching material is last within its opening group rather than last in "Up to date".
 
 ## Open questions
 

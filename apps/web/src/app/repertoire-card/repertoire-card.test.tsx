@@ -56,6 +56,7 @@ const card = (over: Partial<RepertoireCardData> = {}): RepertoireCardData => ({
   name: 'Sicilian, Taimanov',
   side: 'black',
   splitKey: START_KEY,
+  opening: null,
   chapters: 6,
   moves: 125,
   facts: { kind: 'own', updatedAt: NOW, forkCoachName: null, assignedTo: 0 },

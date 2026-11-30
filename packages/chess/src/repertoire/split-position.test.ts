@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { importPgn } from '../pgn/import-pgn';
 import { positionKey, START_KEY } from '../position-key';
 import { emptyGraph, type RepertoireGraph, type Side } from './graph';
-import { splitPosition } from './split-position';
+import { repertoireOpening, splitPosition } from './split-position';
 
 function graph(pgn: string, side: Side): RepertoireGraph {
   const r = importPgn(pgn, side);
@@ -88,5 +88,34 @@ describe('splitPosition (R-241)', () => {
   it('stops on a line that returns to a position it passed', () => {
     const g = graph('1. Nf3 Nf6 2. Ng1 Ng8 *', 'white');
     expect(splitPosition(g)).toBe(START_KEY);
+  });
+});
+
+describe('repertoireOpening (R-258)', () => {
+  it('is the family of the split position’s name', () => {
+    const najdorf = graph(
+      '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 *',
+      'black',
+    );
+    expect(repertoireOpening(najdorf)).toBe('Sicilian Defense');
+  });
+
+  it('falls back to the last named position before an unnamed split position', () => {
+    // The split position after 6... h6 is no named line; the Najdorf is.
+    const g = graph(
+      '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. a3 h6 7. h3 (7. g3) *',
+      'black',
+    );
+    expect(repertoireOpening(g)).toBe('Sicilian Defense');
+  });
+
+  it('reads only up to the split position, not past the branch', () => {
+    // The split is the start position: 1. e4 and 1. d4 both follow it.
+    const g = graph('1. e4 (1. d4 d5) 1... c5 *', 'black');
+    expect(repertoireOpening(g)).toBeNull();
+  });
+
+  it('is null for an empty repertoire', () => {
+    expect(repertoireOpening(emptyGraph('white'))).toBeNull();
   });
 });

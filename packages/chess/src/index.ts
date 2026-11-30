@@ -92,7 +92,7 @@ export {
   SIDES,
 } from './repertoire/schema';
 export { removalCount } from './repertoire/remove';
-export { splitPosition } from './repertoire/split-position';
+export { repertoireOpening, splitPosition } from './repertoire/split-position';
 export { summarize, type RepertoireSummary } from './repertoire/summary';
 export {
   findLegalMove,
@@ -122,6 +122,7 @@ export {
   type ChapterName,
 } from './openings/classify';
 export type { EcoEntry } from './openings/data/eco';
+export { openingFamily, openingVariation } from './openings/family';
 export {
   advanceLearn,
   allowanceLeft,

@@ -1,7 +1,7 @@
+import { openingVariation } from '@mychess/chess';
 import {
   LICHESS_GAME_URL,
   groupByColourAndFamily,
-  openingVariation,
   type ColourSection,
   type OpeningFamilyGroup,
 } from '@mychess/domain';

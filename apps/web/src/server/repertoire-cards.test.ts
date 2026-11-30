@@ -115,6 +115,19 @@ describe('cardsOf', () => {
     expect(splitPosition(SICILIAN)).not.toBe(splitPosition(ITALIAN));
   });
 
+  it('names each card’s opening from its graph (R-258)', () => {
+    const cards = cardsOf(
+      [own('a', 'Alpha'), own('t', 'Teach', { graph: SICILIAN }), CARO_KANN],
+      [row('a'), row('x')],
+    );
+    // The Caro-Kann assignment's graph is empty: no opening is named.
+    expect(cards.map((c) => c.opening)).toEqual([
+      'Italian Game',
+      null,
+      'Sicilian Defense',
+    ]);
+  });
+
   it('gives an own repertoire its facts and counts, and no graph', () => {
     const [card] = cardsOf(
       [own('a', 'Alpha', { forkCoachName: 'R. Vaitkus' })],
@@ -125,6 +138,7 @@ describe('cardsOf', () => {
       name: 'Alpha',
       side: 'white',
       splitKey: splitPosition(ITALIAN),
+      opening: 'Italian Game',
       chapters: 1,
       moves: 5,
       facts: {

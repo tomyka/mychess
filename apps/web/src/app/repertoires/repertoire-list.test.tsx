@@ -28,16 +28,18 @@ const REVIEW: CardTraining = {
 };
 const LEARN: CardTraining = { ...IDLE, action: { kind: 'learn', count: 5 } };
 
-/** An own card named `name`, its id the name. */
+/** An own card named `name`, its id the name, of `opening` (none by default). */
 const card = (
   name: string,
   side: Side,
   training: CardTraining | null = IDLE,
+  opening: string | null = null,
 ): RepertoireCardData => ({
   id: name,
   name,
   side,
   splitKey: START_KEY,
+  opening,
   chapters: 1,
   moves: 12,
   facts: {
@@ -137,6 +139,29 @@ describe('RepertoireList (R-242)', () => {
       card('Italų', 'white', null),
     ]);
     expect(namesIn(l.upToDate)).toEqual(['Italų']);
+  });
+
+  it('groups each section’s cards by opening, A to Z, Other last (R-257 to R-259)', () => {
+    const sicilian = 'Sicilian Defense';
+    const caro = 'Caro-Kann Defense';
+    renderList([
+      card('Najdorf', 'black', REVIEW, sicilian),
+      card('Empty', 'white', LEARN),
+      card('Advance', 'black', REVIEW, caro),
+      card('Dragon', 'black', LEARN, sicilian),
+      card('Exchange', 'white', IDLE, 'French Defense'),
+    ]);
+    const today = within(screen.getByRole('region', { name: l.needsYou }));
+    expect(
+      today.getAllByRole('heading', { level: 3 }).map((h) => h.textContent),
+    ).toEqual([caro, sicilian, l.otherOpening]);
+    expect(namesIn(sicilian)).toEqual(['Najdorf', 'Dragon']);
+    expect(namesIn(l.otherOpening)).toEqual(['Empty']);
+    const upToDate = within(screen.getByRole('region', { name: l.upToDate }));
+    expect(
+      upToDate.getAllByRole('heading', { level: 3 }).map((h) => h.textContent),
+    ).toEqual(['French Defense']);
+    expect(namesIn(l.upToDate)).toEqual(['Exchange']);
   });
 
   it('puts the filter above the sections', () => {

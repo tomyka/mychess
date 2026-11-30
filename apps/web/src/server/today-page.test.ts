@@ -30,6 +30,7 @@ const card = (id: string, teaching = false): RepertoireCardData => ({
   name: `Name ${id}`,
   side: 'black',
   splitKey: START_KEY,
+  opening: null,
   chapters: 1,
   moves: 1,
   facts: {
