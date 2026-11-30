@@ -145,6 +145,36 @@ describe('MoveList', () => {
     ).toHaveLength(1);
   });
 
+  it('writes a move’s marks in the order its name says them (#422)', () => {
+    const graph = graphOf(
+      '1. d4 d5 (1... e6 2. c4 d5 {Same as the main line}) 2. c4 e6 3. Nc3 *',
+    );
+    const d5 = graph.moves.find((m) => m.san === 'd5' && m.comment !== null);
+    const key = moveKey(d5?.from ?? '', 'd5');
+    renderList({
+      graph,
+      notedMoves: { [key]: 'Mine' },
+      keptNoteMoves: new Set([key]),
+    });
+    const moves = MESSAGES.repertoires.moves;
+    const word = (glyph: Element): string => {
+      const note = glyph.getAttribute('data-note');
+      if (note === 'personal') return moves.hasNote;
+      if (note === 'kept') return moves.hasKeptCoachNote;
+      if (glyph.hasAttribute('data-transposition')) return moves.transposes;
+      return moves.hasComment;
+    };
+    const name = [
+      '2... d5',
+      moves.hasComment,
+      moves.hasNote,
+      moves.hasKeptCoachNote,
+      moves.transposes,
+    ].join(', ');
+    const glyphs = Array.from(chip(name).querySelectorAll('svg'), word);
+    expect(['2... d5', ...glyphs].join(', ')).toBe(name);
+  });
+
   it('shows each move NAG glyphs after its SAN (R-175)', () => {
     renderList({
       graph: graphOf('1. d4 $1 d5 2. c4 $14 e6 $146 *'),

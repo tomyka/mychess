@@ -9,7 +9,6 @@ import {
 import { useTranslations } from 'next-intl';
 import { useCallback, useState, type JSX } from 'react';
 import { InlineMove } from './move-chip';
-import type { NoteKind } from './move-glyphs';
 import {
   moveListLayout,
   type BadgeItem,
@@ -21,6 +20,7 @@ import {
   type MoveItem,
 } from './move-layout';
 import type { ListContext } from './move-list-context';
+import { marksFrom, type NoteKind } from './move-marks';
 import { lineTokens, pathId, type Token } from './move-rows';
 
 export interface MoveListProps {
@@ -335,9 +335,11 @@ export function MoveList(props: MoveListProps): JSX.Element {
             graph,
             numbering: chapterNumbering(graph, chapterId),
             path,
-            notedMoves,
-            noteKind: props.noteKind ?? 'personal',
-            keptNoteMoves: props.keptNoteMoves ?? NO_KEPT_NOTES,
+            marksOf: marksFrom({
+              notedMoves,
+              noteKind: props.noteKind ?? 'personal',
+              keptNoteMoves: props.keptNoteMoves ?? NO_KEPT_NOTES,
+            }),
             onGoto,
           }}
         />

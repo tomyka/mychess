@@ -3,7 +3,7 @@ import type {
   RepertoireGraph,
   RepertoireMove,
 } from '@mychess/chess';
-import type { NoteKind } from './move-glyphs';
+import type { MarksOf } from './move-marks';
 
 /** What the move list's parts share. */
 export interface ListContext {
@@ -12,9 +12,8 @@ export interface ListContext {
   readonly numbering: Numbering;
   /** The moves to the current move. */
   readonly path: readonly RepertoireMove[];
-  readonly notedMoves: Readonly<Record<string, string>>;
-  readonly noteKind: NoteKind;
-  readonly keptNoteMoves: ReadonlySet<string>;
+  /** A move's marks, in the order its chip draws and names them. */
+  readonly marksOf: MarksOf;
   readonly onGoto: (path: readonly RepertoireMove[]) => void;
   /**
    * Opens or folds what a fold control, "... N more" or a "+N" badge

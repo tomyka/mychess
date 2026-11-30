@@ -1,48 +1,27 @@
 'use client';
 
-import { isPlayerMove, moveKey, numberedMoveText } from '@mychess/chess';
+import { isPlayerMove, numberedMoveText } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type JSX, type ReactNode } from 'react';
-import {
-  MoveGlyphs,
-  MoveSan,
-  type ChipGlyphs,
-  type NoteMark,
-} from './move-glyphs';
+import { MoveGlyphs, MoveSan } from './move-glyphs';
 import type { ListContext } from './move-list-context';
+import { MARK_LOOK, type MoveMark } from './move-marks';
 import { pathId, type MoveToken } from './move-rows';
 import { revealInScroller } from './reveal-in-scroller';
 
-/** What each mark means, as the chip's name says it. */
-const MARK_WORD = {
-  personal: 'hasNote',
-  coach: 'hasCoachNote',
-  kept: 'hasKeptCoachNote',
-} as const;
-
-/** The chip's accessible name: number and SAN, then what the move carries. */
-function useChipLabel(text: string, glyphs: ChipGlyphs): string {
+/**
+ * The chip's accessible name: number and SAN, then what the move carries,
+ * in the order its glyphs are drawn.
+ */
+function useChipLabel(text: string, marks: readonly MoveMark[]): string {
   const t = useTranslations('repertoires.moves');
-  return [
-    text,
-    ...(glyphs.comment ? [t('hasComment')] : []),
-    ...glyphs.marks.map((mark) => t(MARK_WORD[mark])),
-    ...(glyphs.transposes ? [t('transposes')] : []),
-  ].join(', ');
+  return [text, ...marks.map((mark) => t(MARK_LOOK[mark].word))].join(', ');
 }
 
 /** A transposing chip's hover title, what its two-arrow mark means; none otherwise. */
 function useTransposesHint(transposes: boolean): string | undefined {
   const t = useTranslations('repertoires.moves');
   return transposes ? t('transposesHint') : undefined;
-}
-
-/** The marks of the move `key`: the viewer's own note, then a kept one. */
-function marksOf(context: ListContext, key: string): NoteMark[] {
-  return [
-    ...(context.notedMoves[key] === undefined ? [] : [context.noteKind]),
-    ...(context.keptNoteMoves.has(key) ? ['kept' as const] : []),
-  ];
 }
 
 /**
@@ -77,12 +56,8 @@ function MoveChip({
   const { move } = token;
   const parts = context.numbering.parts(token.ply, move);
   const isCurrent = pathId(token.path) === pathId(context.path);
-  const glyphs: ChipGlyphs = {
-    comment: move.comment !== null,
-    marks: marksOf(context, moveKey(move.from, move.san)),
-    transposes: token.transposes,
-  };
-  const label = useChipLabel(numberedMoveText(parts), glyphs);
+  const marks = context.marksOf(token);
+  const label = useChipLabel(numberedMoveText(parts), marks);
   const hint = useTransposesHint(token.transposes);
   useEffect(() => {
     const chip = ref.current;
@@ -106,7 +81,7 @@ function MoveChip({
       className={`inline-flex min-h-touch min-w-touch items-center justify-center gap-1 rounded-control px-2 tabular-nums lg:min-h-7 lg:min-w-0 lg:px-1.5 ${look}`}
     >
       <MoveSan parts={parts} muted={!isCurrent} />
-      <MoveGlyphs glyphs={glyphs} />
+      <MoveGlyphs marks={marks} />
     </button>
   );
 }
