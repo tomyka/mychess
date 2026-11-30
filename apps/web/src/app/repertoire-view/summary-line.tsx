@@ -39,6 +39,71 @@ const hasTrainLinks = (training: TrainNow | undefined): boolean =>
     training.counts.toLearn > 0 ||
     training.limitReached);
 
+/** One wording of the daily-limit line: its sentence and its link's words. */
+interface LimitWords {
+  readonly sentence:
+    'training.repertoire.limitReached' | 'repertoires.summary.limitDone';
+  readonly link:
+    'training.repertoire.limitSettings' | 'repertoires.summary.limitChange';
+}
+
+/** The daily-limit line in `words`, with the link to the setting; shown where `visibility` says. */
+function LimitLine({
+  words,
+  count,
+  visibility,
+}: {
+  readonly words: LimitWords;
+  readonly count: number;
+  readonly visibility: string;
+}): JSX.Element {
+  const t = useTranslations();
+  return (
+    <p className={`text-sm text-fg-muted ${visibility}`}>
+      {t(words.sentence, { count })}{' '}
+      <Link href={ROUTES.trainingSettings} className={TEXT_LINK}>
+        {t(words.link)}
+      </Link>
+    </p>
+  );
+}
+
+/**
+ * That today's new moves are used (decision 11), leading to the setting:
+ * the full sentence on a phone, one short line on a desktop (R-256). One
+ * of the two is `display: none` at each width.
+ */
+function LimitReached({
+  training,
+}: {
+  readonly training: TrainNow;
+}): JSX.Element {
+  const count = dailyLimit(
+    decodeAllowance(training.learn.allowance),
+    training.repertoireId,
+  );
+  return (
+    <>
+      <LimitLine
+        words={{
+          sentence: 'training.repertoire.limitReached',
+          link: 'training.repertoire.limitSettings',
+        }}
+        count={count}
+        visibility="lg:hidden"
+      />
+      <LimitLine
+        words={{
+          sentence: 'repertoires.summary.limitDone',
+          link: 'repertoires.summary.limitChange',
+        }}
+        count={count}
+        visibility="hidden lg:block"
+      />
+    </>
+  );
+}
+
 /**
  * Review N and Learn N today (R-142, R-62), each only while its count is
  * above zero. Once today's new moves are used while moves are left, Learn
@@ -50,7 +115,6 @@ function TrainLinks({
   readonly training: TrainNow;
 }): JSX.Element {
   const t = useTranslations('repertoires.summary');
-  const limit = useTranslations('training.repertoire');
   const { repertoireId, counts, limitReached } = training;
   return (
     <>
@@ -62,19 +126,7 @@ function TrainLinks({
           {t('review', { count: counts.due })}
         </Link>
       ) : null}
-      {limitReached ? (
-        <p className="text-sm text-fg-muted">
-          {limit('limitReached', {
-            count: dailyLimit(
-              decodeAllowance(training.learn.allowance),
-              repertoireId,
-            ),
-          })}{' '}
-          <Link href={ROUTES.trainingSettings} className={TEXT_LINK}>
-            {limit('limitSettings')}
-          </Link>
-        </p>
-      ) : null}
+      {limitReached ? <LimitReached training={training} /> : null}
       {!limitReached && counts.toLearn > 0 ? (
         <Link
           href={trainingPath('learn', repertoireId)}
@@ -144,8 +196,9 @@ function StatusStrip({
 }
 
 /**
- * The share learned in the list card's words, with no bar and no due part
- * (Review says it), then Review and Learn, on one wrapping row.
+ * The share learned in the list card's words, with its bar on a desktop
+ * only (R-256) and no due part (Review says it), then Review and Learn, on
+ * one wrapping row.
  */
 function SummaryRow({
   standing,
@@ -157,7 +210,7 @@ function SummaryRow({
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       {standing === undefined ? null : (
-        <StandingLine standing={standing} due={0} bar={false} />
+        <StandingLine standing={standing} due={0} bar="lg" />
       )}
       {links === undefined ? null : <TrainLinks training={links} />}
     </div>

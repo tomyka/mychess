@@ -133,3 +133,19 @@ describe('StandingLine without the bar (the summary row)', () => {
     expect(renderWords(standing(0, 0, 0)).innerHTML).toBe('');
   });
 });
+
+describe('StandingLine with the bar from `lg` (the summary row, R-256)', () => {
+  it('says the words at every width and draws the bar on a desktop only', () => {
+    const { container } = render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <StandingLine standing={standing(6, 3, 1)} due={0} bar="lg" />
+      </NextIntlClientProvider>,
+    );
+    expect(container.textContent).toBe('60% learned');
+    const bar = container.querySelector('.bg-learned');
+    const shown = bar?.closest('.lg\\:block');
+    expect(shown?.className.split(/\s+/u)).toContain('hidden');
+    // The words are not hidden with it.
+    expect(screen.getByText('60% learned').closest('.hidden')).toBeNull();
+  });
+});

@@ -184,12 +184,15 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     ).toBe(true);
   });
 
-  it('gives the panel the note strip’s room on a phone: 18.5rem (height budget)', () => {
+  it('gives the panel the note strip’s room on a phone: 18.5rem under the board (height budget)', () => {
     renderView();
     const panel = document.querySelector(
       '[data-panel-scroller]',
     )?.parentElement;
-    expect(panel?.className).toContain('flex-[1_1_18.5rem]');
+    // Less the rows in the bar's cell (R-253).
+    expect(panel?.className).toContain(
+      'flex-[1_1_calc(18.5rem-var(--rows-out))]',
+    );
   });
 
   it('has none of the owner’s controls', () => {

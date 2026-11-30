@@ -148,7 +148,7 @@ inside Tailwind 4's `@theme`, so each one is also a utility class.
 | Type | `font-sans`, `font-mono`, `text-xs` ... `text-4xl` | Inter (self-hosted through next/font, R-219), then the system UI stack; 12-36px |
 | Spacing, containers | 4px scale, plus `touch` (44px), `tabbar` (56px), `gutter` (16px), `gutter-wide` (32px), `panel` (360px); `container-content` (1040px) | `min-h-touch`, `px-gutter`, `w-panel` |
 | Radii | `control` (12px), `card` (14px), `board` (8px), `pill` | `rounded-control`, ... |
-| Elevation, motion | `shadow-card`, `shadow-sheet`, `ease-standard`, `duration-move`, `duration-feedback`, `animate-reveal-late` | `animate-reveal-late` shows a slow wait's line after about 1s by CSS alone, so it also works in a streamed loading page React never hydrates |
+| Elevation, motion | `shadow-card`, `shadow-sheet`, `shadow-popover` (a popover over the board, with a `border` edge), `ease-standard`, `duration-move`, `duration-feedback`, `animate-reveal-late` | `animate-reveal-late` shows a slow wait's line after about 1s by CSS alone, so it also works in a streamed loading page React never hydrates |
 
 ### Semantic states
 

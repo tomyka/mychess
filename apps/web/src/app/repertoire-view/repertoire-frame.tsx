@@ -2,8 +2,9 @@
 // page's layout, shared by the page and its loading state so the board does
 // not jump when the page arrives. On a phone one column: the one-row top
 // bar, the board (which gives up height first, so the panel keeps its
-// room), then the panel. On a desktop a grid: the board on the left over
-// both rows, and on the right the top bar in the first row and the panel in
+// room), the board bar (the board row and the builder row), then the panel.
+// On a desktop a grid: the board on the left over both rows with the bar
+// under it, and on the right the top bar in the first row and the panel in
 // the second, on one card, so the header's top is level with the board's.
 import type { JSX, ReactNode } from 'react';
 
@@ -11,9 +12,26 @@ import type { JSX, ReactNode } from 'react';
  * The page: the viewport less the shell's chrome at every width, so it
  * never scrolls (Task 18): a column on a phone, the two-column grid on a
  * desktop, whose panel row takes the height the top bar leaves.
+ *
+ * It names each measure once, as a custom property, for every rule that
+ * uses it:
+ * - `--panel-w` 26rem, the desktop panel on this page, wider than
+ *   `--spacing-panel`, so the inline move list and the chapter name have
+ *   room (R-256): the grid's column and the board's width cap.
+ * - `--builder-h` 3.25rem, the builder row with its 8px (Edit mode), at
+ *   every width: in the desktop bar and out of the phone panel.
+ * - `--rows-out`, what of the phone budget sits in the bar's cell rather
+ *   than the panel: the board row (60px), plus the builder row in Edit mode.
+ * - `--bar`, the desktop bar with its 12px gap: a 44px row and 16px of
+ *   padding, 4.5rem, plus the builder row in Edit mode.
+ * - `--board`, the desktop board's side, shared by its cell and the bar:
+ *   the height less the page's padding (3rem), the shell's chrome and the
+ *   bar, at most 46rem, and never wider than the viewport less the panel,
+ *   the gap and the side padding (6rem), so 1024px does not scroll
+ *   sideways. At 1280x800: 800 - 48 - 56 - 72 = 624px.
  */
 const GRID =
-  'flex h-[calc(100dvh-var(--shell-chrome,0px))] flex-col lg:grid lg:h-[calc(100dvh-var(--shell-chrome,0px))] lg:grid-cols-[auto_var(--spacing-panel)] lg:grid-rows-[auto_minmax(0,1fr)] lg:items-start lg:justify-center lg:gap-x-8 lg:px-gutter-wide lg:py-6';
+  'flex h-[calc(100dvh-var(--shell-chrome,0px))] flex-col [--builder-h:3.25rem] [--panel-w:26rem] [--rows-out:3.75rem] data-builder:[--rows-out:calc(3.75rem+var(--builder-h))] lg:grid lg:h-[calc(100dvh-var(--shell-chrome,0px))] lg:grid-cols-[auto_var(--panel-w)] lg:grid-rows-[auto_minmax(0,1fr)] lg:items-start lg:justify-center lg:gap-x-8 lg:px-gutter-wide lg:py-6 lg:[--bar:4.5rem] lg:data-builder:[--bar:calc(4.5rem+var(--builder-h))] lg:[--board:min(calc(100dvh-3rem-var(--shell-chrome,0px)-var(--bar)),46rem,calc(100vw-var(--panel-w)-6rem))]';
 
 /**
  * The desktop card behind the top bar and the panel, one surface for both
@@ -35,23 +53,29 @@ const TOP_BAR_CELL =
  * faster than the panel, down to 7rem, and is a size container, so the
  * board in it (BOARD_SQUARE) is the largest square that fits, centred.
  * On a desktop it spans both rows, sticky should the page ever scroll
- * (it does not, Task 18), and is as wide as the viewport is high, less the
- * app bar and the page's padding, at most 46rem: at 1280x800,
- * 800 - 56 - 48 = 696px (finding 7). It is never wider than the viewport
- * less the panel, the gap and the side padding (6rem), so a 1024px-wide
- * screen does not scroll sideways (as the training frame, #323).
+ * (it does not, Task 18), `--board` wide (GRID; finding 7, #323).
  */
 const BOARD_CELL =
-  'flex min-h-28 shrink-[100] grow-0 basis-[100vw] justify-center [container-type:size] lg:sticky lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:top-[calc(var(--shell-chrome,0px)+1.5rem)] lg:block lg:w-[min(calc(100dvh-3rem-var(--shell-chrome,0px)),46rem,calc(100vw-var(--spacing-panel)-6rem))] lg:basis-auto lg:[container-type:normal]';
+  'flex min-h-28 shrink-[100] grow-0 basis-[100vw] justify-center [container-type:size] lg:sticky lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:top-[calc(var(--shell-chrome,0px)+1.5rem)] lg:block lg:w-[var(--board)] lg:basis-auto lg:[container-type:normal]';
 
 /** The board in its cell: the largest square the phone cell holds; the cell's width on a desktop. */
 const BOARD_SQUARE = 'w-[min(100cqw,100cqh)] lg:w-full';
 
 /**
- * The panel's cell: the rows under the board and the scroller. Below `lg`
+ * The board bar's cell (R-253): the board row, then the builder row. On a
+ * phone it sits between the board and the panel, where those rows always
+ * were. On a desktop it shares the board's grid area, starting 12px under
+ * the board (its side plus 0.75rem), as wide as the board, on the page's
+ * surface; GRID's `--bar` is its height with that gap.
+ */
+const BAR_CELL =
+  'shrink-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mt-[calc(var(--board)+0.75rem)] lg:w-[var(--board)] lg:self-start lg:rounded-card lg:bg-surface lg:p-2 lg:shadow-card';
+
+/**
+ * The panel's cell: the rows under the bar and the scroller. Below `lg`
  * it starts at its basis and keeps it while the board shrinks; the strip
- * and the rows live here, so stepping through moves never resizes the
- * board. On a desktop the card's second row, all of its height and no
+ * and the status line live here, so stepping through moves never resizes
+ * the board. On a desktop the card's second row, all of its height and no
  * more: the scroller in it takes what the rows leave (Task 18).
  */
 const PANEL_CELL =
@@ -59,26 +83,42 @@ const PANEL_CELL =
 
 /**
  * The panel cell's basis below `lg`, which sets the phone board's cap:
- * `standard` 16.5rem (the board row 60px, a one-line comment 36px, the
- * scroller 168px); `noteStrip` 18.5rem where a 44px note strip sits under
- * the comment, the coach's shared view (docs/design/coach-shared-repertoire.md,
- * Height budget).
+ * `standard` 16.5rem under the board (the board row 60px, a one-line
+ * comment 36px, the scroller 168px); `noteStrip` 18.5rem where a 44px note
+ * strip sits under the comment, the coach's shared view
+ * (docs/design/coach-shared-repertoire.md, Height budget). The board row,
+ * and in Edit mode the builder row, are in the bar's cell, so the panel's
+ * own basis is that less them (GRID's `--rows-out`): the phone budget is
+ * unchanged.
  */
 export type PanelBasis = 'standard' | 'noteStrip';
 
 const PANEL_BASIS: Readonly<Record<PanelBasis, string>> = {
-  standard: 'flex-[1_1_16.5rem]',
-  noteStrip: 'flex-[1_1_18.5rem]',
+  standard: 'flex-[1_1_calc(16.5rem-var(--rows-out))]',
+  noteStrip: 'flex-[1_1_calc(18.5rem-var(--rows-out))]',
 };
 
-/** A row under the board: the page's gutter on a phone, the card's on a desktop. */
+/** A row under the board: the page's gutter on a phone, the card's or the bar's on a desktop. */
 const ROW = 'shrink-0 px-gutter lg:px-0';
 
-/** The board row: a 44px field with 8px over and under it, 60px. */
-const BOARD_ROW = `${ROW} py-2`;
+/**
+ * The board row: a 44px field with 8px over and under it, 60px, on a
+ * phone; in the bar on a desktop, the bar's padding around it, and what
+ * ends it after the steps.
+ */
+const BOARD_ROW = `${ROW} py-2 lg:flex lg:items-center lg:gap-2 lg:py-0`;
 
-/** The builder row, under the board row; no room when there is none. */
-const BUILDER_ROW = `${ROW} pb-2 empty:hidden`;
+/** The board row's own content, taking the row's room beside its end. */
+const BOARD_ROW_MAIN = 'lg:min-w-0 lg:flex-1';
+
+/** The bar's action at the board row's end on a desktop; nothing on a phone. */
+const BAR_ACTION = 'hidden shrink-0 lg:block';
+
+/**
+ * The builder row, under the board row: 8px under it on a phone too, in
+ * the bar on a desktop; no room when there is none.
+ */
+const BUILDER_ROW = `${ROW} pb-2 empty:hidden lg:pt-2 lg:pb-0`;
 
 /** The status line, outside the scroller so a refusal is seen however far it has scrolled. */
 const STATUS_ROW = `${ROW} lg:mb-3`;
@@ -102,7 +142,12 @@ export interface RepertoireFrameProps {
   readonly board: ReactNode;
   /** The typed-move field and the step buttons, first under the board. */
   readonly boardRow: ReactNode;
-  /** The builder's row under the board row; null or absent: none. */
+  /**
+   * The bar's action, at the board row's end on a desktop ("I know this"
+   * while browsing, R-253); never shown on a phone. Null or absent: none.
+   */
+  readonly barAction?: ReactNode;
+  /** The builder's row under the board row (Edit mode); null or absent: none. */
   readonly builderRow?: ReactNode;
   /** The page's status line. */
   readonly status: ReactNode;
@@ -127,6 +172,7 @@ export function RepertoireFrame({
   topBar,
   board,
   boardRow,
+  barAction = null,
   builderRow = null,
   status,
   comment = null,
@@ -135,16 +181,28 @@ export function RepertoireFrame({
   panelBasis = 'standard',
   children,
 }: RepertoireFrameProps): JSX.Element {
+  const building = builderRow !== null;
   return (
-    <main aria-busy={busy ? true : undefined} className={GRID}>
+    <main
+      aria-busy={busy ? true : undefined}
+      data-builder={building ? '' : undefined}
+      className={GRID}
+    >
       <div aria-hidden="true" className={CARD} />
       <div className={TOP_BAR_CELL}>{topBar}</div>
       <div className={BOARD_CELL}>
         <div className={BOARD_SQUARE}>{board}</div>
       </div>
-      <div className={`${PANEL_CELL} ${PANEL_BASIS[panelBasis]}`}>
-        <div className={BOARD_ROW}>{boardRow}</div>
+      <div className={BAR_CELL}>
+        <div className={BOARD_ROW}>
+          <div className={BOARD_ROW_MAIN}>{boardRow}</div>
+          {barAction === null ? null : (
+            <div className={BAR_ACTION}>{barAction}</div>
+          )}
+        </div>
         <div className={BUILDER_ROW}>{builderRow}</div>
+      </div>
+      <div className={`${PANEL_CELL} ${PANEL_BASIS[panelBasis]}`}>
         <div className={STATUS_ROW}>{status}</div>
         <div className={COMMENT_ROW}>{comment}</div>
         <div data-panel-scroller="" className={SCROLLER}>

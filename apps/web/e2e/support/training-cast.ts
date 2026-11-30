@@ -31,6 +31,7 @@ export const CATALAN = 'Katalonų pradžia';
 export const CATALAN_A4 = 'Katalonų pradžia: 8.a4 sistema';
 export const BACKLOG = 'Visas repertuaras';
 export const KARO_KAN = 'Karo-Kan gynyba: pagrindai';
+export const LONG_CHAPTER = 'Ilgas skyrius';
 
 /**
  * Rokas's eight Italian lines (docs/personas/u1400.md): the Giuoco
@@ -47,6 +48,13 @@ export const CATALAN_A4_PGN = fixture('katalonu-a4.pgn');
  * backlog journeys: Dovydas's real files are several times the persona's.
  */
 export const BACKLOG_PGN = fixture('backlog.pgn');
+/**
+ * One chapter of Dovydas's (White, 1.b4): a 30-move main line with one
+ * Black alternative at each move from 3... on, 144 moves in 29 lines
+ * (generated with chess.js, proven legal by bookOf), long enough to
+ * overflow the desktop move list written inline (R-254).
+ */
+export const LONG_CHAPTER_PGN = fixture('ilgas-skyrius.pgn');
 /** The coach's five Caro-Kann lines (Black, docs/personas/coach.md). */
 export const KARO_KAN_PGN = fixture('karo-kan.pgn');
 
@@ -55,6 +63,7 @@ export const catalan = bookOf(CATALAN_PGN, 'white', CATALAN);
 export const catalanA4 = bookOf(CATALAN_A4_PGN, 'white', CATALAN_A4);
 export const backlog = bookOf(BACKLOG_PGN, 'white', BACKLOG);
 export const karoKan = bookOf(KARO_KAN_PGN, 'black', KARO_KAN);
+export const longChapter = bookOf(LONG_CHAPTER_PGN, 'white', LONG_CHAPTER);
 
 /** The repertoire page's "Learn n today" and "Review n" links (summary line). */
 export const trainLink = (
@@ -109,7 +118,7 @@ export async function learnPianissimo(drill: Drill): Promise<Asked[]> {
 }
 
 /**
- * In Train here's "I know this": marks the current chapter known, through
+ * In "I know this": marks the current chapter known, through
  * its Mark known and the confirm that says how many moves (R-147); the
  * count, or null when the chapter has nothing left to mark.
  */

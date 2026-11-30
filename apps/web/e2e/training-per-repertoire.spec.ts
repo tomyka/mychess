@@ -12,7 +12,7 @@ import {
 import { trainingPath } from '../src/lib/routes';
 import { importRepertoire } from './support/assignments';
 import { en, newOnboardedAccount, test } from './support/journey';
-import { plural } from './support/repertoires';
+import { limitNotice, plural } from './support/repertoires';
 import { today } from './support/today';
 import { drillToDone, expectCounter, type Drill } from './support/training';
 import {
@@ -115,13 +115,7 @@ async function learnA(drill: Drill, a: string): Promise<void> {
 async function expectAUsed(page: Page, a: string): Promise<void> {
   await page.goto(`/repertoires/${a}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(ITALIAN);
-  await expect(
-    page.getByText(
-      plural(en.training.repertoire.limitReached, {
-        count: DEFAULT_NEW_PER_DAY,
-      }),
-    ),
-  ).toBeVisible();
+  await expect(limitNotice(page, en, DEFAULT_NEW_PER_DAY).text).toBeVisible();
   await expect(trainLink(page, en, 'learn', DEFAULT_NEW_PER_DAY)).toHaveCount(
     0,
   );

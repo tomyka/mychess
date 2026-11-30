@@ -1,5 +1,5 @@
 import type { RepertoireGraph } from '@mychess/chess';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
@@ -74,10 +74,13 @@ describe('SummaryLine (spec, Summary row)', () => {
     expect(href('Review 4')).toBe(`/training?mode=review&r=${ID}`);
     expect(href('Learn 9 today')).toBe(`/training?mode=learn&r=${ID}`);
     // One row: the words and both buttons share it.
-    const row = learned.parentElement;
+    const row = learned.parentElement?.parentElement;
     expect(row?.className).toContain('flex-wrap');
     const review = screen.getByRole('link', { name: 'Review 4' });
     expect(review.parentElement).toBe(row);
+    // The share learned draws its bar on a desktop only (R-256).
+    const bar = learned.parentElement?.querySelector('.bg-learned');
+    expect(bar?.closest('.lg\\:block')?.className).toContain('hidden');
     // Side and chapters are not repeated (the board and "Ch 1/6" say them).
     expect(screen.queryByText(/chapter|White|Black/u)).toBeNull();
   });
@@ -140,6 +143,49 @@ describe('SummaryLine (spec, Summary row)', () => {
       '/settings#training',
     );
     expect(href('Review 2')).toBe(`/training?mode=review&r=${ID}`);
+  });
+
+  it('says the daily limit in one short line with a Change link on a desktop, the full sentence on a phone (R-256)', () => {
+    renderLine({ training: trained(2, 0, true) });
+    const short = screen.getByText(/^Today's 10 new moves are done\./u);
+    expect(short.className.split(/\s+/u)).toEqual(
+      expect.arrayContaining(['hidden', 'lg:block']),
+    );
+    expect(
+      within(short)
+        .getByRole('link', { name: MESSAGES.repertoires.summary.limitChange })
+        .getAttribute('href'),
+    ).toBe('/settings#training');
+    const full = screen.getByText(/Daily limit reached/u);
+    expect(full.className.split(/\s+/u)).toContain('lg:hidden');
+  });
+
+  it('says the short line in the singular and for review only', () => {
+    renderLine({
+      training: pageTraining(
+        {
+          repertoireId: ID,
+          counts: { due: 0, toLearn: 0 },
+          learn: learning(ID, { newPerDay: 10, own: 1, learnedToday: 1 }),
+          limitReached: true,
+        },
+        STANDING,
+      ),
+    });
+    expect(screen.getByText(/^Today's 1 new move is done\./u)).toBeDefined();
+    cleanup();
+    renderLine({
+      training: pageTraining(
+        {
+          repertoireId: ID,
+          counts: { due: 0, toLearn: 0 },
+          learn: learning(ID, { newPerDay: 10, own: 0 }),
+          limitReached: true,
+        },
+        STANDING,
+      ),
+    });
+    expect(screen.getByText(/^Review only: no new moves\./u)).toBeDefined();
   });
 
   it('names the repertoire’s own new moves a day as the limit (R-238)', () => {
@@ -210,7 +256,7 @@ describe('SummaryLine: the assigned status strip', () => {
     const strip = run?.parentElement;
     // The second line: after the row with the share learned.
     expect(strip?.previousElementSibling).toBe(
-      screen.getByText('64% learned').parentElement,
+      screen.getByText('64% learned').parentElement?.parentElement,
     );
   });
 

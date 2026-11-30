@@ -127,6 +127,10 @@
   /* ---- Elevation and motion ---- */
   --shadow-card: 0 1px 3px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.04);
   --shadow-sheet: 0 -4px 16px rgb(0 0 0 / 0.16);
+  /* A popover over the board ("I know this" in the desktop board bar):
+     stronger than a card, so it lifts off the squares; pair it with a
+     border-border edge, as a shadow does not read in dark. */
+  --shadow-popover: 0 2px 6px rgb(0 0 0 / 0.12), 0 8px 24px rgb(0 0 0 / 0.18);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --duration-move: 150ms; /* piece slide */
   --duration-feedback: 700ms; /* correct/wrong flash and the wrong move's hold */

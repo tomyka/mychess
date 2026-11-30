@@ -55,6 +55,35 @@ export function anyCount(message: string): RegExp {
   return new RegExp(`^(?:${branches.join('|')})$`);
 }
 
+/** The desktop layout's least width, Tailwind's `lg`. */
+const LG = 1024;
+
+/**
+ * The repertoire page's notice that today's `count` new moves are used
+ * (decision 11) and its link to the setting: the full sentence on a phone,
+ * one short line with "Change" on a desktop (R-256).
+ */
+export function limitNotice(
+  page: Page,
+  messages: Messages,
+  count: number,
+): { readonly text: Locator; readonly settings: Locator } {
+  const wide = (page.viewportSize()?.width ?? 0) >= LG;
+  const [sentence, link] = wide
+    ? [
+        messages.repertoires.summary.limitDone,
+        messages.repertoires.summary.limitChange,
+      ]
+    : [
+        messages.training.repertoire.limitReached,
+        messages.training.repertoire.limitSettings,
+      ];
+  return {
+    text: page.getByText(plural(sentence, { count })),
+    settings: page.getByRole('link', { name: link, exact: true }),
+  };
+}
+
 /** A My repertoires section, "Needs you today" or "Up to date" (R-242). */
 export const listSection = (page: Page, title: string): Locator =>
   page.getByRole('region', { name: title, exact: true });
@@ -257,9 +286,21 @@ export const trainHere = (page: Page, messages: Messages): Locator =>
   page.getByRole('region', { name: messages.training.know.section });
 
 /**
- * Opens Train here's "I know this"; its choice named `subject` ("This
+ * "I know this" where the width shows it: in Train here under the move
+ * list on a phone, at the end of the bar under the board on a desktop
+ * (R-253). The other copy is `display: none`, so out of the role tree.
+ */
+export const knowThisButton = (page: Page, messages: Messages): Locator =>
+  page.getByRole('button', {
+    name: messages.training.know.iKnowThis,
+    exact: true,
+  });
+
+/**
+ * Opens "I know this" (knowThisButton); its choice named `subject` ("This
  * move, 5... Qc7", or a pattern such as `anyCount(know.chapter)` for
- * "This chapter, 12 moves"), once it has counted.
+ * "This chapter, 12 moves"), once it has counted. The choices open inline
+ * on a phone and in a popover over the board on a desktop.
  */
 export async function knowChoice(
   page: Page,
@@ -267,13 +308,10 @@ export async function knowChoice(
   subject: string | RegExp,
 ): Promise<Locator> {
   const t = messages.training.know;
-  const toggle = trainHere(page, messages).getByRole('button', {
-    name: t.iKnowThis,
-    exact: true,
-  });
+  const toggle = knowThisButton(page, messages);
   if ((await toggle.getAttribute('aria-expanded')) !== 'true')
     await toggle.click();
-  const choice = trainHere(page, messages).getByRole('group', {
+  const choice = page.getByRole('group', {
     name: subject,
     exact: true,
   });

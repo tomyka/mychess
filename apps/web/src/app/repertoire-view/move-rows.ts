@@ -1,8 +1,4 @@
-import {
-  moveNumber,
-  type RepertoireMove,
-  type WalkedMove,
-} from '@mychess/chess';
+import { moveKey, type RepertoireMove, type WalkedMove } from '@mychess/chess';
 
 /** A move of the list: its chip. */
 export interface MoveToken {
@@ -67,60 +63,61 @@ export function lineTokens(
   return tokens;
 }
 
-/** A numbered row of the main line: White's move, then Black's. */
-export interface MovesRow {
-  readonly kind: 'moves';
-  /** The full move's number, "6.". */
-  readonly number: string;
-  /** None when the row starts with Black's move: after variations, or at a Black-first root. */
-  readonly white: MoveToken | null;
-  /** None when the line ends, or variations follow, after White's move. */
-  readonly black: MoveToken | null;
+/** The lines a run of variations holds: each block's, nested ones too. */
+export function lineCount(blocks: readonly (readonly Token[])[]): number {
+  return blocks.reduce(
+    (sum, block) =>
+      sum +
+      block.reduce(
+        (lines, token) =>
+          token.kind === 'variations' ? lines + lineCount(token.blocks) : lines,
+        1,
+      ),
+    0,
+  );
 }
 
-/** A row of the list: a numbered pair of moves, or variations on its own. */
-export type Row = MovesRow | VariationsToken;
+const sameMove = (a: RepertoireMove, b: RepertoireMove | undefined): boolean =>
+  b !== undefined && moveKey(a.from, a.san) === moveKey(b.from, b.san);
 
-/** Is the move `ply` half-moves after the root White's? */
-const isWhite = (ply: number, whiteFirst: boolean): boolean =>
-  (ply + (whiteFirst ? 0 : 1)) % 2 === 0;
-
-/** The row a move starts: White's opens it, Black's alone has no White move. */
-function rowFor(token: MoveToken, whiteFirst: boolean): MovesRow {
-  return isWhite(token.ply, whiteFirst)
-    ? {
-        kind: 'moves',
-        number: moveNumber(token.ply, whiteFirst),
-        white: token,
-        black: null,
-      }
-    : {
-        kind: 'moves',
-        // Black's full move is numbered as White's half-move before it.
-        number: moveNumber(token.ply - 1, whiteFirst),
-        white: null,
-        black: token,
-      };
-}
-
-/** Does `row` wait for Black's reply to its White move? */
-const awaitsBlack = (row: Row | undefined): row is MovesRow =>
-  row?.kind === 'moves' && row.white !== null && row.black === null;
+/** Does `path` go through `start`: the same moves, then maybe more? */
+const startsWith = (
+  path: readonly RepertoireMove[],
+  start: readonly RepertoireMove[],
+): boolean => start.every((move, i) => sameMove(move, path[i]));
 
 /**
- * The main line's tokens (`lineTokens` at the root) as the list's rows: a
- * White move opens a row and the Black move after it fills it; variations
- * close the row and become a row of their own, so a Black move after them
- * starts a row with no White move, as does one at a Black-first root.
+ * Is `path` inside the run: does it go through one of its blocks' first
+ * moves? Then the run holds the move it leads to.
  */
-export function rowsOf(tokens: readonly Token[], whiteFirst: boolean): Row[] {
-  const rows: Row[] = [];
+export function runHolds(
+  blocks: readonly (readonly Token[])[],
+  path: readonly RepertoireMove[],
+): boolean {
+  return blocks.some(
+    ([first]) => first?.kind === 'move' && startsWith(path, first.path),
+  );
+}
+
+/** A stretch of the main line's moves, written as one wrapping line. */
+interface LineStretch {
+  readonly kind: 'line';
+  readonly moves: MoveToken[];
+}
+
+/**
+ * The main line's tokens (`lineTokens` at the root) as the list writes
+ * them: its moves in stretches, each run of variations between two.
+ */
+export function stretchesOf(
+  tokens: readonly Token[],
+): (LineStretch | VariationsToken)[] {
+  const stretches: (LineStretch | VariationsToken)[] = [];
   for (const token of tokens) {
-    const last = rows.at(-1);
-    if (token.kind === 'variations') rows.push(token);
-    else if (!isWhite(token.ply, whiteFirst) && awaitsBlack(last))
-      rows[rows.length - 1] = { ...last, black: token };
-    else rows.push(rowFor(token, whiteFirst));
+    const last = stretches.at(-1);
+    if (token.kind === 'variations') stretches.push(token);
+    else if (last?.kind === 'line') last.moves.push(token);
+    else stretches.push({ kind: 'line', moves: [token] });
   }
-  return rows;
+  return stretches;
 }

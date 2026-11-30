@@ -1,0 +1,19 @@
+[Event "Ilgas skyrius: 1.b4"]
+[White "Dovydas Jankauskas"]
+[Black "?"]
+[Result "*"]
+
+1. b4 f5 2. Na3 c5 3. f4 Nc6 (3... cxb4 4. Rb1 b3) 4. d3 a5 (4... h5 5. Nh3
+Rh6) 5. g3 h5 (5... Nxb4 6. Nh3 a4) 6. Qd2 Ra7 (6... b5 7. Rb1 Rh7) 7. h3 Ne5
+(7... Nf6 8. bxc5 b5) 8. c3 Ra6 (8... Qb6 9. bxc5 Qd8) 9. Nb5 Nxd3+ (9... Qb6
+10. bxa5 Ra7) 10. exd3 Rf6 (10... Qb6 11. Qh2 e5) 11. Na3 Qb6 (11... b5 12.
+bxc5 Bb7) 12. Kf2 g6 (12... Rfh6 13. c4 g5) 13. Qe3 Rh6 (13... g5 14. bxa5
+e6) 14. Nf3 Re6 (14... axb4 15. Rb1 Qa6) 15. g4 Rf6 (15... axb4 16. Rh2 Qa5)
+16. Be2 g5 (16... hxg4 17. Rh2 Qa6) 17. h4 gxf4 (17... hxg4 18. bxa5 Qa6) 18.
+Qe6 Qc6 (18... axb4 19. Rd1 Rh8) 19. Bf1 axb4 (19... Qd6 20. Rh2 Rh8) 20. Qc4
+d5 (20... Rd6 21. gxh5 Rdf6) 21. gxf5 b6 (21... Qd6 22. Ke1 Qe5+) 22. Ke1
+bxa3 (22... Rd6 23. Ke2 Qc7) 23. Nd4 dxc4 (23... Qb5 24. Nxb5 Bg7) 24. Nb3
+cxd3 (24... Qxh1 25. Bd2 Qg2) 25. Be3 Kd7 (25... Rf7 26. Rh3 Qc7) 26. Na5
+fxe3 (26... Qc7 27. Be2 d2+) 27. Rh3 b5 (27... Bg7 28. Nb3 Rf8) 28. Nc4 bxc4
+(28... Rh8 29. Rh1 Rhh6) 29. Rxe3 Qd6 (29... Kd6 30. Bh3 Rxf5) 30. Re2 Rh7
+(30... e6 31. Kf2 Ba6) *

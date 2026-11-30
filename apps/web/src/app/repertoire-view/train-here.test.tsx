@@ -13,7 +13,8 @@ import { MESSAGES } from '../../i18n/catalogue';
 import type { KnowCounts, KnowOutcome } from '../repertoires/know-actions';
 import { currentLineIndex } from './current-line';
 import { learning, trainNow } from './test-training';
-import { knowChoices, TrainHere } from './train-here';
+import { knowChoices } from './know-this';
+import { TrainHere } from './train-here';
 
 const server = vi.hoisted(() => ({
   count: vi.fn<(form: FormData) => Promise<KnowCounts>>(),
@@ -120,6 +121,22 @@ describe('TrainHere: Learn this line and this chapter (R-206)', () => {
     expect(iKnowThis()).toBeDefined();
   });
 
+  it('is hidden on a desktop unless it holds a Learn link, so an empty one adds no gap (R-253)', () => {
+    renderHere(AT_QC7, { learnedToday: 20 });
+    const section = screen.getByRole('region', { name: know.section });
+    expect(section.className.split(/\s+/u)).toEqual(
+      expect.arrayContaining(['lg:hidden', 'lg:has-[>a]:flex']),
+    );
+    // The links are its direct children, which the selector needs.
+    cleanup();
+    renderHere(AT_QC7);
+    const links = screen.getAllByRole('link');
+    expect(links.map((link) => link.parentElement?.tagName)).toEqual([
+      'SECTION',
+      'SECTION',
+    ]);
+  });
+
   it('has no line to learn at the chapter root, only the chapter', () => {
     renderHere([]);
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(
@@ -171,6 +188,20 @@ describe('TrainHere: one “I know this” (R-227)', () => {
     fireEvent.click(iKnowThis());
     expect(iKnowThis().getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryAllByRole('group')).toEqual([]);
+  });
+
+  it('is here below `lg` only, choices included: on a desktop it ends the board bar (R-253)', () => {
+    renderHere(AT_QC7);
+    expect(iKnowThis().className.split(/\s+/u)).toContain('lg:hidden');
+    fireEvent.click(iKnowThis());
+    const body = screen.getByRole('group', { name: LINE_NAME }).parentElement;
+    // On a line of its own under the wrapping row, as before.
+    expect(body?.className.split(/\s+/u)).toEqual(
+      expect.arrayContaining(['lg:hidden', 'basis-full', 'border-l']),
+    );
+    // Learn this line and chapter stay at every width.
+    for (const link of screen.getAllByRole('link'))
+      expect(link.className).not.toMatch(/(^|\s)lg:hidden/u);
   });
 
   it('has no move choice on an opponent move', () => {

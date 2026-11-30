@@ -11,11 +11,12 @@ import {
   type RepertoireMove,
 } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import {
+  lineCount,
   lineTokens,
-  rowsOf,
-  type MovesRow,
+  runHolds,
+  stretchesOf,
   type MoveToken,
   type Token,
 } from './move-rows';
@@ -58,11 +59,15 @@ const pathId = (path: readonly RepertoireMove[]): string =>
 interface ListContext {
   readonly graph: RepertoireGraph;
   readonly whiteFirst: boolean;
-  readonly current: string;
+  /** The moves to the current move. */
+  readonly path: readonly RepertoireMove[];
   readonly notedMoves: Readonly<Record<string, string>>;
   readonly noteKind: NoteKind;
   readonly keptNoteMoves: ReadonlySet<string>;
   readonly onGoto: (path: readonly RepertoireMove[]) => void;
+  /** The nested runs the viewer opened (R-255), by their key. */
+  readonly openRuns: ReadonlySet<string>;
+  readonly onToggleRun: (key: string) => void;
 }
 
 /** What each mark means, as the chip's name says it. */
@@ -118,7 +123,7 @@ function MoveChip({
   const ref = useRef<HTMLButtonElement>(null);
   const { move } = token;
   const number = moveNumber(token.ply, context.whiteFirst);
-  const isCurrent = pathId(token.path) === context.current;
+  const isCurrent = pathId(token.path) === pathId(context.path);
   const glyphs: ChipGlyphs = {
     comment: move.comment !== null,
     marks: marksOf(context, moveKey(move.from, move.san)),
@@ -164,7 +169,7 @@ function InlineMove({
   const showNumber = token.numbered || !number.endsWith('...');
   // The number and its move wrap as one, so "6." never ends a line alone.
   return (
-    <span className="inline-flex items-center gap-x-1 whitespace-nowrap">
+    <span className="inline-flex items-center gap-x-1 whitespace-nowrap lg:gap-x-0">
       {showNumber ? (
         <span aria-hidden="true" className="text-fg-muted tabular-nums">
           {number}
@@ -236,7 +241,11 @@ const MAX_INDENT = 3;
 const blockKey = (block: readonly Token[]): string =>
   pathId(block[0]?.kind === 'move' ? block[0].path : []);
 
-/** Each alternative as an indented block, its moves written inline. */
+/** A run's key, its first block's: what its open state is kept under. */
+const runKey = (blocks: readonly (readonly Token[])[]): string =>
+  blockKey(blocks[0] ?? []);
+
+/** Each alternative as a full-width block with a guide line, its moves inline. */
 function VariationBlocks({
   blocks,
   depth,
@@ -252,11 +261,57 @@ function VariationBlocks({
         <div
           key={blockKey(block)}
           data-variation=""
-          className={`flex w-full flex-wrap items-center gap-x-1 border-l border-border ${depth < MAX_INDENT ? 'pl-3' : ''}`}
+          className={`flex w-full flex-wrap items-center gap-x-1 border-l-2 border-border ${depth < MAX_INDENT ? 'pl-3' : ''}`}
         >
           <Tokens tokens={block} depth={depth + 1} context={context} />
         </div>
       ))}
+    </>
+  );
+}
+
+/**
+ * The fold chip and the fold control: muted text in a hairline outline, so
+ * it reads as a control and not a move; a touch target on a phone, a 28px
+ * pill on a desktop.
+ */
+const FOLD_CLASS =
+  'inline-flex min-h-touch items-center rounded-control border border-border px-3 text-sm text-fg-muted hover:border-border-strong hover:text-fg lg:min-h-7 lg:rounded-pill lg:px-2';
+
+/**
+ * A run nested inside a variation (R-255): folded into one "+N lines"
+ * chip until opened, then its blocks after a fold control. It opens by
+ * itself while it holds the current move, which it then never hides.
+ */
+function NestedRun({
+  blocks,
+  depth,
+  context,
+}: {
+  readonly blocks: readonly (readonly Token[])[];
+  readonly depth: number;
+  readonly context: ListContext;
+}): JSX.Element {
+  const t = useTranslations('repertoires.moves');
+  const key = runKey(blocks);
+  const shown = (
+    <VariationBlocks blocks={blocks} depth={depth} context={context} />
+  );
+  if (runHolds(blocks, context.path)) return shown;
+  const open = context.openRuns.has(key);
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          context.onToggleRun(key);
+        }}
+        className={FOLD_CLASS}
+      >
+        {open ? t('fold') : t('moreLines', { count: lineCount(blocks) })}
+      </button>
+      {open ? shown : null}
     </>
   );
 }
@@ -281,8 +336,8 @@ function Tokens({
             context={context}
           />
         ) : (
-          <VariationBlocks
-            key={blockKey(token.blocks[0] ?? [])}
+          <NestedRun
+            key={runKey(token.blocks)}
             blocks={token.blocks}
             depth={depth}
             context={context}
@@ -293,40 +348,11 @@ function Tokens({
   );
 }
 
-/** Where a row has no move of White's: Black's move starts it. */
-const NO_WHITE_MOVE = '…';
-
-/** A numbered row of the main line: number, White's move, Black's move. */
-function MovesRowView({
-  row,
-  context,
-}: {
-  readonly row: MovesRow;
-  readonly context: ListContext;
-}): JSX.Element {
-  return (
-    <div className="grid grid-cols-[2.5rem_1fr_1fr] items-center justify-items-start gap-x-1">
-      <span aria-hidden="true" className="text-fg-muted tabular-nums">
-        {row.number}
-      </span>
-      {row.white === null ? (
-        <span aria-hidden="true" className="px-2 text-fg-muted lg:px-1.5">
-          {NO_WHITE_MOVE}
-        </span>
-      ) : (
-        <MoveChip token={row.white} context={context} />
-      )}
-      {row.black === null ? (
-        <span />
-      ) : (
-        <MoveChip token={row.black} context={context} />
-      )}
-    </div>
-  );
-}
-
-/** The main line in numbered rows, each run of variations a row of blocks. */
-function MoveRows({
+/**
+ * The main line written inline, wrapping; each run of variations breaks it
+ * into blocks, after which it goes on in a new line (R-254).
+ */
+function MainLine({
   tokens,
   context,
 }: {
@@ -335,20 +361,31 @@ function MoveRows({
 }): JSX.Element {
   return (
     <>
-      {rowsOf(tokens, context.whiteFirst).map((row) =>
-        row.kind === 'moves' ? (
-          <MovesRowView
-            key={pathId((row.white ?? row.black)?.path ?? [])}
-            row={row}
-            context={context}
-          />
+      {stretchesOf(tokens).map((stretch) =>
+        stretch.kind === 'line' ? (
+          <div
+            key={pathId(stretch.moves[0]?.path ?? [])}
+            className="flex flex-wrap items-center gap-x-1"
+          >
+            {stretch.moves.map((token) => (
+              <InlineMove
+                key={pathId(token.path)}
+                token={token}
+                context={context}
+              />
+            ))}
+          </div>
         ) : (
           <div
-            key={blockKey(row.blocks[0] ?? [])}
+            key={runKey(stretch.blocks)}
             data-variations=""
             className="flex flex-col"
           >
-            <VariationBlocks blocks={row.blocks} depth={0} context={context} />
+            <VariationBlocks
+              blocks={stretch.blocks}
+              depth={0}
+              context={context}
+            />
           </div>
         ),
       )}
@@ -356,27 +393,48 @@ function MoveRows({
   );
 }
 
+/** The runs the viewer opened, by key, and how a click opens or folds one. */
+function useOpenRuns(): {
+  readonly openRuns: ReadonlySet<string>;
+  readonly onToggleRun: (key: string) => void;
+} {
+  const [openRuns, setOpenRuns] = useState<ReadonlySet<string>>(NO_RUNS);
+  const onToggleRun = useCallback((key: string) => {
+    setOpenRuns((runs) => {
+      const next = new Set(runs);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }, []);
+  return { openRuns, onToggleRun };
+}
+
+const NO_RUNS: ReadonlySet<string> = new Set();
+
+/** A chapter's moves, its runs folded as the viewer left them. */
+function ChapterMoves({
+  tokens,
+  context,
+}: {
+  readonly tokens: readonly Token[];
+  readonly context: Omit<ListContext, 'openRuns' | 'onToggleRun'>;
+}): JSX.Element {
+  const runs = useOpenRuns();
+  return <MainLine tokens={tokens} context={{ ...context, ...runs }} />;
+}
+
 /**
  * The chapter's moves (docs/design/repertoire-screen.md, "The move list"):
- * the main line in numbered two-column rows, each run of variations an
- * indented block written inline, after which the main line goes on in a
- * new row. Every move is a button in reading order; the current one is
- * marked and kept in view.
+ * the main line written inline, each run of variations an indented block
+ * written inline, after which the main line goes on in a new line; a run
+ * nested inside a variation is folded. Every move is a button in reading
+ * order; the current one is marked and kept in view.
  */
 export function MoveList(props: MoveListProps): JSX.Element {
   const t = useTranslations('repertoires');
   const { graph, chapterId, path, notedMoves, onGoto } = props;
   const tree = chapterId === null ? [] : chapterTree(graph, chapterId);
   const root = tree[0]?.move.from;
-  const context: ListContext = {
-    graph,
-    whiteFirst: root === undefined || sideToMove(root) === 'w',
-    current: pathId(path),
-    notedMoves,
-    noteKind: props.noteKind ?? 'personal',
-    keptNoteMoves: props.keptNoteMoves ?? NO_KEPT_NOTES,
-    onGoto,
-  };
   return (
     <section aria-label={t('moves.title')} className="flex flex-col">
       {tree.length === 0 ? (
@@ -386,7 +444,20 @@ export function MoveList(props: MoveListProps): JSX.Element {
             : t('panel.noMoves')}
         </p>
       ) : (
-        <MoveRows tokens={lineTokens(tree, 0, [])} context={context} />
+        // A new chapter starts with its runs folded.
+        <ChapterMoves
+          key={chapterId}
+          tokens={lineTokens(tree, 0, [])}
+          context={{
+            graph,
+            whiteFirst: root === undefined || sideToMove(root) === 'w',
+            path,
+            notedMoves,
+            noteKind: props.noteKind ?? 'personal',
+            keptNoteMoves: props.keptNoteMoves ?? NO_KEPT_NOTES,
+            onGoto,
+          }}
+        />
       )}
     </section>
   );

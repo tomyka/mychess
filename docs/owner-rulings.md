@@ -286,6 +286,10 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-250** (#412, 2026-11-30): A section with no card is hidden; under White or Black with no repertoire of that side, the line "No White repertoire yet." (or Black) stays.
 - **R-251** (#412, 2026-11-30): Today's list takes the card (R-244) but keeps its own heading and R-221 order, with no filter or sections.
 - **R-252** (#412, 2026-11-30): A teaching-material card keeps "Assigned to N"; the assignee rows (R-231) stay on the Repertoire screen.
+- **R-253** (#415, 2026-11-30): On a desktop (`lg`) the repertoire page's board row (the step buttons; in Edit mode also the typed-move field and the builder row) sits in a bar under the board, and while browsing "I know this" sits in that bar too. Below `lg` the layout is unchanged. Amends R-227 for `lg`; Learn this line and Learn this chapter stay under the move list.
+- **R-254** (#415, 2026-11-30): The move list is written inline at every width: the main line wraps as text, each run of variations is an indented block with a guide line, then the main line goes on with its number ("5... Nfd7"). The two-column rows are dropped.
+- **R-255** (#415, 2026-11-30): A variation nested inside a variation is folded into a "+N lines" chip at every width; a click opens it, and it opens by itself while the current move is inside it. First-level variations always show.
+- **R-256** (#415, 2026-11-30): On a desktop the summary shows the share learned with its bar, and the daily-limit sentence becomes one short line with the settings link; the closed chapter line wraps in full on a desktop.
 
 ## Open questions
 

@@ -47,8 +47,9 @@ function StandingText({
  * then Mastered as Today's success pill (R-178), or one muted line: New
  * with the size while no own move is started (an "I know this" move is
  * started, R-151), or the share learned and the due count when above zero.
- * Nothing for a set without own moves. `bar={false}` drops the bar, for
- * the repertoire page's summary row, which says the words alone.
+ * Nothing for a set without own moves. `bar={false}` drops the bar;
+ * `bar="lg"` draws it on a desktop only, for the repertoire page's summary
+ * row, which says the words alone on a phone (R-256).
  */
 export function StandingLine({
   standing,
@@ -57,7 +58,7 @@ export function StandingLine({
 }: {
   readonly standing: Standing;
   readonly due: number;
-  readonly bar?: boolean;
+  readonly bar?: boolean | 'lg';
 }): JSX.Element | null {
   const percent = percentLearned(standing.counts);
   if (percent === null) return null;
@@ -69,7 +70,13 @@ export function StandingLine({
   if (!bar) return words;
   return (
     <span className="flex flex-col gap-1">
-      <LearnedBar percent={percent} />
+      {bar === 'lg' ? (
+        <span className="hidden lg:block">
+          <LearnedBar percent={percent} />
+        </span>
+      ) : (
+        <LearnedBar percent={percent} />
+      )}
       {words}
     </span>
   );

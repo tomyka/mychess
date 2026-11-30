@@ -26,7 +26,8 @@ function TopBarSkeleton(): JSX.Element {
 /**
  * A repertoire screen while it loads (docs/design/repertoire-screen.md,
  * States), in the page's own frame: the top bar's skeleton, the real board
- * frame without pieces, a skeleton line in the board row and skeleton
+ * frame without pieces, a skeleton line in the board row (in the bar under
+ * the board on a desktop, the steps' height) and skeleton
  * lines for the chapter line and the move list in the scroller; after
  * about a second, one "Loading" line in the status line. Shared by the
  * owner's page, the assigned page and the coach's read-only view.
@@ -50,7 +51,12 @@ export function RepertoireLoadingShell({
           className="aspect-square lg:rounded-board"
         />
       }
-      boardRow={<div className={`${SKELETON_LINE} w-40`} />}
+      boardRow={
+        // As high as the steps, so the bar (and the board) does not move.
+        <div className="flex min-h-touch items-center justify-end">
+          <div className={`${SKELETON_LINE} w-40`} />
+        </div>
+      }
       status={<SlowStatus text={t('loading')} />}
       scroller={
         <>

@@ -109,9 +109,9 @@ function ChapterRows({
 }
 
 /**
- * The chapter line (spec, Chapter line): "Ch 2/6 · <label>" on one line,
- * closed at every width; open, every chapter inline, pushing the panel
- * down. Choosing one selects it, closes the list and returns focus here.
+ * The chapter line (spec, Chapter line): "Ch 2/6 · <label>" on one line
+ * on a phone, wrapped in full on a desktop (R-256), closed at every width;
+ * open, every chapter inline, pushing the panel down. Choosing one selects it, closes the list and returns focus here.
  * In builder mode the current chapter can be renamed and deleted and a
  * chapter added.
  */
@@ -143,7 +143,10 @@ export function ChapterList(props: ChapterListProps): JSX.Element | null {
         }}
         className="flex min-h-touch w-full items-center justify-between gap-3 rounded-control text-left font-semibold"
       >
-        <span className="min-w-0 truncate">{line}</span>
+        {/* One line on a phone; wrapped in full on a desktop (R-256). */}
+        <span className="min-w-0 truncate lg:overflow-visible lg:whitespace-normal">
+          {line}
+        </span>
         <Chevron open={open} />
       </button>
       {open ? (

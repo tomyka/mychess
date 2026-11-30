@@ -1,4 +1,9 @@
-import { moveKey, type RepertoireMove } from '@mychess/chess';
+import {
+  moveKey,
+  START_KEY,
+  type RepertoireGraph,
+  type RepertoireMove,
+} from '@mychess/chess';
 import {
   cleanup,
   fireEvent,
@@ -43,16 +48,14 @@ const list = () =>
   screen.getByRole('region', { name: MESSAGES.repertoires.moves.title });
 
 /**
- * The list as the eye reads it: a numbered row as its cells ("6. … a6"),
- * a row of variations as its inline blocks, each in brackets.
+ * The list as the eye reads it: a stretch of the main line as its numbers
+ * and moves, a run of variations as its inline blocks, each in brackets.
  */
 const rows = (): string[] =>
   Array.from(list().children, (row) =>
     row.hasAttribute('data-variations')
       ? Array.from(row.children, (block) => `(${text(block)})`).join(' ')
-      : Array.from(row.children, (cell) => cell.textContent)
-          .filter((cell) => cell !== '')
-          .join(' '),
+      : text(row),
   );
 
 /** The list's row `index`. */
@@ -62,29 +65,36 @@ function rowAt(index: number): HTMLElement {
   return row;
 }
 
-/** The SANs on the list's row `index`, in reading order. */
-const rowSans = (index: number): (string | null)[] =>
-  within(rowAt(index))
-    .getAllByRole('button')
-    .map((b) => b.textContent);
+/** The folded run's chip, "+N lines". */
+const moreLines = (count: number) =>
+  chip(`+${String(count)} ${count === 1 ? 'line' : 'lines'}`);
+
+/** The open run's fold control. */
+const foldControl = () => chip(MESSAGES.repertoires.moves.fold);
 
 /** After 1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Nc3: Black to move. */
 const TAIMANOV_FEN =
   'r1bqkbnr/pp1p1ppp/2n1p3/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq - 2 5';
 
 describe('MoveList', () => {
-  it('shows the main line in numbered rows and the variation as its own block', () => {
+  it('writes the main line inline and the variation as its own block (R-254)', () => {
     renderList();
     expect(rows()).toEqual([
-      '1. d4 d5',
-      '2. Bf4 Nf6',
-      '3. e3 e6',
+      '1. d4 d5 2. Bf4 Nf6 3. e3 e6',
       '(3... c5 4. c3)',
       '4. Nf3',
     ]);
-    expect(rowSans(0)).toEqual(['d4', 'd5']);
+    // One wrapping line of text, not a grid of numbered rows.
+    expect(rowAt(0).className).toContain('flex-wrap');
+    expect(rowAt(0).className).not.toContain('grid');
     const variation = chip('3... c5').closest('[data-variation]');
     expect(text(variation)).toBe('3... c5 4. c3');
+    // A full-width block with a 2px guide line.
+    expect(variation?.className).toContain('w-full');
+    expect(variation?.className).toContain('border-l-2');
+    expect(variation?.className).toContain('pl-3');
+    // First-level variations always show: nothing is folded.
+    expect(screen.queryByRole('button', { expanded: false })).toBeNull();
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
       'd4',
       'd5',
@@ -200,35 +210,19 @@ describe('MoveList', () => {
     expect(kept.querySelector('[data-note="personal"]')).toBeNull();
   });
 
-  it('goes on with Black’s move under “…” after variations on White’s move', () => {
+  it('goes on with Black’s numbered move in a new line after variations on White’s move', () => {
     renderList({ graph: graphOf(TAIMANOV, 'black'), chapterId: 'c1' });
     expect(rows()).toEqual([
-      '1. e4 c5',
-      '2. Nf3 e6',
-      '3. d4 cxd4',
-      '4. Nxd4 Nc6',
-      '5. Nc3 Qc7',
-      '6. Be3',
-      '(6. Be2 a6 7. O-O 7. Be3 Nf6 7... Nf6) (6. g3 a6)',
-      '6. … a6',
-      '7. Qd2 Nf6',
+      '1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Nc3 Qc7 6. Be3',
+      '(6. Be2 a6 7. O-O +1 line 7... Nf6) (6. g3 a6)',
+      '6... a6 7. Qd2 Nf6',
     ]);
-    // The nested variation is a block inside its parent's, inline.
-    const nested = chip('7. Be3').closest('[data-variation]');
-    expect(nested?.parentElement?.closest('[data-variation]')).toBe(
-      chip('6. Be2').closest('[data-variation]'),
-    );
-    // The row after the variations holds Black's move alone, named with
-    // its own number.
-    expect(rowSans(7)).toEqual(['a6']);
     expect(
-      within(rowAt(7)).getByRole('button', {
-        name: '6... a6, has a comment',
-      }),
+      within(rowAt(2)).getByRole('button', { name: '6... a6, has a comment' }),
     ).toBeDefined();
   });
 
-  it('starts a chapter whose root has Black to move with an empty White cell', () => {
+  it('starts a chapter whose root has Black to move with Black’s numbered move', () => {
     renderList({
       graph: graphOf(
         `[FEN "${TAIMANOV_FEN}"]\n[SetUp "1"]\n\n5... Qc7 6. Be3 a6 *`,
@@ -236,8 +230,87 @@ describe('MoveList', () => {
       ),
       chapterId: 'c1',
     });
-    expect(rows()).toEqual(['1. … Qc7', '2. Be3 a6']);
-    expect(rowSans(0)).toEqual(['Qc7']);
+    expect(rows()).toEqual(['1... Qc7 2. Be3 a6']);
+  });
+
+  describe('folding the variations inside a variation (R-255)', () => {
+    const TAIMANOV_GRAPH = graphOf(TAIMANOV, 'black');
+    const TO_SEVEN_BE3 = [
+      ...['e4', 'c5', 'Nf3', 'e6', 'd4', 'cxd4', 'Nxd4', 'Nc6', 'Nc3', 'Qc7'],
+      ...['Be2', 'a6', 'Be3'],
+    ];
+
+    it('folds a nested run into one “+N lines” chip, counting its lines', () => {
+      renderList({
+        graph: graphOf(
+          '1. e4 e5 (1... c5 2. Nf3 d6 (2... Nc6 3. d4 cxd4 (3... e6)) (2... e6) 3. d4) 2. Nf3 *',
+        ),
+      });
+      expect(rows()).toEqual([
+        '1. e4 e5',
+        '(1... c5 2. Nf3 d6 +3 lines 3. d4)',
+        '2. Nf3',
+      ]);
+      expect(moreLines(3).getAttribute('aria-expanded')).toBe('false');
+      expect(screen.queryByRole('button', { name: /^2\.\.\. Nc6/ })).toBeNull();
+    });
+
+    it('opens the run on a click, and folds it again with its fold control', () => {
+      renderList({ graph: TAIMANOV_GRAPH });
+      fireEvent.click(moreLines(1));
+      const nested = chip('7. Be3').closest('[data-variation]');
+      // The nested variation is a block inside its parent's, inline.
+      expect(nested?.parentElement?.closest('[data-variation]')).toBe(
+        chip('6. Be2').closest('[data-variation]'),
+      );
+      expect(text(nested)).toBe('7. Be3 Nf6');
+      expect(foldControl().getAttribute('aria-expanded')).toBe('true');
+      fireEvent.click(foldControl());
+      expect(screen.queryByRole('button', { name: '7. Be3' })).toBeNull();
+      expect(moreLines(1)).toBeDefined();
+    });
+
+    it('opens by itself while the current move is inside it', () => {
+      renderList({
+        graph: TAIMANOV_GRAPH,
+        path: pathOf(TAIMANOV_GRAPH, TO_SEVEN_BE3),
+      });
+      expect(chip('7. Be3').getAttribute('aria-current')).toBe('true');
+      expect(screen.queryByRole('button', { expanded: false })).toBeNull();
+      // Folding it would hide the current move, so it offers no fold.
+      expect(
+        screen.queryByRole('button', { name: MESSAGES.repertoires.moves.fold }),
+      ).toBeNull();
+    });
+
+    it('stays folded while the current move is on the line it branches from', () => {
+      renderList({
+        graph: TAIMANOV_GRAPH,
+        path: pathOf(TAIMANOV_GRAPH, [...TO_SEVEN_BE3.slice(0, -1), 'O-O']),
+      });
+      expect(chip('7. O-O').getAttribute('aria-current')).toBe('true');
+      expect(moreLines(1)).toBeDefined();
+    });
+
+    it('folds every run again when the chapter changes', () => {
+      const view = (chapterId: string) => (
+        <NextIntlClientProvider locale="en" messages={MESSAGES}>
+          <MoveList
+            graph={TAIMANOV_GRAPH}
+            chapterId={chapterId}
+            path={[]}
+            notedMoves={{}}
+            onGoto={vi.fn()}
+          />
+        </NextIntlClientProvider>
+      );
+      const { rerender } = render(view('c1'));
+      fireEvent.click(moreLines(1));
+      expect(chip('7. Be3')).toBeDefined();
+      rerender(view('c2'));
+      rerender(view('c1'));
+      expect(moreLines(1).getAttribute('aria-expanded')).toBe('false');
+    });
   });
 
   it('has touch-sized chips on a phone and compact ones on a desktop', () => {
@@ -398,3 +471,17 @@ describe('MoveList', () => {
     ).toBeDefined();
   });
 });
+
+/** The moves `sans` play from the start, as the graph has them. */
+function pathOf(
+  graph: RepertoireGraph,
+  sans: readonly string[],
+): RepertoireMove[] {
+  let at = START_KEY;
+  return sans.map((san) => {
+    const move = graph.moves.find((m) => m.from === at && m.san === san);
+    if (move === undefined) throw new Error(`no move ${san}`);
+    at = move.to;
+    return move;
+  });
+}

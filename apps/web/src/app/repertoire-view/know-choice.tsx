@@ -1,7 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useState, type JSX, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type JSX,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { SECONDARY_BUTTON, TONAL_BUTTON } from '../buttons';
 import { ConfirmedAction } from '../confirmed-action';
 import { PendingButton } from '../pending-button';
@@ -246,6 +254,30 @@ export interface KnowChoiceProps {
   readonly version: number;
   /** After an action, done or not: the parent moves `version` on. */
   readonly onActed: () => void;
+  /**
+   * Its first control takes focus once first counted: the first choice of
+   * a popover that opens. With no control (nothing to mark or learn
+   * again), focus stays where it was.
+   */
+  readonly autoFocus?: boolean;
+}
+
+/**
+ * Focuses the first button in `box` once `ready`, only the first time, so
+ * a recount after an action does not move focus.
+ */
+function useFocusFirstOnce(
+  enabled: boolean,
+  ready: boolean,
+): RefObject<HTMLDivElement | null> {
+  const box = useRef<HTMLDivElement>(null);
+  const done = useRef(false);
+  useEffect(() => {
+    if (!enabled || !ready || done.current) return;
+    done.current = true;
+    box.current?.querySelector<HTMLElement>('button')?.focus();
+  }, [enabled, ready]);
+  return box;
 }
 
 /**
@@ -260,12 +292,15 @@ export function KnowChoice({
   moves,
   version,
   onActed,
+  autoFocus = false,
 }: KnowChoiceProps): JSX.Element {
   const subjectId = useId();
   const know = useKnow(scopeOf(fields), version, onActed);
+  const group = useFocusFirstOnce(autoFocus, know.counted !== null);
   const said = useSaidText(know.said);
   return (
     <div
+      ref={group}
       role="group"
       aria-labelledby={subjectId}
       className="flex flex-col gap-2"

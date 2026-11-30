@@ -150,11 +150,12 @@ describe('RepertoireShell', () => {
     expect(bar?.className).toContain('lg:row-start-1');
   });
 
-  it('sizes the desktop board to the viewport: at 1280x800 at least 640px, never wider than the room beside the panel (finding 7)', () => {
+  it('sizes the desktop board to the viewport less the bar under it, never wider than the room beside the 26rem panel (finding 7, R-253)', () => {
     renderView();
     const frame = screen.getByRole('application').closest('.lg\\:sticky');
-    expect(frame?.className).toContain(
-      'lg:w-[min(calc(100dvh-3rem-var(--shell-chrome,0px)),46rem,calc(100vw-var(--spacing-panel)-6rem))]',
+    expect(frame?.className).toContain('lg:w-[var(--board)]');
+    expect(screen.getByRole('main').className).toContain(
+      'lg:[--board:min(calc(100dvh-3rem-var(--shell-chrome,0px)-var(--bar)),46rem,calc(100vw-var(--panel-w)-6rem))]',
     );
   });
 
@@ -238,19 +239,51 @@ describe('RepertoireShell', () => {
     expect(square?.contains(screen.getByRole('application'))).toBe(true);
   });
 
-  it('puts the board row, the builder row, the strip and the panel in the frame’s panel cell (its budget is the frame’s test)', () => {
+  it('puts the board row and the builder row in the bar cell after the board, the strip and the panel in the panel cell (their budget is the frame’s test)', () => {
     renderView();
     const scroller = document.querySelector('[data-panel-scroller]');
     const cell = scroller?.parentElement;
     expect(scroller?.firstElementChild).toBe(
       screen.getByText('Baltieji · 2 skyriai'),
     );
-    const forward = screen.getByRole('button', { name: r.nav.forward });
-    expect(cell?.contains(forward)).toBe(true);
     expect(
       cell?.contains(screen.getByRole('region', { name: r.panel.intro })),
     ).toBe(true);
-    expect(cell?.contains(screen.getByText('Įrankiai'))).toBe(true);
+    const bar = cell?.previousElementSibling;
+    const forward = screen.getByRole('button', { name: r.nav.forward });
+    expect(bar?.contains(forward)).toBe(true);
+    expect(bar?.contains(screen.getByText('Įrankiai'))).toBe(true);
+    expect(
+      bar?.previousElementSibling?.contains(screen.getByRole('application')),
+    ).toBe(true);
+  });
+
+  it('ends the desktop bar with "I know this" while a player who trains it browses (R-253)', () => {
+    renderView({ training: pageTraining({}) });
+    const forwardButton = screen.getByRole('button', { name: r.nav.forward });
+    const row = forwardButton.closest('.lg\\:flex');
+    const ends = within(
+      row instanceof HTMLElement ? row : document.body,
+    ).getAllByRole('button', { name: MESSAGES.training.know.iKnowThis });
+    expect(ends).toHaveLength(1);
+    // Below `lg` it stays under the move list instead.
+    const trainHere = screen.getByRole('region', {
+      name: MESSAGES.training.know.section,
+    });
+    expect(
+      within(trainHere).getByRole('button', {
+        name: MESSAGES.training.know.iKnowThis,
+      }).className,
+    ).toContain('lg:hidden');
+  });
+
+  it('has no "I know this" in the bar for a viewer who does not train it', () => {
+    renderView();
+    expect(
+      screen.queryAllByRole('button', {
+        name: MESSAGES.training.know.iKnowThis,
+      }),
+    ).toEqual([]);
   });
 
   it('opens browsing at the chapter root with its intro, and no notes there', () => {
@@ -297,15 +330,16 @@ describe('RepertoireShell', () => {
     ).toEqual([]);
   });
 
-  it('keeps the owner’s 16.5rem panel by default and takes the view’s basis when given (height budget, #381 part 5)', () => {
+  it('keeps the owner’s standard panel by default and takes the view’s basis when given (height budget, #381 part 5)', () => {
     renderView();
     const panelOf = () =>
       document.querySelector('[data-panel-scroller]')?.parentElement
         ?.className ?? '';
-    expect(panelOf()).toContain('flex-[1_1_16.5rem]');
+    // Each less the rows in the bar's cell.
+    expect(panelOf()).toContain('flex-[1_1_calc(16.5rem-var(--rows-out))]');
     cleanup();
     renderView({ panelBasis: 'noteStrip' });
-    expect(panelOf()).toContain('flex-[1_1_18.5rem]');
+    expect(panelOf()).toContain('flex-[1_1_calc(18.5rem-var(--rows-out))]');
   });
 
   it('has no typed-move field and no Type while browsing, only the steps (R-240)', () => {

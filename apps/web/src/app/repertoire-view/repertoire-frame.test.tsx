@@ -11,6 +11,7 @@ import { RepertoireFrame, type PanelBasis } from './repertoire-frame';
 function renderFrame(
   optional: {
     builderRow?: boolean;
+    barAction?: boolean;
     comment?: boolean;
     busy?: boolean;
     panelBasis?: PanelBasis;
@@ -24,6 +25,7 @@ function renderFrame(
       board={<p>board</p>}
       boardRow={<p>board row</p>}
       builderRow={optional.builderRow === true ? <p>builder row</p> : null}
+      barAction={optional.barAction === true ? <p>bar action</p> : null}
       status={<p>status</p>}
       comment={optional.comment === true ? <p>comment</p> : null}
       scroller={<p>scroller</p>}
@@ -54,10 +56,25 @@ describe('RepertoireFrame', () => {
         'h-[calc(100dvh-var(--shell-chrome,0px))]',
         'lg:grid',
         'lg:h-[calc(100dvh-var(--shell-chrome,0px))]',
-        'lg:grid-cols-[auto_var(--spacing-panel)]',
+        // Each measure named once: the panel, wider than the token (R-256),
+        // the builder row, and what of the phone budget the bar's cell holds.
+        '[--panel-w:26rem]',
+        '[--builder-h:3.25rem]',
+        '[--rows-out:3.75rem]',
+        'data-builder:[--rows-out:calc(3.75rem+var(--builder-h))]',
+        'lg:grid-cols-[auto_var(--panel-w)]',
         'lg:grid-rows-[auto_minmax(0,1fr)]',
+        // The board's side: the height less the bar under it, the cap, or
+        // the width beside the panel (Task 18, no sideways scroll).
+        'lg:[--bar:4.5rem]',
+        'lg:data-builder:[--bar:calc(4.5rem+var(--builder-h))]',
+        'lg:[--board:min(calc(100dvh-3rem-var(--shell-chrome,0px)-var(--bar)),46rem,calc(100vw-var(--panel-w)-6rem))]',
       ]),
     );
+    // No measure written out where a name exists for it.
+    for (const name of classes.filter((c) => !c.startsWith('[--')))
+      expect(name).not.toMatch(/26rem|3\.25rem/u);
+    expect(main.hasAttribute('data-builder')).toBe(false);
     expect(classes).not.toContain('lg:h-auto');
     expect(classes).not.toContain('lg:grid-rows-[auto_1fr]');
     expect(main.getAttribute('aria-busy')).toBeNull();
@@ -113,20 +130,21 @@ describe('RepertoireFrame', () => {
         '[container-type:size]',
         'lg:sticky',
         'lg:row-span-2',
-        'lg:w-[min(calc(100dvh-3rem-var(--shell-chrome,0px)),46rem,calc(100vw-var(--spacing-panel)-6rem))]',
+        'lg:w-[var(--board)]',
       ]),
     );
     expect(classesOf(cell)).not.toContain('shrink-0');
   });
 
-  it('keeps the rows and the scroller in one panel cell that holds 16.5rem, so stepping never resizes the board', () => {
-    const main = renderFrame({ builderRow: true, comment: true });
+  it('keeps the rows and the scroller in one panel cell that holds 16.5rem less the rows outside it, so stepping never resizes the board', () => {
+    const main = renderFrame({ comment: true });
     const scroller = document.querySelector('[data-panel-scroller]');
     const panel = scroller?.parentElement;
     expect(panel?.parentElement).toBe(main);
     expect(classesOf(panel)).toEqual(
       expect.arrayContaining([
-        'flex-[1_1_16.5rem]',
+        // 16.5rem under the board, less the rows in the bar's cell.
+        'flex-[1_1_calc(16.5rem-var(--rows-out))]',
         'min-h-0',
         'flex-col',
         'lg:col-start-2',
@@ -136,28 +154,98 @@ describe('RepertoireFrame', () => {
         'lg:overflow-hidden',
       ]),
     );
-    // Board row, builder row, status line, comment strip, then the scroller.
+    // Status line, comment strip, then the scroller.
     expect(
       [...(panel?.children ?? [])].map((cell) => cell.textContent),
-    ).toEqual(['board row', 'builder row', 'status', 'comment', 'scroller']);
+    ).toEqual(['status', 'comment', 'scroller']);
   });
 
-  it('gives the panel cell 18.5rem where a note strip sits under the comment, and only there (height budget, #381 part 5)', () => {
+  it('marks the frame in Edit mode, so the panel basis drops the builder row too and the desktop bar grows by it', () => {
+    const main = renderFrame({ builderRow: true, comment: true });
+    expect(main.hasAttribute('data-builder')).toBe(true);
+  });
+
+  it('puts the board row and the builder row in one bar cell right after the board: between board and panel on a phone, a surface under the board on a desktop (R-253)', () => {
+    const main = renderFrame({ builderRow: true });
+    const boardCell = cellOf('board').parentElement;
+    const bar = boardCell?.nextElementSibling;
+    expect(bar?.parentElement).toBe(main);
+    expect(bar?.nextElementSibling?.contains(cellOf('scroller'))).toBe(true);
+    expect(bar?.textContent).toBe('board rowbuilder row');
+    expect(classesOf(bar)).toEqual(
+      expect.arrayContaining([
+        'shrink-0',
+        'lg:col-start-1',
+        'lg:row-start-1',
+        'lg:row-span-2',
+        'lg:self-start',
+        // Directly under the board, 12px below it, as wide as it.
+        'lg:mt-[calc(var(--board)+0.75rem)]',
+        'lg:w-[var(--board)]',
+        'lg:p-2',
+        'lg:bg-surface',
+        'lg:rounded-card',
+        'lg:shadow-card',
+      ]),
+    );
+  });
+
+  it('ends the board row with the bar’s action, on a desktop only', () => {
+    renderFrame({ barAction: true });
+    const end = cellOf('bar action');
+    expect(classesOf(end)).toEqual(
+      expect.arrayContaining(['hidden', 'lg:block', 'shrink-0']),
+    );
+    expect(end.previousElementSibling?.textContent).toBe('board row');
+  });
+
+  it('has no action slot without one', () => {
+    renderFrame();
+    expect(cellOf('board row').nextElementSibling).toBeNull();
+  });
+
+  it('gives the panel cell 18.5rem (less the rows outside it) where a note strip sits under the comment, and only there (height budget, #381 part 5)', () => {
     renderFrame({ comment: true, panelBasis: 'noteStrip' });
     const panel = document.querySelector(
       '[data-panel-scroller]',
     )?.parentElement;
-    expect(classesOf(panel)).toContain('flex-[1_1_18.5rem]');
-    expect(classesOf(panel)).not.toContain('flex-[1_1_16.5rem]');
+    expect(classesOf(panel)).toContain(
+      'flex-[1_1_calc(18.5rem-var(--rows-out))]',
+    );
+    expect(classesOf(panel)).not.toContain(
+      'flex-[1_1_calc(16.5rem-var(--rows-out))]',
+    );
   });
 
   it('sizes the board row at 60px on a phone (a 44px field and 8px above and below) and keeps the rows from shrinking', () => {
     renderFrame({ builderRow: true, comment: true });
+    // The board row's content sits in a growing box beside the end slot.
+    const boardRow = cellOf('board row').parentElement;
     expect(classesOf(cellOf('board row'))).toEqual(
-      expect.arrayContaining(['shrink-0', 'px-gutter', 'py-2', 'lg:px-0']),
+      expect.arrayContaining(['lg:min-w-0', 'lg:flex-1']),
     );
+    // In the bar on a desktop: no padding of its own, the bar's 8px around it.
+    expect(classesOf(boardRow)).toEqual(
+      expect.arrayContaining([
+        'shrink-0',
+        'px-gutter',
+        'py-2',
+        'lg:px-0',
+        'lg:py-0',
+        'lg:flex',
+        'lg:items-center',
+      ]),
+    );
+    // The builder row 8px under the board row in the bar (3.25rem with it).
     expect(classesOf(cellOf('builder row'))).toEqual(
-      expect.arrayContaining(['shrink-0', 'px-gutter', 'pb-2', 'lg:px-0']),
+      expect.arrayContaining([
+        'shrink-0',
+        'px-gutter',
+        'pb-2',
+        'lg:px-0',
+        'lg:pb-0',
+        'lg:pt-2',
+      ]),
     );
     expect(classesOf(cellOf('status'))).toEqual(
       expect.arrayContaining(['shrink-0', 'px-gutter', 'lg:px-0', 'lg:mb-3']),
@@ -169,10 +257,11 @@ describe('RepertoireFrame', () => {
 
   it('hides the builder row and the strip’s cells when they are empty, so they add no room', () => {
     renderFrame();
+    const bar = cellOf('board row').parentElement?.parentElement;
     const panel = document.querySelector(
       '[data-panel-scroller]',
     )?.parentElement;
-    const empty = [...(panel?.children ?? [])].filter(
+    const empty = [...(bar?.children ?? []), ...(panel?.children ?? [])].filter(
       (cell) => cell.childElementCount === 0,
     );
     expect(empty).toHaveLength(2);

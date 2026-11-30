@@ -23,8 +23,8 @@ import {
 import {
   chip,
   chooseChapterAt,
+  limitNotice,
   openChapters,
-  plural,
   trainHere,
 } from './support/repertoires';
 import {
@@ -332,12 +332,11 @@ test('decision 11: with the day’s new moves used, the repertoire page says so 
   await drillToDone(drill);
   await expect(stat(page, en.training.done.learned)).toHaveText('1');
   await openItalian(page);
-  const t = en.training.repertoire;
-  await expect(
-    page.getByText(plural(t.limitReached, { count: 1 })),
-  ).toBeVisible();
+  // The full sentence on a phone, one short line on a desktop (R-256).
+  const notice = limitNotice(page, en, 1);
+  await expect(notice.text).toBeVisible();
   await expect(trainLink(page, en, 'learn', 0)).toHaveCount(0);
-  await page.getByRole('link', { name: t.limitSettings, exact: true }).click();
+  await notice.settings.click();
   await expect(page).toHaveURL(/\/settings#/);
   await expect(
     page.getByRole('region', { name: en.training.settings.title }),

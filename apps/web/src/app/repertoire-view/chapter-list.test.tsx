@@ -65,6 +65,14 @@ describe('ChapterList', () => {
     expect(screen.queryByRole('list')).toBeNull();
   });
 
+  it('cuts the closed line to one line on a phone and wraps it in full on a desktop (R-256)', () => {
+    renderList();
+    const line = disclosure().querySelector('.truncate');
+    expect(line?.className.split(/\s+/u)).toEqual(
+      expect.arrayContaining(['lg:overflow-visible', 'lg:whitespace-normal']),
+    );
+  });
+
   it('stays closed by default on a desktop too', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query === '(min-width: 1024px)',
