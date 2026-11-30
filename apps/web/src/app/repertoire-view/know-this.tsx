@@ -12,6 +12,7 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -305,9 +306,18 @@ export function KnowThisInBar(props: KnowThisProps): JSX.Element {
   const bodyId = useId();
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const closeToButton = (): void => {
-    setOpen(false);
+  // Focus goes back once the popover is gone: focusing at once could lose
+  // the race with the first choice's own focus, still pending, whose
+  // element the close then removes, leaving focus on the page.
+  const refocus = useRef(false);
+  useLayoutEffect(() => {
+    if (open || !refocus.current) return;
+    refocus.current = false;
     button.current?.focus();
+  }, [open]);
+  const closeToButton = (): void => {
+    refocus.current = true;
+    setOpen(false);
   };
   useDismiss(open, box, closeToButton, () => {
     setOpen(false);
