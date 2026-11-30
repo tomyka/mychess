@@ -47,7 +47,7 @@ describe('the coach’s page of a shared repertoire', () => {
       repertoire: { id: ID, name: 'Taimanovas', side: 'black' },
       graph: graphOf(TAIMANOV, 'black'),
       notes: {},
-      names: { taxonomyNames: {}, distinctions: {} },
+      names: { taxonomyNames: {}, distinctions: {}, openings: {} },
       isFork: false,
     });
     render(

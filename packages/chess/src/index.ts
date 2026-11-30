@@ -56,7 +56,12 @@ export {
   type ChapterDistinction,
   type DistinctMove,
 } from './repertoire/distinctions';
-export { pathOpening, taxonomyNames } from './repertoire/naming';
+export { namedPositions, taxonomyNames } from './repertoire/naming';
+export {
+  openingOnPath,
+  type NamedPositions,
+  type Opening,
+} from './openings/path-opening';
 export {
   isWhitePly,
   lineText,

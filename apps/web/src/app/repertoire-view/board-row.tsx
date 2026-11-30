@@ -1,6 +1,6 @@
 'use client';
 
-import { chapterChildren } from '@mychess/chess';
+import { chapterChildren, type NamedPositions } from '@mychess/chess';
 import type { ActionDispatch, JSX } from 'react';
 import { MoveEntry } from '../board/move-entry';
 import { PromotionPicker } from '../board/promotion-picker';
@@ -11,7 +11,7 @@ import {
   type ScreenAction,
   type ScreenState,
 } from './screen-state';
-import type { BoardPlay, ScreenBoard } from './use-screen';
+import type { RepertoireView } from './view';
 
 type Dispatch = ActionDispatch<[action: ScreenAction]>;
 
@@ -20,15 +20,12 @@ type Dispatch = ActionDispatch<[action: ScreenAction]>;
  * phone), or the promotion choice in their place.
  */
 export function BoardRow({
-  state,
-  dispatch,
-  board,
-  play,
+  view: { state, dispatch, board, play },
+  openings,
 }: {
-  readonly state: ScreenState;
-  readonly dispatch: Dispatch;
-  readonly board: ScreenBoard;
-  readonly play: BoardPlay;
+  readonly view: RepertoireView;
+  /** The repertoire's named positions, from the server (R-263). */
+  readonly openings: NamedPositions;
 }): JSX.Element {
   if (play.promotion !== null)
     return (
@@ -49,6 +46,7 @@ export function BoardRow({
             graph={state.graph}
             chapterId={state.chapterId}
             path={state.path}
+            openings={openings}
           />
         )}
         {steps}

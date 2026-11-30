@@ -6,8 +6,9 @@
  * classify. A name its owner typed, or one a PGN header
  * gave, is never replaced.
  */
-import { classifyKeys, ecoName } from '../openings/classify';
+import { classifyKeys, ecoName, namedLineAt } from '../openings/classify';
 import type { EcoEntry } from '../openings/data/eco';
+import type { NamedPositions, Opening } from '../openings/path-opening';
 import { START_KEY } from '../position-key';
 import {
   chapterOf,
@@ -32,15 +33,21 @@ export function chapterOpening(
 }
 
 /**
- * The opening of the position a path of moves reaches (R-263): the deepest
- * named position among the ones it passes, each move's start and then its
- * end, so a transposition is named whatever the move order and whatever
- * the chapter's root. Null at the root (no move) or when none is named.
+ * The positions of `graph` the ECO table names, by key, with only their
+ * code and name (R-263): what the server sends a page so the browser names
+ * the current position (`openingOnPath`) without loading the table (S3
+ * decision 17). Every position a move leaves or reaches is looked up, so
+ * any path through the graph finds its names here.
  */
-export function pathOpening(path: readonly RepertoireMove[]): EcoEntry | null {
-  const last = path.at(-1);
-  if (last === undefined) return null;
-  return classifyKeys([...path.map((move) => move.from), last.to]);
+export function namedPositions(graph: RepertoireGraph): NamedPositions {
+  const named: Record<string, Opening> = {};
+  for (const move of graph.moves)
+    for (const key of [move.from, move.to]) {
+      const entry = namedLineAt(key);
+      if (entry !== undefined)
+        named[key] = { code: entry.code, name: entry.name };
+    }
+  return named;
 }
 
 /**

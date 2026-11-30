@@ -52,7 +52,11 @@ function renderSummary(
       <ChangesSummary
         graph={graph}
         changes={changes}
-        names={{ taxonomyNames: TAXONOMY_NAMES, distinctions: {} }}
+        names={{
+          taxonomyNames: TAXONOMY_NAMES,
+          distinctions: {},
+          openings: {},
+        }}
       />
     </NextIntlClientProvider>,
   );
@@ -205,6 +209,7 @@ describe('ChangesSummary (R-133)', () => {
                 firstMove: { ply: 1, san: 'Nf6', whiteFirst: true },
               },
             },
+            openings: {},
           }}
         />
       </NextIntlClientProvider>,

@@ -1,9 +1,11 @@
 import {
+  namedPositions,
   START_KEY,
+  type NamedPositions,
   type RepertoireGraph,
   type RepertoireMove,
 } from '@mychess/chess';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import { graphOf, pathOf, TAIMANOV } from '../../../test/fixtures/repertoires';
@@ -23,14 +25,24 @@ function chapterIdOf(graph: RepertoireGraph): string {
   return chapter.id;
 }
 
+/**
+ * The bar at `path`, with the named positions the server sends the page
+ * (`chapterNamesOf`); `openings` stands in for a map without them.
+ */
 function renderBar(
   graph: RepertoireGraph,
   path: readonly RepertoireMove[],
+  openings: NamedPositions = namedPositions(graph),
 ): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <div data-testid="bar">
-        <BarPosition graph={graph} chapterId={chapterIdOf(graph)} path={path} />
+        <BarPosition
+          graph={graph}
+          chapterId={chapterIdOf(graph)}
+          path={path}
+          openings={openings}
+        />
       </div>
     </NextIntlClientProvider>,
   );
@@ -104,6 +116,19 @@ describe('BarPosition (R-263)', () => {
     const move = screen.getByText('1... Kd5');
     expect(move.nextElementSibling).toBeNull();
     expect(screen.queryByText(/ · /u)).toBeNull();
+  });
+
+  it('names the position only from the named positions the server sent, never the ECO table (S3 decision 17)', () => {
+    const graph = graphOf('1. e4 e5 2. Nf3 *');
+    const path = pathOf(graph, ['e4', 'e5', 'Nf3']);
+    // A position a builder edit just added: not in the map until it is sent again.
+    renderBar(graph, path, {});
+    expect(screen.getByText('2. Nf3').nextElementSibling).toBeNull();
+    cleanup();
+    renderBar(graph, path, {
+      [path[0]?.to ?? '']: { code: 'X01', name: 'Sent by the server' },
+    });
+    expect(screen.getByText('X01 · Sent by the server')).toBeDefined();
   });
 
   it('shows nothing at the chapter root', () => {

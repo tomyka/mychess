@@ -114,7 +114,7 @@ export function RepertoireShell({
   underComment = null,
   panelBasis,
 }: RepertoireShellProps): JSX.Element {
-  const { state, dispatch, board, play } = view;
+  const { state, board, play } = view;
   const { said, ...handlers }: Partial<Drawing> = drawing ?? {};
   const words = useBoardWords(name, state, board.view.fen, names);
   return (
@@ -129,9 +129,7 @@ export function RepertoireShell({
           {...handlers}
         />
       }
-      boardRow={
-        <BoardRow state={state} dispatch={dispatch} board={board} play={play} />
-      }
+      boardRow={<BoardRow view={view} openings={names.openings} />}
       barAction={barActionOf(state, panel.training)}
       builderRow={toolbar}
       status={

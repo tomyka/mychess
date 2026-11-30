@@ -30,10 +30,15 @@ import {
 
 const GRAPH = graphOf(LONDON);
 const AFTER_D4 = GRAPH.moves[0]?.to ?? '';
-const NAMES: ChapterNames = { taxonomyNames: {}, distinctions: {} };
+const NAMES: ChapterNames = {
+  taxonomyNames: {},
+  distinctions: {},
+  openings: {},
+};
 const SAVED_NAMES: ChapterNames = {
   taxonomyNames: { c1: 'London System' },
   distinctions: {},
+  openings: {},
 };
 const b = MESSAGES.repertoires.builder;
 

@@ -1,6 +1,11 @@
 import type { Config } from '@lichess-org/chessground/config';
 import type { Key } from '@lichess-org/chessground/types';
-import { moveKey, START_KEY, type RepertoireGraph } from '@mychess/chess';
+import {
+  moveKey,
+  namedPositions,
+  START_KEY,
+  type RepertoireGraph,
+} from '@mychess/chess';
 import {
   act,
   cleanup,
@@ -70,7 +75,11 @@ function View({
     <RepertoireShell
       topBar={<h1>Londono sistema</h1>}
       name="Londono sistema"
-      names={{ taxonomyNames: {}, distinctions: {} }}
+      names={{
+        taxonomyNames: {},
+        distinctions: {},
+        openings: namedPositions(graph),
+      }}
       view={view}
       toolbar={<p>Įrankiai</p>}
       panel={{

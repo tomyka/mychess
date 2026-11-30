@@ -54,7 +54,7 @@ const LONDON_DATA: RepertoirePageData = {
   repertoire: { id: ID, side: 'white', name: 'Londono sistema', version: 2 },
   graph: graphOf(LONDON),
   notes: {},
-  names: { taxonomyNames: {}, distinctions: {} },
+  names: { taxonomyNames: {}, distinctions: {}, openings: {} },
   coachNotes: [],
   forkNotes: [],
   training: pageTraining(

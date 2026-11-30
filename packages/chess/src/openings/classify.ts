@@ -8,6 +8,7 @@ import { Chess } from 'chess.js';
 import { positionKey } from '../position-key';
 import type { ChapterNameSource } from '../repertoire/graph';
 import { ECO, ECO_FAMILIES, type EcoEntry } from './data/eco';
+import { deepestNamed } from './path-opening';
 
 /** What a chapter is called: a text to show, or a message key to translate. */
 export type ChapterName =
@@ -44,19 +45,18 @@ const FAMILY_BY_CODE: ReadonlyMap<string, EcoEntry> = new Map(
   ECO_FAMILIES.map((entry) => [entry.code, entry] as const),
 );
 
+/** The named line that ends in position `key`, if any. */
+export function namedLineAt(key: string): EcoEntry | undefined {
+  return BY_POSITION.get(key);
+}
+
 /**
  * The deepest named line among `keys`, the positions a line passes through
  * in order, or null. A position already passed (a repetition) is not a new
  * match, so returning to a shallower opening keeps the one found further on.
  */
 export function classifyKeys(keys: readonly string[]): EcoEntry | null {
-  const reached = new Set<string>();
-  let found: EcoEntry | null = null;
-  for (const key of keys) {
-    if (!reached.has(key)) found = BY_POSITION.get(key) ?? found;
-    reached.add(key);
-  }
-  return found;
+  return deepestNamed(keys, namedLineAt);
 }
 
 /**

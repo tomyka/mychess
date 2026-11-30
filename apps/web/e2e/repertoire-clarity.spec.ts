@@ -8,7 +8,8 @@
 // (docs/personas/u1400.md) and Dovydas's long chapter
 // (docs/personas/2000plus.md).
 import {
-  pathOpening,
+  namedPositions,
+  openingOnPath,
   type RepertoireGraph,
   type RepertoireMove,
 } from '@mychess/chess';
@@ -50,7 +51,7 @@ function pathAlong(
 
 /** What the desktop bar says of the opening at the end of `sans` (R-263). */
 function openingText(graph: RepertoireGraph, sans: readonly string[]): string {
-  const opening = pathOpening(pathAlong(graph, sans));
+  const opening = openingOnPath(pathAlong(graph, sans), namedPositions(graph));
   if (opening === null) throw new Error(`${sans.join(' ')} names no opening`);
   return format(en.repertoires.bar.opening, {
     code: opening.code,

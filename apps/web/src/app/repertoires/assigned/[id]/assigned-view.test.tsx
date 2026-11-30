@@ -94,7 +94,7 @@ const DATA: AssignedRepertoirePage = {
   paused: false,
   deadline: null,
   overdue: false,
-  names: { taxonomyNames: {}, distinctions: {} },
+  names: { taxonomyNames: {}, distinctions: {}, openings: {} },
   changes: { added: [], removed: [], commentsChanged: 0 },
 };
 

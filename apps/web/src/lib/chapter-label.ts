@@ -2,6 +2,7 @@ import {
   moveNumber,
   type Chapter,
   type ChapterDistinction,
+  type NamedPositions,
 } from '@mychess/chess';
 
 /**
@@ -32,6 +33,13 @@ export interface ChapterNames {
   readonly taxonomyNames: Readonly<Record<string, string>>;
   /** `chapterDistinctions` by chapter id. */
   readonly distinctions: Readonly<Record<string, ChapterDistinction>>;
+  /**
+   * The repertoire's named positions (`namedPositions`), which name the
+   * position in the desktop bar (R-263, `openingOnPath`). A position a
+   * builder edit adds is in it once a save sends the names again or the
+   * page reloads; until then its name simply does not show.
+   */
+  readonly openings: NamedPositions;
 }
 
 /** Keeps a move's number and its SAN on one line on a phone. */

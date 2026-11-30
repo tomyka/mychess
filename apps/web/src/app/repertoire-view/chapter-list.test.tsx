@@ -39,6 +39,7 @@ function renderList(over: Partial<ChapterListProps> = {}) {
         names={{
           taxonomyNames: { c1: 'London System' },
           distinctions: {},
+          openings: {},
         }}
         onSelect={onSelect}
         {...over}
@@ -125,6 +126,7 @@ describe('ChapterList', () => {
             firstMove: { ply: 2, san: 'Nc3', whiteFirst: true },
           },
         },
+        openings: {},
       },
     });
     const trigger = screen.getByRole('button', {
@@ -288,6 +290,7 @@ describe('ChapterList in builder mode', () => {
             firstMove: { ply: 2, san: 'Nc3', whiteFirst: true },
           },
         },
+        openings: {},
       },
       builder: { disabled: false, onAdd: vi.fn(), onRename, onDelete: vi.fn() },
     });
