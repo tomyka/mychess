@@ -401,7 +401,7 @@ describe('trainedRows (R-221)', () => {
         due: 8,
         // Every move is tracked: nothing is left to learn.
         toLearn: 0,
-        action: 'review',
+        action: { kind: 'review', count: 8 },
         standing: {
           counts: { notStarted: 0, skipped: 0, due: 8, learned: 0 },
           mastered: false,
@@ -460,7 +460,7 @@ describe('trainedRows (R-221)', () => {
     });
     const rows = await trainedRows(ROKAS);
     expect(rows.map((r) => [r.repertoireId, r.due, r.action])).toEqual([
-      [OTHER, 1, 'review'],
+      [OTHER, 1, { kind: 'review', count: 1 }],
       [ID, 0, null],
     ]);
   });
