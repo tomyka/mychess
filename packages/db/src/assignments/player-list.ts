@@ -122,31 +122,55 @@ export function playerAssignments(
 ): Promise<PlayerAssignment[]> {
   return db.transaction(async (tx) => {
     const live = await loadLive(tx, playerId);
-    const names = await namesOf(
-      tx,
-      live.map(({ assignment }) => assignment.coachId),
-    );
-    const latest = await latestChanges(
-      tx,
-      live.map(({ assignment }) => assignment.repertoireId),
-    );
     const tracked = await trackedOf(
       tx,
       playerId,
       live.map(({ loaded }) => loaded.graph),
     );
+    const itemFor = await assignmentItems(tx, live, { tracked, now });
     return live
-      .map((entry) =>
-        itemOf(
-          {
-            ...entry,
-            coachName: names.get(entry.assignment.coachId) ?? '',
-            latest: latest.get(entry.assignment.repertoireId),
-            tracked,
-          },
-          now,
-        ),
-      )
+      .map(itemFor)
       .sort(byName((one) => ({ name: one.name, id: one.repertoireId })));
   }, REPEATABLE_READ);
+}
+
+/** What an item is worked out from besides its assignment. */
+interface ItemContext {
+  /**
+   * The player's tracked keys (R-129, R-181): at least those of the live
+   * assignments' player moves that have a Review; any other key is not read.
+   */
+  readonly tracked: ReadonlySet<string>;
+  readonly now: Date;
+}
+
+/**
+ * What playerAssignments lists of each of `live`, the player's live
+ * assignments as loadLive read them: reads their coaches and latest
+ * changes once, and gives the item of each. Package-internal; run it in
+ * the caller's REPEATABLE_READ transaction.
+ */
+export async function assignmentItems(
+  tx: Executor,
+  live: readonly LiveAssignment[],
+  { tracked, now }: ItemContext,
+): Promise<(entry: LiveAssignment) => PlayerAssignment> {
+  const names = await namesOf(
+    tx,
+    live.map(({ assignment }) => assignment.coachId),
+  );
+  const latest = await latestChanges(
+    tx,
+    live.map(({ assignment }) => assignment.repertoireId),
+  );
+  return (entry) =>
+    itemOf(
+      {
+        ...entry,
+        coachName: names.get(entry.assignment.coachId) ?? '',
+        latest: latest.get(entry.assignment.repertoireId),
+        tracked,
+      },
+      now,
+    );
 }

@@ -42,18 +42,18 @@ import {
 } from '../../src/app/fork-offer-actions';
 import { repertoireRoute } from '../../src/lib/routes';
 import {
-  assignedListItems,
   assignedRepertoireData,
   todayForkOffers,
-  type AssignedListItem,
   type TodayForkOffer,
 } from '../../src/server/assignment-pages';
 import { coachAssignData } from '../../src/server/coach-assignments';
 import { sharedRepertoireData } from '../../src/server/coach-pages';
 import {
-  ownRepertoires,
-  repertoirePageData,
-} from '../../src/server/repertoires';
+  repertoireCards,
+  type AssignedCardFacts,
+  type RepertoireCardData,
+} from '../../src/server/repertoire-cards';
+import { repertoirePageData } from '../../src/server/repertoires';
 import { requireOnboarded } from '../../src/server/session';
 import {
   actAs,
@@ -1351,21 +1351,46 @@ describe('the fork offer answers', () => {
   });
 });
 
+/** An assignment's card, as the tests below read it. */
+interface AssignedCard {
+  readonly repertoireId: string;
+  readonly name: string;
+  readonly side: string;
+  readonly coachName: string;
+  readonly badges: AssignedCardFacts['badges'];
+}
+
+/** The assignments' cards among `cards`, in their order. */
+const assignedCards = (cards: readonly RepertoireCardData[]): AssignedCard[] =>
+  cards.flatMap(({ id, name, side, facts }) =>
+    facts.kind === 'assigned'
+      ? [
+          {
+            repertoireId: id,
+            name,
+            side,
+            coachName: facts.coachName,
+            badges: facts.badges,
+          },
+        ]
+      : [],
+  );
+
 /**
  * The session account's assignments and offers, read as Today's page reads
- * them: the page's requireOnboarded, then for that account the assignments
- * its cards join (repertoireCards reads assignedListItems) and its offers.
+ * them: the page's requireOnboarded, then for that account its cards'
+ * assignments (repertoireCards) and its offers.
  */
 async function sessionToday(): Promise<{
-  readonly assigned: AssignedListItem[];
+  readonly assigned: AssignedCard[];
   readonly offers: TodayForkOffer[];
 }> {
   const account = await requireOnboarded();
-  const [assigned, offers] = await Promise.all([
-    assignedListItems(account),
+  const [cards, offers] = await Promise.all([
+    repertoireCards(account),
     todayForkOffers(account),
   ]);
-  return { assigned, offers };
+  return { assigned: assignedCards(cards), offers };
 }
 
 /**
@@ -1412,9 +1437,10 @@ describe('Today’s assignment facts and fork offers', () => {
     const people = await cast();
     const listed = async (who: Person): Promise<unknown> => {
       actAs(who);
-      return (await assignedListItems(await requireOnboarded())).map(
-        (one) => `${one.name} (${one.side}, ${one.coachName})`,
-      );
+      const cards = await repertoireCards(await requireOnboarded());
+      return assignedCards(cards)
+        .map((one) => `${one.name} (${one.side}, ${one.coachName})`)
+        .toSorted();
     };
     expect(await listed(people.rokas)).toEqual([
       'Londono sistema (white, Rimantas)',
@@ -1431,12 +1457,18 @@ describe('Today’s assignment facts and fork offers', () => {
     const { rokas, london } = await cast();
     actAs(rokas);
     await outcomeOf(forkAction({}, formOf({ repertoireId: london })));
-    const mine = await ownRepertoires(await requireOnboarded());
+    const cards = await repertoireCards(await requireOnboarded());
+    const mine = cards.flatMap(({ name, facts }) =>
+      facts.kind === 'own' ? [{ name, facts }] : [],
+    );
     expect(
-      mine.map(({ name, forkCoachName }) => ({ name, forkCoachName })),
+      mine.map(({ name, facts }) => ({
+        name,
+        forkCoachName: facts.forkCoachName,
+      })),
     ).toEqual([{ name: 'Londono sistema', forkCoachName: 'Rimantas' }]);
-    expect(Object.keys(mine[0] ?? {})).not.toContain('forkedFrom');
-    expect(JSON.stringify(mine)).not.toContain(london);
+    expect(Object.keys(mine[0]?.facts ?? {})).not.toContain('forkedFrom');
+    expect(JSON.stringify(cards)).not.toContain(london);
   });
 
   it('My repertoires still counts a player who forked the coach’s repertoire: teaching material, Assigned to 1 (#381)', async () => {
@@ -1444,10 +1476,13 @@ describe('Today’s assignment facts and fork offers', () => {
     actAs(rokas);
     await outcomeOf(forkAction({}, formOf({ repertoireId: london })));
     actAs(rimantas);
-    const londonCard = (await ownRepertoires(await requireOnboarded())).find(
+    const londonCard = (await repertoireCards(await requireOnboarded())).find(
       (one) => one.id === london,
     );
-    expect(londonCard).toMatchObject({ teaching: true, assignedTo: 1 });
+    expect(londonCard).toMatchObject({
+      training: null,
+      facts: { kind: 'own', assignedTo: 1 },
+    });
   });
 
   it('show the session player’s own pause, not another player’s', async () => {

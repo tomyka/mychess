@@ -4,9 +4,7 @@ import 'server-only';
 // again by the queries, which filter by owner (CLAUDE.md, decision 12), or
 // by the player's live assignment (R-202).
 import {
-  assignedByMe,
   assignedRepertoireForPlayer,
-  coachAssigneeCounts,
   coachNotesOn,
   forkCoachNotesOn,
   listPersonalNotes,
@@ -17,13 +15,10 @@ import {
   type CoachNote,
   type ForkCoachNote,
   type LoadedRepertoire,
-  type RepertoireListItem,
 } from '@mychess/db';
 import {
   canEditRepertoire,
   canViewRepertoire,
-  isCoach,
-  isTeachingMaterial,
   REPERTOIRE_REFUSALS,
   type Account,
   type AccountRef,
@@ -102,45 +97,6 @@ export async function downloadableRepertoire(
     : { name: assigned.repertoire.name, graph: assigned.graph };
 }
 
-/**
- * One of the account's repertoires as My repertoires shows it: a Fork
- * carries only the name of the coach it came from (R-135, #328), never the
- * coach's repertoire id.
- */
-export type MyRepertoire = Omit<RepertoireListItem, 'forkedFrom'> & {
-  readonly forkCoachName: string | null;
-  /**
-   * How many players the coach's assignments of it reach (R-225), those
-   * who forked it included; 0 for a non-coach.
-   */
-  readonly assignedTo: number;
-  /**
-   * Assigned by the account to any player or group, an empty group
-   * included: teaching material, whose card shows no own standing (R-230).
-   */
-  readonly teaching: boolean;
-};
-
-/** The repertoires the account assigned as a coach; none for a non-coach. */
-function assignedByAccount(account: Account): Promise<ReadonlySet<string>> {
-  if (!isCoach(account)) return Promise.resolve(new Set());
-  return assignedByMe(getDb(), account.id);
-}
-
-/**
- * How many players each repertoire the account assigned reaches, those who
- * forked it included (assigneeCount, #381, #395), so the count agrees with
- * the teaching fact: one read for all of them, filtered by the session
- * coach in the query; none read when the account assigned nothing.
- */
-function assigneeCounts(
-  account: Account,
-  assigned: ReadonlySet<string>,
-): Promise<ReadonlyMap<string, number>> {
-  if (assigned.size === 0) return Promise.resolve(new Map());
-  return coachAssigneeCounts(getDb(), account.id);
-}
-
 /** One of the account's own repertoires a PGN import can add to. */
 export interface ImportTarget {
   readonly id: string;
@@ -156,31 +112,6 @@ export async function importTargets(): Promise<ImportTarget[]> {
   const account = await requireOnboarded();
   const items = await listRepertoires(getDb(), account.id);
   return items.map(({ id, name, side }) => ({ id, name, side }));
-}
-
-/**
- * `account`'s own repertoires as My repertoires shows them; `account` is
- * the session account the page already holds, never one from the request.
- */
-export async function ownRepertoires(
-  account: Account,
-): Promise<MyRepertoire[]> {
-  const items = await listRepertoires(getDb(), account.id);
-  const assigned = await assignedByAccount(account);
-  const counts = await assigneeCounts(account, assigned);
-  return items.map(({ forkedFrom, ...item }) => {
-    const teaching = isTeachingMaterial(
-      { kind: 'own', repertoire: { id: item.id } },
-      assigned,
-    );
-    return {
-      ...item,
-      forkCoachName: forkedFrom?.coachName ?? null,
-      // Only teaching material has an assignee.
-      assignedTo: teaching ? (counts.get(item.id) ?? 0) : 0,
-      teaching,
-    };
-  });
 }
 
 /**

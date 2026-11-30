@@ -7,25 +7,22 @@ import {
   type Standing,
   type TodayRow,
 } from '@mychess/chess';
-import type { TrainingSnapshot } from '@mychess/db';
+import type {
+  AssignedAccountRepertoire,
+  OwnAccountRepertoire,
+} from '@mychess/db';
 import type { Account } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AssignedListItem } from './assignment-pages';
-import { cardsOf, repertoireCards, type CardSources } from './repertoire-cards';
-import type { MyRepertoire } from './repertoires';
+import { cardsOf, repertoireCards } from './repertoire-cards';
 
 const server = vi.hoisted(() => ({
-  own: vi.fn<(account: unknown) => Promise<unknown>>(),
-  assigned: vi.fn<(account: unknown) => Promise<unknown>>(),
-  list: vi.fn<(account: unknown) => Promise<unknown>>(),
+  rows: vi.fn<(account: unknown) => Promise<unknown>>(),
   day: vi.fn<(account: unknown) => Promise<unknown>>(),
 }));
 
-// The loaders the cards join read the session account's rows in the db.
-vi.mock('./repertoires', () => ({ ownRepertoires: server.own }));
-vi.mock('./assignment-pages', () => ({ assignedListItems: server.assigned }));
+// The request-cached reads of the session account's repertoires and rows.
 vi.mock('./training', () => ({
-  trainedRows: server.list,
+  trainedRows: server.rows,
   trainingDay: server.day,
 }));
 
@@ -54,99 +51,80 @@ const row = (repertoireId: string, over: Partial<TodayRow> = {}): TodayRow => ({
   ...over,
 });
 
-const own = (id: string, name: string, teaching = false): MyRepertoire => ({
+const own = (
+  id: string,
+  name: string,
+  over: Partial<OwnAccountRepertoire> = {},
+): OwnAccountRepertoire => ({
+  kind: 'own',
   id,
   name,
   side: 'white',
   chapters: 1,
   moves: 5,
+  graph: ITALIAN,
   updatedAt: NOW,
   forkCoachName: null,
-  assignedTo: teaching ? 2 : 0,
-  teaching,
+  assignedTo: 0,
+  ...over,
 });
 
-const CARO_KANN: AssignedListItem = {
-  repertoireId: 'x',
+const CARO_KANN: AssignedAccountRepertoire = {
+  kind: 'assigned',
+  id: 'x',
   name: 'Caro-Kann',
   side: 'black',
   chapters: 2,
   moves: 30,
+  graph: emptyGraph('black'),
   coachName: 'R. Vaitkus',
   deadline: null,
   badges: { overdue: false, paused: true, updated: false },
 };
 
-const sources = (over: Partial<CardSources> = {}): CardSources => ({
-  own: [],
-  assigned: [],
-  rows: [],
-  graphs: new Map(),
-  ...over,
-});
-
 describe('cardsOf', () => {
-  it('keeps the training order of the rows', () => {
+  it('puts the cards in the domain’s card order: Today’s rows, then teaching material by name', () => {
     const cards = cardsOf(
-      sources({
-        own: [own('a', 'Alpha'), own('b', 'Beta')],
-        rows: [
-          row('b', { due: 2, action: { kind: 'review', count: 2 } }),
-          row('a'),
-        ],
-      }),
-    );
-    expect(cards.map((c) => c.id)).toEqual(['b', 'a']);
-  });
-
-  it('puts teaching material last, by name, without training (owner question 3)', () => {
-    const cards = cardsOf(
-      sources({
-        own: [
-          own('t2', 'Zeta', true),
-          own('a', 'Alpha'),
-          own('t1', 'Eta', true),
-        ],
-        rows: [row('a')],
-      }),
+      [
+        own('t2', 'Zeta', { assignedTo: 2 }),
+        own('a', 'Alpha'),
+        own('b', 'Beta'),
+        own('t1', 'Eta', { assignedTo: 1 }),
+      ],
+      [row('b', { due: 2, action: { kind: 'review', count: 2 } }), row('a')],
     );
     expect(cards.map((c) => [c.id, c.training === null])).toEqual([
+      ['b', false],
       ['a', false],
       ['t1', true],
       ['t2', true],
     ]);
   });
 
-  it('shows each card’s split position, the start one when its graph is missing', () => {
+  it('shows each card’s split position', () => {
     const cards = cardsOf(
-      sources({
-        own: [own('a', 'Alpha'), own('b', 'Beta'), own('t', 'Teach', true)],
-        rows: [row('a'), row('b')],
-        graphs: new Map([
-          ['a', ITALIAN],
-          ['t', SICILIAN],
-        ]),
-      }),
+      [own('a', 'Alpha'), own('t', 'Teach', { graph: SICILIAN }), CARO_KANN],
+      [row('a'), row('x')],
     );
     expect(cards.map((c) => c.splitKey)).toEqual([
       splitPosition(ITALIAN),
       START_KEY,
       splitPosition(SICILIAN),
     ]);
-    expect(splitPosition(SICILIAN)).not.toBe(START_KEY);
+    expect(splitPosition(ITALIAN)).not.toBe(START_KEY);
+    expect(splitPosition(SICILIAN)).not.toBe(splitPosition(ITALIAN));
   });
 
-  it('gives an own repertoire its facts and counts', () => {
-    const cards = cardsOf(
-      sources({
-        own: [{ ...own('a', 'Alpha'), forkCoachName: 'R. Vaitkus' }],
-        rows: [row('a')],
-      }),
+  it('gives an own repertoire its facts and counts, and no graph', () => {
+    const [card] = cardsOf(
+      [own('a', 'Alpha', { forkCoachName: 'R. Vaitkus' })],
+      [row('a')],
     );
-    expect(cards[0]).toMatchObject({
+    expect(card).toEqual({
       id: 'a',
       name: 'Alpha',
       side: 'white',
+      splitKey: splitPosition(ITALIAN),
       chapters: 1,
       moves: 5,
       facts: {
@@ -155,12 +133,13 @@ describe('cardsOf', () => {
         forkCoachName: 'R. Vaitkus',
         assignedTo: 0,
       },
+      training: row('a'),
     });
   });
 
   it('gives teaching material its assignee count', () => {
-    const cards = cardsOf(sources({ own: [own('t', 'Teach', true)] }));
-    expect(cards[0]?.facts).toEqual({
+    const [card] = cardsOf([own('t', 'Teach', { assignedTo: 2 })], []);
+    expect(card?.facts).toEqual({
       kind: 'own',
       updatedAt: NOW,
       forkCoachName: null,
@@ -169,14 +148,8 @@ describe('cardsOf', () => {
   });
 
   it('gives an assignment its coach, deadline and badges', () => {
-    const cards = cardsOf(
-      sources({
-        assigned: [CARO_KANN],
-        rows: [row('x')],
-        graphs: new Map([['x', emptyGraph('black')]]),
-      }),
-    );
-    expect(cards[0]).toMatchObject({
+    const [card] = cardsOf([CARO_KANN], [row('x')]);
+    expect(card).toMatchObject({
       id: 'x',
       name: 'Caro-Kann',
       side: 'black',
@@ -184,7 +157,7 @@ describe('cardsOf', () => {
       moves: 30,
       splitKey: START_KEY,
     });
-    expect(cards[0]?.facts).toEqual({
+    expect(card?.facts).toEqual({
       kind: 'assigned',
       coachName: 'R. Vaitkus',
       deadline: null,
@@ -193,31 +166,16 @@ describe('cardsOf', () => {
   });
 
   it('carries a row’s standing, due and action as the card’s training', () => {
-    const cards = cardsOf(
-      sources({
-        own: [own('a', 'Alpha')],
-        rows: [
-          row('a', {
-            due: 1,
-            toLearn: 4,
-            action: { kind: 'learn', count: 4 },
-          }),
-        ],
-      }),
-    );
-    expect(cards[0]?.training).toEqual({
-      standing: STANDING,
-      due: 1,
+    const learn = row('a', {
+      toLearn: 4,
       action: { kind: 'learn', count: 4 },
     });
-  });
-
-  it('leaves out a row with neither an own repertoire nor an assignment', () => {
-    expect(cardsOf(sources({ rows: [row('gone')] }))).toEqual([]);
-  });
-
-  it('leaves out an own repertoire the account neither trains nor teaches', () => {
-    expect(cardsOf(sources({ own: [own('a', 'Alpha')] }))).toEqual([]);
+    const [card] = cardsOf([own('a', 'Alpha')], [learn]);
+    expect(card?.training).toMatchObject({
+      standing: STANDING,
+      due: 0,
+      action: { kind: 'learn', count: 4 },
+    });
   });
 });
 
@@ -235,68 +193,22 @@ const ACCOUNT: Account = {
   createdAt: NOW,
 };
 
-interface Held {
-  readonly id: string;
-  readonly graph: RepertoireGraph;
-}
-
-/**
- * A training day read whose snapshot holds `entries` and `others`: only
- * the parts of the snapshot the cards read.
- */
-function dayRead(
-  entries: readonly Held[],
-  others: readonly Held[],
-): {
-  snapshot: {
-    entries: { repertoire: Held }[];
-    others: Pick<TrainingSnapshot['others'][number], 'id' | 'graph'>[];
-  };
-} {
-  return {
-    snapshot: {
-      entries: entries.map((repertoire) => ({ repertoire })),
-      others: others.map(({ id, graph: g }) => ({
-        id,
-        name: id,
-        side: 'white',
-        graph: g,
-      })),
-    },
-  };
-}
-
 describe('repertoireCards', () => {
   beforeEach(() => {
-    server.own.mockResolvedValue([own('a', 'Alpha'), own('t', 'Teach', true)]);
-    server.assigned.mockResolvedValue([CARO_KANN]);
-    server.list.mockResolvedValue([row('x'), row('a')]);
-    server.day.mockResolvedValue(
-      dayRead(
-        [
-          { id: 'a', graph: ITALIAN },
-          { id: 'x', graph: emptyGraph('black') },
-        ],
-        [{ id: 't', graph: SICILIAN }],
-      ),
-    );
+    server.day.mockResolvedValue({
+      repertoires: [own('a', 'Alpha'), own('t', 'Teach'), CARO_KANN],
+    });
+    server.rows.mockResolvedValue([row('x'), row('a')]);
   });
 
-  it('joins the session account’s repertoires, assignments and training', async () => {
+  it('reads the session account’s repertoires and rows into cards', async () => {
     const cards = await repertoireCards(ACCOUNT);
-    expect(cards.map((c) => [c.id, c.splitKey])).toEqual([
-      ['x', START_KEY],
-      ['a', splitPosition(ITALIAN)],
-      ['t', splitPosition(SICILIAN)],
+    expect(cards.map((c) => [c.id, c.training === null])).toEqual([
+      ['x', false],
+      ['a', false],
+      ['t', true],
     ]);
-    for (const loader of [server.own, server.assigned, server.list, server.day])
+    for (const loader of [server.day, server.rows])
       expect(loader).toHaveBeenCalledWith(ACCOUNT);
-  });
-
-  it('shows the start position for every card when the account trains nothing', async () => {
-    server.day.mockResolvedValue(undefined);
-    server.list.mockResolvedValue([]);
-    const cards = await repertoireCards(ACCOUNT);
-    expect(cards.map((c) => [c.id, c.splitKey])).toEqual([['t', START_KEY]]);
   });
 });

@@ -27,6 +27,8 @@ const server = vi.hoisted(() => ({
         now: Date,
       ) => Promise<unknown>
     >(),
+  account:
+    vi.fn<(db: unknown, accountId: string, now: Date) => Promise<unknown>>(),
 }));
 
 const notes = vi.hoisted(() => ({
@@ -56,6 +58,7 @@ const notes = vi.hoisted(() => ({
 
 vi.mock('@mychess/db', () => ({
   trainingSnapshot: server.snapshot,
+  accountRepertoires: server.account,
   coachNotesOn: notes.shared,
   forkCoachNotesOn: notes.kept,
 }));
@@ -113,9 +116,27 @@ const SNAPSHOT: TrainingSnapshot = {
   settings: { sessionSize: 20, newPerDay: 5, learnArrows: false },
 };
 
+/** The all-repertoire snapshot of a player who trains nothing. */
+const NOTHING: TrainingSnapshot = {
+  ...SNAPSHOT,
+  entries: [],
+  others: [],
+  reviews: new Map(),
+  tracked: new Set(),
+  knownWithoutLearning: new Set(),
+  learnedToday: new Map(),
+  newPerDayOf: new Map(),
+};
+
+/** The account read (accountRepertoires) gives `snapshot`; its cards are the cards' own test. */
+const everySnapshot = (snapshot: TrainingSnapshot) =>
+  server.account.mockResolvedValue({ snapshot, repertoires: [] });
+
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
   server.snapshot.mockReset().mockResolvedValue(SNAPSHOT);
+  server.account.mockReset();
+  everySnapshot(SNAPSHOT);
   notes.shared.mockReset().mockResolvedValue([]);
   notes.kept.mockReset().mockResolvedValue([]);
   return () => {
@@ -275,19 +296,15 @@ function londonDue(due: readonly string[]): TrainingSnapshot {
 describe('todaySummary (U1-M1-3)', () => {
   it("reads the session account's every repertoire as of now, and no coach notes", async () => {
     await todaySummary(ROKAS);
-    expect(server.snapshot).toHaveBeenCalledExactlyOnceWith(
-      DB,
-      'rokas',
-      { kind: 'all' },
-      NOW,
-    );
+    expect(server.account).toHaveBeenCalledExactlyOnceWith(DB, 'rokas', NOW);
+    expect(server.snapshot).not.toHaveBeenCalled();
     expect(notes.shared).not.toHaveBeenCalled();
     expect(notes.kept).not.toHaveBeenCalled();
   });
 
   it('counts the due moves and rounds the minutes up', async () => {
     expect(LONDON_KEYS).toHaveLength(8);
-    server.snapshot.mockResolvedValue(londonDue(LONDON_KEYS));
+    everySnapshot(londonDue(LONDON_KEYS));
     // 8 moves at 8 s: 64 s, about 2 minutes. No rows: the shell's badge
     // reads this on every page.
     expect(await todaySummary(ROKAS)).toEqual({
@@ -297,12 +314,12 @@ describe('todaySummary (U1-M1-3)', () => {
       nextDue: null,
       learnRepertoireId: null,
     });
-    server.snapshot.mockResolvedValue(londonDue(LONDON_KEYS.slice(0, 1)));
+    everySnapshot(londonDue(LONDON_KEYS.slice(0, 1)));
     expect(await todaySummary(ROKAS)).toMatchObject({ due: 1, minutes: 1 });
   });
 
   it('gives the next review time when nothing is due', async () => {
-    server.snapshot.mockResolvedValue(londonDue([]));
+    everySnapshot(londonDue([]));
     expect(await todaySummary(ROKAS)).toEqual({
       due: 0,
       toLearn: 0,
@@ -313,7 +330,7 @@ describe('todaySummary (U1-M1-3)', () => {
   });
 
   it('is all zero when the player trains nothing', async () => {
-    server.snapshot.mockResolvedValue(undefined);
+    everySnapshot(NOTHING);
     expect(await todaySummary(ROKAS)).toEqual({
       due: 0,
       toLearn: 0,
@@ -338,7 +355,7 @@ describe('todaySummary (U1-M1-3)', () => {
       knownWithoutLearning: new Set<string>(),
     };
     // The Taimanovas set to 0 a day is passed over; the London has 2 of its 5 left.
-    server.snapshot.mockResolvedValue({
+    everySnapshot({
       ...untouched,
       newPerDayOf: new Map([[OTHER, 0]]),
     });
@@ -347,13 +364,13 @@ describe('todaySummary (U1-M1-3)', () => {
       learnRepertoireId: ID,
     });
     // With its own 7 a day, the Taimanovas is next, with all 7.
-    server.snapshot.mockResolvedValue(untouched);
+    everySnapshot(untouched);
     expect(await todaySummary(ROKAS)).toMatchObject({
       toLearn: 7,
       learnRepertoireId: OTHER,
     });
     // Neither has a move left today: no repertoire to learn.
-    server.snapshot.mockResolvedValue({
+    everySnapshot({
       ...untouched,
       newPerDayOf: new Map([
         [OTHER, 0],
@@ -368,7 +385,7 @@ describe('todaySummary (U1-M1-3)', () => {
 
   it('counts the new moves today’s allowance leaves', async () => {
     // Nothing learned yet: 5 a day, 3 learned today.
-    server.snapshot.mockResolvedValue({
+    everySnapshot({
       ...londonDue([]),
       reviews: new Map(),
       tracked: new Set(),
@@ -385,16 +402,12 @@ describe('todaySummary (U1-M1-3)', () => {
 describe('trainedRows (R-221)', () => {
   it("reads the session account's every repertoire as of now", async () => {
     await trainedRows(ROKAS);
-    expect(server.snapshot).toHaveBeenCalledExactlyOnceWith(
-      DB,
-      'rokas',
-      { kind: 'all' },
-      NOW,
-    );
+    expect(server.account).toHaveBeenCalledExactlyOnceWith(DB, 'rokas', NOW);
+    expect(server.snapshot).not.toHaveBeenCalled();
   });
 
   it('gives each repertoire its due count, action and standing', async () => {
-    server.snapshot.mockResolvedValue(londonDue(LONDON_KEYS));
+    everySnapshot(londonDue(LONDON_KEYS));
     expect(await trainedRows(ROKAS)).toEqual([
       {
         repertoireId: ID,
@@ -411,7 +424,7 @@ describe('trainedRows (R-221)', () => {
   });
 
   it('still lists a repertoire with nothing due', async () => {
-    server.snapshot.mockResolvedValue(londonDue([]));
+    everySnapshot(londonDue([]));
     expect(await trainedRows(ROKAS)).toMatchObject([
       {
         repertoireId: ID,
@@ -424,7 +437,7 @@ describe('trainedRows (R-221)', () => {
 
   it('counts a move entered by "I know this" as skipped (R-151)', async () => {
     const [known = ''] = LONDON_KEYS;
-    server.snapshot.mockResolvedValue({
+    everySnapshot({
       ...londonDue([]),
       knownWithoutLearning: new Set([known]),
     });
@@ -438,7 +451,7 @@ describe('trainedRows (R-221)', () => {
   });
 
   it('lists nothing when the player trains nothing', async () => {
-    server.snapshot.mockResolvedValue(undefined);
+    everySnapshot(NOTHING);
     expect(await trainedRows(ROKAS)).toEqual([]);
   });
 
@@ -447,7 +460,7 @@ describe('trainedRows (R-221)', () => {
     const london = londonDue([]);
     const [taimanovKey = ''] = playerKeys(TAIMANOV_GRAPH);
     const early = review(taimanovKey);
-    server.snapshot.mockResolvedValue({
+    everySnapshot({
       ...london,
       entries: [...SNAPSHOT.entries]
         .reverse()
@@ -470,7 +483,7 @@ describe('trainedRows (R-221)', () => {
     const [taimanovKey = ''] = playerKeys(TAIMANOV_GRAPH);
     const early = review(taimanovKey);
     const earlier = new Date(NOW.getTime() - 60 * 60 * 1000);
-    server.snapshot.mockResolvedValue({
+    everySnapshot({
       ...london,
       entries: SNAPSHOT.entries.map((e) => ({
         ...e,

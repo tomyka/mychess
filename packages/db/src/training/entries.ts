@@ -16,7 +16,11 @@ import { z } from 'zod';
 import { assignments } from '../assignment-schema';
 import { REPEATABLE_READ, type Executor } from '../client';
 import { namesOf } from '../assignments/names';
-import { trainingRows, trainingSources } from '../assignments/player-training';
+import {
+  trainingRows,
+  trainingSources,
+  type TrainingSources,
+} from '../assignments/player-training';
 
 const assignedRowsSchema = z.array(z.object({ repertoireId: z.uuid() }));
 
@@ -127,34 +131,46 @@ export function trainingEntries(
   db: Executor,
   playerId: string,
 ): Promise<TrainingRepertoireEntry[]> {
-  return db.transaction(async (tx) => {
-    const { own, assigned } = await trainingSources(tx, playerId);
-    const coaches = await namesOf(
-      tx,
-      assigned.map(({ loaded }) => loaded.repertoire.ownerId),
-    );
-    const ownEntries = own.map(
-      ({ repertoire, graph }, position): TrainingRepertoireEntry => ({
-        ...ownPlace(position),
-        repertoire: { id: repertoire.id, graph, active: true },
-        name: repertoire.name,
-        side: repertoire.side,
-        coachName: null,
-      }),
-    );
-    const assignedEntries = assigned.map(
-      ({ assignment, loaded }, index): TrainingRepertoireEntry => ({
-        ...assignedPlace(assignment, own.length + index),
-        repertoire: {
-          id: assignment.repertoireId,
-          graph: loaded.graph,
-          active: isTrainingActive(assignment.pausedAt),
-        },
-        name: loaded.repertoire.name,
-        side: loaded.repertoire.side,
-        coachName: coachOf(coaches, loaded.repertoire.ownerId),
-      }),
-    );
-    return learnOrder([...ownEntries, ...assignedEntries]);
-  }, REPEATABLE_READ);
+  return db.transaction(
+    async (tx) => entriesOf(tx, await trainingSources(tx, playerId)),
+    REPEATABLE_READ,
+  );
+}
+
+/**
+ * trainingEntries of `sources`, what the player trains as trainingSources
+ * loaded it: reads only the coaches' names. Package-internal; run it in the
+ * caller's REPEATABLE_READ transaction.
+ */
+export async function entriesOf(
+  tx: Executor,
+  { own, assigned }: TrainingSources,
+): Promise<TrainingRepertoireEntry[]> {
+  const coaches = await namesOf(
+    tx,
+    assigned.map(({ loaded }) => loaded.repertoire.ownerId),
+  );
+  const ownEntries = own.map(
+    ({ repertoire, graph }, position): TrainingRepertoireEntry => ({
+      ...ownPlace(position),
+      repertoire: { id: repertoire.id, graph, active: true },
+      name: repertoire.name,
+      side: repertoire.side,
+      coachName: null,
+    }),
+  );
+  const assignedEntries = assigned.map(
+    ({ assignment, loaded }, index): TrainingRepertoireEntry => ({
+      ...assignedPlace(assignment, own.length + index),
+      repertoire: {
+        id: assignment.repertoireId,
+        graph: loaded.graph,
+        active: isTrainingActive(assignment.pausedAt),
+      },
+      name: loaded.repertoire.name,
+      side: loaded.repertoire.side,
+      coachName: coachOf(coaches, loaded.repertoire.ownerId),
+    }),
+  );
+  return learnOrder([...ownEntries, ...assignedEntries]);
 }

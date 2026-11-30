@@ -307,13 +307,43 @@ export async function ownRepertoireRows(
   db: Executor,
   ownerId: string,
 ): Promise<Repertoire[]> {
-  return z.array(repertoireSchema).parse(
+  const rows = await ownRows(db, ownerId);
+  return rows.map(({ repertoire }) => repertoire);
+}
+
+/** One of the owner's repertoires, with the coach a fork came from. */
+export interface OwnRow {
+  readonly repertoire: Repertoire;
+  /** forkOriginOf's coach (#328); null when it is no fork. */
+  readonly forkCoachName: string | null;
+}
+
+const ownRowsSchema = z.array(
+  repertoireSchema.extend({ forkCoachName: z.string().nullable() }),
+);
+
+/**
+ * ownRepertoireRows with each fork's coach, in one statement.
+ * Package-internal.
+ */
+export async function ownRows(
+  db: Executor,
+  ownerId: string,
+): Promise<OwnRow[]> {
+  const rows = ownRowsSchema.parse(
     await db
-      .select(metaColumns)
+      .select({
+        ...metaColumns,
+        forkCoachName: repertoires.forkedFromCoachName,
+      })
       .from(repertoires)
       .where(repertoireScope(db, ownScope(ownerId), 'view'))
       .orderBy(asc(repertoires.createdAt), asc(repertoires.id)),
   );
+  return rows.map(({ forkCoachName, ...repertoire }) => ({
+    repertoire,
+    forkCoachName,
+  }));
 }
 
 /** All of `ownerId`'s repertoires with their graphs, oldest first, read in one snapshot. */

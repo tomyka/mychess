@@ -305,6 +305,7 @@ export {
   type SignInRefusalReason,
 } from './sign-in';
 export { isTeachingMaterial } from './teaching';
+export { repertoireCardOrder, type CardInOrder } from './card-order';
 export {
   DEFAULT_TRAINING_SETTINGS,
   RESULT_KINDS,

@@ -242,6 +242,13 @@ export {
   type TrainingRepertoireEntry,
 } from './training/entries';
 export { type TrainingExport } from './training/export';
+export {
+  accountRepertoires,
+  type AccountRepertoire,
+  type AccountRepertoires,
+  type AssignedAccountRepertoire,
+  type OwnAccountRepertoire,
+} from './training/account-repertoires';
 export { knowCounts, learnAgain, markKnown } from './training/know';
 export {
   learnedByRepertoireBetween,

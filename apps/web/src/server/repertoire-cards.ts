@@ -1,19 +1,13 @@
 import 'server-only';
 // One card per repertoire on My repertoires and Today (R-241 to R-244,
-// #412): the account's own repertoires and live assignments, each with its
-// split position and, where the account trains it, its training today, in
-// Today's order (R-207, R-145); teaching material (R-230) last, by name
-// (R-247). Every read starts from the session account the page holds.
-import {
-  splitPosition,
-  START_KEY,
-  type RepertoireGraph,
-  type Side,
-  type TodayRow,
-} from '@mychess/chess';
-import { byName, type Account } from '@mychess/domain';
-import { assignedListItems, type AssignedListItem } from './assignment-pages';
-import { ownRepertoires, type MyRepertoire } from './repertoires';
+// #412): every repertoire the session account has, from one db read
+// (accountRepertoires, #413), each with its split position and, where the
+// account trains it, its training today, in the domain's card order
+// (repertoireCardOrder: Today's order, then teaching material by name,
+// R-247). Every read starts from the session account the page holds.
+import { splitPosition, type Side, type TodayRow } from '@mychess/chess';
+import type { AccountRepertoire, AssignedAccountRepertoire } from '@mychess/db';
+import { repertoireCardOrder, type Account } from '@mychess/domain';
 import { trainedRows, trainingDay } from './training';
 
 /** What an own repertoire's card says of it. */
@@ -29,8 +23,8 @@ interface OwnCardFacts {
 export interface AssignedCardFacts {
   readonly kind: 'assigned';
   readonly coachName: string;
-  readonly deadline: AssignedListItem['deadline'];
-  readonly badges: AssignedListItem['badges'];
+  readonly deadline: AssignedAccountRepertoire['deadline'];
+  readonly badges: AssignedAccountRepertoire['badges'];
 }
 
 /**
@@ -53,124 +47,51 @@ export interface RepertoireCardData {
   readonly training: CardTraining | null;
 }
 
-/** What the cards are joined from. */
-export interface CardSources {
-  readonly own: readonly MyRepertoire[];
-  readonly assigned: readonly AssignedListItem[];
-  /** Today's rows, in training order. */
-  readonly rows: readonly TodayRow[];
-  /** Each repertoire's graph by id, teaching material included. */
-  readonly graphs: ReadonlyMap<string, RepertoireGraph>;
+/** What `repertoire`'s card says of it, by its kind; no graph, no source id. */
+function factsOf(repertoire: AccountRepertoire): RepertoireCardData['facts'] {
+  if (repertoire.kind === 'own') {
+    const { updatedAt, forkCoachName, assignedTo } = repertoire;
+    return { kind: 'own', updatedAt, forkCoachName, assignedTo };
+  }
+  const { coachName, deadline, badges } = repertoire;
+  return { kind: 'assigned', coachName, deadline, badges };
 }
 
-type Base = Omit<RepertoireCardData, 'splitKey' | 'training'>;
-
-const ownBase = (r: MyRepertoire): Base => ({
-  id: r.id,
-  name: r.name,
-  side: r.side,
-  chapters: r.chapters,
-  moves: r.moves,
-  facts: {
-    kind: 'own',
-    updatedAt: r.updatedAt,
-    forkCoachName: r.forkCoachName,
-    assignedTo: r.assignedTo,
-  },
+/** The card of `repertoire` with its Today row, or null for teaching material. */
+const cardOf = (
+  repertoire: AccountRepertoire,
+  training: CardTraining | null,
+): RepertoireCardData => ({
+  id: repertoire.id,
+  name: repertoire.name,
+  side: repertoire.side,
+  splitKey: splitPosition(repertoire.graph),
+  chapters: repertoire.chapters,
+  moves: repertoire.moves,
+  facts: factsOf(repertoire),
+  training,
 });
 
-const assignedBase = (a: AssignedListItem): Base => ({
-  id: a.repertoireId,
-  name: a.name,
-  side: a.side,
-  chapters: a.chapters,
-  moves: a.moves,
-  facts: {
-    kind: 'assigned',
-    coachName: a.coachName,
-    deadline: a.deadline,
-    badges: a.badges,
-  },
-});
-
-const trainingOf = (row: TodayRow): CardTraining => ({
-  standing: row.standing,
-  due: row.due,
-  action: row.action,
-});
-
-const byCardName = byName((card: RepertoireCardData) => ({
-  name: card.name,
-  id: card.id,
-}));
-
-/**
- * The cards in the rows' order, then teaching material by name. A row with
- * neither an own repertoire nor an assignment (one that ended between the
- * reads) has no card; a card whose graph is missing shows the start
- * position.
- */
-export function cardsOf({
-  own,
-  assigned,
-  rows,
-  graphs,
-}: CardSources): RepertoireCardData[] {
-  const bases = new Map<string, Base>([
-    ...own.map((r) => [r.id, ownBase(r)] as const),
-    ...assigned.map((a) => [a.repertoireId, assignedBase(a)] as const),
-  ]);
-  const card = (
-    base: Base,
-    training: CardTraining | null,
-  ): RepertoireCardData => {
-    const graph = graphs.get(base.id);
-    return {
-      ...base,
-      splitKey: graph === undefined ? START_KEY : splitPosition(graph),
-      training,
-    };
-  };
-  const trained = rows.flatMap((row) => {
-    const base = bases.get(row.repertoireId);
-    return base === undefined ? [] : [card(base, trainingOf(row))];
-  });
-  const teaching = own
-    .filter((r) => r.teaching)
-    .map((r) => card(ownBase(r), null))
-    .toSorted(byCardName);
-  return [...trained, ...teaching];
-}
-
-/**
- * The graphs of every repertoire the account's all-repertoire snapshot
- * holds: the trained entries and, as `others`, its teaching material.
- */
-async function snapshotGraphs(
-  account: Account,
-): Promise<ReadonlyMap<string, RepertoireGraph>> {
-  const read = await trainingDay(account);
-  if (read === undefined) return new Map();
-  const { entries, others } = read.snapshot;
-  return new Map([
-    ...entries.map((e) => [e.repertoire.id, e.repertoire.graph] as const),
-    ...others.map((o) => [o.id, o.graph] as const),
-  ]);
-}
+/** The cards of `repertoires` in card order; `rows` are Today's rows of the same read. */
+export const cardsOf = (
+  repertoires: readonly AccountRepertoire[],
+  rows: readonly TodayRow[],
+): RepertoireCardData[] =>
+  repertoireCardOrder(repertoires, rows).map(({ repertoire, training }) =>
+    cardOf(repertoire, training),
+  );
 
 /**
  * The session account's cards; `account` is the session account the page
- * already holds, never one from the request. The training reads are the
+ * already holds, never one from the request. The reads are the
  * request-cached ones Today and the shell's badge share.
  */
 export async function repertoireCards(
   account: Account,
 ): Promise<RepertoireCardData[]> {
-  const [own, assigned, rows, graphs] = await Promise.all([
-    ownRepertoires(account),
-    assignedListItems(account),
+  const [{ repertoires }, rows] = await Promise.all([
+    trainingDay(account),
     trainedRows(account),
-    snapshotGraphs(account),
   ]);
-  return cardsOf({ own, assigned, rows, graphs });
+  return cardsOf(repertoires, rows);
 }

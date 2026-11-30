@@ -9,6 +9,7 @@ import { REPEATABLE_READ, type Executor } from '../client';
 import {
   graphRows,
   ownRepertoireRows,
+  ownRows,
   type LoadedRepertoire,
 } from '../repertoires/repository';
 import {
@@ -19,33 +20,39 @@ import {
 } from './player-live';
 
 /** The player's own repertoires, oldest first, loaded through the `own` scope. */
-async function ownLoaded(
-  tx: Executor,
-  playerId: string,
-): Promise<LoadedRepertoire[]> {
-  const out: LoadedRepertoire[] = [];
-  for (const repertoire of await ownRepertoireRows(tx, playerId))
+async function ownLoaded(tx: Executor, playerId: string): Promise<OwnLoaded[]> {
+  const out: OwnLoaded[] = [];
+  for (const { repertoire, forkCoachName } of await ownRows(tx, playerId))
     out.push({
       repertoire,
       graph: await graphRows(tx, repertoire.id, repertoire.side),
+      forkCoachName,
     });
   return out;
+}
+
+/** One of the player's own repertoires, loaded, with the coach a fork came from (#328). */
+export interface OwnLoaded extends LoadedRepertoire {
+  readonly forkCoachName: string | null;
+}
+
+/** What a player trains, loaded: their own repertoires and live assignments. */
+export interface TrainingSources {
+  readonly own: readonly OwnLoaded[];
+  readonly assigned: readonly LiveAssignment[];
 }
 
 /**
  * What `playerId` trains, loaded (S6's seam, lead decision 9): their own
  * repertoires oldest first, and those they have live by assignment
  * (usableAssignments: a forked one is absent, R-128). Exported for
- * training/entries.ts only, not from the package index; run it inside the
- * caller's REPEATABLE_READ transaction.
+ * training/ only, not from the package index; run it inside the caller's
+ * REPEATABLE_READ transaction.
  */
 export async function trainingSources(
   tx: Executor,
   playerId: string,
-): Promise<{
-  readonly own: LoadedRepertoire[];
-  readonly assigned: LiveAssignment[];
-}> {
+): Promise<TrainingSources> {
   return {
     own: await ownLoaded(tx, playerId),
     assigned: await loadLive(tx, playerId),

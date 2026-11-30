@@ -1,7 +1,7 @@
 import 'server-only';
 // What a player sees of their assignments: the page of a repertoire they
-// have by assignment (plan decisions 11 and 12), and each assignment's facts
-// and the fork offers on Today. The pages read the database only through these
+// have by assignment (plan decisions 11 and 12), and the fork offers on
+// Today. The pages read the database only through these
 // loaders, which start from the session account: an id from the path never
 // decides whose assignment is read (Today's loader is handed the session
 // account its page already read).
@@ -9,10 +9,8 @@ import {
   assignedRepertoireForPlayer,
   changesSince,
   openForkOffers,
-  playerAssignments,
   type AssignedRepertoire,
   type OpenForkOffer,
-  type PlayerAssignment,
 } from '@mychess/db';
 import type { MoveChanges } from '@mychess/chess';
 import type { Account } from '@mychess/domain';
@@ -119,57 +117,11 @@ export async function assignedManageData(
   return { repertoire: { id, name }, paused: assigned.paused };
 }
 
-/** An assignment under its side on My repertoires (#328). */
-export type AssignedListItem = Pick<
-  PlayerAssignment,
-  | 'repertoireId'
-  | 'name'
-  | 'side'
-  | 'chapters'
-  | 'moves'
-  | 'coachName'
-  | 'deadline'
-  | 'badges'
->;
-
 /** One open fork offer on Today (R-44, R-130). */
 export type TodayForkOffer = Pick<
   OpenForkOffer,
   'id' | 'name' | 'coachName' | 'daysLeft'
 >;
-
-/**
- * `player`'s live assignments as My repertoires lists them (#328),
- * individual and group merged (R-16), with their badges as Today shows
- * them; forked ones are left out (R-128). `player` is the session account
- * the page already holds, never an id from the request.
- */
-export async function assignedListItems(
-  player: Account,
-): Promise<AssignedListItem[]> {
-  const mine = await playerAssignments(getDb(), player.id, new Date());
-  return mine.map(
-    ({
-      repertoireId,
-      name,
-      side,
-      chapters,
-      moves,
-      coachName,
-      deadline,
-      badges,
-    }) => ({
-      repertoireId,
-      name,
-      side,
-      chapters,
-      moves,
-      coachName,
-      deadline,
-      badges,
-    }),
-  );
-}
 
 /**
  * `player`'s open fork offers as of now (R-44); Today's assignments come

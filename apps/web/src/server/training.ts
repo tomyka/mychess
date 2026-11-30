@@ -23,8 +23,10 @@ import {
   type TrainingMode,
 } from '@mychess/chess';
 import {
+  accountRepertoires,
   coachNotesOn,
   forkCoachNotesOn,
+  type AccountRepertoire,
   trainingSnapshot,
   type TrainingScope,
   type TrainingSnapshot,
@@ -192,36 +194,26 @@ export async function loadTraining(
 }
 
 /**
- * The session account's snapshot over every repertoire they train, read
- * once per request: Today's summary, Today's list and the shell's badge
- * share the one query. `cache` matches arguments by identity, which holds:
- * `getAccount` (server/session.ts) is itself request-cached, so every
- * caller in a request passes the same Account object.
+ * The session account's every repertoire (accountRepertoires) and its
+ * all-repertoire training snapshot, one db read, with its training day,
+ * built once per request: Today's summary, the repertoire cards and the
+ * shell's badge share the read and the day object, so chess works out its
+ * learn outlook (each repertoire's learn plan) once for all of them.
+ * `cache` matches arguments by identity, which holds: `getAccount`
+ * (server/session.ts) is itself request-cached, so every caller in a
+ * request passes the same Account object.
  */
-const allSnapshot = cache((account: Account) =>
-  readSnapshot(account, { kind: 'all' }),
-);
+export const trainingDay = cache(async (account: Account): Promise<DayRead> => {
+  const now = new Date();
+  const read = await accountRepertoires(getDb(), account.id, now);
+  return { ...read, now, day: snapshotDay(read.snapshot) };
+});
 
-/** The all-repertoire snapshot read, with its training day. */
+/** Every repertoire the account has, its all-repertoire snapshot read and its training day. */
 interface DayRead extends SnapshotRead {
+  readonly repertoires: readonly AccountRepertoire[];
   readonly day: TrainingDay;
 }
-
-/**
- * The session account's all-repertoire training read and its day, built
- * once per request: Today's summary and list and the repertoire cards read
- * the same day object, so chess works out its learn outlook (each
- * repertoire's learn plan) once for all of them.
- * Undefined only when the snapshot read is.
- */
-export const trainingDay = cache(
-  async (account: Account): Promise<DayRead | undefined> => {
-    const read = await allSnapshot(account);
-    return read === undefined
-      ? undefined
-      : { ...read, day: snapshotDay(read.snapshot) };
-  },
-);
 
 /** Today's summary (U1-M1-3): what is due and to learn, before starting. */
 export interface TodaySummary extends TrainingCounts {
@@ -241,21 +233,12 @@ export interface TodaySummary extends TrainingCounts {
  * computes no rows.
  */
 async function loadTodaySummary(account: Account): Promise<TodaySummary> {
-  const read = await trainingDay(account);
-  if (read === undefined)
-    return {
-      due: 0,
-      toLearn: 0,
-      minutes: 0,
-      nextDue: null,
-      learnRepertoireId: null,
-    };
-  const { day } = read;
-  const counts = trainingCounts(day, read.now);
+  const { day, now } = await trainingDay(account);
+  const counts = trainingCounts(day, now);
   return {
     ...counts,
     minutes: Math.ceil((counts.due * SECONDS_PER_REVIEW) / 60),
-    nextDue: nextDue(day, read.now),
+    nextDue: nextDue(day, now),
     learnRepertoireId: nextLearnRepertoire(day),
   };
 }
@@ -270,8 +253,8 @@ export const todaySummary = cache(loadTodaySummary);
  * per-repertoire work stays off the shell's badge.
  */
 async function loadTrainedRows(account: Account): Promise<TodayRow[]> {
-  const read = await trainingDay(account);
-  return read === undefined ? [] : todayRows(read.day, read.now);
+  const { day, now } = await trainingDay(account);
+  return todayRows(day, now);
 }
 
 /** trainedRows once per request. */

@@ -2,14 +2,12 @@ import type {
   AssignedRepertoire,
   ChangesSince,
   OpenForkOffer,
-  PlayerAssignment,
 } from '@mychess/db';
 import type { Account } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { graphOf, LONDON } from '../../test/fixtures/repertoires';
 import {
   assignedManageData,
-  assignedListItems,
   assignedRepertoireData,
   todayForkOffers,
 } from './assignment-pages';
@@ -28,14 +26,12 @@ const server = vi.hoisted(() => ({
       (db: unknown, playerId: string, id: string, now: Date) => Promise<unknown>
     >(),
   changes: vi.fn<(db: unknown, request: unknown) => Promise<unknown>>(),
-  mine: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   offers: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
 }));
 
 vi.mock('@mychess/db', () => ({
   assignedRepertoireForPlayer: server.assigned,
   changesSince: server.changes,
-  playerAssignments: server.mine,
   openForkOffers: server.offers,
 }));
 
@@ -164,20 +160,6 @@ describe('assignedManageData', () => {
   });
 });
 
-const MINE: PlayerAssignment = {
-  repertoireId: ID,
-  name: 'Londono sistema',
-  side: 'white',
-  chapters: 1,
-  moves: 4,
-  coachId: 'jonas',
-  coachName: 'Jonas',
-  deadline: '2026-11-30',
-  paused: false,
-  done: false,
-  badges: { overdue: false, paused: false, updated: true },
-};
-
 const OFFER: OpenForkOffer = {
   id: 'o-1',
   repertoireId: null,
@@ -210,7 +192,6 @@ describe('todayForkOffers', () => {
   it('reads the given player’s open fork offers, now (R-44)', async () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     try {
-      server.mine.mockReset();
       server.offers.mockResolvedValue([OFFER]);
       expect(await todayForkOffers(GABIJA)).toEqual([
         {
@@ -221,34 +202,6 @@ describe('todayForkOffers', () => {
         },
       ]);
       expect(server.offers).toHaveBeenCalledExactlyOnceWith(DB, 'gabija', NOW);
-      // Today's assignments come with its cards (repertoireCards), not here.
-      expect(server.mine).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-});
-
-describe('assignedListItems', () => {
-  it('reads the given player’s live assignments, now, as Today shows them (R-16)', async () => {
-    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
-    try {
-      server.mine.mockReset().mockResolvedValue([MINE]);
-      server.offers.mockReset();
-      expect(await assignedListItems(GABIJA)).toEqual([
-        {
-          repertoireId: ID,
-          name: 'Londono sistema',
-          side: 'white',
-          chapters: 1,
-          moves: 4,
-          coachName: 'Jonas',
-          deadline: '2026-11-30',
-          badges: MINE.badges,
-        },
-      ]);
-      expect(server.mine).toHaveBeenCalledExactlyOnceWith(DB, 'gabija', NOW);
-      expect(server.offers).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

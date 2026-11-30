@@ -82,10 +82,23 @@ export interface TrainingSnapshot {
 }
 
 /**
+ * The entries of `all` that every-repertoire training holds: all but the
+ * account's teaching material (R-230), read only for it. Package-internal;
+ * run it in the caller's REPEATABLE_READ transaction.
+ */
+export async function untaughtEntries(
+  tx: Executor,
+  playerId: string,
+  all: readonly TrainingRepertoireEntry[],
+): Promise<TrainingRepertoireEntry[]> {
+  const assigned = await assignedByMe(tx, playerId);
+  return all.filter((e) => !isTeachingMaterial(e, assigned));
+}
+
+/**
  * The entries the scope names; undefined when it names none the player
  * trains. Every repertoire leaves out the account's teaching material
- * (R-230), read only for it; one repertoire still names it, so Train here
- * works.
+ * (untaughtEntries); one repertoire still names it, so Train here works.
  */
 async function scoped(
   tx: Executor,
@@ -93,10 +106,7 @@ async function scoped(
   entries: readonly TrainingRepertoireEntry[],
   scope: TrainingScope,
 ): Promise<readonly TrainingRepertoireEntry[] | undefined> {
-  if (scope.kind === 'all') {
-    const assigned = await assignedByMe(tx, playerId);
-    return entries.filter((e) => !isTeachingMaterial(e, assigned));
-  }
+  if (scope.kind === 'all') return untaughtEntries(tx, playerId, entries);
   const named = entries.filter((e) => e.repertoire.id === scope.repertoireId);
   return named.length === 0 ? undefined : named;
 }
@@ -138,6 +148,47 @@ const knownWithoutLearningKeys = (
       .map(([key]) => key),
   );
 
+/** The entries a snapshot reads: every one the player trains, and those in scope. */
+interface SnapshotEntries {
+  readonly all: readonly TrainingRepertoireEntry[];
+  readonly entries: readonly TrainingRepertoireEntry[];
+}
+
+/**
+ * The player's training snapshot of `entries` among `all`, every entry
+ * they train (trainingEntries), at `now`. Package-internal; run it in the
+ * caller's REPEATABLE_READ transaction.
+ */
+export async function snapshotOf(
+  tx: Executor,
+  playerId: string,
+  { all, entries }: SnapshotEntries,
+  now: Date,
+): Promise<TrainingSnapshot> {
+  const stored = await reviewsOf(tx, playerId);
+  const held = repertoireKeys(all.map((e) => e.repertoire));
+  const reviews = heldReviews(stored, held);
+  return {
+    entries,
+    others: othersOf(all, entries),
+    reviews,
+    tracked: new Set(reviews.keys()),
+    knownWithoutLearning: knownWithoutLearningKeys(stored, held),
+    learnedToday: await learnedByRepertoireBetween(
+      tx,
+      playerId,
+      dayStart(now),
+      dayEnd(now),
+    ),
+    newPerDayOf: await ownNewPerDay(
+      tx,
+      playerId,
+      new Set(all.map((e) => e.repertoire.id)),
+    ),
+    settings: await accountSettings(tx, playerId),
+  };
+}
+
 /**
  * The player's training snapshot for `scope` at `now`; undefined when the
  * scope names a repertoire the player does not train (another player's, a
@@ -155,28 +206,8 @@ export async function trainingSnapshot(
   return db.transaction(async (tx) => {
     const all = await trainingEntries(tx, playerId);
     const entries = await scoped(tx, playerId, all, scope);
-    if (entries === undefined) return undefined;
-    const stored = await reviewsOf(tx, playerId);
-    const held = repertoireKeys(all.map((e) => e.repertoire));
-    const reviews = heldReviews(stored, held);
-    return {
-      entries,
-      others: othersOf(all, entries),
-      reviews,
-      tracked: new Set(reviews.keys()),
-      knownWithoutLearning: knownWithoutLearningKeys(stored, held),
-      learnedToday: await learnedByRepertoireBetween(
-        tx,
-        playerId,
-        dayStart(now),
-        dayEnd(now),
-      ),
-      newPerDayOf: await ownNewPerDay(
-        tx,
-        playerId,
-        new Set(all.map((e) => e.repertoire.id)),
-      ),
-      settings: await accountSettings(tx, playerId),
-    };
+    return entries === undefined
+      ? undefined
+      : snapshotOf(tx, playerId, { all, entries }, now);
   }, REPEATABLE_READ);
 }
