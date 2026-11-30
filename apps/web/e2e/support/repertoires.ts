@@ -55,6 +55,37 @@ export function anyCount(message: string): RegExp {
   return new RegExp(`^(?:${branches.join('|')})$`);
 }
 
+/** A My repertoires section, "Needs you today" or "Up to date" (R-242). */
+export const listSection = (page: Page, title: string): Locator =>
+  page.getByRole('region', { name: title, exact: true });
+
+/**
+ * The repertoire card of `name` within `scope` (My repertoires, one of its
+ * sections, or Today's list): the list item holding the name link, which
+ * is the card's only link to the repertoire (R-243).
+ */
+export function repertoireCard(scope: Locator | Page, name: string): Locator {
+  const page = 'page' in scope ? scope.page() : scope;
+  return scope
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name, exact: true }) });
+}
+
+/**
+ * A card's meta line: it starts with the side's word, then its other parts
+ * joined by the separator (a no-break space, then "· "); the pattern
+ * accepts any whitespace there, as the text matcher may normalise it.
+ */
+export const metaLine = (
+  card: Locator,
+  messages: Messages,
+  side: 'white' | 'black',
+): Locator => {
+  const t = messages.repertoires.list;
+  const separator = t.separator.trim();
+  return card.getByText(new RegExp(`^${t[side]}\\s*${separator}\\s`, 'u'));
+};
+
 /** From any shell page to My repertoires, through the tab. */
 export async function openRepertoires(
   page: Page,

@@ -10,12 +10,7 @@ import {
 } from '@playwright/test';
 import { assignmentRow, deadlineText, openChange } from './assignments';
 import { acceptInvite, expectInviteFrom, switchOnCoachMode } from './coaching';
-import {
-  format,
-  newDevice,
-  newOnboardedAccount,
-  type Messages,
-} from './journey';
+import { newDevice, newOnboardedAccount, type Messages } from './journey';
 import { todayRow } from './today';
 
 export const COACH = 'Rimantas Vaitkus';
@@ -74,26 +69,24 @@ export async function linkedPlayer(
   return { page, email };
 }
 
-/** On Today: the row of `name` from the coach, with `deadline` (a day) or none. */
+/**
+ * On Today: the card of `name` from the coach, tagged Assigned, its meta
+ * line naming him and `deadline` (a day) or "no deadline".
+ */
 export async function expectAssigned(
   page: Page,
   cast: Cast,
   name: string,
   deadline: string | null,
 ): Promise<void> {
-  const t = cast.messages.assignment;
+  const t = cast.messages.repertoires.list;
   const item = todayRow(page, cast.messages, name);
   await expect(item).toBeVisible();
-  await expect(
-    item.getByText(format(t.page.assignedBy, { name: COACH })),
-  ).toBeVisible();
-  if (deadline === null) {
-    const prefix = format(t.deadlineOn, { date: '' }).trim();
-    await expect(item.getByText(prefix)).toHaveCount(0);
-  } else {
-    const text = deadlineText(cast.messages, deadline);
-    await expect(item.getByText(text, { exact: true })).toBeVisible();
-  }
+  await expect(item.getByText(t.tagAssigned, { exact: true })).toBeVisible();
+  await expect(item.getByText(COACH, { exact: true })).toBeVisible();
+  const text =
+    deadline === null ? t.noDeadline : deadlineText(cast.messages, deadline);
+  await expect(item.getByText(text, { exact: true })).toBeVisible();
 }
 
 /**

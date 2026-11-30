@@ -344,16 +344,19 @@ async function makeOwnCopy(
   await expect(kept.getByText(C3_COMMENT)).toBeVisible();
   await expect(kept.getByRole('textbox')).toHaveCount(0);
 
-  // On Today the Italian is his own copy now: its row opens the copy and
-  // names no coach.
+  // On Today the Italian is his own copy now: its card opens the copy, is
+  // tagged Own copy, not Assigned, and says whose copy it is.
   await rokas.goto('/');
   const own = todayRow(rokas, messages, ITALIAN);
   await expect(
     own.getByRole('link', { name: ITALIAN, exact: true }),
   ).toHaveAttribute('href', /^\/repertoires\/[0-9a-f-]{36}$/);
+  const list = messages.repertoires.list;
+  await expect(own.getByText(list.tagFork, { exact: true })).toBeVisible();
+  await expect(own.getByText(list.tagAssigned, { exact: true })).toHaveCount(0);
   await expect(
-    own.getByText(format(messages.assignment.page.assignedBy, { name: COACH })),
-  ).toHaveCount(0);
+    own.getByText(format(list.forkOf, { coach: COACH }), { exact: true }),
+  ).toBeVisible();
   const opened = await rokas.goto(assigned);
   expect(opened?.status()).toBe(404);
   await expectNotAssigned(rokas, cast);

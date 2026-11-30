@@ -29,29 +29,16 @@ import {
   groupMembers,
   importRepertoire,
   openChange,
+  shortDay,
   untilAfterReload,
   vilniusDay,
 } from './support/assignments';
 import { createGroup, createInvite } from './support/coaching';
-import { en, format, LOCALE, test } from './support/journey';
+import { en, format, test } from './support/journey';
 import { todayRow } from './support/today';
 import { ITALIAN, ITALIAN_PGN } from './support/training-cast';
 
 const t = en.assignment.panel;
-
-/**
- * A day as a row writes it (src/lib/date-format.ts shortDateFormat):
- * "Dec 6", with the year only when it is not this year in Vilnius.
- */
-function shortDay(day: string): string {
-  const thisYear = vilniusDay(0).slice(0, 4);
-  return new Intl.DateTimeFormat(LOCALE, {
-    timeZone: 'Europe/Vilnius',
-    month: 'short',
-    day: 'numeric',
-    ...(day.startsWith(thisYear) ? {} : { year: 'numeric' }),
-  }).format(new Date(`${day}T12:00:00Z`));
-}
 
 /**
  * The row's deadline: "deadline Dec 6", or that there is none. A group's

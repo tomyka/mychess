@@ -37,6 +37,7 @@ import {
   openRepertoireOptions,
   openRepertoires,
   plural,
+  repertoireCard,
 } from './support/repertoires';
 import { todayRow } from './support/today';
 import {
@@ -271,9 +272,13 @@ test(
   },
 );
 
-/** The My repertoires card of `name`: the link the whole card is. */
-const repertoireCard = (page: Page, name: string): Locator =>
-  page.getByRole('main').getByRole('link', { name, exact: true });
+/** Opens `name` from My repertoires by its card's name link (R-243). */
+async function openCard(coach: Page, name: string): Promise<void> {
+  await coach
+    .getByRole('main')
+    .getByRole('link', { name, exact: true })
+    .click();
+}
 
 /** The standing line of an untrained repertoire ("New · 31 moves"). */
 const NEW_STANDING = new RegExp(`^${en.standing.new.split('{')[0] ?? ''}`, 'u');
@@ -291,7 +296,7 @@ async function expectTeaching(
   await expect(todayRow(coach, en, own)).toBeVisible();
   await expect(todayRow(coach, en, teaching)).toHaveCount(0);
   await openRepertoires(coach, en);
-  const card = repertoireCard(coach, teaching);
+  const card = repertoireCard(coach.getByRole('main'), teaching);
   await expect(
     card.getByText(format(en.repertoires.list.assignedTo, { count: '1' }), {
       exact: true,
@@ -299,7 +304,7 @@ async function expectTeaching(
   ).toBeVisible();
   await expect(card.getByText(NEW_STANDING)).toHaveCount(0);
   await expect(
-    repertoireCard(coach, own).getByText(NEW_STANDING),
+    repertoireCard(coach.getByRole('main'), own).getByText(NEW_STANDING),
   ).toBeVisible();
 }
 
@@ -331,14 +336,14 @@ test('R-230: the coach’s assigned repertoire leaves his Today, its card names 
     await expect(todayRow(coach, en, CATALAN)).toBeVisible();
 
     await openRepertoires(coach, en);
-    await repertoireCard(coach, ITALIAN).click();
+    await openCard(coach, ITALIAN);
     await expect(coach.getByRole('heading', { level: 1 })).toHaveText(ITALIAN);
     await assignTo(coach, en, { target: ROKAS });
     await expectTeaching(coach, { teaching: ITALIAN, own: CATALAN });
 
     // Unassigned from everyone, it is his to train again.
     await openRepertoires(coach, en);
-    await repertoireCard(coach, ITALIAN).click();
+    await openCard(coach, ITALIAN);
     await expect(coach.getByRole('heading', { level: 1 })).toHaveText(ITALIAN);
     await openRepertoireOptions(coach, en);
     const t = en.assignment.panel;

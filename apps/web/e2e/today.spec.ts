@@ -1,11 +1,11 @@
 // Today (#381 part 2, R-221, R-222): a new player's empty hero, then the
-// learn hero and the row of the repertoire they import, whose Learn trains
-// that repertoire alone; the tab bar stays on Today.
+// learn hero and the card of the repertoire they import (R-244), whose
+// Learn N new trains that repertoire alone; the tab bar stays on Today.
 import { expect } from '@playwright/test';
 import { importRepertoire } from './support/assignments';
 import { en, format, newOnboardedAccount, test } from './support/journey';
 import { mainNav } from './support/nav';
-import { plural } from './support/repertoires';
+import { metaLine, plural } from './support/repertoires';
 import { ownKeys } from './support/training';
 import { ITALIAN, ITALIAN_PGN, italian } from './support/training-cast';
 import { rowAction, today, todayList, todayRow } from './support/today';
@@ -59,15 +59,22 @@ test(
     await expect(
       hero.getByRole('link', { name: en.training.today.start }),
     ).toHaveCount(0);
-    // Its row: White, none learned yet, and Learn.
+    // Its card: White, New with its size, and Learn N new, as many as the hero's.
     const row = todayRow(page, en, ITALIAN);
-    await expect(row.getByText(en.repertoires.create.white)).toBeVisible();
+    await expect(metaLine(row, en, 'white')).toBeVisible();
     await expect(
-      row.getByText(format(en.coach.progress.percent, { percent: '0' }), {
-        exact: true,
-      }),
+      row.getByText(
+        plural(en.standing.new, { count: ownKeys(italian).length }),
+        {
+          exact: true,
+        },
+      ),
     ).toBeVisible();
-    await rowAction(row, en).click();
+    const action = rowAction(row, en);
+    await expect(action).toHaveText(
+      format(en.repertoireCard.learnNew, { count: String(learn) }),
+    );
+    await action.click();
     await expect(page).toHaveURL(/\/training\?mode=learn&r=[0-9a-f-]{36}$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(ITALIAN);
   },

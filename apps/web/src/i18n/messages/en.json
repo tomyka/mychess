@@ -433,7 +433,7 @@
       "changed": "changed {date}",
       "due": "due {date}",
       "noDeadline": "no deadline",
-      "separator": " · ",
+      "separator": " · ",
       "tagAssigned": "Assigned",
       "tagFork": "Own copy",
       "forkOf": "Copy of {coach}'s repertoire",
@@ -892,8 +892,6 @@
     "create": "Create a repertoire",
     "import": "Import a PGN",
     "repertoires": "My repertoires",
-    "review": "Review {count}",
-    "learn": "Learn",
     "linked": "You are linked with {coach}",
     "linkedThrough": "You are linked with {coach} through {group}",
     "dismiss": "Dismiss"

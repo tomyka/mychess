@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { importRepertoire } from './support/assignments';
 import { en, format, newOnboardedAccount, test } from './support/journey';
+import { metaLine } from './support/repertoires';
 import { seedDue } from './support/training-db';
 import {
   drillToDone,
@@ -53,7 +54,7 @@ test(
     ]);
     await page.goto('/');
     await expectDue(page, en, 5);
-    // One row each, the most urgent first, each with its side and count.
+    // One card each, the most urgent first, each with its side and count.
     const rows = todayList(page, en).getByRole('listitem');
     await expect(rows).toHaveCount(2);
     for (const [i, name, side, due] of [
@@ -62,9 +63,7 @@ test(
     ] as const) {
       const row = rows.nth(i);
       await expect(row.getByRole('link', { name, exact: true })).toBeVisible();
-      await expect(
-        row.getByText(en.repertoires.create[side], { exact: true }),
-      ).toBeVisible();
+      await expect(metaLine(row, en, side)).toBeVisible();
       await expect(rowAction(row, en, due)).toBeVisible();
     }
     // Start review trains both: titled as today's review, the item's under it (R-224).
@@ -92,7 +91,7 @@ test(
     await page.goto('/');
     await expectDue(page, en, 3);
     await expect(rowAction(todayRow(page, en, KARO_KAN), en, 3)).toBeVisible();
-    const review = format(en.today.review, { count: '' }).trim();
+    const review = format(en.repertoireCard.review, { count: '' }).trim();
     await expect(
       todayRow(page, en, ITALIAN).getByRole('link', {
         name: new RegExp(`^${review}`),

@@ -23,14 +23,23 @@ export function vilniusDay(days = 0): string {
   return moved.toISOString().slice(0, 10);
 }
 
-/** A deadline as the app writes it (src/app/use-deadline.ts). */
-export function deadlineText(messages: Messages, day: string): string {
-  const date = new Intl.DateTimeFormat(LOCALE, {
-    dateStyle: 'long',
+/**
+ * A day with the month short ("Dec 6"), its year only when it is not this
+ * year in Vilnius (src/lib/date-format.ts `shortDateFormat`).
+ */
+export function shortDay(day: string): string {
+  const thisYear = vilniusDay(0).slice(0, 4);
+  return new Intl.DateTimeFormat(LOCALE, {
     timeZone: VILNIUS,
+    month: 'short',
+    day: 'numeric',
+    ...(day.startsWith(thisYear) ? {} : { year: 'numeric' }),
   }).format(new Date(`${day}T12:00:00Z`));
-  return format(messages.assignment.deadlineOn, { date });
 }
+
+/** An assignment card's deadline part of its meta line ("due Dec 6"). */
+export const deadlineText = (messages: Messages, day: string): string =>
+  format(messages.repertoires.list.due, { date: shortDay(day) });
 
 /** Imports `file` as a new repertoire `name`; returns its page URL. */
 export async function importRepertoire(

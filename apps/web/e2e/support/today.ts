@@ -1,8 +1,9 @@
 // Today (#381 part 2) as a player reads it: the hero card headed "Today's
-// review" and the list "My repertoires", one row per repertoire the player
-// trains, own and assigned (R-221, R-222).
+// review" and the list "My repertoires", one repertoire card per repertoire
+// the player trains, own and assigned (R-221, R-222, R-244).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { format, type Messages } from './journey';
+import { anyCount, repertoireCard } from './repertoires';
 
 /** Today's hero card, named "Today's review" in every state. */
 export const today = (page: Page, messages: Messages): Locator =>
@@ -42,17 +43,17 @@ export async function startTodayReview(
 export const todayList = (page: Page, messages: Messages): Locator =>
   page.getByRole('region', { name: messages.today.repertoires });
 
-/** The row of `name`: the list item whose name link is `name` exactly. */
+/** The card of `name` in Today's list. */
 export const todayRow = (
   page: Page,
   messages: Messages,
   name: string,
-): Locator =>
-  todayList(page, messages)
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('link', { name, exact: true }) });
+): Locator => repertoireCard(todayList(page, messages), name);
 
-/** A row's own button: "Review n", or "Learn" without a count. */
+/**
+ * A card's one button (R-243): "Review n", or "Learn n new" with any count
+ * when no `review` count is given.
+ */
 export const rowAction = (
   row: Locator,
   messages: Messages,
@@ -61,7 +62,7 @@ export const rowAction = (
   row.getByRole('link', {
     name:
       review === undefined
-        ? messages.today.learn
-        : format(messages.today.review, { count: String(review) }),
+        ? anyCount(messages.repertoireCard.learnNew)
+        : format(messages.repertoireCard.review, { count: String(review) }),
     exact: true,
   });
