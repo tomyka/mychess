@@ -39,15 +39,15 @@ describe('chapterDistinctions (R-158)', () => {
     const d = chapterDistinctions(graph);
     expect(d.get('c1')).toEqual({
       eco: 'B12',
-      firstMove: { ply: 4, san: 'e5', whiteFirst: true },
+      firstMove: { number: '3.', move: 'e5', position: '' },
     });
     expect(d.get('c2')).toEqual({
       eco: 'B18',
-      firstMove: { ply: 4, san: 'Nc3', whiteFirst: true },
+      firstMove: { number: '3.', move: 'Nc3', position: '' },
     });
     expect(d.get('c3')).toEqual({
       eco: 'B11',
-      firstMove: { ply: 2, san: 'Nc3', whiteFirst: true },
+      firstMove: { number: '2.', move: 'Nc3', position: '' },
     });
     expect([...d.keys()]).toEqual(['c1', 'c2', 'c3']);
   });
@@ -56,9 +56,9 @@ describe('chapterDistinctions (R-158)', () => {
     // c1 parts from c3 at ply 2 but from c2 only at ply 4.
     const graph = graphOf(`${ADVANCE}\n\n${TWO_KNIGHTS}\n\n${CLASSICAL}`);
     expect(chapterDistinctions(graph).get('c1')?.firstMove).toEqual({
-      ply: 4,
-      san: 'e5',
-      whiteFirst: true,
+      number: '3.',
+      move: 'e5',
+      position: '',
     });
   });
 
@@ -67,9 +67,9 @@ describe('chapterDistinctions (R-158)', () => {
     const d = chapterDistinctions(graph);
     expect(d.get('c1')?.firstMove).toBeNull();
     expect(d.get('c2')?.firstMove).toEqual({
-      ply: 3,
-      san: 'd5',
-      whiteFirst: true,
+      number: '2...',
+      move: 'd5',
+      position: '',
     });
   });
 
@@ -79,14 +79,14 @@ describe('chapterDistinctions (R-158)', () => {
     );
     const d = chapterDistinctions(graph);
     expect(d.get('c1')?.firstMove).toEqual({
-      ply: 0,
-      san: 'd4',
-      whiteFirst: true,
+      number: '1.',
+      move: 'd4',
+      position: '',
     });
     expect(d.get('c2')?.firstMove).toEqual({
-      ply: 0,
-      san: 'c4',
-      whiteFirst: true,
+      number: '1.',
+      move: 'c4',
+      position: '',
     });
   });
 
@@ -103,7 +103,7 @@ describe('chapterDistinctions (R-158)', () => {
     const d = chapterDistinctions(graph);
     expect(d.get('c1')).toEqual({
       eco: null,
-      firstMove: { ply: 0, san: 'd4', whiteFirst: true },
+      firstMove: { number: '1.', move: 'd4', position: '' },
     });
     const named = renamed(graph, 'c1', { kind: 'eco', eco: 'B12' });
     expect(chapterDistinctions(named).get('c1')?.eco).toBe('B12');
@@ -116,7 +116,7 @@ describe('chapterDistinctions (R-158)', () => {
     );
     expect(chapterDistinctions(graph).get('c2')).toEqual({
       eco: null,
-      firstMove: { ply: 1, san: 'Nc3', whiteFirst: false },
+      firstMove: { number: '2.', move: 'Nc3', position: '' },
     });
   });
 
@@ -159,7 +159,18 @@ describe('chapterDistinctions (R-158)', () => {
     const d = chapterDistinctions(graphOf(ADVANCE));
     expect(d.get('c1')).toEqual({
       eco: 'B12',
-      firstMove: { ply: 0, san: 'e4', whiteFirst: true },
+      firstMove: { number: '1.', move: 'e4', position: '' },
+    });
+  });
+
+  it('writes the first move with its signs (R-268)', () => {
+    const d = chapterDistinctions(
+      graphOf(`1. e4 c6 2. d4 d5 3. e5!? $14 Bf5 *\n\n${CLASSICAL}`),
+    );
+    expect(d.get('c1')?.firstMove).toEqual({
+      number: '3.',
+      move: 'e5!?',
+      position: ' ⩲',
     });
   });
 
@@ -187,11 +198,11 @@ describe('chapterDistinctions (R-158)', () => {
     const d = chapterDistinctions(graph);
     expect(d.get('c1')).toEqual({
       eco: 'B12',
-      firstMove: { ply: 4, san: 'e5', whiteFirst: true },
+      firstMove: { number: '3.', move: 'e5', position: '' },
     });
     expect(d.get('c5')).toEqual({
       eco: 'B11',
-      firstMove: { ply: 2, san: 'Nc3', whiteFirst: true },
+      firstMove: { number: '2.', move: 'Nc3', position: '' },
     });
   });
 });

@@ -5,7 +5,7 @@
  * each and the share learned (R-177).
  * Reviews of moves the graph does not hold (dormant) never count.
  */
-import { sideToMove } from '../position-key';
+import { lineTextsFromTrunk, numbering } from '../repertoire/notation';
 import {
   isPlayerMove,
   moveKey,
@@ -26,15 +26,17 @@ export interface Standing {
   readonly mastered: boolean;
 }
 
-/** One line of a chapter: its moves' SAN from the chapter root. */
+/**
+ * One line of a chapter, written from where it leaves the chapter's trunk
+ * and numbered from the chapter root, with its signs (R-268):
+ * "… 5. a4! Bf5".
+ */
 export interface LineProgress extends Standing {
-  readonly sans: readonly string[];
+  readonly text: string;
 }
 
 export interface ChapterProgress extends Standing {
   readonly chapter: Chapter;
-  /** White moves first from the chapter root (for move numbers). */
-  readonly whiteFirst: boolean;
   readonly lines: readonly LineProgress[];
 }
 
@@ -128,15 +130,16 @@ function chapterProgress(
   walk: ChapterWalk,
   reading: Reading,
 ): ChapterProgress {
-  const lines = walk.paths().flatMap((path): LineProgress[] => {
-    const keys = playerKeysOf(graph, path);
-    return keys.length === 0
-      ? []
-      : [{ sans: path.map((m) => m.san), ...keysStanding(keys, reading) }];
-  });
+  const paths = walk
+    .paths()
+    .filter((path) => playerKeysOf(graph, path).length > 0);
+  const texts = lineTextsFromTrunk(paths, numbering(chapter.rootKey));
+  const lines = paths.map((path, index): LineProgress => ({
+    text: texts[index] ?? '',
+    ...keysStanding(playerKeysOf(graph, path), reading),
+  }));
   return {
     chapter,
-    whiteFirst: sideToMove(chapter.rootKey) === 'w',
     ...keysStanding(playerKeysOf(graph, walk.moves()), reading),
     lines,
   };

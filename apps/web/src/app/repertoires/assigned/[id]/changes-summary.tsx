@@ -1,10 +1,11 @@
 'use client';
 
 import {
+  chapterNumbering,
   chapterPlies,
-  moveNumber,
-  sideToMove,
+  moveNags,
   splitMoveKey,
+  START_NUMBERING,
   type Chapter,
   type MoveChanges,
   type MoveLink,
@@ -29,8 +30,8 @@ const UNKNOWN_PLY = Number.MAX_SAFE_INTEGER;
 /**
  * One chapter's changed moves in the order they are played (by ply), those
  * it does not have (a removed move) last in the order they came; each as
- * the move list writes it, `2. Bf4` or `1... c5`, or just its SAN when the
- * chapter does not have it.
+ * the move list writes it with its signs, `2. Bf4!` or `1... c5` (R-268),
+ * or just its SAN when the chapter does not have it.
  */
 function chapterMoves(
   graph: RepertoireGraph,
@@ -38,14 +39,19 @@ function chapterMoves(
 ): (links: readonly MoveLink[]) => string[] {
   const plies: ReadonlyMap<string, number> =
     chapter === undefined ? new Map() : chapterPlies(graph, chapter.id);
-  const whiteFirst =
-    chapter !== undefined && sideToMove(chapter.rootKey) === 'w';
+  const numbering =
+    chapter === undefined
+      ? START_NUMBERING
+      : chapterNumbering(graph, chapter.id);
+  const nagsOf = moveNags(graph);
   const plyOf = (link: MoveLink): number =>
     plies.get(link.moveKey) ?? UNKNOWN_PLY;
   const label = ({ moveKey }: MoveLink): string => {
     const { san } = splitMoveKey(moveKey);
     const ply = plies.get(moveKey);
-    return ply === undefined ? san : `${moveNumber(ply, whiteFirst)} ${san}`;
+    return ply === undefined
+      ? san
+      : numbering.text(ply, { san, nags: nagsOf(moveKey) });
   };
   return (links) => links.toSorted((a, b) => plyOf(a) - plyOf(b)).map(label);
 }

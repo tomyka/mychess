@@ -22,6 +22,7 @@ export {
   emptyGraph,
   isPlayerMove,
   moveKey,
+  moveNags,
   parseMoveKey,
   playerKeys,
   splitMoveKey,
@@ -54,7 +55,6 @@ export { normalizeComment } from './repertoire/comment';
 export {
   chapterDistinctions,
   type ChapterDistinction,
-  type DistinctMove,
 } from './repertoire/distinctions';
 export { namedPositions, taxonomyNames } from './repertoire/naming';
 export {
@@ -63,11 +63,16 @@ export {
   type Opening,
 } from './openings/path-opening';
 export {
-  isWhitePly,
+  chapterNumbering,
   lineText,
-  lineTextsFromTrunk,
-  moveNumber,
   numberedMove,
+  numberedMoveText,
+  numbering,
+  pathMoveParts,
+  pathMoveText,
+  START_NUMBERING,
+  type MoveParts,
+  type Numbering,
 } from './repertoire/notation';
 export {
   annotatedSan,

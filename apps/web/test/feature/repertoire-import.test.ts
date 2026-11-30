@@ -154,7 +154,7 @@ describe('previewImportAction', () => {
     expect(outcome.preview.renamed).toEqual([]);
     expect(outcome.preview.skipped).toEqual([
       // Numbered as players read a Black move.
-      { game: 1, reason: 'pgn.secondAnswer', moveText: '5...a6' },
+      { game: 1, reason: 'pgn.secondAnswer', moveText: '5... a6' },
     ]);
     expect(outcome.preview.target).toEqual({
       id: taimanov,

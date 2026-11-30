@@ -1,5 +1,5 @@
 import {
-  moveNumber,
+  numberedMoveText,
   type Chapter,
   type ChapterDistinction,
   type NamedPositions,
@@ -45,12 +45,9 @@ export interface ChapterNames {
 /** Keeps a move's number and its SAN on one line on a phone. */
 const NO_BREAK_SPACE = '\u00A0';
 
-/** "3. e5" or "2... d5": the move a chapter parts from the others at. */
-function moveText({ firstMove }: ChapterDistinction): string | null {
-  if (firstMove === null) return null;
-  const { ply, san, whiteFirst } = firstMove;
-  return `${moveNumber(ply, whiteFirst)}${NO_BREAK_SPACE}${san}`;
-}
+/** "3. e5!" or "2... d5": the move a chapter parts from the others at. */
+const partingMove = ({ firstMove }: ChapterDistinction): string | null =>
+  firstMove === null ? null : numberedMoveText(firstMove, NO_BREAK_SPACE);
 
 /**
  * `name` with its opening's ECO code and first move of its own, as far as
@@ -63,7 +60,7 @@ function distinctTitle(
 ): string {
   if (distinction === undefined) return name;
   const { eco } = distinction;
-  const move = moveText(distinction);
+  const move = partingMove(distinction);
   if (eco !== null && move !== null) {
     return t('chapter.distinct', { name, eco, move });
   }

@@ -135,6 +135,18 @@ beforeEach(() => {
 });
 
 describe('RepertoireShell', () => {
+  it('announces each step with its signs, as the move list writes it (R-268)', () => {
+    renderView({ graph: graphOf('1. d4 $1 d5 $14 *') });
+    const said = (text: string) =>
+      screen.getByText(text, { selector: 'p.sr-only[aria-live="polite"]' });
+    forward();
+    expect(said('1. d4!')).toBeDefined();
+    forward();
+    expect(
+      said(MESSAGES.repertoires.nav.endOfLine.replace('{move}', '1... d5 ⩲')),
+    ).toBeDefined();
+  });
+
   it('lays the top bar, the board, the toolbar and the panel out in one main landmark', () => {
     renderView();
     const main = within(screen.getByRole('main'));

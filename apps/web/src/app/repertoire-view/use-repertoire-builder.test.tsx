@@ -437,6 +437,14 @@ describe('useRepertoireBuilder: the builder row', () => {
     expect(sanPath(builder())).toEqual([]);
   });
 
+  it('names the move it removes with its signs (R-268)', () => {
+    building(vi.fn<BuilderSave>(), 2, graphOf('1. d4 d5 $5 $14 2. Bf4 *'));
+    fireEvent.click(screen.getByRole('button', { name: b.remove }));
+    expect(
+      screen.getByText(/^Remove 1\.\.\. d5!\? ⩲ and the 1 /),
+    ).toBeDefined();
+  });
+
   it('turns draw mode on and picks its colour', () => {
     const builder = building(vi.fn<BuilderSave>(), 1);
     fireEvent.click(screen.getByRole('button', { name: b.draw }));

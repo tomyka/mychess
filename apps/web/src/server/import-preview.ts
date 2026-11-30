@@ -15,12 +15,11 @@ import 'server-only';
 // and a graph past 5,000 moves: the preview asks the domain up front, and
 // createRepertoire or editRepertoire decide again at the confirm.
 import {
-  annotatedSan,
   hasGlyph,
   importPgn,
   mergeInto,
-  moveNumber,
   numberedMove,
+  START_NUMBERING,
   suggestedRepertoireName,
   suggestedSide as sideToSuggest,
   SIDES,
@@ -101,7 +100,7 @@ export interface SkippedGame {
   readonly game: number;
   readonly reason: SkipReason;
   /**
-   * The move at fault as players read it: a second answer numbered ("5...a6",
+   * The move at fault as players read it: a second answer numbered ("5... a6",
    * "2. Bf4"), any other move as the file wrote it ("Nxe4"); null for none.
    */
   readonly moveText: string | null;
@@ -339,7 +338,7 @@ function renamedBy(
 
 /**
  * The move a skip names as players read it: a second answer of `side` with
- * its full-move number ("5...a6" for Black, "2. Bf4" for White), any other
+ * its full-move number ("5... a6" for Black, "2. Bf4" for White), any other
  * as the file wrote it, or null.
  */
 function skippedMove(skipped: Skipped, side: Side): string | null {
@@ -383,7 +382,8 @@ function listedAnnotations(
 ): AddedAnnotation[] {
   return added.flatMap(({ ply, san, nags, comment }) => {
     if (comment === null && !hasGlyph(nags)) return [];
-    const move = `${moveNumber(ply, true)} ${annotatedSan(san, nags)}`;
+    // `ply` counts from White's first move: the start position's numbering.
+    const move = START_NUMBERING.text(ply, { san, nags });
     return [{ move, comment }];
   });
 }

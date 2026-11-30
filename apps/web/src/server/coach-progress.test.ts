@@ -60,10 +60,9 @@ const VIEW: RepertoireProgressView = {
     chapters: [
       {
         chapter: ADVANCE,
-        whiteFirst: true,
         counts: COUNTS,
         mastered: true,
-        lines: [{ sans: ['e4'], counts: COUNTS, mastered: true }],
+        lines: [{ text: '1. e4', counts: COUNTS, mastered: true }],
       },
     ],
   },
@@ -94,7 +93,6 @@ const viewOf = (graph: RepertoireGraph): RepertoireProgressView => ({
     ...VIEW.progress,
     chapters: graph.chapters.map((chapter) => ({
       chapter,
-      whiteFirst: true,
       counts: COUNTS,
       mastered: false,
       lines: [],
@@ -157,10 +155,9 @@ describe('coachProgressData', () => {
         {
           id: 'ch1',
           title: 'Advance',
-          whiteFirst: true,
           counts: COUNTS,
           mastered: true,
-          lines: [{ sans: ['e4'], counts: COUNTS, mastered: true }],
+          lines: [{ text: '1. e4', counts: COUNTS, mastered: true }],
         },
       ],
     });

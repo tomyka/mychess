@@ -13,7 +13,6 @@ import {
   type ImportedRepertoire,
   type Skipped,
 } from '../pgn/import-pgn';
-import { sideToMove } from '../position-key';
 import type { Result } from '../result';
 import {
   moveKey,
@@ -26,6 +25,7 @@ import {
 } from './graph';
 import { RepertoireMoves, type DraftMove } from './moves';
 import { namedByMoves } from './naming';
+import { numbering } from './notation';
 import { chapterChildren, chapterWalks, type Children } from './walk';
 
 export interface MergedRepertoire {
@@ -60,7 +60,8 @@ export interface MergeAddition {
  * What a merge adds to a move the repertoire already had (R-176): the
  * comment it had none of (else null) and the NAGs it had none of (else
  * empty). `ply` counts half-moves from White's first move to the move,
- * along the first imported line that reaches it, as `moveNumber` takes it.
+ * along the first imported line that reaches it, as the start position's
+ * `numbering` takes it.
  */
 export interface AddedAnnotation {
   readonly from: string;
@@ -87,10 +88,6 @@ interface Visit {
   readonly key: string;
   readonly ply: number;
 }
-
-/** Half-moves from White's first move: a root with Black to move starts at 1. */
-const firstPly = (rootKey: string): number =>
-  sideToMove(rootKey) === 'b' ? 1 : 0;
 
 /** Gives a stored move the imported comment and NAGs where it has none (R-176). */
 function annotate(draft: DraftMove, imported: RepertoireMove): void {
@@ -125,7 +122,7 @@ function walk(
   children: Children,
   keep: (move: RepertoireMove, ply: number) => boolean,
 ): void {
-  const queue: Visit[] = [{ key: root, ply: firstPly(root) }];
+  const queue: Visit[] = [{ key: root, ply: numbering(root).firstPly }];
   const seen = new Set([root]);
   // The iterator re-reads the length, so this walks the queue as it grows.
   for (const visit of queue) {

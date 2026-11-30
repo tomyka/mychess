@@ -4,6 +4,7 @@ import {
   isPlayerMove,
   lines,
   moveKey,
+  pathMoveText,
   type RepertoireGraph,
   type RepertoireMove,
 } from '@mychess/chess';
@@ -23,7 +24,6 @@ import { SECONDARY_BUTTON } from '../buttons';
 import { CHEVRON_DOWN_ICON, Icon } from '../line-icon';
 import { currentLineIndex } from './current-line';
 import { KnowChoice, type KnowFields } from './know-choice';
-import { moveLabel } from './move-label';
 import type { TrainNow } from '../../server/training';
 
 /** Where the view stands: the chapter, the moves to the current one, its line. */
@@ -70,7 +70,7 @@ function moveChoices(at: Standpoint, repertoireId: string): KnowChoiceSpec[] {
     {
       key: `move:${key}`,
       fields: { kind: 'move', repertoireId, moveKey: key },
-      label: moveLabel(at.graph, at.chapterId, at.path, move),
+      label: pathMoveText(at.graph, at.chapterId, at.path, move),
     },
   ];
 }

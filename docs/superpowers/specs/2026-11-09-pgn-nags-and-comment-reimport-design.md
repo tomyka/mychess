@@ -17,6 +17,7 @@ Issue #325 (M1 blocker, owner 2026-11-09, #258). Found by the persona tester Dov
 4. **Re-import and chapters:** a game that adds only comments or NAGs adds no chapter (R-117 stays about moves); its annotations land on the existing moves. The preview lists added comments (move and text) and added NAGs, alongside new moves.
 5. **Change log:** an import that only adds comments or NAGs is recorded as a repertoire change like any other import (R-52 notifies players of a live repertoire), under the existing `commentsChanged` key; NAGs count as annotation changes there.
 6. **Out of scope:** editing NAGs in the builder; NAG glyphs inside review prompts (review shows the board, not annotations); a NAG legend.
+   Superseded by R-268 (#424, 2026-11-30): review shows signs too.
 
 ## Design
 

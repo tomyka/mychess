@@ -22,7 +22,7 @@ const PREVIEW: ImportPreview = {
   renamed: [],
   skipped: [
     { game: 7, reason: 'pgn.illegalMove', moveText: 'Nxe4' },
-    { game: 8, reason: 'pgn.secondAnswer', moveText: '5...a6' },
+    { game: 8, reason: 'pgn.secondAnswer', moveText: '5... a6' },
     { game: 9, reason: 'pgn.noMoves', moveText: null },
   ],
   annotations: [],
@@ -136,7 +136,7 @@ describe('ImportSummary', () => {
         .map((item) => item.textContent),
     ).toEqual([
       'Game 7: illegal move, Nxe4',
-      'Game 8: a second answer in the same position, 5...a6',
+      'Game 8: a second answer in the same position, 5... a6',
       'Game 9: the game has no moves',
     ]);
   });
@@ -183,7 +183,7 @@ describe('ImportSummary', () => {
     renderSummary({
       ...PREVIEW,
       chapters: [],
-      skipped: [{ game: 1, reason: 'pgn.secondAnswer', moveText: '2...d6' }],
+      skipped: [{ game: 1, reason: 'pgn.secondAnswer', moveText: '2... d6' }],
       refusal: 'pgn.nothingToAdd',
     });
     expect(
@@ -191,7 +191,7 @@ describe('ImportSummary', () => {
     ).toBeDefined();
     expect(screen.queryByRole('list', { name: i.chaptersTitle })).toBeNull();
     expect(
-      screen.getByText('Game 1: a second answer in the same position, 2...d6'),
+      screen.getByText('Game 1: a second answer in the same position, 2... d6'),
     ).toBeDefined();
   });
 

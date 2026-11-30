@@ -160,9 +160,10 @@ describe('progressOf (R-152)', () => {
     const progress = progressOf(GRAPH, new Map(), NOW);
     expect(progress.chapters).toHaveLength(GRAPH.chapters.length);
     const lines = progress.chapters.flatMap((chapter) => chapter.lines);
-    expect(lines.map((line) => line.sans)).toEqual([
-      ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'],
-      ['e4', 'e5', 'Nf3', 'Nf6', 'Nxe5'],
+    // Each written from where it leaves the chapter's trunk.
+    expect(lines.map((line) => line.text)).toEqual([
+      '… 2... Nc6 3. Bb5',
+      '… 2... Nf6 3. Nxe5',
     ]);
     expect(lines.every((line) => line.counts.notStarted > 0)).toBe(true);
   });
@@ -172,14 +173,15 @@ describe('progressOf (R-152)', () => {
     if (!imported.ok) throw new Error(imported.refusal.reason);
     const progress = progressOf(imported.value.graph, new Map(), NOW);
     const lines = progress.chapters.flatMap((chapter) => chapter.lines);
-    expect(lines.map((line) => line.sans)).toEqual([['e4', 'e5']]);
+    expect(lines.map((line) => line.text)).toEqual(['1. e4 e5']);
     expect(progress.counts.notStarted).toBe(1);
   });
 
-  it('numbers from the chapter root: White moves first from the start', () => {
-    expect(progressOf(GRAPH, new Map(), NOW).chapters[0]?.whiteFirst).toBe(
-      true,
-    );
+  it('writes each line with its signs (R-268)', () => {
+    const imported = importPgn('1. e4 $1 e5 $14 *', 'white');
+    if (!imported.ok) throw new Error(imported.refusal.reason);
+    const [chapter] = progressOf(imported.value.graph, new Map(), NOW).chapters;
+    expect(chapter?.lines.map((line) => line.text)).toEqual(['1. e4! e5 ⩲']);
   });
 
   it('numbers from the chapter root: Black moves first from a FEN root', () => {
@@ -188,8 +190,7 @@ describe('progressOf (R-152)', () => {
     const imported = importPgn(`[FEN "${afterE4}"]\n\n1... c5 *`, 'black');
     if (!imported.ok) throw new Error(imported.refusal.reason);
     const [chapter] = progressOf(imported.value.graph, new Map(), NOW).chapters;
-    expect(chapter?.whiteFirst).toBe(false);
-    expect(chapter?.lines.map((line) => line.sans)).toEqual([['c5']]);
+    expect(chapter?.lines.map((line) => line.text)).toEqual(['1... c5']);
   });
 
   it('puts every player move of the repertoire in exactly one state', () => {

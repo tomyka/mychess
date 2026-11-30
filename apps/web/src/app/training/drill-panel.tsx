@@ -5,8 +5,8 @@
 import {
   annotatedSan,
   lineText,
-  moveNumber,
-  sideToMove,
+  numbering,
+  type Numbering,
   type RepertoireMove,
 } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
@@ -115,12 +115,11 @@ interface ListRow {
  */
 function listRows(
   moves: readonly RepertoireMove[],
-  whiteFirst: boolean,
+  { firstPly, number }: Numbering,
 ): ListRow[] {
-  const offset = whiteFirst ? 0 : 1;
-  const sans = [...(whiteFirst ? [] : ['']), ...moves.map(shownSan)];
+  const sans = [...Array<string>(firstPly).fill(''), ...moves.map(shownSan)];
   return Array.from({ length: Math.ceil(sans.length / 2) }, (_, row) => ({
-    number: moveNumber(Math.max(0, 2 * row - offset), whiteFirst),
+    number: number(Math.max(0, 2 * row - firstPly)),
     white: sans[2 * row] ?? '',
     black: sans[2 * row + 1] ?? '',
   }));
@@ -132,18 +131,22 @@ interface Layouts {
   readonly rows: readonly ListRow[];
 }
 
+/** The line's three layouts, each numbered by `numbering`, with its signs (R-268). */
+const layoutsFrom = (
+  moves: readonly RepertoireMove[],
+  numbering: Numbering,
+): Layouts => ({
+  text: lineText(moves, numbering),
+  phone: phoneLine(moves, numbering),
+  rows: listRows(moves, numbering),
+});
+
 function layoutsOf(
   moves: readonly RepertoireMove[],
   rootKey: string | undefined,
 ): Layouts | null {
   if (rootKey === undefined || moves.length === 0) return null;
-  const whiteFirst = sideToMove(rootKey) === 'w';
-  const sans = moves.map(shownSan);
-  return {
-    text: lineText(sans, whiteFirst),
-    phone: phoneLine(sans, whiteFirst),
-    rows: listRows(moves, whiteFirst),
-  };
+  return layoutsFrom(moves, numbering(rootKey));
 }
 
 /**

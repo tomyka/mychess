@@ -124,8 +124,11 @@ describe('chapterNamesOf', () => {
     if (!imported.ok) throw new Error(imported.refusal.reason);
     const names = chapterNamesOf(imported.value.graph);
     expect(names.distinctions).toEqual({
-      c1: { eco: 'B12', firstMove: { ply: 2, san: 'd4', whiteFirst: true } },
-      c2: { eco: 'B11', firstMove: { ply: 2, san: 'Nc3', whiteFirst: true } },
+      c1: { eco: 'B12', firstMove: { number: '2.', move: 'd4', position: '' } },
+      c2: {
+        eco: 'B11',
+        firstMove: { number: '2.', move: 'Nc3', position: '' },
+      },
     });
     expect(JSON.parse(JSON.stringify(names))).toEqual(names);
   });

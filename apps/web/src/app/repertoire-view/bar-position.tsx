@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  numberedMoveText,
   openingOnPath,
+  pathMoveParts,
   type NamedPositions,
   type RepertoireGraph,
   type RepertoireMove,
@@ -9,7 +11,6 @@ import {
 import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
 import { MoveSan } from './move-glyphs';
-import { moveLabel, moveLabelParts } from './move-label';
 
 /**
  * Where the board is, at the left of the desktop bar while browsing
@@ -38,8 +39,8 @@ export function BarPosition({
   const move = path.at(-1);
   if (move === undefined) return null;
   const opening = openingOnPath(path, openings);
-  const label = moveLabel(graph, chapterId, path, move);
-  const parts = moveLabelParts(graph, chapterId, path, move);
+  const parts = pathMoveParts(graph, chapterId, path, move);
+  const label = numberedMoveText(parts);
   const name =
     opening === null
       ? null
@@ -49,7 +50,7 @@ export function BarPosition({
     <div className="hidden min-w-0 flex-1 lg:block">
       <p title={label} className="truncate text-sm/5 font-semibold">
         {`${parts.number} `}
-        <MoveSan parts={parts.san} muted />
+        <MoveSan parts={parts} muted />
       </p>
       {name === null ? null : (
         <p title={name} className="truncate text-xs/4 text-fg-muted">

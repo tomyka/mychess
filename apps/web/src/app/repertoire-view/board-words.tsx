@@ -3,12 +3,7 @@
 // What the repertoire page says about the board: its accessible name, the
 // cursor square, and each step for screen readers.
 import type { Key } from '@lichess-org/chessground/types';
-import {
-  chapterChildren,
-  chapterOf,
-  moveNumber,
-  sideToMove,
-} from '@mychess/chess';
+import { chapterChildren, chapterOf, pathMoveText } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
 import { chapterLabel, type ChapterNames } from '../../lib/chapter-label';
@@ -46,7 +41,10 @@ export function useBoardWords(
   };
 }
 
-/** The last step for screen readers: "6. Be2", and "end of line" at a leaf. */
+/**
+ * The last step for screen readers as the move list writes it (R-268):
+ * "6. Be2!", and "end of line" at a leaf.
+ */
 export function Announcer({
   state,
 }: {
@@ -56,8 +54,7 @@ export function Announcer({
   const last = state.path.at(-1);
   let text = '';
   if (last !== undefined && state.chapterId !== null) {
-    const root = chapterOf(state.graph, state.chapterId)?.rootKey ?? last.from;
-    const move = `${moveNumber(state.path.length - 1, sideToMove(root) === 'w')} ${last.san}`;
+    const move = pathMoveText(state.graph, state.chapterId, state.path, last);
     const leaf =
       chapterChildren(state.graph)(state.chapterId)(last.to).length === 0;
     text = leaf ? t('endOfLine', { move }) : move;

@@ -3,7 +3,6 @@
  * (R-158): each chapter's opening ECO code and the first move of its main
  * line where it parts from the others, as in "Karo-Kano gynyba (B12, 3. e5)".
  */
-import { sideToMove } from '../position-key';
 import {
   moveKey,
   type Chapter,
@@ -11,22 +10,18 @@ import {
   type RepertoireMove,
 } from './graph';
 import { chapterOpening } from './naming';
+import { numbering, type MoveParts } from './notation';
 import { chapterWalks } from './walk';
-
-/** The first move of a chapter's main line that no other chapter's shares. */
-export interface DistinctMove {
-  /** Half-moves after the chapter's root, for `moveNumber`. */
-  readonly ply: number;
-  readonly san: string;
-  /** Whether White moves first from the chapter's root, for `moveNumber`. */
-  readonly whiteFirst: boolean;
-}
 
 export interface ChapterDistinction {
   /** The opening's ECO code, or null when the chapter has none. */
   readonly eco: string | null;
-  /** Null when the main line is a prefix of, or equal to, another's. */
-  readonly firstMove: DistinctMove | null;
+  /**
+   * The first move of its main line that no other chapter's shares, written
+   * apart (R-268); null when the main line is a prefix of, or equal to,
+   * another's.
+   */
+  readonly firstMove: MoveParts | null;
 }
 
 /**
@@ -61,15 +56,11 @@ interface Lined {
  * other chapter's (the deepest divergence), or null when the whole line is
  * shared with one of them.
  */
-function firstMoveOf(
-  own: Lined,
-  others: readonly Lined[],
-): DistinctMove | null {
+function firstMoveOf(own: Lined, others: readonly Lined[]): MoveParts | null {
   const ply = Math.max(0, ...others.map((o) => commonPrefix(own.keys, o.keys)));
   const move = own.line[ply];
   if (move === undefined) return null;
-  const whiteFirst = sideToMove(own.chapter.rootKey) === 'w';
-  return { ply, san: move.san, whiteFirst };
+  return numbering(own.chapter.rootKey).parts(ply, move);
 }
 
 /** Each chapter's ECO code and distinct first move, by chapter id. */

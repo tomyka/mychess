@@ -1,6 +1,6 @@
 'use client';
 
-import { reviewProgress, type RepertoireMove } from '@mychess/chess';
+import { reviewProgress } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
 import { TONAL_BUTTON } from '../buttons';
@@ -31,14 +31,6 @@ const replyOf = (state: ReviewDrillState): string | null =>
   state.shown === null || state.session.phase !== 'ask'
     ? null
     : replyText(state.shown);
-
-/**
- * `moves` without their NAGs: a review shows the board, not annotations, so
- * its line so far shows no glyphs (#325 decision 6).
- */
-const unannotated = (
-  moves: readonly RepertoireMove[],
-): readonly RepertoireMove[] => moves.map((m) => ({ ...m, nags: [] }));
 
 /**
  * The review drill (docs/design/training-screen.md): the Due Reviews one at
@@ -78,7 +70,8 @@ export function ReviewDrill({
         </button>
       }
       line={{
-        moves: unannotated(playedMoves(state)),
+        // With their signs, as every numbered move (R-268).
+        moves: playedMoves(state),
         rootKey: state.shown?.line.rootKey,
       }}
     />

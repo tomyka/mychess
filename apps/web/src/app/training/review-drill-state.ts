@@ -5,10 +5,9 @@
 // when a move comes back today (R-78), is chess's; this keeps the answers
 // and draws them.
 import {
-  moveNumber,
   nextReview,
+  numbering,
   reviewCounts,
-  sideToMove,
   startReviewSession,
   type BoardMove,
   type QueueItem,
@@ -204,11 +203,10 @@ export function sessionCounts(s: ReviewDrillState): SessionCounts {
   return { kind: 'review', reviewed: done, passed, lapses };
 }
 
-/** The opponent's reply before the asked move, numbered: `1... d5`. */
+/** The opponent's reply before the asked move, numbered with its signs: `1... d5!` (R-268). */
 export function replyText(view: ReviewItemView): string | null {
   const { moves, rootKey } = view.line;
   const ply = moves.length - 2;
   if (view.reply === null || ply < 0) return null;
-  const whiteFirst = sideToMove(rootKey) === 'w';
-  return `${moveNumber(ply, whiteFirst)} ${view.reply.san}`;
+  return numbering(rootKey).text(ply, view.reply);
 }

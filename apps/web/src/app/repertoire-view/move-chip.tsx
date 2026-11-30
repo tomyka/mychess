@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  annotatedSan,
-  isPlayerMove,
-  isWhitePly,
-  moveKey,
-  moveNumber,
-  sanParts,
-} from '@mychess/chess';
+import { isPlayerMove, moveKey, numberedMoveText } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type JSX, type ReactNode } from 'react';
 import {
@@ -82,17 +75,14 @@ function MoveChip({
 }): JSX.Element {
   const ref = useRef<HTMLButtonElement>(null);
   const { move } = token;
-  const number = moveNumber(token.ply, context.whiteFirst);
+  const parts = context.numbering.parts(token.ply, move);
   const isCurrent = pathId(token.path) === pathId(context.path);
   const glyphs: ChipGlyphs = {
     comment: move.comment !== null,
     marks: marksOf(context, moveKey(move.from, move.san)),
     transposes: token.transposes,
   };
-  const label = useChipLabel(
-    `${number} ${annotatedSan(move.san, move.nags)}`,
-    glyphs,
-  );
+  const label = useChipLabel(numberedMoveText(parts), glyphs);
   const hint = useTransposesHint(token.transposes);
   useEffect(() => {
     const chip = ref.current;
@@ -115,7 +105,7 @@ function MoveChip({
       }}
       className={`inline-flex min-h-touch min-w-touch items-center justify-center gap-1 rounded-control px-2 tabular-nums lg:min-h-7 lg:min-w-0 lg:px-1.5 ${look}`}
     >
-      <MoveSan parts={sanParts(move.san, move.nags)} muted={!isCurrent} />
+      <MoveSan parts={parts} muted={!isCurrent} />
       <MoveGlyphs glyphs={glyphs} />
     </button>
   );
@@ -134,17 +124,16 @@ export function InlineMove({
   readonly context: ListContext;
   readonly children?: ReactNode;
 }): JSX.Element {
-  const number = moveNumber(token.ply, context.whiteFirst);
+  const { numbering } = context;
   // White's moves always show their number; Black's only when `numbered`.
-  const showNumber =
-    token.numbered || isWhitePly(token.ply, context.whiteFirst);
+  const showNumber = token.numbered || numbering.isWhite(token.ply);
   // The number, its move and a badge after it wrap as one, so "6." never
   // ends a line alone and "+1" never starts one.
   return (
     <span className="inline-flex items-center gap-x-1 whitespace-nowrap lg:gap-x-0.5">
       {showNumber ? (
         <span aria-hidden="true" className="text-fg-muted tabular-nums">
-          {number}
+          {numbering.number(token.ply)}
         </span>
       ) : null}
       <MoveChip token={token} context={context} />

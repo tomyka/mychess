@@ -1,9 +1,4 @@
-import {
-  isUnstarted,
-  lineTextsFromTrunk,
-  percentLearned,
-  type Standing,
-} from '@mychess/chess';
+import { isUnstarted, percentLearned, type Standing } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, type JSX } from 'react';
@@ -45,24 +40,23 @@ function LineState({ counts, mastered }: Standing): JSX.Element | null {
   return percent === null ? null : <span>{t('percent', { percent })}</span>;
 }
 
-/** A chapter's lines, each from where it leaves the trunk, its state on the right. */
+/**
+ * A chapter's lines, each written by chess from where it leaves the trunk
+ * with its signs (R-268), its state on the right.
+ */
 function Lines({ chapter }: { readonly chapter: ChapterRow }): JSX.Element {
   const t = useTranslations('coach.progress');
-  const texts = lineTextsFromTrunk(
-    chapter.lines.map((line) => line.sans),
-    chapter.whiteFirst,
-  );
   return (
     <ul
       aria-label={t('lines')}
       className="flex flex-col divide-y divide-border pt-2 pl-4"
     >
-      {chapter.lines.map((line, index) => (
+      {chapter.lines.map((line) => (
         <li
-          key={line.sans.join(' ')}
+          key={line.text}
           className="flex items-start justify-between gap-3 py-2"
         >
-          <span className="min-w-0 text-sm break-words">{texts[index]}</span>
+          <span className="min-w-0 text-sm break-words">{line.text}</span>
           <span className="shrink-0 text-sm text-fg-muted">
             <LineState counts={line.counts} mastered={line.mastered} />
           </span>

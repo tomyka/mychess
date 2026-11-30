@@ -3,6 +3,7 @@
 import {
   chapterOf,
   moveKey,
+  pathMoveText,
   type Chapter,
   type RepertoireGraph,
   type RepertoireMove,
@@ -17,7 +18,6 @@ import {
   type RefObject,
 } from 'react';
 import { IntroText } from './intro-text';
-import { moveLabel } from './move-label';
 import type { ScreenState } from './screen-state';
 
 export interface CommentStripProps {
@@ -172,7 +172,7 @@ export function CommentStrip({
       key={moveKey(move.from, move.san)}
       name={label ?? t('comment')}
       lead={label ?? null}
-      move={moveLabel(graph, chapter.id, path, move)}
+      move={pathMoveText(graph, chapter.id, path, move)}
     >
       <span>{move.comment}</span>
     </Strip>

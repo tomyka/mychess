@@ -1,8 +1,8 @@
 'use client';
 
 import {
+  chapterNumbering,
   chapterTree,
-  sideToMove,
   type RepertoireGraph,
   type RepertoireMove,
 } from '@mychess/chess';
@@ -318,10 +318,9 @@ export function MoveList(props: MoveListProps): JSX.Element {
   const t = useTranslations('repertoires');
   const { graph, chapterId, path, notedMoves, onGoto } = props;
   const tree = chapterId === null ? [] : chapterTree(graph, chapterId);
-  const root = tree[0]?.move.from;
   return (
     <section aria-label={t('moves.title')} className="flex flex-col">
-      {tree.length === 0 ? (
+      {chapterId === null || tree.length === 0 ? (
         <p className="text-fg-muted">
           {props.building === true
             ? t('builder.playFirst')
@@ -334,7 +333,7 @@ export function MoveList(props: MoveListProps): JSX.Element {
           tokens={lineTokens(tree, 0, [])}
           context={{
             graph,
-            whiteFirst: root === undefined || sideToMove(root) === 'w',
+            numbering: chapterNumbering(graph, chapterId),
             path,
             notedMoves,
             noteKind: props.noteKind ?? 'personal',

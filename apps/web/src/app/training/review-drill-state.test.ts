@@ -7,6 +7,8 @@ import {
   reviewProgress,
   startReview,
   type BoardMove,
+  type RepertoireMove,
+  type ReviewItemView,
   type ReviewState,
   type TrainingRepertoire,
 } from '@mychess/chess';
@@ -21,6 +23,7 @@ import {
   isDone,
   isRepeat,
   frameOf,
+  replyText,
   sessionCounts,
   shownKey,
   startReviewDrill,
@@ -236,5 +239,28 @@ describe('the review drill state', () => {
     const done = passUntil(drill(10), () => false);
     expect(isDone(done)).toBe(true);
     expect(answeredMove(done)).toBeUndefined();
+  });
+});
+
+describe('replyText', () => {
+  const graph = graphOf('1. d4 d5 $5 $14 2. Bf4 *');
+  const [d4, d5, bf4] = graph.moves;
+  const view = (reply: RepertoireMove | null): ReviewItemView => {
+    if (d4 === undefined || d5 === undefined || bf4 === undefined)
+      throw new Error('the line has 1. d4 d5 2. Bf4');
+    return {
+      item: { key: 'k', repertoireId: 'r', fromKey: bf4.from, san: bf4.san },
+      line: { chapterId: 'c1', rootKey: d4.from, moves: [d4, d5, bf4] },
+      reply,
+      repeat: false,
+    };
+  };
+
+  it('writes the opponent’s reply numbered, with its signs (R-268)', () => {
+    expect(replyText(view(d5 ?? null))).toBe('1... d5!? ⩲');
+  });
+
+  it('writes nothing without a reply', () => {
+    expect(replyText(view(null))).toBeNull();
   });
 });

@@ -1,8 +1,11 @@
 import {
+  numbering,
+  positionKey,
   START_KEY,
   type Chapter,
   type ChapterDistinction,
   type ChapterNameSource,
+  type MoveParts,
 } from '@mychess/chess';
 import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
@@ -25,11 +28,18 @@ const chapter = (id: string, nameSource: ChapterNameSource): Chapter => ({
 const translate = createTranslator({ locale: LOCALE, messages: MESSAGES });
 const EN: ChapterTranslator = (key, values) => translate(key, values);
 
-const move = (ply: number, san: string, whiteFirst = true) => ({
-  ply,
-  san,
-  whiteFirst,
-});
+/** A root with Black to move: after 1. e4. */
+const BLACK_ROOT = positionKey(
+  'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
+);
+
+const move = (
+  ply: number,
+  san: string,
+  whiteFirst = true,
+  nags: readonly number[] = [],
+): MoveParts =>
+  numbering(whiteFirst ? START_KEY : BLACK_ROOT).parts(ply, { san, nags });
 
 /** The coach persona's Caro-Kann: chapters 1 (B12) and 5 (B11), #301. */
 const ADVANCE = chapter('c1', { kind: 'eco', eco: 'B12' });
@@ -84,6 +94,19 @@ describe('chapterTitles (R-158)', () => {
     expect(chapterTitles([a, b], () => 'Mine', distinctions, EN)).toEqual({
       a: 'Mine (2... d5)',
       b: 'Mine (1... c6)',
+    });
+  });
+
+  it('writes the move with its signs, its number kept on its line (R-268)', () => {
+    const a = chapter('a', { kind: 'custom', name: 'Mine' });
+    const b = chapter('b', { kind: 'custom', name: 'Mine' });
+    const distinctions = {
+      a: { eco: null, firstMove: move(4, 'e5', true, [5, 14]) },
+      b: { eco: null, firstMove: move(4, 'Nc3') },
+    };
+    expect(chapterTitles([a, b], () => 'Mine', distinctions, EN)).toEqual({
+      a: 'Mine (3. e5!? ⩲)',
+      b: 'Mine (3. Nc3)',
     });
   });
 

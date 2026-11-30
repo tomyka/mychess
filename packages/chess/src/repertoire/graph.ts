@@ -110,6 +110,17 @@ export function playerKeys(graph: RepertoireGraph): string[] {
     .map((m) => moveKey(m.from, m.san));
 }
 
+/**
+ * Each move's NAGs by its move key, built once: none for a move the graph
+ * does not have (one removed since).
+ */
+export function moveNags(
+  graph: RepertoireGraph,
+): (moveKey: string) => readonly number[] {
+  const byKey = new Map(graph.moves.map((m) => [moveKey(m.from, m.san), m]));
+  return (key) => byKey.get(key)?.nags ?? [];
+}
+
 /** The chapter with this id, if the repertoire has one. */
 export function chapterOf(
   graph: RepertoireGraph,

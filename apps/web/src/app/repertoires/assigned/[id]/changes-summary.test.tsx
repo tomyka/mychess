@@ -102,6 +102,24 @@ describe('ChangesSummary (R-133)', () => {
     expect(within(region).getByText('Removed: c4')).toBeDefined();
   });
 
+  it('writes an added move with its signs (R-268)', () => {
+    const graph = graphOf('1. d4 d5 2. Bf4 $1 $14 *');
+    renderSummary(
+      {
+        added: [
+          {
+            moveKey: moveKey(keyAfter(graph, 'd4', 'd5'), 'Bf4'),
+            chapterId: chapterId(graph, 0),
+          },
+        ],
+        removed: [],
+        commentsChanged: 0,
+      },
+      graph,
+    );
+    expect(within(summary()).getByText('Added: 2. Bf4! ⩲')).toBeDefined();
+  });
+
   it('lists the chapters in the repertoire’s order, each with only its own moves', () => {
     const afterNf6 = keyAfter(LONDON_GRAPH, 'd4', 'Nf6');
     const afterE6 = keyAfter(
@@ -202,11 +220,11 @@ describe('ChangesSummary (R-133)', () => {
             distinctions: {
               [chapterId(LONDON_GRAPH, 0)]: {
                 eco: 'D00',
-                firstMove: { ply: 1, san: 'd5', whiteFirst: true },
+                firstMove: { number: '1...', move: 'd5', position: '' },
               },
               [chapterId(LONDON_GRAPH, 1)]: {
                 eco: 'A45',
-                firstMove: { ply: 1, san: 'Nf6', whiteFirst: true },
+                firstMove: { number: '1...', move: 'Nf6', position: '' },
               },
             },
             openings: {},

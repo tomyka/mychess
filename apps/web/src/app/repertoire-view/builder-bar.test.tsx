@@ -8,7 +8,7 @@ const b = MESSAGES.repertoires.builder;
 
 function renderBar(over: Partial<BuilderBarProps> = {}) {
   const props: BuilderBarProps = {
-    move: '6...a6',
+    move: '6... a6',
     count: 14,
     disabled: false,
     drawMode: false,
@@ -40,20 +40,20 @@ describe('BuilderBar: removing a move', () => {
     fireEvent.click(button(b.remove));
     expect(
       screen.getByText(
-        'Remove 6...a6 and the 14 moves that can only be reached through it?',
+        'Remove 6... a6 and the 14 moves that can only be reached through it?',
       ),
     ).toBeDefined();
     expect(document.activeElement).toBe(button(b.removeCancel));
     expect(props.onRemove).not.toHaveBeenCalled();
     fireEvent.click(button(b.removeSubmit));
     expect(props.onRemove).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(/Remove 6\.\.\.a6/)).toBeNull();
+    expect(screen.queryByText(/Remove 6\.\.\. a6/)).toBeNull();
   });
 
   it('drops the second clause when nothing goes with it', () => {
     renderBar({ count: 0 });
     fireEvent.click(button(b.remove));
-    expect(screen.getByText('Remove 6...a6?')).toBeDefined();
+    expect(screen.getByText('Remove 6... a6?')).toBeDefined();
   });
 
   it('cancels with Cancel or Escape and returns focus to Remove move', () => {

@@ -14,7 +14,7 @@ import {
 import { DANGER_BUTTON, SECONDARY_BUTTON } from '../buttons';
 
 export interface BuilderBarProps {
-  /** The current move as the move list numbers it ("6...a6"); null at a chapter root. */
+  /** The current move as the move list numbers it ("6... a6"); null at a chapter root. */
   readonly move: string | null;
   /** The chapter's moves after it that removing it takes along. */
   readonly count: number;
@@ -139,7 +139,7 @@ function ColorButtons({
   );
 }
 
-/** "Remove 6...a6 and the 14 moves after it that only it reaches?" */
+/** "Remove 6... a6 and the 14 moves after it that only it reaches?" */
 function RemoveConfirm({
   move,
   count,

@@ -1,14 +1,7 @@
 // What the builder's edits are, given the screen as it is: a new move, the
 // current move removed, the comment field and the chapter list's actions.
 // Internal to the builder (use-repertoire-builder.tsx).
-import {
-  chapterOf,
-  moveKey,
-  moveNumber,
-  removalCount,
-  sideToMove,
-  START_KEY,
-} from '@mychess/chess';
+import { moveKey, pathMoveText, removalCount } from '@mychess/chess';
 import { placeAdded } from './board-play';
 import type { ChapterBuilder } from './chapter-list';
 import type { CommentEditor } from './comment';
@@ -50,7 +43,10 @@ export function removeMove(state: ScreenState, edit: Edit): () => void {
   };
 }
 
-/** The move the builder row removes, as "12. Nf3", and how many go with it. */
+/**
+ * The move the builder row removes, as the move list writes it ("12. Nf3!",
+ * R-268), and how many go with it.
+ */
 export function removalTarget(state: ScreenState): {
   readonly move: string | null;
   readonly count: number;
@@ -58,10 +54,8 @@ export function removalTarget(state: ScreenState): {
   const last = state.path.at(-1);
   if (last === undefined || state.chapterId === null)
     return { move: null, count: 0 };
-  const root = chapterOf(state.graph, state.chapterId)?.rootKey ?? START_KEY;
-  const number = moveNumber(state.path.length - 1, sideToMove(root) === 'w');
   return {
-    move: `${number} ${last.san}`,
+    move: pathMoveText(state.graph, state.chapterId, state.path, last),
     count: removalCount(state.graph, state.chapterId, last.from, last.san),
   };
 }

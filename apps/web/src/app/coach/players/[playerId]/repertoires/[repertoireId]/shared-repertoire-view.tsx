@@ -1,6 +1,6 @@
 'use client';
 
-import { moveKey } from '@mychess/chess';
+import { moveKey, pathMoveText } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX } from 'react';
@@ -10,7 +10,6 @@ import {
 } from '../../../../../../lib/routes';
 import type { SharedRepertoirePage } from '../../../../../../server/coach-pages';
 import {
-  moveLabel,
   RepertoireTopBar,
   RepertoireShell,
   useBrowseView,
@@ -90,7 +89,7 @@ function MoveCoachNote({
     onChange: (text: string) => {
       notes.set(key, text);
     },
-    move: moveLabel(state.graph, state.chapterId, state.path, move),
+    move: pathMoveText(state.graph, state.chapterId, state.path, move),
     playerName: data.player.displayName,
   };
   // Keyed by move: stepping drops an edit in progress.

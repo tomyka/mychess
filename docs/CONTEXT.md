@@ -150,7 +150,7 @@ Text on a Move of a Repertoire, from PGN or written in the builder. It belongs t
 _Avoid_: Annotation, note (a Personal note is private)
 
 **NAG**:
-A PGN symbol on a Move, such as ! ? !? or ⩲, kept with the Move, shown after its SAN when browsing and learning (not in review) and exported (R-175). Only the standard move and position assessments are shown; others are kept and exported.
+A PGN symbol on a Move, such as ! ? !? or ⩲, kept with the Move, shown after its SAN wherever the Move is written, review included ("6... a6!? ⩲", R-268), and exported (R-175). Only the standard move and position assessments are shown; others are kept and exported.
 
 **Annotation** (only as the umbrella): a Move's Comment and NAGs together, as an import fills them in (R-176). Never for a Comment alone.
 

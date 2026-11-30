@@ -1,4 +1,4 @@
-import { chapterTree, isWhitePly, moveNumber, type Side } from '@mychess/chess';
+import { chapterTree, START_NUMBERING, type Side } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import { graphOf, pathOf, TAIMANOV } from '../../../test/fixtures/repertoires';
 import {
@@ -14,8 +14,8 @@ import { lineTokens } from './move-rows';
 /** A move as the list writes it: its number where the line needs one, then its badge. */
 function moveText({ token, badge }: MoveItem): string {
   const number =
-    token.numbered || isWhitePly(token.ply, true)
-      ? `${moveNumber(token.ply, true)} `
+    token.numbered || START_NUMBERING.isWhite(token.ply)
+      ? `${START_NUMBERING.number(token.ply)} `
       : '';
   const after = badge === null ? '' : ` [+${String(badge.lines)}]`;
   return `${number}${token.move.san}${after}`;

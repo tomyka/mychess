@@ -28,27 +28,26 @@ const PAGE: ProgressPage = {
     {
       id: 'ch1',
       title: 'Caro-Kann Defense: Advance Variation',
-      whiteFirst: true,
       counts: DUE,
       mastered: false,
       lines: [
         {
-          sans: ['e4', 'c6', 'd4', 'd5', 'e5', 'Bf5', 'Nf3', 'e6'],
+          text: '… 4. Nf3 e6',
           counts: DUE,
           mastered: false,
         },
         {
-          sans: ['e4', 'c6', 'd4', 'd5', 'e5', 'Bf5', 'Nc3', 'e6'],
+          text: '… 4. Nc3 e6',
           counts: UNSTARTED,
           mastered: false,
         },
         {
-          sans: ['e4', 'c6', 'd4', 'd5', 'e5', 'Bf5', 'h4', 'h5'],
+          text: '… 4. h4 h5',
           counts: LEARNED,
           mastered: true,
         },
         {
-          sans: ['e4', 'c6', 'd4', 'd5', 'e5', 'Bf5', 'Be2', 'e6'],
+          text: '… 4. Be2 e6',
           counts: HALF,
           mastered: false,
         },
@@ -57,23 +56,20 @@ const PAGE: ProgressPage = {
     {
       id: 'ch2',
       title: 'Caro-Kann Defense: Exchange Variation',
-      whiteFirst: false,
       counts: UNSTARTED,
       mastered: false,
-      lines: [{ sans: ['c6', 'd4', 'd5'], counts: UNSTARTED, mastered: false }],
+      lines: [{ text: '1... c6 2. d4 d5', counts: UNSTARTED, mastered: false }],
     },
     {
       id: 'ch3',
       title: 'Caro-Kann Defense: Two Knights Attack',
-      whiteFirst: true,
       counts: LEARNED,
       mastered: true,
-      lines: [{ sans: ['e4', 'c6'], counts: LEARNED, mastered: true }],
+      lines: [{ text: '1. e4 c6', counts: LEARNED, mastered: true }],
     },
     {
       id: 'ch4',
       title: 'Empty chapter',
-      whiteFirst: true,
       counts: NONE,
       mastered: false,
       lines: [],

@@ -115,15 +115,15 @@ describe('ChapterList', () => {
         distinctions: {
           c1: {
             eco: 'B12',
-            firstMove: { ply: 4, san: 'e5', whiteFirst: true },
+            firstMove: { number: '3.', move: 'e5', position: '' },
           },
           c2: {
             eco: 'B10',
-            firstMove: { ply: 2, san: 'c4', whiteFirst: true },
+            firstMove: { number: '2.', move: 'c4', position: '' },
           },
           c5: {
             eco: 'B11',
-            firstMove: { ply: 2, san: 'Nc3', whiteFirst: true },
+            firstMove: { number: '2.', move: 'Nc3', position: '' },
           },
         },
         openings: {},
@@ -283,11 +283,11 @@ describe('ChapterList in builder mode', () => {
         distinctions: {
           c1: {
             eco: 'B12',
-            firstMove: { ply: 4, san: 'e5', whiteFirst: true },
+            firstMove: { number: '3.', move: 'e5', position: '' },
           },
           c5: {
             eco: 'B11',
-            firstMove: { ply: 2, san: 'Nc3', whiteFirst: true },
+            firstMove: { number: '2.', move: 'Nc3', position: '' },
           },
         },
         openings: {},

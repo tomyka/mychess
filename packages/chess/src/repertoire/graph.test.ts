@@ -4,6 +4,7 @@ import {
   emptyGraph,
   isPlayerMove,
   moveKey,
+  moveNags,
   parseMoveKey,
   playerKeys,
   splitMoveKey,
@@ -115,5 +116,23 @@ describe('repertoire graph', () => {
 
   it("lists the review keys of the player's moves only", () => {
     expect(playerKeys(graph)).toEqual([moveKey(START, 'e4')]);
+  });
+});
+
+describe('moveNags', () => {
+  const annotated: RepertoireGraph = {
+    ...graph,
+    moves: graph.moves.map((m) =>
+      m.san === 'e5' ? { ...m, nags: [1, 14] } : m,
+    ),
+  };
+
+  it('gives a move’s NAGs by its move key', () => {
+    expect(moveNags(annotated)(moveKey(AFTER_E4, 'e5'))).toEqual([1, 14]);
+    expect(moveNags(annotated)(moveKey(AFTER_E4, 'c5'))).toEqual([]);
+  });
+
+  it('gives none for a move the graph does not have', () => {
+    expect(moveNags(annotated)(moveKey(AFTER_E4, 'd5'))).toEqual([]);
   });
 });

@@ -1,10 +1,15 @@
-import type { RepertoireGraph, RepertoireMove } from '@mychess/chess';
+import type {
+  Numbering,
+  RepertoireGraph,
+  RepertoireMove,
+} from '@mychess/chess';
 import type { NoteKind } from './move-glyphs';
 
 /** What the move list's parts share. */
 export interface ListContext {
   readonly graph: RepertoireGraph;
-  readonly whiteFirst: boolean;
+  /** How the chapter's moves are numbered and written, from its root. */
+  readonly numbering: Numbering;
   /** The moves to the current move. */
   readonly path: readonly RepertoireMove[];
   readonly notedMoves: Readonly<Record<string, string>>;

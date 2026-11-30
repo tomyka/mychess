@@ -733,7 +733,7 @@ describe('the review drill in a Black repertoire', () => {
 });
 
 describe('the review drill and NAGs', () => {
-  it('shows the line so far without NAG glyphs: review shows the board, not annotations (#325 decision 6)', () => {
+  it('shows the line so far with its signs, as everywhere (R-268, superseding #325 decision 6)', () => {
     const annotated = graphOf(
       LONDON.replace('1. d4 { Solid', '1. d4 $1 { Solid').replace(
         ' d5 2. Bf4',
@@ -761,9 +761,7 @@ describe('the review drill and NAGs', () => {
       }),
     );
     wait(FEEDBACK_MS);
-    expect(panel()).toContain('1. d4 d5');
-    expect(panel()).not.toContain('!');
-    expect(panel()).not.toContain('⩲');
+    expect(panel()).toContain('1. d4! d5 ⩲');
   });
 });
 

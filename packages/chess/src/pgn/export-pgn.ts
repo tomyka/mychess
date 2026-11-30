@@ -2,13 +2,13 @@
  * PGN export of a repertoire: one game per chapter, which `importPgn` reads
  * back into the same moves, marks and chapters.
  */
-import { fenOf, sideToMove, START_KEY } from '../position-key';
+import { fenOf, START_KEY } from '../position-key';
 import type {
   Chapter,
   RepertoireGraph,
   RepertoireMove,
 } from '../repertoire/graph';
-import { moveNumber } from '../repertoire/notation';
+import { numbering, START_NUMBERING } from '../repertoire/notation';
 import {
   chapterWalks,
   type ChapterWalk,
@@ -75,18 +75,18 @@ function annotation(move: RepertoireMove): string[] {
 /**
  * A move with its number and its NAGs as `$n` (R-175): the number always
  * before a White move, and before a Black move when `numbered` (the start
- * of a line, or after a variation). `ply`
- * counts half-moves from White's first move, so it is `moveNumber`'s ply
- * from a root with White to move.
+ * of a line, or after a variation). `ply` counts half-moves from White's
+ * first move.
  */
 function moveText(
   move: RepertoireMove,
   ply: number,
   numbered: boolean,
 ): string[] {
-  const white = sideToMove(move.from) === 'w';
   const san =
-    white || numbered ? `${moveNumber(ply, true)} ${move.san}` : move.san;
+    START_NUMBERING.isWhite(ply) || numbered
+      ? `${START_NUMBERING.number(ply)} ${move.san}`
+      : move.san;
   const nags = move.nags.map((nag) => `$${String(nag)}`);
   return [san, ...nags, ...annotation(move)];
 }
@@ -119,18 +119,13 @@ function continuation(
   ];
 }
 
-/**
- * The ply of a chapter's first move. Numbering starts at move 1: a position
- * key has no move counters, so the chapter's FEN tag (`fenOf`) says move 1
- * too, and a root with Black to move starts at Black's half of it.
- */
-const firstPly = (chapter: Chapter): number =>
-  sideToMove(chapter.rootKey) === 'b' ? 1 : 0;
-
 function game(walk: ChapterWalk, chapter: Chapter, title: Title): string {
+  // Numbering starts at move 1: a position key has no move counters, so the
+  // chapter's FEN tag (`fenOf`) says move 1 too, and a root with Black to
+  // move starts at Black's half of it.
   const movetext = [
     ...(chapter.intro === null ? [] : [comment(chapter.intro)]),
-    ...continuation(walk.tree(), firstPly(chapter), true),
+    ...continuation(walk.tree(), numbering(chapter.rootKey).firstPly, true),
     '*',
   ];
   return [...headers(chapter, title), '', movetext.join(' ')].join('\n');
