@@ -5,7 +5,7 @@ import { ForkOffers } from '../fork-offers';
 import { CARD, CONTENT } from '../surfaces';
 import { heroState } from './hero-state';
 import { LinkedNotice } from './linked-notice';
-import { RepertoireRows } from './repertoire-rows';
+import { TodayCards } from './today-cards';
 import { TodayHero } from './today-hero';
 
 /**
@@ -33,7 +33,7 @@ export function TodayView({
   const state = heroState({
     due: summary.due,
     toLearn: summary.toLearn,
-    rows: cards.length,
+    cards: cards.length,
   });
   return (
     <main className={`${CONTENT} gap-4`}>
@@ -48,7 +48,7 @@ export function TodayView({
         </div>
         {cards.length === 0 ? null : (
           <div className="md:col-start-2 md:row-span-2 md:row-start-1">
-            <RepertoireRows cards={cards} now={now} />
+            <TodayCards cards={cards} now={now} />
           </div>
         )}
         {offers.length === 0 ? null : (

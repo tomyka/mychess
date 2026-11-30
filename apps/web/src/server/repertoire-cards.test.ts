@@ -25,7 +25,7 @@ const server = vi.hoisted(() => ({
 vi.mock('./repertoires', () => ({ ownRepertoires: server.own }));
 vi.mock('./assignment-pages', () => ({ assignedListItems: server.assigned }));
 vi.mock('./training', () => ({
-  todayList: server.list,
+  trainedRows: server.list,
   trainingDay: server.day,
 }));
 

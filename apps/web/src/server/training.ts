@@ -16,7 +16,6 @@ import {
   trainingCounts,
   type LearnFocus,
   type RepertoireProgress,
-  type Side,
   type Standing,
   type TodayRow,
   type TrainingCounts,
@@ -34,7 +33,6 @@ import {
   SECONDS_PER_REVIEW,
   type Account,
   type OwnCoachNote,
-  type RepertoireKind,
 } from '@mychess/domain';
 import { cache } from 'react';
 import {
@@ -266,48 +264,18 @@ async function loadTodaySummary(account: Account): Promise<TodaySummary> {
 export const todaySummary = cache(loadTodaySummary);
 
 /**
- * One repertoire on Today's list (R-221): its todayRows row (due count,
- * whether it can learn, its action and standing) with its entry's name,
- * side and kind.
- */
-export interface TodayListRow extends TodayRow {
-  readonly name: string;
-  readonly side: Side;
-  readonly kind: RepertoireKind;
-}
-
-/**
- * The snapshot entry of `repertoireId`. todayRows gives one row per entry
- * of the day built from these entries, so a miss is a programmer error.
- */
-function entryOf(
-  entries: ReadonlyMap<string, SnapshotEntry>,
-  repertoireId: string,
-): SnapshotEntry {
-  const entry = entries.get(repertoireId);
-  if (entry === undefined)
-    throw new Error('a Today row names an entry of its snapshot');
-  return entry;
-}
-
-/**
- * The session account's Today list: every repertoire they train, those
- * with due moves first, each named by its entry. Only Today reads it; the
+ * The session account's training rows for today (todayRows, R-221): every
+ * repertoire they train, those with due moves first, each with its due
+ * count, new moves to learn, action and standing. The cards read it; the
  * per-repertoire work stays off the shell's badge.
  */
-async function loadTodayList(account: Account): Promise<TodayListRow[]> {
+async function loadTrainedRows(account: Account): Promise<TodayRow[]> {
   const read = await trainingDay(account);
-  if (read === undefined) return [];
-  const { snapshot, now, day } = read;
-  const entries = new Map(snapshot.entries.map((e) => [e.repertoire.id, e]));
-  return todayRows(day, now).map((row) => {
-    const { name, side, kind } = entryOf(entries, row.repertoireId);
-    return { ...row, name, side, kind };
-  });
+  return read === undefined ? [] : todayRows(read.day, read.now);
 }
 
-/** todayList once per request. */
-export const todayList = cache(loadTodayList);
+/** trainedRows once per request. */
+export const trainedRows = cache(loadTrainedRows);
 
 /**
  * What a repertoire page offers a viewer who may train it now: Review and

@@ -7,7 +7,7 @@ import type {
   CardTraining,
   RepertoireCardData,
 } from '../../server/repertoire-cards';
-import { RepertoireRows } from './repertoire-rows';
+import { TodayCards } from './today-cards';
 
 const OWN_ID = '3b0c9f6a-8d1e-4f2a-9c3b-5e6f7a8b9c0d';
 const ASSIGNED_ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
@@ -60,7 +60,7 @@ function renderRows(cards: readonly RepertoireCardData[]): void {
       messages={MESSAGES}
       timeZone="Europe/Vilnius"
     >
-      <RepertoireRows cards={cards} now={NOW} />
+      <TodayCards cards={cards} now={NOW} />
     </NextIntlClientProvider>,
   );
 }
@@ -78,7 +78,7 @@ const linksOf = (name: string): (string | null)[] =>
     .getAllByRole('link')
     .map((a) => a.textContent);
 
-describe('RepertoireRows (R-221, R-244, R-251)', () => {
+describe('TodayCards (R-221, R-244, R-251)', () => {
   it('is the region My repertoires with one card per repertoire, in order', () => {
     renderRows([own(), PAUSED]);
     const region = screen.getByRole('region', {

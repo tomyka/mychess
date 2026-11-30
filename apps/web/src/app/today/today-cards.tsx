@@ -10,7 +10,7 @@ import { RepertoireCard } from '../repertoire-card/repertoire-card';
  * heading, with no filter or sections (R-251); the cards are the surfaces,
  * so the list has none of its own.
  */
-export function RepertoireRows({
+export function TodayCards({
   cards,
   now,
 }: {

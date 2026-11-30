@@ -7,7 +7,7 @@ import { chapterTitlesOf } from './chapter-names';
 import {
   loadTraining,
   repertoireTraining,
-  todayList,
+  trainedRows,
   todaySummary,
 } from './training';
 
@@ -382,9 +382,9 @@ describe('todaySummary (U1-M1-3)', () => {
   });
 });
 
-describe('todayList (R-221)', () => {
+describe('trainedRows (R-221)', () => {
   it("reads the session account's every repertoire as of now", async () => {
-    await todayList(ROKAS);
+    await trainedRows(ROKAS);
     expect(server.snapshot).toHaveBeenCalledExactlyOnceWith(
       DB,
       'rokas',
@@ -393,14 +393,11 @@ describe('todayList (R-221)', () => {
     );
   });
 
-  it('gives each repertoire its name, side, kind, due count, action and standing', async () => {
+  it('gives each repertoire its due count, action and standing', async () => {
     server.snapshot.mockResolvedValue(londonDue(LONDON_KEYS));
-    expect(await todayList(ROKAS)).toEqual([
+    expect(await trainedRows(ROKAS)).toEqual([
       {
         repertoireId: ID,
-        name: 'Londono sistema',
-        side: 'white',
-        kind: 'own',
         due: 8,
         // Every move is tracked: nothing is left to learn.
         toLearn: 0,
@@ -415,7 +412,7 @@ describe('todayList (R-221)', () => {
 
   it('still lists a repertoire with nothing due', async () => {
     server.snapshot.mockResolvedValue(londonDue([]));
-    expect(await todayList(ROKAS)).toMatchObject([
+    expect(await trainedRows(ROKAS)).toMatchObject([
       {
         repertoireId: ID,
         due: 0,
@@ -431,7 +428,7 @@ describe('todayList (R-221)', () => {
       ...londonDue([]),
       knownWithoutLearning: new Set([known]),
     });
-    const [row] = await todayList(ROKAS);
+    const [row] = await trainedRows(ROKAS);
     expect(row?.standing.counts).toEqual({
       notStarted: 0,
       skipped: 1,
@@ -442,7 +439,7 @@ describe('todayList (R-221)', () => {
 
   it('lists nothing when the player trains nothing', async () => {
     server.snapshot.mockResolvedValue(undefined);
-    expect(await todayList(ROKAS)).toEqual([]);
+    expect(await trainedRows(ROKAS)).toEqual([]);
   });
 
   it('lists every repertoire, the ones with due moves first (R-207, R-221)', async () => {
@@ -461,13 +458,10 @@ describe('todayList (R-221)', () => {
       ]),
       tracked: new Set([...london.tracked, taimanovKey]),
     });
-    const rows = await todayList(ROKAS);
-    // Each row named by its own entry, whatever the order.
-    expect(
-      rows.map((r) => [r.repertoireId, r.name, r.kind, r.due, r.action]),
-    ).toEqual([
-      [OTHER, 'Taimanovas', 'assigned', 1, 'review'],
-      [ID, 'Londono sistema', 'own', 0, null],
+    const rows = await trainedRows(ROKAS);
+    expect(rows.map((r) => [r.repertoireId, r.due, r.action])).toEqual([
+      [OTHER, 1, 'review'],
+      [ID, 0, null],
     ]);
   });
 
@@ -488,10 +482,10 @@ describe('todayList (R-221)', () => {
       ]),
       tracked: new Set([...london.tracked, taimanovKey]),
     });
-    const rows = await todayList(ROKAS);
-    expect(rows.map((r) => [r.repertoireId, r.name, r.side, r.due])).toEqual([
-      [OTHER, 'Taimanovas', 'black', 1],
-      [ID, 'Londono sistema', 'white', 1],
+    const rows = await trainedRows(ROKAS);
+    expect(rows.map((r) => [r.repertoireId, r.due])).toEqual([
+      [OTHER, 1],
+      [ID, 1],
     ]);
   });
 });

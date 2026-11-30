@@ -16,7 +16,7 @@ import {
 import { byName, type Account } from '@mychess/domain';
 import { assignedListItems, type AssignedListItem } from './assignment-pages';
 import { ownRepertoires, type MyRepertoire } from './repertoires';
-import { todayList, trainingDay } from './training';
+import { trainedRows, trainingDay } from './training';
 
 /** What an own repertoire's card says of it. */
 interface OwnCardFacts {
@@ -175,7 +175,7 @@ export async function repertoireCards(
   const [own, assigned, rows, graphs] = await Promise.all([
     ownRepertoires(account),
     assignedListItems(account),
-    todayList(account),
+    trainedRows(account),
     snapshotGraphs(account),
   ]);
   return cardsOf({ own, assigned, rows, graphs });

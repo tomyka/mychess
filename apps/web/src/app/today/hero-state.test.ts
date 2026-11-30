@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { heroState } from './hero-state';
 
-const s = (due: number, toLearn: number, rows: number) => ({
+const s = (due: number, toLearn: number, cards: number) => ({
   due,
   toLearn,
-  rows,
+  cards,
 });
 
 describe('heroState', () => {
