@@ -18,7 +18,7 @@ const ROW: TodayPageRow = {
   side: 'black',
   kind: 'own',
   due: 3,
-  canLearn: false,
+  toLearn: 0,
   action: 'review',
   standing: {
     counts: { notStarted: 0, skipped: 0, due: 3, learned: 7 },

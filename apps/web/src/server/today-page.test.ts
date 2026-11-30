@@ -33,7 +33,7 @@ const row = (id: string, kind: RepertoireKind): TodayListRow => ({
   side: 'black',
   kind,
   due: 0,
-  canLearn: false,
+  toLearn: 0,
   action: null,
   standing: {
     counts: { notStarted: 1, skipped: 0, due: 0, learned: 0 },

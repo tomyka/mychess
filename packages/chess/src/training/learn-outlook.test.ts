@@ -15,6 +15,7 @@ import {
   newKeys,
   nextLearnRepertoire,
   repertoireLearn,
+  repertoireToLearn,
   toLearnCount,
 } from './learn-outlook';
 import type { TrainingRepertoire } from './scope';
@@ -176,6 +177,34 @@ describe('learnOutlook: each repertoire alone (R-238)', () => {
   it('has nothing left for an id the day does not hold', () => {
     expect(repertoireLearn(BASE, 'nope')).toEqual({ kind: 'nothingLeft' });
   });
+
+  it('counts within its allowance, above 0 exactly when it can drill (repertoireToLearn)', () => {
+    fc.assert(
+      fc.property(anyDay, (d) => {
+        for (const r of learnOutlook(d).repertoires) {
+          const count = repertoireToLearn(d, r.repertoireId);
+          expect(count).toBeLessThanOrEqual(
+            allowanceLeft(d.allowance, r.repertoireId),
+          );
+          // Learn N new shows exactly when a learn session of it would start.
+          expect(count > 0).toBe(
+            repertoireLearn(d, r.repertoireId).kind === 'drill',
+          );
+        }
+      }),
+    );
+  });
+
+  it('counts one repertoire’s new moves left today (repertoireToLearn)', () => {
+    // The Caro-Kann holds three Black moves: c6, d5 and Bf5.
+    expect(repertoireToLearn(BASE, 'b')).toBe(3);
+    expect(repertoireToLearn(BASE, 'nope')).toBe(0);
+    const eightTaught: TrainingDay = {
+      ...BASE,
+      allowance: allowanceOf({ newPerDay: 10, taught: [['b', 8]] }),
+    };
+    expect(repertoireToLearn(eightTaught, 'b')).toBe(2);
+  });
 });
 
 describe('learnOutlook: an unscoped session (R-239)', () => {
@@ -189,7 +218,7 @@ describe('learnOutlook: an unscoped session (R-239)', () => {
         expect(next).toBe(firstAllowed?.repertoireId ?? null);
         // No Reviews: Today lists the repertoires in learn order.
         const rows = todayRows(d, NOW);
-        expect(rows.find((row) => row.canLearn)?.repertoireId ?? null).toBe(
+        expect(rows.find((row) => row.toLearn > 0)?.repertoireId ?? null).toBe(
           next,
         );
         expect(learnLines(d)).toEqual(firstAllowed?.lines ?? []);

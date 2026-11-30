@@ -404,7 +404,7 @@ describe('todayList (R-221)', () => {
         kind: 'own',
         due: 8,
         // Every move is tracked: nothing is left to learn.
-        canLearn: false,
+        toLearn: 0,
         action: 'review',
         standing: {
           counts: { notStarted: 0, skipped: 0, due: 8, learned: 0 },

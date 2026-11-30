@@ -197,6 +197,13 @@ export const toLearnCount = (day: LearnDay): number =>
 export const learnStart = (day: LearnDay): LearnStart =>
   learnOutlook(day).start;
 
+/** One repertoire's outlook on `day`; undefined when the day does not hold it. */
+const ownOutlook = (
+  day: LearnDay,
+  repertoireId: string,
+): RepertoireOutlook | undefined =>
+  learnOutlook(day).repertoires.find((r) => r.repertoireId === repertoireId);
+
 /**
  * Where learning one repertoire alone stands today: moves left and
  * allowed, the allowance used, or nothing left; in the day's focus when it
@@ -207,10 +214,18 @@ export function repertoireLearn(
   day: LearnDay,
   repertoireId: string,
 ): LearnStart {
-  const own = learnOutlook(day).repertoires.find(
-    (r) => r.repertoireId === repertoireId,
-  );
+  const own = ownOutlook(day, repertoireId);
   return own === undefined
     ? NOTHING_LEFT
     : startOf(own.movesLeft, own.lines.length > 0);
+}
+
+/**
+ * The new moves a learn session of `repertoireId` alone teaches now: its
+ * lines within its allowance left today (R-238); 0 for a paused or unknown
+ * repertoire. The count Learn N new shows (R-243).
+ */
+export function repertoireToLearn(day: LearnDay, repertoireId: string): number {
+  const own = ownOutlook(day, repertoireId);
+  return own === undefined ? 0 : newKeys(own.lines).length;
 }

@@ -1,12 +1,12 @@
 /**
  * Today's list of repertoires (R-221): each repertoire the player trains,
  * the ones with due moves first (R-207's order), then the rest in learn
- * order (R-145), each with its due count, whether a learn session of it
- * alone would start, and its R-151 standing for the learned percentage
- * (R-177) and Mastered (R-178).
+ * order (R-145), each with its due count, the new moves a learn session of
+ * it alone would teach (R-243), and its R-151 standing for the learned
+ * percentage (R-177) and Mastered (R-178).
  */
 import { repertoireStanding, type Standing } from './coach-progress';
-import { repertoireLearn } from './learn-outlook';
+import { repertoireToLearn } from './learn-outlook';
 import type { TrackedReview } from './move-state';
 import type { TrainingRepertoire } from './scope';
 import { dueByRepertoire, type TrainingDay } from './training-day';
@@ -19,8 +19,11 @@ export interface TodayRow {
   readonly repertoireId: string;
   /** Its Reviews due now, as a review of it alone asks them; 0 when paused. */
   readonly due: number;
-  /** Whether a learn session of it alone would start (`repertoireLearn`). */
-  readonly canLearn: boolean;
+  /**
+   * The new moves a learn session of it alone teaches now
+   * (`repertoireToLearn`); 0 when paused or the allowance is used.
+   */
+  readonly toLearn: number;
   /** Review when moves are due, else learn when it can, else nothing. */
   readonly action: TodayAction;
   /** Its moves' R-151 states and whether it is mastered. */
@@ -52,15 +55,22 @@ function rowOf(
 ): TodayRow {
   // Reads the day's one learn outlook, planned once for every row. Honours
   // a focus naming this repertoire; Today's day has none.
-  const learn = repertoireLearn(day, repertoire.id).kind === 'drill';
+  const toLearn = repertoireToLearn(day, repertoire.id);
   return {
     repertoireId: repertoire.id,
     due,
-    canLearn: learn,
-    action: actionOf(due, learn),
+    toLearn,
+    action: actionOf(due, toLearn > 0),
     standing,
   };
 }
+
+/**
+ * Whether My repertoires lists the row under "Needs you today" (R-242,
+ * R-246): it has a button, Review or Learn (R-243).
+ */
+export const needsYouToday = (row: Pick<TodayRow, 'action'>): boolean =>
+  row.action !== null;
 
 /** Today's rows at `now`. */
 export function todayRows(day: TrainingDay, now: Date): TodayRow[] {

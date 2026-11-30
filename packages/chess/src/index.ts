@@ -15,6 +15,7 @@ export { checkLimits, PGN_LIMITS, type LimitRefusal } from './pgn/limits';
 export { playerSide } from './pgn/player-side';
 export { suggestedSide } from './pgn/side-check';
 export { fenOf, positionKey, sideToMove, START_KEY } from './position-key';
+export { boardPieces, type PlacedPiece, type PieceRole } from './board-pieces';
 export { ok, refuse, type Result } from './result';
 export {
   chapterOf,
@@ -91,6 +92,7 @@ export {
   SIDES,
 } from './repertoire/schema';
 export { removalCount } from './repertoire/remove';
+export { splitPosition } from './repertoire/split-position';
 export { summarize, type RepertoireSummary } from './repertoire/summary';
 export {
   findLegalMove,
@@ -145,6 +147,7 @@ export {
   lineTo,
   mastered,
   moveState,
+  needsYouToday,
   newKeys,
   NEW_PER_DAY,
   nextDue,
@@ -159,6 +162,7 @@ export {
   standingOf,
   reconcile,
   repertoireLearn,
+  repertoireToLearn,
   reviewStateSchema,
   reviewCounts,
   reviewProgress,

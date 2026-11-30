@@ -23,7 +23,7 @@ const row = (over: Partial<TodayPageRow> = {}): TodayPageRow => ({
   side: 'white',
   kind: 'own',
   due: 0,
-  canLearn: false,
+  toLearn: 0,
   action: null,
   standing: standing({ notStarted: 30, skipped: 0, due: 8, learned: 62 }),
   assignment: null,
@@ -140,7 +140,7 @@ describe('RepertoireRows (R-221, R-222)', () => {
   });
 
   it("offers the repertoire's own review, described by its name (R-207)", () => {
-    renderRows([row({ due: 8, canLearn: true, action: 'review' })]);
+    renderRows([row({ due: 8, toLearn: 3, action: 'review' })]);
     const review = screen.getByRole('link', { name: 'Review 8' });
     expect(review.getAttribute('href')).toBe(
       `/training?mode=review&r=${OWN_ID}`,
@@ -154,7 +154,7 @@ describe('RepertoireRows (R-221, R-222)', () => {
   });
 
   it('offers learning when that is the action', () => {
-    renderRows([row({ canLearn: true, action: 'learn' })]);
+    renderRows([row({ toLearn: 3, action: 'learn' })]);
     const learn = screen.getByRole('link', { name: MESSAGES.today.learn });
     expect(learn.getAttribute('href')).toBe(`/training?mode=learn&r=${OWN_ID}`);
     expect(description(learn)).toBe('Sicilian Najdorf');

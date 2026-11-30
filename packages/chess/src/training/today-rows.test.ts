@@ -8,7 +8,7 @@ import {
 import { allowanceOf } from './allowance';
 import { DAY_MS, startReview, type ReviewState } from './schedule';
 import type { TrainingRepertoire } from './scope';
-import { todayRows, trackedReviews } from './today-rows';
+import { needsYouToday, todayRows, trackedReviews } from './today-rows';
 import type { TrainingDay } from './training-day';
 
 const NOW = new Date('2026-11-25T08:00:00Z');
@@ -91,9 +91,9 @@ describe('todayRows', () => {
 
   it('can learn while moves are left and the allowance allows', () => {
     const rows = todayRows(day([W, B], [fresh(C6), fresh(D5)]), NOW);
-    expect(rows.map((r) => [r.repertoireId, r.canLearn])).toEqual([
-      ['w', true],
-      ['b', false],
+    expect(rows.map((r) => [r.repertoireId, r.toLearn])).toEqual([
+      ['w', 3],
+      ['b', 0],
     ]);
   });
 
@@ -104,7 +104,7 @@ describe('todayRows', () => {
       }),
       NOW,
     );
-    expect(rows.map((r) => r.canLearn)).toEqual([false]);
+    expect(rows.map((r) => r.toLearn)).toEqual([0]);
   });
 
   it('can learn with one new move of the day left', () => {
@@ -114,7 +114,7 @@ describe('todayRows', () => {
       }),
       NOW,
     );
-    expect(rows.map((r) => r.canLearn)).toEqual([true]);
+    expect(rows.map((r) => r.toLearn)).toEqual([1]);
   });
 
   it('can learn in a repertoire while another has used its allowance (R-238)', () => {
@@ -124,9 +124,9 @@ describe('todayRows', () => {
       }),
       NOW,
     );
-    expect(rows.map((r) => [r.repertoireId, r.canLearn])).toEqual([
-      ['w', false],
-      ['b', true],
+    expect(rows.map((r) => [r.repertoireId, r.toLearn])).toEqual([
+      ['w', 0],
+      ['b', 2],
     ]);
   });
 
@@ -137,25 +137,25 @@ describe('todayRows', () => {
       }),
       NOW,
     );
-    expect(rows.map((r) => [r.repertoireId, r.canLearn])).toEqual([
-      ['w', true],
-      ['b', false],
+    expect(rows.map((r) => [r.repertoireId, r.toLearn])).toEqual([
+      ['w', 3],
+      ['b', 0],
     ]);
   });
 
   it('starts a review before learning when moves are due', () => {
     // 'w' has a due move and new moves to learn; 'b' only new moves.
     const rows = todayRows(day([W, B], [dueNow(E4)]), NOW);
-    expect(rows.map((r) => [r.repertoireId, r.canLearn, r.action])).toEqual([
-      ['w', true, 'review'],
-      ['b', true, 'learn'],
+    expect(rows.map((r) => [r.repertoireId, r.toLearn, r.action])).toEqual([
+      ['w', 2, 'review'],
+      ['b', 2, 'learn'],
     ]);
   });
 
   it('starts nothing when every move is tracked and none is due', () => {
     const rows = todayRows(day([B], [fresh(C6), fresh(D5)]), NOW);
-    expect(rows.map((r) => [r.due, r.canLearn, r.action])).toEqual([
-      [0, false, null],
+    expect(rows.map((r) => [r.due, r.toLearn, r.action])).toEqual([
+      [0, 0, null],
     ]);
   });
 
@@ -172,9 +172,9 @@ describe('todayRows', () => {
       }),
       NOW,
     );
-    expect(rows.map((r) => [r.repertoireId, r.canLearn, r.action])).toEqual([
-      ['w', false, 'review'],
-      ['b', false, null],
+    expect(rows.map((r) => [r.repertoireId, r.toLearn, r.action])).toEqual([
+      ['w', 0, 'review'],
+      ['b', 0, null],
     ]);
   });
 
@@ -185,7 +185,7 @@ describe('todayRows', () => {
       {
         repertoireId: 'p',
         due: 0,
-        canLearn: false,
+        toLearn: 0,
         action: null,
         standing: {
           counts: { notStarted: 2, skipped: 0, due: 1, learned: 0 },
@@ -239,7 +239,7 @@ describe('todayRows', () => {
       {
         repertoireId: 'e',
         due: 0,
-        canLearn: false,
+        toLearn: 0,
         action: null,
         standing: {
           counts: { notStarted: 0, skipped: 0, due: 0, learned: 0 },
@@ -271,5 +271,57 @@ describe('trackedReviews', () => {
       review: known,
       knownWithoutLearning: true,
     });
+  });
+});
+
+describe('Learn N new (R-243)', () => {
+  it('counts the new moves a learn session of the repertoire would teach', () => {
+    const rows = todayRows(day([W, B]), NOW);
+    expect(rows.map((r) => [r.repertoireId, r.toLearn])).toEqual([
+      ['w', 3],
+      ['b', 2],
+    ]);
+  });
+
+  it('counts only the moves not yet tracked', () => {
+    const rows = todayRows(day([W], [fresh(E4)]), NOW);
+    expect(rows.map((r) => r.toLearn)).toEqual([2]);
+  });
+
+  it('is 0 for a paused assignment (R-46)', () => {
+    const rows = todayRows(day([repertoire(white, 'p', false)]), NOW);
+    expect(rows.map((r) => [r.toLearn, r.action])).toEqual([[0, null]]);
+  });
+
+  it('is learn only when nothing is due', () => {
+    const rows = todayRows(day([W], [dueNow(E4)]), NOW);
+    expect(rows.map((r) => [r.due, r.toLearn, r.action])).toEqual([
+      [1, 2, 'review'],
+    ]);
+  });
+});
+
+describe('needsYouToday (R-242, R-246)', () => {
+  it('holds a repertoire with a button, not one without', () => {
+    const rows = todayRows(day([W, B], [fresh(C6), fresh(D5)]), NOW);
+    expect(rows.map((r) => [r.repertoireId, needsYouToday(r)])).toEqual([
+      ['w', true],
+      ['b', false],
+    ]);
+  });
+
+  it('holds a repertoire with moves due', () => {
+    const rows = todayRows(day([B], [dueNow(C6), fresh(D5)]), NOW);
+    expect(rows.map(needsYouToday)).toEqual([true]);
+  });
+
+  it('leaves out a repertoire whose allowance is used, moves left (R-246)', () => {
+    const rows = todayRows(
+      day([W], [], {
+        allowance: allowanceOf({ newPerDay: 10, taught: new Map([['w', 10]]) }),
+      }),
+      NOW,
+    );
+    expect(rows.map(needsYouToday)).toEqual([false]);
   });
 });
