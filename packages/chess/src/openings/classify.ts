@@ -6,18 +6,8 @@
  */
 import { Chess } from 'chess.js';
 import { positionKey } from '../position-key';
-import type { ChapterNameSource } from '../repertoire/graph';
 import { ECO, ECO_FAMILIES, type EcoEntry } from './data/eco';
 import { deepestNamed } from './path-opening';
-
-/** What a chapter is called: a text to show, or a message key to translate. */
-export type ChapterName =
-  | { readonly kind: 'text'; readonly text: string }
-  | {
-      readonly kind: 'key';
-      readonly key: 'chapter.untitled';
-      readonly number: number;
-    };
 
 /** Plays `san` on `chess`; false when it is not a legal move there. */
 function play(chess: Chess, san: string): boolean {
@@ -80,17 +70,4 @@ export function classify(sans: readonly string[]): EcoEntry | null {
  */
 export function ecoName(eco: string): string {
   return FAMILY_BY_CODE.get(eco)?.name ?? eco;
-}
-
-/** What to call a chapter. */
-export function chapterName(source: ChapterNameSource): ChapterName {
-  switch (source.kind) {
-    case 'custom':
-    case 'header':
-      return { kind: 'text', text: source.name };
-    case 'eco':
-      return { kind: 'text', text: ecoName(source.eco) };
-    case 'index':
-      return { kind: 'key', key: 'chapter.untitled', number: source.number };
-  }
 }

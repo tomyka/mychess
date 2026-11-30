@@ -126,12 +126,7 @@ export {
   type EditOp,
   type EditRefusal,
 } from './repertoire/edit';
-export {
-  chapterName,
-  classify,
-  ecoName,
-  type ChapterName,
-} from './openings/classify';
+export { classify, ecoName } from './openings/classify';
 export type { EcoEntry } from './openings/data/eco';
 export { openingFamily, openingVariation } from './openings/family';
 export {

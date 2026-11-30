@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { positionKey } from '../position-key';
-import {
-  chapterName,
-  classify,
-  classifyKeys,
-  ecoName,
-  indexByPosition,
-} from './classify';
+import { classify, classifyKeys, ecoName, indexByPosition } from './classify';
 import { withPositionKeys } from './eco-tsv';
 
 /** The key of the position `sans` reaches from the start. */
@@ -64,34 +58,6 @@ describe('ecoName', () => {
 
   it('falls back to the code for a code it does not know', () => {
     expect(ecoName('Z99')).toBe('Z99');
-  });
-});
-
-describe('chapter names', () => {
-  it('prefers a custom name', () => {
-    expect(chapterName({ kind: 'custom', name: 'Mano' })).toEqual({
-      kind: 'text',
-      text: 'Mano',
-    });
-  });
-
-  it('uses the ECO name', () => {
-    expect(chapterName({ kind: 'eco', eco: 'B90' })).toEqual({
-      kind: 'text',
-      text: 'Sicilian Defense: Najdorf Variation',
-    });
-  });
-
-  it('falls back to the header name, then a numbered key', () => {
-    expect(chapterName({ kind: 'header', name: 'Italian' })).toEqual({
-      kind: 'text',
-      text: 'Italian',
-    });
-    expect(chapterName({ kind: 'index', number: 3 })).toEqual({
-      kind: 'key',
-      key: 'chapter.untitled',
-      number: 3,
-    });
   });
 });
 
