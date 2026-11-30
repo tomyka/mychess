@@ -83,18 +83,25 @@ the ux-designer may change them at sign-off without the owner.
    coordinates, no marks; the card's accessible name is the repertoire's
    name and its description carries the side, the facts and the progress,
    so nothing is said only by the picture.
-5. **Thumbnail size** (visual): 74px on a phone, 88px from `md`;
-   `rounded-board`; squares never smaller than 9px.
+5. **Thumbnail size** (visual; ux-designer, plan Task 0): 72px on a phone,
+   88px from `md`; `rounded-board`. Both are multiples of 8, so each square
+   is a whole pixel (9px, 11px) and the painted squares have no blurred
+   seams; never smaller than 9px.
 6. **The card is one `li` with a stretched name link** (visual and
    semantics): the name is the link, its `::after` covers the whole card so
    the card opens the repertoire (R-243); the button sits above it
    (`relative z-10`), so no interactive element nests in another. The focus
    ring is drawn on the stretched area so the whole card shows focus. The
    button is described by the name ("Review 8, Sicilian Najdorf").
-7. **The button is the filled `PRIMARY_BUTTON`** as in the approved mockup,
-   at least 44px, its own width (visual; the ux-designer checks that a list
-   of several filled buttons does not compete with Today's hero, and may
-   switch to `TONAL_BUTTON`).
+7. **The button is `TONAL_BUTTON`** (visual; ux-designer, plan Task 0;
+   the mockup drew it filled): full size, at least 44px, its own width, at
+   the start of the words column under the standing line on every card.
+   A column of filled accent buttons competed with Today's hero (Start
+   review, the page's main action) and with My repertoires' New; tonal is
+   the class for an action that belongs to the content, as Today's rows
+   had. The same card on both pages: no denser variant on Today (the
+   button beside the standing line wraps back under it at 375px and saves
+   28px only at 390px).
 8. **The side is named on the card** in the meta line's first part ("White ·
    6 chapters · 125 moves"): with the side sections gone (R-242), the
    board's orientation is the only other sign of it, and Today's rows
@@ -111,15 +118,21 @@ the ux-designer may change them at sign-off without the owner.
    position.
 10. **The filter is three links** (`?side=white`, `?side=black`, none for
     All) in a `nav` named "Side", the chosen one `aria-current="true"`,
-    drawn as a segmented control (`sunken` track, chosen segment `surface`).
-    It works without JavaScript and the server filters. Not stored (Open
-    question 4).
+    drawn as a segmented control (`sunken` track, chosen segment `surface`
+    with a 1px `border-strong` edge and `fg` text; 44px high, each segment
+    the whole target; full width on a phone, its own width from `sm`; plan
+    Task 0). It works without JavaScript and the server filters. Not stored
+    (Open question 4).
 11. **Today's list keeps its `h2` "My repertoires"** and drops the wrapping
     card: cards inside a card would nest two surfaces (visual).
 12. **Spacing on My repertoires** (visual): the page's gap drops from
     `gap-8` to `gap-4` between header, filter and sections, `gap-3`
-    between cards, so two cards with a button fit above the fold at 375x667
-    (height note in the plan).
+    between cards; the card's words column `gap-2`. Measured (plan, height
+    note): with real names and meta lines a card with a button is about
+    212px on a phone, so 375 x 667 shows the first card whole and the
+    second's board and name (the list visibly goes on), 390 x 844 two
+    whole cards. The first estimate of two whole cards at 375 x 667 does
+    not hold.
 
 ## Design
 
@@ -186,12 +199,12 @@ Phone, 390px (My repertoires):
 | [  All  |  White  |  Black  ]         |  filter, sunken track, 44px
 | Needs you today                       |  h2 text-lg semibold
 | +-----------------------------------+ |
-| | +------+ Sicilian, Taimanov [Asg] | |  board 74px | name, tag, badges
+| | +------+ Sicilian, Taimanov [Asg] | |  board 72px | name, tag, badges
 | | |board | Black · R. Vaitkus ·     | |  meta, fg-muted
-| | |74px  | due Dec 20 · 6 ch · 125  | |
+| | |72px  | due Dec 20 · 6 ch · 125  | |
 | | +------+ ======-------            | |  LearnedBar
 | |          16% learned · 51 due     | |  standing line
-| |          [ Review 51 ]            | |  PRIMARY, 44px
+| |          [ Review 51 ]            | |  TONAL, 44px
 | +-----------------------------------+ |
 | Up to date                            |
 | +-----------------------------------+ |

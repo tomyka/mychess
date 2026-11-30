@@ -25,26 +25,30 @@
 
 ## Phone height note (Task 0 checks it before any code)
 
-Shell on a tab page: top row 56px, tab bar 56px (+ safe area). My repertoires, estimated with the spacing of spec decision 12 (page `gap-4`):
+Measured by Task 0 (2026-11-30) on the local stack as `persona-1400-2000`, with the current shell and header and a mock of the planned filter, section heading and cards (Task 0 outcome below). Shell on a tab page: top row 56px, tab bar 56px (+ safe area). My repertoires with the spacing of spec decision 12 (page `gap-4`):
 
-| Block | Height |
+| Block | Height (px) |
 | --- | --- |
-| page top padding | 16 |
-| header (h1 "My repertoires" two lines beside Import PGN and New, intro) | 96 |
+| page top padding (`CONTENT` `py-6`) | 24 |
+| header (h1 "My repertoires" on two lines beside Import PGN and New, intro) | 92 |
 | gap + filter (44) + gap | 76 |
-| section heading "Needs you today" + gap | 36 |
-| **above the first card** | **224** |
-| card with a button, one-line name, one-line meta: padding 24, name 24, meta 20, bar and line 30, button 44, gaps 16 | 158 |
-| card with a button, assigned (meta on two lines) | 178 |
-| card without a button (min: the 74px board + 24 padding) | 106 |
+| section heading "Needs you today" (`text-lg`, 26) + gap 12 | 38 |
+| **above the first card** (first card top at y = 286) | **230** |
+| own card with a button, the persona's real names: name on two lines, meta on two lines (padding 24, name 48, meta 40, bar and line 30, button 44, gaps 24) | 212 |
+| assigned card with a button (the tag wraps under the name, meta on two lines) | 218 |
+| assigned and Overdue, with a button | 220 |
+| card without a button (Mastered) | 138 at 390, 166 at 375 (meta on three lines) |
 | gap between cards | 12 |
 
-| Viewport | Room for cards (height - 112 shell - 224) | Cards with a button fully visible |
-| --- | --- | --- |
-| 375 x 667 | 331 | 2 own (328), or 1 assigned + most of a second (1.8) |
-| 390 x 844 | 508 | 3 own (498), or 2 assigned + 0.8 |
+The first estimate (158px a card) assumed one-line names and meta lines; at 375px the words column is 231px wide (343 - 24 padding - 2 border - 72 board - 12 gap), so "Black · 6 chapters · 123 moves · changed Feb 1" and most Lithuanian names take two lines.
 
-Today at 375x667: greeting 24, hero about 200, the list's h2 28: the first card starts near y = 356 and shows about 1.5 cards above the tab bar (Today's rows showed about 2.5). Task 0 decides whether that is acceptable or the card needs a denser variant on Today (for example the button beside the standing line); a change of layout there is a visual decision, the ux-designer's to make.
+| Viewport | Room for cards (height - 112 shell - 230) | Cards fully visible |
+| --- | --- | --- |
+| 375 x 667 | 325 | 1, then the second card's board, name and tag (about 100px of it) |
+| 390 x 844 | 502 | 2, then the top of the third |
+| 1280 x 800 | (desktop top bar, two columns) | the persona's 3 cards with a button in two rows (190px each), then the "Up to date" heading at y = 690 |
+
+Today, measured: greeting 24, hero 257 (112 due, both buttons), the list's h2 28: the first card starts at y = 432. At 375 x 667 its name, meta and progress are visible and its button falls about 33px under the tab bar; at 390 x 844 one card shows whole and the second's top 130px. Today's current rows showed no more (their first row, 223px tall, also ended under the tab bar), and the hero above holds Start review and Learn. Task 0 keeps one card on both pages (outcome below).
 
 ---
 
@@ -84,6 +88,16 @@ No code. Pipeline step 4: before Task 4 starts.
 - [ ] **Step 2:** Check the height note against the current shell at 375x667 and 390x844 (measure the header and the shell rows on `/repertoires` in the local stack; correct the table's numbers where they differ).
 - [ ] **Step 3:** Decide, as visual calls, the button style (spec decision 7), the thumbnail sizes (decision 5), and whether Today's card needs the denser variant. Write the outcome as a short note at the end of this task in the plan, so Tasks 4, 6 and 8 build it.
 - [ ] **Step 4:** Report to the lead. Nothing to commit unless the plan changed; the lead commits the plan edit as `docs(plan): height budget for repertoire cards (#412)`.
+
+**Outcome (ux-designer, 2026-11-30).** Measured as in the height note above; the spec's Lead decisions 5, 7, 10 and 12 and `docs/design/repertoire-screen.md` section 1 are updated to match. Tasks 6, 7 and 9 below already carry these values.
+
+1. **Button: `TONAL_BUTTON`** (`accent` on `accent-subtle`, 5.0 / 6.6), not `PRIMARY_BUTTON`. With filled buttons, Today put a column of solid accent buttons under the hero's own Start review (the page's main action), and My repertoires put two to four of them under the header's New; tonal is the existing class for "an action that belongs to the content" (`buttons.ts`, Today's rows). Full size (`text-base`, `px-4`, 44px), its own width, at the start of the words column: one place for the thumb on every card.
+2. **Thumbnail: 72px below `md`, 88px from `md`** (was 74 / 88): 72 and 88 are multiples of 8, so every square is a whole pixel (9 and 11) and the conic-gradient squares have no blurred seams at 1x, 2x or 3x. On a phone the board sets the card's height only on a card without progress (teaching material, an empty repertoire); on every other card the words column is taller, so a bigger board would only narrow the words and add lines.
+3. **No denser variant on Today: one card on both pages** (R-244). Putting the button beside the standing line saves nothing at 375px (the line and "Review 51" need 239px of the 231px column, so it wraps back under the line) and 28px at 390px, where the room is enough anyway; cards in one list would sit their buttons in different places depending on the label's length. Today's first button below the fold at 375 x 667 is acceptable: the hero above it carries Start review and Learn.
+4. **Words column `gap-2`** (8px between the name line, meta, progress and button; was `gap-1`): at 4px the tonal button's fill touches the standing line's text.
+5. **The filter is 44px high, not 52:** the track has no padding; each segment is a full-height 44px link with a 4px transparent border and `bg-clip-padding`, so the chosen segment's `surface` fill reads as a pill inset in the `sunken` track. The chosen segment also has a 1px `border-strong` edge (`inset-ring`, drawn inside the transparent border; 3.1:1 on `sunken` in light, 4.1:1 in dark, so the choice does not rest on the near-white fill alone, WCAG 1.4.11) and `fg` text; the others `fg-muted` (5.3 / 7.7 on `sunken`). Full width on a phone; from `sm` its own width (segments `min-w-28`, 336px together), so it does not stretch across the 1040px column. Task 7's `SideFilter` carries these classes.
+6. **Fold target restated:** decision 12's "two cards with a button above the fold at 375 x 667" cannot hold with real names and meta lines (one card and the head of the second do). The `gap-4` / `gap-3` spacing stays; the target becomes: at 375 x 667 the first card whole and the second card's board and name showing, so the list visibly continues; at 390 x 844 two whole cards.
+7. **Skeletons** (Task 9) take the measured heights: the filter 44px, cards 212px below `md` and 190px from `md`.
 
 ---
 
@@ -1012,7 +1026,7 @@ import { assignedRepertoirePath, repertoireRoute, trainingPath } from '../../lib
 import type { RepertoireCardData } from '../../server/repertoire-cards';
 import { AssignmentBadges } from '../assignment-badges';
 import { BoardThumbnail } from '../board/board-thumbnail';
-import { PRIMARY_BUTTON } from '../buttons';
+import { TONAL_BUTTON } from '../buttons';
 import { StandingLine } from '../standing-line';
 import { CARD } from '../surfaces';
 import { MetaLine, Tag, useCardMeta } from './card-meta';
@@ -1027,8 +1041,8 @@ const CARD_ITEM = `${CARD} relative flex items-start gap-3 p-3`;
 const NAME_LINK =
   "line-clamp-2 text-base font-semibold after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-focus";
 
-/** The one button, above the stretched link. */
-const ACTION = `${PRIMARY_BUTTON} relative z-10 self-start`;
+/** The one button, above the stretched link; tonal, as it belongs to the content (Task 0). */
+const ACTION = `${TONAL_BUTTON} relative z-10 self-start`;
 
 function CardAction({ card, describedBy }: { readonly card: RepertoireCardData; readonly describedBy: string }): JSX.Element | null {
   const t = useTranslations('repertoireCard');
@@ -1056,8 +1070,8 @@ export function RepertoireCard({ card, now }: { readonly card: RepertoireCardDat
   const { training } = card;
   return (
     <li className={CARD_ITEM}>
-      <BoardThumbnail positionKey={card.split} orientation={card.side} className="w-[74px] shrink-0 md:w-[88px]" />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <BoardThumbnail positionKey={card.split} orientation={card.side} className="w-[72px] shrink-0 md:w-[88px]" />
+      <span className="flex min-w-0 flex-1 flex-col gap-2">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Link id={nameId} href={hrefOf(card)} title={card.name}
             aria-describedby={training === null ? metaId : `${metaId} ${standingId}`}
@@ -1078,7 +1092,7 @@ export function RepertoireCard({ card, now }: { readonly card: RepertoireCardDat
 }
 ```
 
-with `tagOf(card)`: `'assigned'` for an assignment, `'fork'` when `facts.forkCoachName !== null`, else null; `useCardMeta` picks `useOwnMeta` or `useAssignedMeta` by `facts.kind`. Thumbnail sizes and the button class follow Task 0's note if it changed them. Check `outline-focus` against the token names in `tokens.css` (the focus ring token) and use the class the other links use.
+with `tagOf(card)`: `'assigned'` for an assignment, `'fork'` when `facts.forkCoachName !== null`, else null; `useCardMeta` picks `useOwnMeta` or `useAssignedMeta` by `facts.kind`. Thumbnail sizes (72 / 88px), the button class (`TONAL_BUTTON`) and the words column's `gap-2` are Task 0's outcome. Check `outline-focus` against the token names in `tokens.css` (the focus ring token) and use the class the other links use.
 
 - [ ] **Step 5: Run the tests**
 
@@ -1161,9 +1175,17 @@ import Link from 'next/link';
 import type { JSX } from 'react';
 import { repertoiresListPath } from '../../lib/routes';
 
-const TRACK = 'flex rounded-control bg-sunken p-1';
+/** The sunken track, 44px high: full width on a phone, its own width from sm (Task 0). */
+const TRACK = 'flex rounded-control bg-sunken sm:self-start';
+
+/**
+ * A segment is the whole 44px target; its 4px transparent border, with the
+ * fill clipped to the padding box, insets the chosen one's surface pill in
+ * the track. The chosen one's 1px border-strong edge (inset-ring, 3:1 on
+ * sunken) carries the choice, not the near-white fill alone.
+ */
 const SEGMENT =
-  'flex min-h-touch flex-1 items-center justify-center rounded-control text-sm font-semibold text-fg-muted aria-[current=true]:bg-surface aria-[current=true]:text-fg aria-[current=true]:shadow-sm';
+  'flex min-h-touch flex-1 items-center justify-center rounded-control border-4 border-transparent bg-clip-padding px-3 text-sm font-semibold text-fg-muted sm:min-w-28 sm:flex-none aria-[current=true]:bg-surface aria-[current=true]:text-fg aria-[current=true]:inset-ring aria-[current=true]:inset-ring-border-strong';
 
 /** All / White / Black on My repertoires (R-242): links, so the server filters. */
 export function SideFilter({ side }: { readonly side: Side | null }): JSX.Element {
@@ -1305,8 +1327,8 @@ git commit -m "feat(web): Today's list uses the repertoire card (R-244, #412)"
 **Files:**
 - Modify: `apps/web/src/app/repertoires/(list)/loading.tsx` (+ its test, if any)
 
-- [ ] **Step 1: Failing test:** the loading page draws, hidden, a filter block (`h-[52px]`) and three card blocks (`h-[158px]`), and keeps the busy `main` and the late "Loading" line.
-- [ ] **Step 2: Implement:** `CardSkeletons sizes={['h-[52px] w-full', 'h-[158px] w-full', 'h-[158px] w-full', 'h-[106px] w-full']}` in place of today's sizes (heights from the height note; Task 0's numbers win).
+- [ ] **Step 1: Failing test:** the loading page draws, hidden, a filter block (`h-11`, 44px) and three card blocks (`h-[212px] md:h-[190px]`), and keeps the busy `main` and the late "Loading" line.
+- [ ] **Step 2: Implement:** `CardSkeletons sizes={['h-11 w-full sm:w-84', 'h-[212px] w-full md:h-[190px]', 'h-[212px] w-full md:h-[190px]', 'h-[212px] w-full md:h-[190px]']}` in place of today's sizes (heights measured by Task 0: the filter 44px and its own width from `sm`, three segments of `min-w-28`, 336px (`w-84`); a card with a button 212px on a phone, 190px from `md`).
 - [ ] **Step 3: Run, then commit** `feat(web): My repertoires' loading state in the card's shape (#412)`.
 
 ---

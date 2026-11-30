@@ -76,14 +76,14 @@ Sketches use English placeholders; the copy is in the message catalogue
 | [  All  |  White  |  Black  ]        |  side filter (R-242), 44px
 | Needs you today                      |  h2 text-lg semibold
 |  +--------------------------------+  |
-|  | +-----+ Sicilian, Taimanov     |  |  CARD; board 74px | name, clamp 2,
+|  | +-----+ Sicilian, Taimanov     |  |  CARD; board 72px | name, clamp 2,
 |  | |board| [Assigned] [Overdue]   |  |  tag and badges
-|  | | 74px| Black · R. Vaitkus ·   |  |  meta line, fg-muted
+|  | | 72px| Black · R. Vaitkus ·   |  |  meta line, fg-muted
 |  | +-----+ due Dec 20 · 6 chapters|  |
 |  |         · 125 moves            |  |
 |  |         ==========-----------  |  |  LearnedBar, 6px
 |  |         16% learned · 51 due   |  |  standing line
-|  |         [ Review 51 ]          |  |  the one button (R-243), 44px
+|  |         [ Review 51 ]          |  |  the one button (R-243), TONAL, 44px
 |  +--------------------------------+  |
 |  +--------------------------------+  |
 |  | [board] London System          |  |  own: no tag
@@ -144,8 +144,16 @@ and the list down:
 
 All / White / Black (R-242) replaces the two side sections. Three links in
 a `nav` named "Side" (`?side=white`, `?side=black`, none for All), drawn
-as a segmented control: a `sunken` track, the chosen segment `surface` with
-`fg` text and `aria-current="true"`, the others `fg-muted`; each 44px high.
+as a segmented control 44px high: a `sunken` track with no padding; each
+segment is the whole 44px target, `text-sm` semibold, with a 4px
+transparent border and its fill clipped to the padding box, so the chosen
+one (`aria-current="true"`) shows as a `surface` pill inset in the track,
+with `fg` text and a 1px `border-strong` edge (`inset-ring`; 3.1:1 on
+`sunken` in light, 4.1:1 in dark), because the near-white fill alone does
+not mark the choice (WCAG 1.4.11). The others are `fg-muted` (5.3:1 and
+7.7:1 on `sunken`). Full width on a phone; from `sm` its own width,
+segments at least 112px (`min-w-28`), so it does not stretch across the
+1040px column.
 It lives in the URL only, so opening the tab again shows All
 ((R-245 to R-252), owner question 4). Not shown when the account has no
 repertoire.
@@ -172,14 +180,20 @@ question (spec `docs/superpowers/specs/2026-11-30-repertoire-cards-design.md`,
 Open questions) and are corrected at sign-off (#412).
 
 - **One card for every kind**: own, assigned, fork, teaching material. A
-  `CARD` (`p-3`, `gap-3`) holding the board and, beside it, the words.
+  `CARD` (`p-3`, `gap-3`) holding the board and, beside it, the words
+  (a column, `gap-2`: name line, meta line, progress, button). The same
+  card on Today, with no denser variant (decided before the build, plan
+  Task 0: the button beside the standing line wraps back under it at
+  375px).
 - **Board** (R-241): the split position, chapter 1's main line from its
   root to the first position where chapter 1 holds more than one move
   ((R-245 to R-252), owner question 1), else its last position; the start
   position for an empty repertoire; oriented to the repertoire's side. A
   static board (`BoardThumbnail`): the `board-light` / `board-dark`
   squares and the live board's cburnett pieces, no coordinates, no marks,
-  74px on a phone and 88px from `md`, `rounded-board`. Decorative:
+  72px on a phone and 88px from `md`, `rounded-board`, at the card's top.
+  Both sizes are multiples of 8, so every square is a whole pixel (9px,
+  11px) and the squares' edges stay sharp. Decorative:
   `aria-hidden="true"`; everything it says is in the card's words.
 - **Name line:** the name (`text-base` semibold, clamped to two lines, the
   full name in `title` and the accessible name), the tag (**Assigned**
@@ -195,8 +209,12 @@ Open questions) and are corrected at sign-off (#412).
 - **The one button** (R-243): **Review N** when moves are due, else
   **Learn N new** when new moves are left today (N within the repertoire's
   allowance left, R-238), else none; never on a paused assignment or
-  teaching material. `PRIMARY_BUTTON`, at least 44px, its own width,
-  described by the name ("Review 8, Sicilian Najdorf").
+  teaching material. `TONAL_BUTTON` (`accent` on `accent-subtle`, 5.0:1
+  and 6.6:1), full size, at least 44px, its own width, at the start of the
+  words column under the standing line, described by the name ("Review 8,
+  Sicilian Najdorf"). Not filled: a column of filled accent buttons
+  competed with Today's hero (Start review) and the header's New, the
+  pages' main actions; the card's button belongs to the content.
 - **The card opens the repertoire:** the name is the link (to the
   repertoire page, or the assigned page for an assignment); its `::after`
   covers the card, so a tap anywhere but the button opens it, and the
@@ -206,11 +224,21 @@ Open questions) and are corrected at sign-off (#412).
 
 ### Height on a phone
 
-Estimated (plan `docs/superpowers/plans/2026-11-30-repertoire-cards.md`,
-height note; measured at sign-off): with the header, filter and first
-heading taking about 224px, 375 x 667 shows two own cards with a button
-(158px each) above the tab bar, 390 x 844 three; an assigned card with a
-two-line meta line is about 178px.
+Measured before the build (plan
+`docs/superpowers/plans/2026-11-30-repertoire-cards.md`, height note;
+checked again at sign-off): the page padding, header, filter and first
+heading take 230px under the top row, so the first card starts at
+y = 286. With real names and meta lines (the words column is 231px wide at
+375px, so a name and a meta line each often take two lines) a card with a
+button is about 212px, an assigned one 218px, a card without a button
+about 140 to 166px. 375 x 667 shows the first card whole and the second
+card's board, name and tag, so the list visibly goes on; 390 x 844 two
+whole cards. On Today the first card starts at y = 432, under the hero:
+at 375 x 667 its button falls under the tab bar, which is accepted, as the
+hero above holds Start review and Learn.
+
+The loading state's skeletons take these heights: the filter 44px (336px
+wide from `sm`), cards 212px on a phone and 190px from `md`.
 
 ### States
 
