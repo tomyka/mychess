@@ -16,8 +16,8 @@ import {
   type ChipGlyphs,
   type NoteMark,
 } from './move-glyphs';
-import { pathId, type ListContext } from './move-list-context';
-import type { MoveToken } from './move-rows';
+import type { ListContext } from './move-list-context';
+import { pathId, type MoveToken } from './move-rows';
 import { revealInScroller } from './reveal-in-scroller';
 
 /** What each mark means, as the chip's name says it. */

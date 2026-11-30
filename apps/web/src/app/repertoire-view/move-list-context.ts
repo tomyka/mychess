@@ -1,13 +1,5 @@
-import {
-  moveKey,
-  type RepertoireGraph,
-  type RepertoireMove,
-} from '@mychess/chess';
+import type { RepertoireGraph, RepertoireMove } from '@mychess/chess';
 import type { NoteKind } from './move-glyphs';
-
-/** A path's identity: its moves' keys. */
-export const pathId = (path: readonly RepertoireMove[]): string =>
-  path.map((m) => moveKey(m.from, m.san)).join(' ');
 
 /** What the move list's parts share. */
 export interface ListContext {
@@ -20,11 +12,10 @@ export interface ListContext {
   readonly keptNoteMoves: ReadonlySet<string>;
   readonly onGoto: (path: readonly RepertoireMove[]) => void;
   /**
-   * The nested runs (R-255) and shortened first-level blocks (R-261) the
-   * viewer opened, by their open key ("run:..." or "block:...").
+   * Opens or folds what a fold control, "... N more" or a "+N" badge
+   * names: its item's open key (move-layout.ts).
    */
-  readonly openRuns: ReadonlySet<string>;
-  readonly onToggleRun: (key: string) => void;
+  readonly onToggleOpen: (openKey: string) => void;
   /** Inside a variation block: written smaller and muted (R-260). */
   readonly inVariationBlock: boolean;
 }

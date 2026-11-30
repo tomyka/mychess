@@ -10,16 +10,18 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useState, type JSX } from 'react';
 import { InlineMove } from './move-chip';
 import type { NoteKind } from './move-glyphs';
-import { pathId, type ListContext } from './move-list-context';
 import {
-  lineCount,
-  lineTokens,
-  runHolds,
-  shortened,
-  stretchesOf,
-  tokensHold,
-  type Token,
-} from './move-rows';
+  moveListLayout,
+  type BadgeItem,
+  type BlockItem,
+  type FoldItem,
+  type InlineItem,
+  type MainLineItem,
+  type MoreItem,
+  type MoveItem,
+} from './move-layout';
+import type { ListContext } from './move-list-context';
+import { lineTokens, pathId, type Token } from './move-rows';
 
 export interface MoveListProps {
   readonly graph: RepertoireGraph;
@@ -49,53 +51,6 @@ const NO_KEPT_NOTES: ReadonlySet<string> = new Set();
 /** Variations indent up to three levels; deeper ones keep that indent. */
 const MAX_INDENT = 3;
 
-/** A block's key: the moves to its first move. */
-const blockKey = (block: readonly Token[]): string =>
-  pathId(block[0]?.kind === 'move' ? block[0].path : []);
-
-/** A run's key, its first block's. */
-const runKey = (blocks: readonly (readonly Token[])[]): string =>
-  blockKey(blocks[0] ?? []);
-
-/**
- * The keys open state is kept under, one prefix per kind, so a shortened
- * first-level block and a nested run never share one.
- */
-const runOpenKey = (blocks: readonly (readonly Token[])[]): string =>
-  `run:${runKey(blocks)}`;
-const blockOpenKey = (block: readonly Token[]): string =>
-  `block:${blockKey(block)}`;
-
-/** Each alternative as a full-width block with a guide line, its moves inline. */
-function VariationBlocks({
-  blocks,
-  depth,
-  context,
-}: {
-  readonly blocks: readonly (readonly Token[])[];
-  readonly depth: number;
-  readonly context: ListContext;
-}): JSX.Element {
-  const inner = { ...context, inVariationBlock: true };
-  return (
-    <>
-      {blocks.map((block) => (
-        <div
-          key={blockKey(block)}
-          data-variation=""
-          className={`flex w-full flex-wrap items-center gap-x-1 border-l-2 border-border text-sm ${depth < MAX_INDENT ? 'pl-3' : ''}`}
-        >
-          {depth === 0 ? (
-            <ShortenedTokens block={block} context={inner} />
-          ) : (
-            <Tokens tokens={block} depth={depth + 1} context={inner} />
-          )}
-        </div>
-      ))}
-    </>
-  );
-}
-
 /**
  * The fold controls ("... N more", and "Fold" once open): muted text in a
  * hairline outline, so it reads as a control and not a move; a touch
@@ -114,87 +69,25 @@ const BADGE_CLASS =
 const PILL_CLASS = 'rounded-pill bg-sunken px-1.5 text-xs';
 
 /**
- * A first-level variation block (R-261): its first half-moves, then the
- * rest behind "... N more" until opened, with a fold control before it.
- * It opens by itself while the current move is in the rest.
- */
-function ShortenedTokens({
-  block,
-  context,
-}: {
-  readonly block: readonly Token[];
-  readonly context: ListContext;
-}): JSX.Element {
-  const t = useTranslations('repertoires.moves');
-  const { shown, hidden, hiddenMoves } = shortened(block);
-  // With nothing hidden, or the current move in the rest, no break: the
-  // block reads on as one line.
-  if (hiddenMoves === 0 || tokensHold(hidden, context.path))
-    return <Tokens tokens={block} depth={1} context={context} />;
-  const head = <Tokens tokens={shown} depth={1} context={context} />;
-  const rest = <Tokens tokens={hidden} depth={1} context={context} />;
-  const key = blockOpenKey(block);
-  const open = context.openRuns.has(key);
-  return (
-    <>
-      {head}
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => {
-          context.onToggleRun(key);
-        }}
-        className={FOLD_CLASS}
-      >
-        {open ? t('fold') : t('moreMoves', { count: hiddenMoves })}
-      </button>
-      {open ? rest : null}
-    </>
-  );
-}
-
-/**
- * Is a run nested inside a variation (R-255) folded: not opened, and not
- * holding the current move, which it would then hide?
- */
-const isFolded = (
-  blocks: readonly (readonly Token[])[],
-  context: ListContext,
-): boolean =>
-  !runHolds(blocks, context.path) && !context.openRuns.has(runOpenKey(blocks));
-
-/** The folded run right after the token at `index`, if one is: its blocks. */
-function foldedAfter(
-  tokens: readonly Token[],
-  index: number,
-  context: ListContext,
-): readonly (readonly Token[])[] | null {
-  const next = tokens[index + 1];
-  return next?.kind === 'variations' && isFolded(next.blocks, context)
-    ? next.blocks
-    : null;
-}
-
-/**
  * A folded run's "+N" badge (R-262), named "N more lines"; a click opens
  * the run. Its move writes it, so the two wrap as one.
  */
 function RunBadge({
-  blocks,
+  badge,
   context,
 }: {
-  readonly blocks: readonly (readonly Token[])[];
+  readonly badge: BadgeItem;
   readonly context: ListContext;
 }): JSX.Element {
   const t = useTranslations('repertoires.moves');
-  const count = lineCount(blocks);
+  const count = badge.lines;
   return (
     <button
       type="button"
       aria-expanded="false"
       aria-label={t('moreLines', { count })}
       onClick={() => {
-        context.onToggleRun(runOpenKey(blocks));
+        context.onToggleOpen(badge.openKey);
       }}
       className={BADGE_CLASS}
     >
@@ -203,80 +96,141 @@ function RunBadge({
   );
 }
 
-/**
- * A run nested inside a variation that shows (R-255): opened, its blocks
- * after a fold control; holding the current move, its blocks alone, as
- * folding would hide that move. Folded, its move writes its badge instead.
- */
-function NestedRun({
-  blocks,
-  depth,
+/** A move's chip, with the badge of the folded run after it. */
+function Move({
+  item,
   context,
 }: {
-  readonly blocks: readonly (readonly Token[])[];
-  readonly depth: number;
+  readonly item: MoveItem;
   readonly context: ListContext;
 }): JSX.Element {
-  const t = useTranslations('repertoires.moves');
-  const shown = (
-    <VariationBlocks blocks={blocks} depth={depth} context={context} />
-  );
-  if (runHolds(blocks, context.path)) return shown;
   return (
-    <>
-      <button
-        type="button"
-        aria-expanded="true"
-        onClick={() => {
-          context.onToggleRun(runOpenKey(blocks));
-        }}
-        className={FOLD_CLASS}
-      >
-        {t('fold')}
-      </button>
-      {shown}
-    </>
+    <InlineMove token={item.token} context={context}>
+      {item.badge === null ? null : (
+        <RunBadge badge={item.badge} context={context} />
+      )}
+    </InlineMove>
   );
 }
 
-/**
- * A variation's moves inline, wrapping, with its own variations nested; a
- * folded run's badge goes with the move before it.
- */
-function Tokens({
-  tokens,
-  depth,
+/** A fold control's button: a click opens or folds what `openKey` names. */
+function OpenToggle({
+  openKey,
+  expanded,
+  label,
   context,
 }: {
-  readonly tokens: readonly Token[];
-  readonly depth: number;
+  readonly openKey: string;
+  readonly expanded: boolean;
+  readonly label: string;
+  readonly context: ListContext;
+}): JSX.Element {
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      onClick={() => {
+        context.onToggleOpen(openKey);
+      }}
+      className={FOLD_CLASS}
+    >
+      {label}
+    </button>
+  );
+}
+
+/** "... N more" (R-261): a click opens the rest of the variation. */
+function MoreControl({
+  item,
+  context,
+}: {
+  readonly item: MoreItem;
+  readonly context: ListContext;
+}): JSX.Element {
+  const t = useTranslations('repertoires.moves');
+  return (
+    <OpenToggle
+      openKey={item.openKey}
+      expanded={false}
+      label={t('moreMoves', { count: item.hiddenMoves })}
+      context={context}
+    />
+  );
+}
+
+/** "Fold", before what a click opened; a click folds it again. */
+function FoldControl({
+  item,
+  context,
+}: {
+  readonly item: FoldItem;
+  readonly context: ListContext;
+}): JSX.Element {
+  const t = useTranslations('repertoires.moves');
+  return (
+    <OpenToggle
+      openKey={item.openKey}
+      expanded
+      label={t('fold')}
+      context={context}
+    />
+  );
+}
+
+/** An alternative as a full-width block with a guide line, its moves inline. */
+function VariationBlock({
+  block,
+  context,
+}: {
+  readonly block: BlockItem;
+  readonly context: ListContext;
+}): JSX.Element {
+  return (
+    <div
+      data-variation=""
+      className={`flex w-full flex-wrap items-center gap-x-1 border-l-2 border-border text-sm ${block.depth < MAX_INDENT ? 'pl-3' : ''}`}
+    >
+      <Items
+        items={block.items}
+        context={{ ...context, inVariationBlock: true }}
+      />
+    </div>
+  );
+}
+
+/** A variation block's items: its moves inline, wrapping, its runs nested. */
+function Items({
+  items,
+  context,
+}: {
+  readonly items: readonly InlineItem[];
   readonly context: ListContext;
 }): JSX.Element {
   return (
     <>
-      {tokens.map((token, index) => {
-        if (token.kind === 'move') {
-          const folded = foldedAfter(tokens, index, context);
-          return (
-            <InlineMove
-              key={pathId(token.path)}
-              token={token}
-              context={context}
-            >
-              {folded === null ? null : (
-                <RunBadge blocks={folded} context={context} />
-              )}
-            </InlineMove>
-          );
+      {items.map((item) => {
+        switch (item.kind) {
+          case 'move':
+            return (
+              <Move
+                key={pathId(item.token.path)}
+                item={item}
+                context={context}
+              />
+            );
+          case 'block':
+            return (
+              <VariationBlock key={item.key} block={item} context={context} />
+            );
+          case 'more':
+            return (
+              <MoreControl key={item.openKey} item={item} context={context} />
+            );
+          case 'fold':
+            return (
+              <FoldControl key={item.openKey} item={item} context={context} />
+            );
         }
-        return isFolded(token.blocks, context) ? null : (
-          <NestedRun
-            key={runKey(token.blocks)}
-            blocks={token.blocks}
-            depth={depth}
-            context={context}
-          />
-        );
       })}
     </>
   );
@@ -287,39 +241,30 @@ function Tokens({
  * into blocks, after which it goes on in a new line (R-254).
  */
 function MainLine({
-  tokens,
+  items,
   context,
 }: {
-  readonly tokens: readonly Token[];
+  readonly items: readonly MainLineItem[];
   readonly context: ListContext;
 }): JSX.Element {
   return (
     <>
-      {stretchesOf(tokens).map((stretch) =>
-        stretch.kind === 'line' ? (
-          <div
-            key={pathId(stretch.moves[0]?.path ?? [])}
-            className="flex flex-wrap items-center gap-x-1"
-          >
-            {stretch.moves.map((token) => (
-              <InlineMove
-                key={pathId(token.path)}
-                token={token}
+      {items.map((item) =>
+        item.kind === 'stretch' ? (
+          <div key={item.key} className="flex flex-wrap items-center gap-x-1">
+            {item.moves.map((move) => (
+              <Move
+                key={pathId(move.token.path)}
+                item={move}
                 context={context}
               />
             ))}
           </div>
         ) : (
-          <div
-            key={runKey(stretch.blocks)}
-            data-variations=""
-            className="flex flex-col"
-          >
-            <VariationBlocks
-              blocks={stretch.blocks}
-              depth={0}
-              context={context}
-            />
+          <div key={item.key} data-variations="" className="flex flex-col">
+            {item.blocks.map((block) => (
+              <VariationBlock key={block.key} block={block} context={context} />
+            ))}
           </div>
         ),
       )}
@@ -327,23 +272,23 @@ function MainLine({
   );
 }
 
-/** The runs the viewer opened, by key, and how a click opens or folds one. */
-function useOpenRuns(): {
-  readonly openRuns: ReadonlySet<string>;
-  readonly onToggleRun: (key: string) => void;
+/** The open keys the viewer toggled, and how a click opens or folds one. */
+function useOpenKeys(): {
+  readonly openKeys: ReadonlySet<string>;
+  readonly onToggleOpen: (openKey: string) => void;
 } {
-  const [openRuns, setOpenRuns] = useState<ReadonlySet<string>>(NO_RUNS);
-  const onToggleRun = useCallback((key: string) => {
-    setOpenRuns((runs) => {
-      const next = new Set(runs);
-      if (!next.delete(key)) next.add(key);
+  const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(NO_KEYS);
+  const onToggleOpen = useCallback((openKey: string) => {
+    setOpenKeys((keys) => {
+      const next = new Set(keys);
+      if (!next.delete(openKey)) next.add(openKey);
       return next;
     });
   }, []);
-  return { openRuns, onToggleRun };
+  return { openKeys, onToggleOpen };
 }
 
-const NO_RUNS: ReadonlySet<string> = new Set();
+const NO_KEYS: ReadonlySet<string> = new Set();
 
 /** A chapter's moves, its runs folded as the viewer left them. */
 function ChapterMoves({
@@ -351,16 +296,13 @@ function ChapterMoves({
   context,
 }: {
   readonly tokens: readonly Token[];
-  readonly context: Omit<
-    ListContext,
-    'openRuns' | 'onToggleRun' | 'inVariationBlock'
-  >;
+  readonly context: Omit<ListContext, 'onToggleOpen' | 'inVariationBlock'>;
 }): JSX.Element {
-  const runs = useOpenRuns();
+  const { openKeys, onToggleOpen } = useOpenKeys();
   return (
     <MainLine
-      tokens={tokens}
-      context={{ ...context, ...runs, inVariationBlock: false }}
+      items={moveListLayout(tokens, context.path, openKeys)}
+      context={{ ...context, onToggleOpen, inVariationBlock: false }}
     />
   );
 }
