@@ -274,6 +274,18 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-238** (#405, 2026-11-29): The daily new-move limit applies to each repertoire on its own. Settings keeps "New moves a day" (0-50, default 10) as the player's default and lists every repertoire the player trains (own and assigned, paused too), each with its own optional number (0-50); a repertoire's allowance is its own number if set, else the default; 0 means review only for it. A move counts against the repertoire whose learn pass taught it; "I know this" counts against none (R-147). Session size stays per player. Amends R-142 and R-146.
 - **R-239** (#405, 2026-11-29): Today's hero "Learn N new moves" starts a learn session in the first repertoire, in R-145 order, that still has new moves left today, with up to its remaining allowance; the other repertoires keep their own Learn in Today's list (R-221). Refines R-145 for the hero.
 - **R-240** (#410, 2026-11-30): The repertoire page has no typed-move field while browsing (own repertoire with Edit off, assigned, a coach's view of a shared one); in Edit mode it stays, and below `lg` it waits behind the Type button as on the training screen.
+- **R-241** (#412, 2026-11-30): A repertoire card shows a small board of its split position: follow chapter 1's main line from the start until the first position with more than one repertoire move; a line without a branch shows its last position; an empty repertoire shows the start position. The board is oriented to the repertoire's side.
+- **R-242** (#412, 2026-11-30): My repertoires lists "Needs you today" (repertoires with due or new moves, in the R-207 order) then "Up to date" (the R-145 order); an All / White / Black filter replaces the two side sections.
+- **R-243** (#412, 2026-11-30): A repertoire card's one button is Review N when moves are due, else Learn N new when new moves are left today, else none; a paused assignment and a coach's teaching material (R-230) have none. The card itself opens the repertoire.
+- **R-244** (#412, 2026-11-30): Today's repertoire list (R-221) uses the same card as My repertoires (R-241 to R-243).
+- **R-245** (#412, 2026-11-30): The split position (R-241) counts chapter 1's own moves at each position, not moves another chapter holds there through a transposition.
+- **R-246** (#412, 2026-11-30): "Needs you today" (R-242) holds the repertoires whose card has a button (R-243): due moves, or new moves left in today's allowance.
+- **R-247** (#412, 2026-11-30): A coach's teaching material (R-230) is listed last in "Up to date", by name.
+- **R-248** (#412, 2026-11-30): The All / White / Black filter is not remembered: it lives in the URL and opens on All.
+- **R-249** (#412, 2026-11-30): On a desktop My repertoires shows two card columns per section; Today's list keeps one column.
+- **R-250** (#412, 2026-11-30): A section with no card is hidden; under White or Black with no repertoire of that side, the line "No White repertoire yet." (or Black) stays.
+- **R-251** (#412, 2026-11-30): Today's list takes the card (R-244) but keeps its own heading and R-221 order, with no filter or sections.
+- **R-252** (#412, 2026-11-30): A teaching-material card keeps "Assigned to N"; the assignee rows (R-231) stay on the Repertoire screen.
 
 ## Open questions
 

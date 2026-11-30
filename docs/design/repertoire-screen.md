@@ -73,31 +73,38 @@ Sketches use English placeholders; the copy is in the message catalogue
 | My            [Import PGN] [ New ]   |  PageHeader: h1 text-2xl bold;
 | repertoires                          |  Import PGN SECONDARY, New PRIMARY
 | Build your openings or import PGN.   |  intro, fg-muted
-|                                      |
-| (K) White                            |  h2 text-lg semibold; king glyph,
-|  +--------------------------------+  |  fixed colours (below)
-|  | Valdoves gambitas  [Assigned]  |  |  CARD, the whole card one link;
-|  | R. Vaitkus · due Dec 15 ·      |  |  name text-base semibold, clamp 2;
-|  | 6 chapters · 125 moves         |  |  tag pill; one meta line, fg-muted
-|  | =============================  |  |  LearnedBar, 6px
-|  | Mastered                       |  |  progress line
+| [  All  |  White  |  Black  ]        |  side filter (R-242), 44px
+| Needs you today                      |  h2 text-lg semibold
+|  +--------------------------------+  |
+|  | +-----+ Sicilian, Taimanov     |  |  CARD; board 74px | name, clamp 2,
+|  | |board| [Assigned] [Overdue]   |  |  tag and badges
+|  | | 74px| Black · R. Vaitkus ·   |  |  meta line, fg-muted
+|  | +-----+ due Dec 20 · 6 chapters|  |
+|  |         · 125 moves            |  |
+|  |         ==========-----------  |  |  LearnedBar, 6px
+|  |         16% learned · 51 due   |  |  standing line
+|  |         [ Review 51 ]          |  |  the one button (R-243), 44px
 |  +--------------------------------+  |
 |  +--------------------------------+  |
-|  | Londono sistema                |  |  own: no tag
-|  | 2 chapters · 29 moves ·        |  |
-|  | changed Apr 12                 |  |
-|  | -----------------------------  |  |
-|  | New · 15 moves                 |  |
+|  | [board] London System          |  |  own: no tag
+|  |         White · 2 chapters ·   |  |
+|  |         29 moves · changed ... |  |
+|  |         New · 15 moves         |  |
+|  |         [ Learn 10 new ]       |  |
 |  +--------------------------------+  |
-| (k) Black                            |
-|  ...                                 |
+| Up to date                           |
+|  +--------------------------------+  |
+|  | [board] Italian Game           |  |  no button
+|  |         White · 8 chapters ... |  |
+|  |         ===========  Mastered  |  |
+|  +--------------------------------+  |
 +--------------------------------------+
 | Today   Repertoires   Opponents      |  tab bar
 +--------------------------------------+
 ```
 
-**New** opens the create form inline under the header, pushing the list
-down:
+**New** opens the create form inline under the header, pushing the filter
+and the list down:
 
 ```
 | My repertoires  [Import PGN] [ New ] |
@@ -107,7 +114,7 @@ down:
 | Side [(o) White      ] [( ) Black   ]|  radio cards
 | [             Create               ] |  PRIMARY, full width
 | Cancel                               |  QUIET, closes the form
-| (K) White ...                        |
+| [  All  |  White  |  Black  ]        |
 ```
 
 ### Desktop, 1280px
@@ -118,43 +125,99 @@ down:
 +------------------------------------------------------------------------------+
 |   My repertoires                                   [Import PGN] [ New ]     |
 |   Build your openings or import PGN.                                        |
-|                                                                             |
-|   (K) White                              (k) Black                          |
-|   +-------------------------------+      +-------------------------------+  |
-|   | Italiskoji partija            |      | 1...e5                        |  |
-|   | 8 chapters · 106 moves ·      |      | 4 chapters · 54 moves ·       |  |
-|   | changed Nov 20 · Assigned to 1|      | changed Nov 20 · Assigned to 1|  |
-|   | ----------------------------- |      | ----------------------------- |  |
-|   | New · 52 moves                |      | New · 27 moves                |  |
-|   +-------------------------------+      +-------------------------------+  |
+|   [  All  |  White  |  Black  ]                                             |
+|   Needs you today                                                           |
+|   +-------------------------------------+  +-------------------------------+|
+|   | [board] Italiskoji partija          |  | [board] 1...e5                ||
+|   |  88px   White · 8 chapters · ...    |  |         Black · 4 chapters ...||
+|   |         ------- New · 52 moves      |  |         ------- 10% · 3 due   ||
+|   |         [ Learn 10 new ]            |  |         [ Review 3 ]          ||
+|   +-------------------------------------+  +-------------------------------+|
+|   Up to date                                                                |
+|   ...                                                                       |
 +------------------------------------------------------------------------------+
-    CONTENT (max-w-content, 1040px), two columns from sm, gap-8
+    CONTENT (max-w-content, 1040px); cards in two columns from md
+    (ruled (R-245 to R-252), owner question 5)
 ```
+
+### The filter
+
+All / White / Black (R-242) replaces the two side sections. Three links in
+a `nav` named "Side" (`?side=white`, `?side=black`, none for All), drawn
+as a segmented control: a `sunken` track, the chosen segment `surface` with
+`fg` text and `aria-current="true"`, the others `fg-muted`; each 44px high.
+It lives in the URL only, so opening the tab again shows All
+((R-245 to R-252), owner question 4). Not shown when the account has no
+repertoire.
+
+### Sections
+
+- **Needs you today:** the repertoires whose card has a button (R-243): due
+  ones first in the `dueByRepertoire` order (R-207), then those with new
+  moves left today in learn order (R-145). (*Provisional*, owner question
+  2: a repertoire whose allowance is used up has no button and is not
+  here.)
+- **Up to date:** every other repertoire in learn order (R-145), then a
+  coach's teaching material by name ((R-245 to R-252), owner question 3).
+- A section with no card is not shown; under White or Black with nothing
+  of that side, the line "No White repertoire yet." (or Black) shows
+  instead ((R-245 to R-252), owner question 6).
+- Each section is a `section` named by its `h2`, its cards a `ul`.
 
 ### Cards
 
-- **One card for every kind**: own, assigned, fork. The tag after the name
-  says which: **Assigned** (`accent-subtle` pill), **Own copy** (neutral
-  outline pill), none for own; then the Overdue and Paused pills where they
-  apply.
-- **Meta line:** own and fork "N chapters · N moves · changed <date>";
-  assigned "<coach> · due <date> (or no deadline) · N chapters · N moves";
-  a fork ends with "Copy of <coach>'s repertoire"; a coach's own repertoire
-  that is assigned ends with "Assigned to N".
-- **Progress:** the bar and line of the rules above. A repertoire without
-  moves has neither.
-- **Side glyphs:** White a `side-white` king with a `side-black` outline,
-  Black a `side-black` king with a `side-ring` outline, each on a small
-  `board-light` tile (`rounded-control`), so each reads as its piece in both
-  themes (on the dark page a bare black king, `#141a26` on `#0f1218`, read
-  as an outlined white one).
+The same card on Today (R-244; `apps/web/src/app/repertoire-card/`).
+Items marked (R-245 to R-252) follow the plan's answer to an open owner
+question (spec `docs/superpowers/specs/2026-11-30-repertoire-cards-design.md`,
+Open questions) and are corrected at sign-off (#412).
+
+- **One card for every kind**: own, assigned, fork, teaching material. A
+  `CARD` (`p-3`, `gap-3`) holding the board and, beside it, the words.
+- **Board** (R-241): the split position, chapter 1's main line from its
+  root to the first position where chapter 1 holds more than one move
+  ((R-245 to R-252), owner question 1), else its last position; the start
+  position for an empty repertoire; oriented to the repertoire's side. A
+  static board (`BoardThumbnail`): the `board-light` / `board-dark`
+  squares and the live board's cburnett pieces, no coordinates, no marks,
+  74px on a phone and 88px from `md`, `rounded-board`. Decorative:
+  `aria-hidden="true"`; everything it says is in the card's words.
+- **Name line:** the name (`text-base` semibold, clamped to two lines, the
+  full name in `title` and the accessible name), the tag (**Assigned**
+  `accent-subtle` pill, **Own copy** neutral outline pill, none for own),
+  then the Overdue, Paused and Updated badges where they apply.
+- **Meta line:** the side first, then own and fork "N chapters · N moves ·
+  changed <date>"; assigned "<coach> · due <date> (or no deadline) · N
+  chapters · N moves"; a fork ends with "Copy of <coach>'s repertoire";
+  teaching material ends with "Assigned to N" (R-230; (R-245 to R-252), owner
+  question 8).
+- **Progress:** the bar and line of the rules above (R-225). None on
+  teaching material (R-230) or a repertoire without moves.
+- **The one button** (R-243): **Review N** when moves are due, else
+  **Learn N new** when new moves are left today (N within the repertoire's
+  allowance left, R-238), else none; never on a paused assignment or
+  teaching material. `PRIMARY_BUTTON`, at least 44px, its own width,
+  described by the name ("Review 8, Sicilian Najdorf").
+- **The card opens the repertoire:** the name is the link (to the
+  repertoire page, or the assigned page for an assignment); its `::after`
+  covers the card, so a tap anywhere but the button opens it, and the
+  focus ring is drawn round the whole card. The button sits above it
+  (`relative z-10`): no control nests in another. The link is described by
+  the meta line and the progress line.
+
+### Height on a phone
+
+Estimated (plan `docs/superpowers/plans/2026-11-30-repertoire-cards.md`,
+height note; measured at sign-off): with the header, filter and first
+heading taking about 224px, 375 x 667 shows two own cards with a button
+(158px each) above the tab bar, 390 x 844 three; an assigned card with a
+two-line meta line is about 178px.
 
 ### States
 
-- **Loading** (`loading.tsx`): the header, then card skeletons (`sunken`).
+- **Loading** (`loading.tsx`): the header, then skeletons (`sunken`) for
+  the filter and three cards in the card's height.
 - **Empty** (no repertoire at all): "You have no repertoires yet" and the
-  create form open under it; Import PGN stays in the header.
-- **Empty group:** the heading stays, with "No Black repertoire yet".
+  create form open under it; no filter; Import PGN stays in the header.
 - **Refusal** (blank or too long name, the repertoire limit): the form's
   status line, the field `aria-invalid`; the typed name stays.
 - A new repertoire opens in builder mode.
