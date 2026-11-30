@@ -13,12 +13,13 @@ import {
   type BoardMove,
   type RepertoireMove,
 } from '@mychess/chess';
+import type { BadgeKind } from '../board/badges';
 import type { ItemIds } from './session-header';
 
 /** A square's answer flash (docs/design/training-screen.md, Move feedback). */
 export interface Flash {
   readonly square: string;
-  readonly kind: 'correct' | 'wrong';
+  readonly kind: BadgeKind;
   /** A wrong move, held on the board while its flash shows (#381). */
   readonly after?: { readonly key: string; readonly uci: string };
 }

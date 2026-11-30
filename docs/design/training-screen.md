@@ -185,8 +185,10 @@ The 700ms are holds, not motion, so reduced motion keeps them; the piece
 slide is already instant there.
 
 **Badges (owner choice D).** A filled glyph in lichess's shape, white on a
-solid disc, about 38% of the square over its top-right corner, no white
-ring, a soft drop shadow (`0 1px 3px rgb(0 0 0 / 0.45)`). The discs are
+solid disc, about 38% of the square, centred just inside its top-right
+corner so it sits beside the piece, not on it, and drawn over the pieces so
+a neighbour's piece does not hide it (#417); no white ring, a soft drop
+shadow (`0 1px 3px rgb(0 0 0 / 0.45)`). The discs are
 `board-badge-correct` #279257 and `board-badge-wrong` #d65a50, the same in
 both themes like the board, not the theme's `success` / `error` (which turn
 light in dark mode); the white glyph is 3.9:1 on both, above the 3:1

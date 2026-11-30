@@ -87,10 +87,10 @@ vi.mock('@lichess-org/chessground', () => ({
 const lastWith = <K extends keyof Config>(key: K): Config[K] | undefined =>
   ground.sets.filter((c) => key in c).at(-1)?.[key];
 
-/** The arrows the board shows now. */
+/** The arrows the board shows now (not the answer's badge). */
 const arrows = () =>
-  (lastWith('drawable')?.autoShapes ?? []).map(
-    (s) => `${s.orig}${s.dest ?? ''}`,
+  (lastWith('drawable')?.autoShapes ?? []).flatMap((s) =>
+    s.dest === undefined ? [] : [`${s.orig}${s.dest}`],
   );
 
 /** The board's square classes now (the cursor, a flash, a hint). */

@@ -34,3 +34,24 @@ describe('board.css coordinates', () => {
     expect(rule('.cg-wrap coords', lg)).toContain('font-size: 0.875rem;');
   });
 });
+
+describe('board.css move badges', () => {
+  it('colours each badge’s disc and glyph with its tokens', () => {
+    expect(rule('.cg-wrap .badge-correct circle')).toContain(
+      'fill: var(--color-board-badge-correct);',
+    );
+    expect(rule('.cg-wrap .badge-wrong circle')).toContain(
+      'fill: var(--color-board-badge-wrong);',
+    );
+    expect(rule('.cg-wrap .badge-correct path')).toContain(
+      'fill: var(--color-board-badge-glyph);',
+    );
+    expect(rule('.cg-wrap .badge-wrong path')).toContain(
+      'stroke: var(--color-board-badge-glyph);',
+    );
+  });
+
+  it('clips what reaches past the board’s right edge, so the page does not widen', () => {
+    expect(rule('.cg-wrap')).toContain('overflow-x: clip;');
+  });
+});

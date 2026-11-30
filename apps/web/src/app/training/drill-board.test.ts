@@ -10,6 +10,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import type { TrainingData } from '../../lib/training-data';
+import { badgeShape } from '../board/badges';
 import { drillBoard, useDrillBoard } from './drill-board';
 import {
   answerFlash,
@@ -104,6 +105,21 @@ describe('the drill board', () => {
     expect(markedOf(offBoard)).toEqual([]);
   });
 
+  it('draws the answer’s badge on its square, after the arrow, and none without a flash', () => {
+    const flash: Flash = { square: 'e4', kind: 'correct' };
+    const shapes = drillBoard(
+      frame({ arrow: 'd2d4' }, flash),
+      'white',
+      [],
+    ).autoShapes;
+    expect(shapes).toEqual([
+      { orig: 'd2', dest: 'd4', brush: 'arrow' },
+      badgeShape('e4', 'correct'),
+    ]);
+    const offBoard = frame({}, { square: 'z9', kind: 'wrong' });
+    expect(drillBoard(offBoard, 'white', []).autoShapes).toEqual([]);
+  });
+
   it('draws a held wrong move as the frame holds it, its side to move, without the arrow, hint or moves (#381)', () => {
     const a3: BoardMove = {
       orig: 'a2',
@@ -118,7 +134,7 @@ describe('the drill board', () => {
     expect(view.fen).toBe(fenOf(after));
     expect(view.turnColor).toBe('black');
     expect(view.lastMove).toEqual(['a2', 'a3']);
-    expect(view.autoShapes).toEqual([]);
+    expect(view.autoShapes).toEqual([badgeShape('a3', 'wrong')]);
     expect(view.dests.size).toBe(0);
     expect([...(view.marked ?? [])]).toEqual([['a3', 'wrong']]);
   });
