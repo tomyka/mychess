@@ -77,6 +77,19 @@ export {
   withTaught,
 } from './allowance';
 export type { Allowance } from './allowance';
+export {
+  canLearn,
+  CHAPTER_REFUSALS,
+  chapterToLearn,
+  inProgress,
+  untrackedIn,
+} from './chapter-learning';
+export type {
+  ChapterFacts,
+  ChapterLearn,
+  ChapterLearnState,
+  ChapterRefusal,
+} from './chapter-learning';
 export { buildQueue, QUEUE_LIMITS } from './queue';
 export type {
   Queue,

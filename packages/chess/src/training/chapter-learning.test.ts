@@ -1,0 +1,396 @@
+/**
+ * Chapter learning (R-269, R-270, R-271): one chapter of a repertoire in
+ * progress at a time, a start uses a chapter of the day's limit, a
+ * transposition never starts or locks a chapter, and coach edits complete a
+ * chapter but never reopen one.
+ */
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { importPgn } from '../pgn/import-pgn';
+import type { RepertoireGraph, Side } from '../repertoire/graph';
+import {
+  canLearn,
+  CHAPTER_REFUSALS,
+  chapterToLearn,
+  inProgress,
+  untrackedIn,
+} from './chapter-learning';
+
+function graph(pgn: string, side: Side): RepertoireGraph {
+  const r = importPgn(pgn, side);
+  if (!r.ok) throw new Error(r.refusal.reason);
+  return r.value.graph;
+}
+
+// Chapter 1 and chapter 2 share 1. e4 e5 2. Nf3 Nc6 3. Bc4.
+const italian = graph(
+  '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 *',
+  'white',
+);
+const [first, second] = italian.chapters.map((c) => c.id);
+const R = 'rep-1';
+const none = new Set<string>();
+
+const facts = (over: Partial<Parameters<typeof canLearn>[0]> = {}) => ({
+  graph: italian,
+  repertoireId: R,
+  chapterId: first ?? '',
+  tracked: none,
+  open: new Map<string, string>(),
+  startsLeft: 1,
+  ...over,
+});
+
+/** Every own move of every chapter of `g`, each once. */
+const allKeys = (g: RepertoireGraph): string[] => [
+  ...new Set(g.chapters.flatMap((c) => untrackedIn(g, c.id, none))),
+];
+
+describe('untrackedIn', () => {
+  it('lists the chapter own moves no Review tracks', () => {
+    expect(untrackedIn(italian, first ?? '', none)).toHaveLength(4);
+    const all = new Set(untrackedIn(italian, first ?? '', none));
+    expect(untrackedIn(italian, first ?? '', all)).toEqual([]);
+  });
+
+  it('leaves out the moves tracked through another chapter', () => {
+    const shared = new Set(untrackedIn(italian, first ?? '', none));
+    expect(untrackedIn(italian, second ?? '', shared)).toEqual([
+      untrackedIn(italian, second ?? '', none)[3],
+    ]);
+  });
+
+  it('is empty for a chapter the graph does not hold', () => {
+    expect(untrackedIn(italian, 'gone', none)).toEqual([]);
+  });
+});
+
+describe('inProgress', () => {
+  it('is the open chapter while it has untracked moves', () => {
+    const open = new Map([[R, first ?? '']]);
+    expect(inProgress(italian, R, open, none)).toBe(first);
+  });
+
+  it('is none once the open chapter has nothing untracked (R-271)', () => {
+    const open = new Map([[R, first ?? '']]);
+    const all = new Set(untrackedIn(italian, first ?? '', none));
+    expect(inProgress(italian, R, open, all)).toBeNull();
+  });
+
+  it('is none when the open chapter no longer exists', () => {
+    expect(inProgress(italian, R, new Map([[R, 'gone']]), none)).toBeNull();
+  });
+
+  it('reads only the open chapter of its own repertoire', () => {
+    const open = new Map([['rep-2', first ?? '']]);
+    expect(inProgress(italian, R, open, none)).toBeNull();
+  });
+
+  it('is none without an open chapter, whatever is tracked (transposition)', () => {
+    const shared = new Set(
+      untrackedIn(italian, second ?? '', none).slice(0, 3),
+    );
+    expect(inProgress(italian, R, new Map(), shared)).toBeNull();
+  });
+});
+
+describe('canLearn', () => {
+  it('starts a chapter when nothing is in progress and starts are left', () => {
+    expect(canLearn(facts())).toEqual({
+      ok: true,
+      value: { kind: 'start', count: 4 },
+    });
+  });
+
+  it('counts only the chapter untracked moves', () => {
+    const shared = new Set(untrackedIn(italian, first ?? '', none));
+    expect(
+      canLearn(facts({ chapterId: second ?? '', tracked: shared })),
+    ).toEqual({ ok: true, value: { kind: 'start', count: 1 } });
+  });
+
+  it('continues the chapter in progress even with no starts left', () => {
+    const open = new Map([[R, first ?? '']]);
+    expect(canLearn(facts({ open, startsLeft: 0 }))).toEqual({
+      ok: true,
+      value: { kind: 'continue', count: 4 },
+    });
+  });
+
+  it('refuses another chapter while one is in progress (R-270)', () => {
+    const open = new Map([[R, first ?? '']]);
+    expect(canLearn(facts({ open, chapterId: second ?? '' }))).toEqual({
+      ok: false,
+      refusal: { reason: CHAPTER_REFUSALS.inProgress, chapterId: first },
+    });
+  });
+
+  it('refuses a start once the day has no starts left (R-269)', () => {
+    expect(canLearn(facts({ startsLeft: 0 }))).toEqual({
+      ok: false,
+      refusal: { reason: CHAPTER_REFUSALS.noneLeftToday },
+    });
+  });
+
+  it('starts with exactly one start left', () => {
+    expect(canLearn(facts({ startsLeft: 1 })).ok).toBe(true);
+    expect(canLearn(facts({ startsLeft: -1 })).ok).toBe(false);
+  });
+
+  it('refuses a chapter with nothing new before anything else', () => {
+    const all = new Set(untrackedIn(italian, first ?? '', none));
+    const open = new Map([[R, second ?? '']]);
+    expect(canLearn(facts({ tracked: all, open, startsLeft: 0 }))).toEqual({
+      ok: false,
+      refusal: { reason: CHAPTER_REFUSALS.nothingNew },
+    });
+  });
+
+  it('refuses a chapter the graph does not hold as nothing new', () => {
+    expect(canLearn(facts({ chapterId: 'gone' }))).toEqual({
+      ok: false,
+      refusal: { reason: CHAPTER_REFUSALS.nothingNew },
+    });
+  });
+
+  it('never lets two chapters be learnable while one is in progress', () => {
+    fc.assert(
+      fc.property(
+        fc.boolean(),
+        fc.integer({ min: 0, max: 5 }),
+        (openFirst, startsLeft) => {
+          const open = new Map([[R, (openFirst ? first : second) ?? '']]);
+          const learnable = italian.chapters.filter(
+            (c) => canLearn(facts({ open, startsLeft, chapterId: c.id })).ok,
+          );
+          expect(learnable).toHaveLength(1);
+        },
+      ),
+    );
+  });
+});
+
+describe('chapterToLearn', () => {
+  it('is the chapter in progress first', () => {
+    const open = new Map([[R, second ?? '']]);
+    expect(chapterToLearn(italian, R, open, none)).toBe(second);
+  });
+
+  it('is the first chapter in order with untracked moves otherwise', () => {
+    const done = new Set(untrackedIn(italian, first ?? '', none));
+    expect(chapterToLearn(italian, R, new Map(), none)).toBe(first);
+    expect(chapterToLearn(italian, R, new Map(), done)).toBe(second);
+  });
+
+  it('is none when every chapter is tracked', () => {
+    const all = new Set(allKeys(italian));
+    expect(chapterToLearn(italian, R, new Map(), all)).toBeNull();
+  });
+});
+
+// Three chapters: the Ruy Lopez, a Ruy Lopez reached by 1. Nf3 (3. Bb5 is
+// the same move from the same position, a transposition) and the Scotch.
+const ruy = graph(
+  [
+    '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 *',
+    '1. Nf3 Nc6 2. e4 e5 3. Bb5 Nf6 4. O-O *',
+    '1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 *',
+  ].join('\n\n'),
+  'white',
+);
+const ruyIds = ruy.chapters.map((c) => c.id);
+const ruyKeys = allKeys(ruy);
+const openChapter = fc.constantFrom<string | null>(null, 'gone', ...ruyIds);
+const openOf = (chapterId: string | null): Map<string, string> =>
+  new Map(chapterId === null ? [] : [[R, chapterId]]);
+
+describe('chapter learning properties', () => {
+  it('holds at most one chapter in progress per repertoire (R-270)', () => {
+    fc.assert(
+      fc.property(
+        fc.subarray(ruyKeys),
+        openChapter,
+        fc.integer({ min: 0, max: 3 }),
+        (keys, chapterId, startsLeft) => {
+          const tracked = new Set(keys);
+          const open = openOf(chapterId);
+          const states = ruyIds.map((id) =>
+            canLearn({
+              graph: ruy,
+              repertoireId: R,
+              chapterId: id,
+              tracked,
+              open,
+              startsLeft,
+            }),
+          );
+          const continuing = ruyIds.filter((_, i) => {
+            const s = states[i];
+            return s?.ok === true && s.value.kind === 'continue';
+          });
+          const current = inProgress(ruy, R, open, tracked);
+          expect(continuing).toEqual(current === null ? [] : [current]);
+          const learnable = states.filter((s) => s.ok).length;
+          expect(current === null || learnable === 1).toBe(true);
+        },
+      ),
+    );
+  });
+
+  it('never starts more chapters in a day than its limit (R-269)', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 3 }),
+        fc.array(
+          fc.record({
+            chapter: fc.constantFrom(...ruyIds),
+            moves: fc.integer({ min: 0, max: 4 }),
+          }),
+          { maxLength: 12 },
+        ),
+        (limit, attempts) => {
+          const tracked = new Set<string>();
+          const open = new Map<string, string>();
+          let starts = 0;
+          for (const { chapter, moves } of attempts) {
+            const state = canLearn({
+              graph: ruy,
+              repertoireId: R,
+              chapterId: chapter,
+              tracked,
+              open,
+              startsLeft: limit - starts,
+            });
+            if (!state.ok) continue;
+            if (state.value.kind === 'start') {
+              starts += 1;
+              open.set(R, chapter);
+            }
+            for (const key of untrackedIn(ruy, chapter, tracked).slice(
+              0,
+              moves,
+            ))
+              tracked.add(key);
+          }
+          expect(starts).toBeLessThanOrEqual(limit);
+        },
+      ),
+    );
+  });
+
+  it('never starts or locks a chapter through a transposition (R-270)', () => {
+    fc.assert(
+      fc.property(fc.subarray(ruyKeys), (keys) => {
+        const tracked = new Set(keys);
+        expect(inProgress(ruy, R, new Map(), tracked)).toBeNull();
+        for (const id of ruyIds) {
+          const state = canLearn({
+            graph: ruy,
+            repertoireId: R,
+            chapterId: id,
+            tracked,
+            open: new Map(),
+            startsLeft: 1,
+          });
+          const fresh = untrackedIn(ruy, id, tracked).length > 0;
+          const kind = state.ok ? state.value.kind : 'refused';
+          expect(kind).toBe(fresh ? 'start' : 'refused');
+        }
+      }),
+    );
+  });
+
+  it('lets a transposed move complete the open chapter (R-270)', () => {
+    const [ruyLopez, byNf3] = ruyIds;
+    const open = openOf(byNf3 ?? null);
+    const ownByNf3 = untrackedIn(ruy, byNf3 ?? '', none);
+    const viaRuy = new Set(untrackedIn(ruy, ruyLopez ?? '', none));
+    const rest = ownByNf3.filter((key) => !viaRuy.has(key));
+    expect(rest.length).toBeLessThan(ownByNf3.length);
+    const tracked = new Set([...viaRuy, ...rest]);
+    expect(inProgress(ruy, R, open, tracked)).toBeNull();
+  });
+});
+
+// A coach edit: chapter 1 gains (or loses) the variation 3... d6 4. d4 (a
+// position has one own answer, so an edit adds an opponent move and its answer).
+const narrow = graph(
+  '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 *',
+  'white',
+);
+const wide = graph(
+  '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 (3... d6 4. d4) 4. c3 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 *',
+  'white',
+);
+const [edited, other] = narrow.chapters.map((c) => c.id);
+
+describe('coach edits (R-271)', () => {
+  it('adding moves to a completed chapter leaves it complete', () => {
+    fc.assert(
+      fc.property(
+        fc.subarray(allKeys(wide)),
+        fc.constantFrom<string | null>(null, other ?? null),
+        fc.integer({ min: 0, max: 3 }),
+        (extra, openId, startsLeft) => {
+          const tracked = new Set([
+            ...untrackedIn(narrow, edited ?? '', none),
+            ...extra,
+          ]);
+          const open = openOf(openId);
+          expect(inProgress(wide, R, open, tracked)).not.toBe(edited);
+          const state = canLearn({
+            graph: wide,
+            repertoireId: R,
+            chapterId: edited ?? '',
+            tracked,
+            open,
+            startsLeft,
+          });
+          expect(state.ok && state.value.kind === 'continue').toBe(false);
+        },
+      ),
+    );
+  });
+
+  it('a completed chapter with new moves starts again with a chapter of the day', () => {
+    const tracked = new Set(untrackedIn(narrow, edited ?? '', none));
+    const learn = (startsLeft: number) =>
+      canLearn({
+        graph: wide,
+        repertoireId: R,
+        chapterId: edited ?? '',
+        tracked,
+        open: new Map(),
+        startsLeft,
+      });
+    expect(learn(1)).toEqual({ ok: true, value: { kind: 'start', count: 1 } });
+    expect(learn(0)).toEqual({
+      ok: false,
+      refusal: { reason: CHAPTER_REFUSALS.noneLeftToday },
+    });
+  });
+
+  it('removing the last untracked moves completes the chapter', () => {
+    fc.assert(
+      fc.property(fc.subarray(allKeys(narrow)), (extra) => {
+        const tracked = new Set([
+          ...untrackedIn(narrow, edited ?? '', none),
+          ...extra,
+        ]);
+        const open = openOf(edited ?? null);
+        expect(inProgress(wide, R, open, tracked)).toBe(edited);
+        expect(inProgress(narrow, R, open, tracked)).toBeNull();
+        const next = canLearn({
+          graph: narrow,
+          repertoireId: R,
+          chapterId: other ?? '',
+          tracked,
+          open,
+          startsLeft: 1,
+        });
+        const fresh = untrackedIn(narrow, other ?? '', tracked).length > 0;
+        expect(next.ok).toBe(fresh);
+      }),
+    );
+  });
+});
