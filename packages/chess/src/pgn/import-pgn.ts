@@ -42,7 +42,8 @@ export type SkipReason =
   | ReplayRefusal['reason']
   | 'pgn.invalidFen'
   | 'pgn.noMoves'
-  | 'pgn.secondAnswer';
+  | 'pgn.secondAnswer'
+  | 'game.customStart';
 
 /**
  * What an import left out, by the game's 1-based position among the file's

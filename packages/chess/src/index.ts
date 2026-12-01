@@ -11,6 +11,7 @@ export {
   type Skipped,
   type SkipReason,
 } from './pgn/import-pgn';
+export { readGames, type ReadGame, type ReadGames } from './pgn/read-games';
 export { suggestedRepertoireName } from './pgn/suggested-name';
 export { checkLimits, PGN_LIMITS, type LimitRefusal } from './pgn/limits';
 export { playerSide, sideFromNames } from './pgn/player-side';

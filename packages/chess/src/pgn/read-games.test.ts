@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { readGames } from './read-games';
+
+const GAME_1 = `[Event "Club"]
+[White "Rokas"]
+[Black "Ana"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 Nc6 1-0`;
+
+const GAME_2 = `[Event "Club"]
+[White "Ana"]
+[Black "Rokas"]
+[Result "0-1"]
+
+1. d4 d5 0-1`;
+
+describe('readGames', () => {
+  it('reads each game with its own text, headers and main line', () => {
+    const read = readGames(`${GAME_1}\n\n${GAME_2}\n`);
+    if (!read.ok) throw new Error('expected games');
+    expect(read.value.skipped).toEqual([]);
+    expect(read.value.games).toHaveLength(2);
+    const [first, second] = read.value.games;
+    expect(first?.game).toBe(1);
+    expect(first?.headers).toMatchObject({ White: 'Rokas' });
+    expect(first?.moves).toEqual(['e4', 'e5', 'Nf3', 'Nc6']);
+    expect(first?.pgn).toContain('[White "Rokas"]');
+    expect(first?.pgn).not.toContain('[White "Ana"]');
+    expect(second?.moves).toEqual(['d4', 'd5']);
+  });
+
+  it('keeps only the main line when a game has a sideline', () => {
+    const read = readGames(`[Event "x"]\n\n1. e4 e5 (1... c5 2. Nf3) 2. Nf3 *`);
+    if (!read.ok) throw new Error('expected games');
+    expect(read.value.games[0]?.moves).toEqual(['e4', 'e5', 'Nf3']);
+  });
+
+  it('lists a game it cannot use and keeps the rest', () => {
+    const read = readGames(
+      `${GAME_1}\n\n[Event "bad"]\n\n1. e4 e4 *\n\n${GAME_2}`,
+    );
+    if (!read.ok) throw new Error('expected games');
+    expect(read.value.games.map((g) => g.game)).toEqual([1, 3]);
+    expect(read.value.skipped).toEqual([
+      { game: 2, reason: 'pgn.illegalMove', san: 'e4' },
+    ]);
+  });
+
+  it('skips a game with no moves and one from a custom position', () => {
+    const read = readGames(
+      `[Event "empty"]\n\n*\n\n[Event "fen"]\n[SetUp "1"]\n[FEN "8/8/8/8/8/8/4K3/4k3 w - - 0 1"]\n\n1. Kd2 *\n\n${GAME_1}`,
+    );
+    if (!read.ok) throw new Error('expected games');
+    expect(read.value.skipped.map((s) => [s.game, s.reason])).toEqual([
+      [1, 'pgn.noMoves'],
+      [2, 'game.customStart'],
+    ]);
+    expect(read.value.games.map((g) => g.game)).toEqual([3]);
+  });
+
+  it('refuses over the upload limits and when nothing is usable', () => {
+    expect(readGames('x'.repeat(2 * 1024 * 1024 + 1))).toEqual({
+      ok: false,
+      refusal: { reason: 'pgn.tooLarge', limit: 2 * 1024 * 1024 },
+    });
+    expect(readGames('[Event "x"]\n\n1. e4 e4 *')).toEqual({
+      ok: false,
+      refusal: { reason: 'pgn.noValidGames' },
+    });
+  });
+});
