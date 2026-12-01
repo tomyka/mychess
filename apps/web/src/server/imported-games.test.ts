@@ -297,6 +297,18 @@ describe('myGame', () => {
     expect(view?.positions[1]?.san).toBe('e4');
   });
 
+  it("carries the source's own id for the game", async () => {
+    db.get.mockResolvedValue({
+      ...ROW,
+      pgn: MINE,
+      source: 'lichess',
+      sourceGameId: 'AbCd1234',
+    });
+    const view = await myGame(ACCOUNT, ID);
+    expect(view?.source).toBe('lichess');
+    expect(view?.sourceGameId).toBe('AbCd1234');
+  });
+
   it('has only the start position when the pgn cannot be read', async () => {
     db.get.mockResolvedValue({ ...ROW, pgn: 'nonsense' });
     const view = await myGame(ACCOUNT, ID);

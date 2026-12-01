@@ -956,13 +956,22 @@
       "delete": "Delete game",
       "confirmDelete": "Delete this game? This cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "openOnLichess": "Open on Lichess"
     },
     "more": "Show more",
     "shown": "{shown} of {total} games",
     "noneMatch": "No games match these filters.",
     "limitReached": "Your game limit ({limit}) is reached. Delete games to make room.",
     "tooManyUploads": "Too many uploads. Try again in a minute.",
+    "tooManyImports": "You can import from Lichess once a minute. Try again shortly.",
+    "importLichess": {
+      "button": "Import from Lichess",
+      "pending": "Importing",
+      "connect": "Connect Lichess to import your games",
+      "noteLimit": "Imported the newest {count} games. Older ones were not fetched.",
+      "noteIgnored": "{count, plural, one {# bullet, casual or variant game was left out.} other {# bullet, casual or variant games were left out.}}"
+    },
     "import": {
       "title": "Add games",
       "intro": "Upload a PGN file or paste games. Each game is stored once, even if you add it again.",
@@ -988,6 +997,11 @@
       "view": "View my games",
       "more": "Add more"
     }
+  },
+  "lichess": {
+    "unavailable": "Lichess is not answering right now. Try again in a few minutes.",
+    "userNotFound": "Lichess does not know this account any more. Connect it again in Settings.",
+    "notLinked": "Connect your Lichess account in Settings first."
   },
   "fide": {
     "intro": "Enter a player's FIDE ID to list their over-the-board games broadcast on Lichess in the last 12 months.",

@@ -36,6 +36,7 @@ vi.mock('./game-actions', () => ({
 const GAME: GameView = {
   id: ID,
   source: 'pgn',
+  sourceGameId: null,
   white: 'Rokas',
   black: 'Ona',
   result: '1-0',
@@ -114,5 +115,43 @@ describe('the game page (#434)', () => {
     await open();
     expect(screen.getByTestId('viewer').textContent).toBe('3 black');
     expect(screen.getByTestId('actions').textContent).toBe(`${ID} black`);
+  });
+
+  describe('Open on Lichess (#435)', () => {
+    const lichess = (sourceGameId: string | null): GameView => ({
+      ...GAME,
+      source: 'lichess',
+      sourceGameId,
+    });
+    const link = (): HTMLElement | null =>
+      screen.queryByRole('link', { name: /Open on Lichess/ });
+
+    it('links a Lichess game to its page, in a new tab', async () => {
+      server.myGame.mockResolvedValue(lichess('AbCd1234'));
+      await open();
+      const a = link();
+      expect(a?.getAttribute('href')).toBe('https://lichess.org/AbCd1234');
+      expect(a?.getAttribute('target')).toBe('_blank');
+      expect(a?.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(a?.textContent).toContain(MESSAGES.fide.newTab);
+    });
+
+    it('has no link for an upload', async () => {
+      server.myGame.mockResolvedValue({ ...GAME, sourceGameId: 'AbCd1234' });
+      await open();
+      expect(link()).toBeNull();
+    });
+
+    it('has no link for a Lichess game without an id', async () => {
+      server.myGame.mockResolvedValue(lichess(null));
+      await open();
+      expect(link()).toBeNull();
+    });
+
+    it('has no link for an id the address rule refuses', async () => {
+      server.myGame.mockResolvedValue(lichess('x?evil=1'));
+      await open();
+      expect(link()).toBeNull();
+    });
   });
 });

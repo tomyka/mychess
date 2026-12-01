@@ -287,6 +287,27 @@ describe('imported games repository', () => {
     expect(await getImportedGame(db, 'p1', id)).toBeUndefined();
   });
 
+  it("returns a game's source id: the Lichess id of an import, null for an upload", async () => {
+    await addImportedGames(
+      db,
+      'p1',
+      [game(1, { source: 'lichess', sourceGameId: 'AbCd1234' }), game(2)],
+      NOW,
+    );
+    const { games } = await listImportedGames(db, 'p1', ALL, {
+      offset: 0,
+      limit: 5,
+    });
+    const idOf = (black: string): string =>
+      games.find((g) => g.black === black)?.id ?? '';
+    const imported = await getImportedGame(db, 'p1', idOf('Opp 1'));
+    expect(imported?.source).toBe('lichess');
+    expect(imported?.sourceGameId).toBe('AbCd1234');
+    const upload = await getImportedGame(db, 'p1', idOf('Opp 2'));
+    expect(upload?.source).toBe('pgn');
+    expect(upload?.sourceGameId).toBeNull();
+  });
+
   it('treats a malformed id as no game', async () => {
     expect(await getImportedGame(db, 'p1', 'not-a-uuid')).toBeUndefined();
     expect(await setImportedGameSide(db, 'p1', 'not-a-uuid', 'black')).toBe(

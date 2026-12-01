@@ -143,9 +143,13 @@ export async function addGames(
 /** A stored game in the list, with how it went for the player. */
 export type GameRow = StoredGame & { readonly outcome: PlayerOutcome };
 
-/** A stored game with its positions, for the board. */
+/**
+ * A stored game with its positions, for the board, and the id its source
+ * gave it (a Lichess game's id; null for an upload).
+ */
 export type GameView = GameRow & {
   readonly pgn: string;
+  readonly sourceGameId: string | null;
   readonly positions: GamePosition[];
 };
 

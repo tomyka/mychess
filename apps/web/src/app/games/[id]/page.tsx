@@ -1,3 +1,4 @@
+import { LICHESS_GAME_URL } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { notFound } from 'next/navigation';
 import type { JSX } from 'react';
@@ -30,8 +31,45 @@ export default async function GamePage({
     <main className={`${CONTENT} gap-6`}>
       <GameHeader game={game} />
       <GameViewer positions={game.positions} orientation={game.side} />
+      <LichessLink game={game} />
       <GameActions id={game.id} side={game.side} />
     </main>
+  );
+}
+
+/** A Lichess game's address, by the domain's rule; no other becomes a link. */
+const LICHESS_GAME = new RegExp(LICHESS_GAME_URL);
+
+/** The address of a game imported from Lichess, or null when it has none the rule allows. */
+function lichessAddress(game: GameView): string | null {
+  if (game.source !== 'lichess' || game.sourceGameId === null) return null;
+  const address = `https://lichess.org/${game.sourceGameId}`;
+  return LICHESS_GAME.test(address) ? address : null;
+}
+
+/**
+ * "Open on Lichess" for a game imported from there, in a new tab. The id
+ * comes from the stored row, so the domain's address rule is checked again
+ * where it reaches the page, as the Opponents list does.
+ */
+function LichessLink({
+  game,
+}: {
+  readonly game: GameView;
+}): JSX.Element | null {
+  const t = useTranslations();
+  const address = lichessAddress(game);
+  if (address === null) return null;
+  return (
+    <a
+      href={address}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-touch items-center self-start text-accent underline"
+    >
+      {t('games.game.openOnLichess')}{' '}
+      <span className="sr-only">{t('fide.newTab')}</span>
+    </a>
   );
 }
 

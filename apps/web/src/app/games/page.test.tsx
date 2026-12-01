@@ -7,18 +7,28 @@ import MyGamesPage from './page';
 const server = vi.hoisted(() => ({
   account: vi.fn<() => Promise<unknown>>(),
   myGames: vi.fn<(account: unknown, query: unknown) => Promise<unknown>>(),
+  lichess: vi.fn<() => Promise<string | null>>(),
 }));
 
 vi.mock('../../server/session', () => ({
   requireOnboarded: server.account,
 }));
 vi.mock('../../server/imported-games', () => ({ myGames: server.myGames }));
+vi.mock('../../server/provider-links', () => ({
+  lichessUsername: server.lichess,
+}));
+vi.mock('./import-lichess', () => ({
+  ImportLichess: (props: { linked: boolean }) => (
+    <p data-testid="import-lichess">{String(props.linked)}</p>
+  ),
+}));
 
 const g = MESSAGES.games;
 
 beforeEach(() => {
   server.account.mockReset().mockResolvedValue({ id: 'rokas' });
   server.myGames.mockReset().mockResolvedValue({ games: [], total: 0 });
+  server.lichess.mockReset().mockResolvedValue(null);
 });
 
 async function open(params: Record<string, string>): Promise<void> {
@@ -64,6 +74,17 @@ describe('the My games page (#434)', () => {
         .getAllByRole('link', { name: g.add })
         .map((l) => l.getAttribute('href')),
     ).toContain('/games/import');
+  });
+
+  it('tells the Lichess import that Lichess is linked when it is', async () => {
+    server.lichess.mockResolvedValue('rokas_chess');
+    await open({});
+    expect(screen.getByTestId('import-lichess').textContent).toBe('true');
+  });
+
+  it('tells it that Lichess is not linked when it is not', async () => {
+    await open({});
+    expect(screen.getByTestId('import-lichess').textContent).toBe('false');
   });
 
   it('does not render for an account the session refuses', async () => {

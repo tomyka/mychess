@@ -1,0 +1,171 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MESSAGES } from '../../i18n/catalogue';
+import type { LichessImportOutcome } from '../../server/lichess-games';
+import { ImportLichess } from './import-lichess';
+
+const mocks = vi.hoisted(() => ({
+  run: vi.fn<() => Promise<unknown>>(),
+  refresh: vi.fn<() => void>(),
+}));
+
+vi.mock('./import-lichess-actions', () => ({
+  importFromLichessAction: mocks.run,
+}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: mocks.refresh }),
+}));
+
+const g = MESSAGES.games;
+
+const SUMMARY = {
+  added: 4,
+  duplicates: 2,
+  notStored: [],
+  slotsLeft: 90,
+  fetched: 6,
+  ignored: 0,
+  atLimit: false,
+};
+
+const succeed = (over: Partial<typeof SUMMARY> = {}): LichessImportOutcome => ({
+  ok: true,
+  summary: { ...SUMMARY, ...over },
+});
+
+beforeEach(() => {
+  mocks.run.mockReset().mockResolvedValue(succeed());
+  mocks.refresh.mockReset();
+});
+
+function show(linked: boolean): void {
+  render(
+    <NextIntlClientProvider locale="en" messages={MESSAGES}>
+      <ImportLichess linked={linked} />
+    </NextIntlClientProvider>,
+  );
+}
+
+const press = (): void => {
+  fireEvent.click(screen.getByRole('button', { name: g.importLichess.button }));
+};
+
+describe('ImportLichess (#435)', () => {
+  it('offers the import when Lichess is linked, and no link to Settings', () => {
+    show(true);
+    expect(
+      screen.getByRole('button', { name: g.importLichess.button }),
+    ).toBeDefined();
+    expect(
+      screen.queryByRole('link', { name: g.importLichess.connect }),
+    ).toBeNull();
+  });
+
+  it('links to Settings instead when Lichess is not linked', () => {
+    show(false);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(
+      screen
+        .getByRole('link', { name: g.importLichess.connect })
+        .getAttribute('href'),
+    ).toBe('/settings');
+  });
+
+  it('is disabled and says it is importing while the action runs', async () => {
+    let finish: (outcome: LichessImportOutcome) => void = () => undefined;
+    mocks.run.mockReturnValue(
+      new Promise<LichessImportOutcome>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    show(true);
+    press();
+    const busy = await screen.findByRole('button', {
+      name: g.importLichess.pending,
+    });
+    expect(busy.hasAttribute('disabled')).toBe(true);
+    finish(succeed());
+    await screen.findByRole('button', { name: g.importLichess.button });
+  });
+
+  it('shows what the import came to and refreshes the list', async () => {
+    show(true);
+    press();
+    expect(await screen.findByText('4 games added')).toBeDefined();
+    expect(screen.getByText('2 games were already stored')).toBeDefined();
+    expect(screen.getByText('You can store 90 more games.')).toBeDefined();
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+    expect(mocks.run).toHaveBeenCalledOnce();
+  });
+
+  it('says so when the press added nothing', async () => {
+    mocks.run.mockResolvedValue(succeed({ added: 0, duplicates: 6 }));
+    show(true);
+    press();
+    expect(await screen.findByText('0 games added')).toBeDefined();
+    expect(screen.getByText('6 games were already stored')).toBeDefined();
+    expect(screen.queryByText(/were left out/)).toBeNull();
+    expect(screen.queryByText(/Older ones were not fetched/)).toBeNull();
+  });
+
+  it('notes the games it fetched when the limit was hit', async () => {
+    mocks.run.mockResolvedValue(succeed({ atLimit: true, fetched: 500 }));
+    show(true);
+    press();
+    expect(
+      await screen.findByText(
+        'Imported the newest 500 games. Older ones were not fetched.',
+      ),
+    ).toBeDefined();
+  });
+
+  it('notes the one game it left out', async () => {
+    mocks.run.mockResolvedValue(succeed({ ignored: 1 }));
+    show(true);
+    press();
+    expect(
+      await screen.findByText('1 bullet, casual or variant game was left out.'),
+    ).toBeDefined();
+  });
+
+  it('notes the plural of games left out', async () => {
+    mocks.run.mockResolvedValue(succeed({ ignored: 7 }));
+    show(true);
+    press();
+    expect(
+      await screen.findByText(
+        '7 bullet, casual or variant games were left out.',
+      ),
+    ).toBeDefined();
+  });
+
+  it.each([
+    ['games.tooManyImports', g.tooManyImports],
+    ['lichess.notLinked', MESSAGES.lichess.notLinked],
+    ['lichess.unavailable', MESSAGES.lichess.unavailable],
+    ['lichess.userNotFound', MESSAGES.lichess.userNotFound],
+  ] as const)('shows the message of the refusal %s', async (reason, text) => {
+    mocks.run.mockResolvedValue({ ok: false, refusal: { reason } });
+    show(true);
+    press();
+    await waitFor(() => {
+      expect(screen.getByText(text)).toBeDefined();
+    });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+    expect(screen.queryByText('4 games added')).toBeNull();
+  });
+
+  it('drops an earlier summary when the next press is refused', async () => {
+    show(true);
+    press();
+    await screen.findByText('4 games added');
+    mocks.run.mockResolvedValue({
+      ok: false,
+      refusal: { reason: 'games.tooManyImports' },
+    });
+    press();
+    await screen.findByText(g.tooManyImports);
+    expect(screen.queryByText('4 games added')).toBeNull();
+  });
+});

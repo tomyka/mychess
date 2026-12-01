@@ -59,8 +59,11 @@ function NotStoredList({
 
 export interface ImportSummaryProps {
   readonly summary: AddGamesSummary;
-  /** "Add more": back to an empty form. */
-  readonly onMore: () => void;
+  /**
+   * "Add more": back to an empty form. Without it the summary shows no
+   * buttons, as where it sits already is My games.
+   */
+  readonly onMore?: () => void;
 }
 
 /**
@@ -88,14 +91,22 @@ export function ImportSummary({
       <p className="text-fg-muted">
         {t('slotsLeft', { count: summary.slotsLeft })}
       </p>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Link href={ROUTES.games} className={PRIMARY_BUTTON}>
-          {t('view')}
-        </Link>
-        <button type="button" onClick={onMore} className={SECONDARY_BUTTON}>
-          {t('more')}
-        </button>
-      </div>
+      {onMore === undefined ? null : <Actions onMore={onMore} />}
     </section>
+  );
+}
+
+/** Where to go on: to My games, or back to an empty form. */
+function Actions({ onMore }: { readonly onMore: () => void }): JSX.Element {
+  const t = useTranslations('games.import');
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row">
+      <Link href={ROUTES.games} className={PRIMARY_BUTTON}>
+        {t('view')}
+      </Link>
+      <button type="button" onClick={onMore} className={SECONDARY_BUTTON}>
+        {t('more')}
+      </button>
+    </div>
   );
 }

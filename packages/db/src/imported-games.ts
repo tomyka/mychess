@@ -34,6 +34,11 @@ export interface StoredGame {
   readonly createdAt: Date;
 }
 
+/** A game opened on its own page: the source's own id for it too, null for an upload. */
+interface OpenedGame extends StoredGame {
+  readonly sourceGameId: string | null;
+}
+
 export interface GameFilter {
   readonly side: Side | null;
   /** The result as the player's side sees it. */
@@ -291,10 +296,14 @@ export async function getImportedGame(
   db: Executor,
   playerId: string,
   id: string,
-): Promise<(StoredGame & { readonly pgn: string }) | undefined> {
+): Promise<(OpenedGame & { readonly pgn: string }) | undefined> {
   if (!isUuid(id)) return undefined;
   const [row] = await db
-    .select({ ...columns, pgn: importedGames.pgn })
+    .select({
+      ...columns,
+      pgn: importedGames.pgn,
+      sourceGameId: importedGames.sourceGameId,
+    })
     .from(importedGames)
     .where(and(ownedBy(playerId), eq(importedGames.id, id)));
   return row;

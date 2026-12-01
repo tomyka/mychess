@@ -83,4 +83,15 @@ describe('the add games summary', () => {
     fireEvent.click(screen.getByRole('button', { name: i.more }));
     expect(onMore).toHaveBeenCalledOnce();
   });
+
+  it('shows no buttons without an Add more handler', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <ImportSummary summary={SUMMARY} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText('3 games added')).toBeDefined();
+    expect(screen.queryByRole('link', { name: i.view })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
 });
