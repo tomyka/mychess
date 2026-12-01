@@ -279,18 +279,10 @@ test('decision 2: moves learned but not yet sent are not taught again on a fresh
     type: 'decision 2',
     description: asked.map((a) => `${a.move.san} (${a.prompt})`).join(', '),
   });
-  // Not taught again: first asked as known, never shown with its arrow.
-  // (The blind round replays the whole line, known moves too.)
-  // 4.d3 is on the 4...Be7 variation's way, so it comes up at least once.
-  const again = [...justLearned].filter((k) =>
-    asked.some((a) => keyOf(a) === k),
-  );
-  expect(again.length).toBeGreaterThan(0);
-  for (const key of again) {
-    const asks = asked.filter((a) => keyOf(a) === key);
-    expect([key, asks[0]?.prompt]).toEqual([key, en.training.learn.known]);
-    expect(asks.map((a) => a.prompt)).not.toContain(en.training.learn.arrows);
-  }
+  // Not taught again: a move learned before is autoplayed in the lead-in
+  // (R-282) or asked as known, never shown with its arrow.
+  const again = asked.filter((a) => justLearned.has(keyOf(a)));
+  for (const a of again) expect(a.prompt).toBe(en.training.learn.known);
   const learnedNow = Number(
     await stat(page, en.training.done.learned).textContent(),
   );
