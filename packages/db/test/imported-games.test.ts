@@ -1,0 +1,235 @@
+import { GAMES_PER_PLAYER_MAX, type ImportedGameValue } from '@mychess/domain';
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  addImportedGames,
+  countImportedGames,
+  deleteImportedGame,
+  getImportedGame,
+  listImportedGames,
+  setImportedGameSide,
+  type GameToStore,
+} from '../src/imported-games';
+import { accounts, importedGames } from '../src/schema';
+import { signedUpAccount, useTestDatabase } from '../src/testing';
+
+const { db, client } = useTestDatabase();
+
+const NOW = new Date('2026-12-01T10:00:00Z');
+
+const game = (
+  n: number,
+  over: Partial<ImportedGameValue> = {},
+): GameToStore => ({
+  value: {
+    source: 'pgn',
+    sourceGameId: null,
+    pgn: `1. e4 *${String(n)}`,
+    white: 'Rokas',
+    black: `Opp ${String(n)}`,
+    result: '1-0',
+    playedOn: `2024-01-${String(n).padStart(2, '0')}`,
+    event: 'Club',
+    eco: null,
+    opening: null,
+    side: 'white',
+    ...over,
+  },
+  fingerprint: `fp-${String(n)}`,
+});
+
+/** Fills a player's games up to `count` with throwaway rows, in one insert. */
+async function seed(playerId: string, count: number): Promise<void> {
+  await db.insert(importedGames).values(
+    Array.from({ length: count }, (_, i) => ({
+      playerAccountId: playerId,
+      source: 'pgn' as const,
+      contentHash: `seed-${playerId}-${String(i)}`,
+      pgn: '1. e4 *',
+      white: 'W',
+      black: 'B',
+      result: '*' as const,
+      event: 'E',
+      side: 'white' as const,
+      createdAt: NOW,
+    })),
+  );
+}
+
+const ALL = { side: null, outcome: null } as const;
+
+beforeEach(async () => {
+  for (const id of ['p1', 'p2']) {
+    await db.insert(accounts).values({
+      ...signedUpAccount({ id, email: `${id}@example.lt`, at: NOW }),
+    });
+  }
+});
+
+describe('imported games repository', () => {
+  it('adds games and counts a repeat as a duplicate', async () => {
+    expect(await addImportedGames(db, 'p1', [game(1), game(2)], NOW)).toEqual({
+      added: 2,
+      duplicates: 0,
+      notStored: 0,
+    });
+    expect(await addImportedGames(db, 'p1', [game(2), game(3)], NOW)).toEqual({
+      added: 1,
+      duplicates: 1,
+      notStored: 0,
+    });
+    expect(await countImportedGames(db, 'p1')).toBe(3);
+  });
+
+  it("keeps two players' copies of one game apart", async () => {
+    await addImportedGames(db, 'p1', [game(1)], NOW);
+    expect(await addImportedGames(db, 'p2', [game(1)], NOW)).toMatchObject({
+      added: 1,
+    });
+  });
+
+  it('stores what fits under the cap, in order, and reports the rest', async () => {
+    await seed('p1', GAMES_PER_PLAYER_MAX - 2);
+    const five = [1, 2, 3, 4, 5].map((n) => game(n));
+    expect(await addImportedGames(db, 'p1', five, NOW)).toEqual({
+      added: 2,
+      duplicates: 0,
+      notStored: 3,
+    });
+    expect(await countImportedGames(db, 'p1')).toBe(GAMES_PER_PLAYER_MAX);
+    const stored = await listImportedGames(db, 'p1', ALL, {
+      offset: 0,
+      limit: 5,
+    });
+    expect(stored.games.map((g) => g.black).toSorted()).toEqual(
+      expect.arrayContaining(['Opp 1', 'Opp 2']),
+    );
+  });
+
+  it('does not count a duplicate against the cap', async () => {
+    await seed('p1', GAMES_PER_PLAYER_MAX - 2);
+    await addImportedGames(db, 'p1', [game(1)], NOW);
+    expect(
+      await addImportedGames(db, 'p1', [game(1), game(2), game(3)], NOW),
+    ).toEqual({ added: 1, duplicates: 1, notStored: 1 });
+  });
+
+  it('never exceeds the cap when two uploads race', async () => {
+    await seed('p1', GAMES_PER_PLAYER_MAX - 1);
+    const [a, b] = await Promise.all([
+      addImportedGames(db, 'p1', [game(1)], NOW),
+      addImportedGames(db, 'p1', [game(2)], NOW),
+    ]);
+    expect(a.added + b.added).toBe(1);
+    expect(await countImportedGames(db, 'p1')).toBe(GAMES_PER_PLAYER_MAX);
+  });
+
+  it('waits for the account row lock before it counts and inserts', async () => {
+    const held = await client.connect();
+    try {
+      await held.query('begin');
+      await held.query(
+        `select 1 from accounts where id = 'p1' for no key update`,
+      );
+      let settled = false;
+      const pending = addImportedGames(db, 'p1', [game(1)], NOW).finally(() => {
+        settled = true;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(settled).toBe(false);
+      await held.query('commit');
+      expect(await pending).toEqual({ added: 1, duplicates: 0, notStored: 0 });
+    } finally {
+      await held.query('rollback');
+      held.release();
+    }
+  });
+
+  it('lists newest first with undated last, filtered by side and outcome, paged', async () => {
+    await addImportedGames(
+      db,
+      'p1',
+      [
+        game(1),
+        game(2, { result: '0-1' }),
+        game(3, { side: 'black', result: '0-1' }),
+        game(4, { playedOn: null, result: '1/2-1/2' }),
+      ],
+      NOW,
+    );
+    const page = { offset: 0, limit: 10 };
+    const everything = await listImportedGames(db, 'p1', ALL, page);
+    expect(everything.total).toBe(4);
+    expect(everything.games.map((g) => g.black)).toEqual([
+      'Opp 3',
+      'Opp 2',
+      'Opp 1',
+      'Opp 4',
+    ]);
+    const asBlack = await listImportedGames(
+      db,
+      'p1',
+      { side: 'black', outcome: null },
+      page,
+    );
+    expect(asBlack.games.map((g) => g.black)).toEqual(['Opp 3']);
+    const wins = await listImportedGames(
+      db,
+      'p1',
+      { side: null, outcome: 'win' },
+      page,
+    );
+    expect(wins.games.map((g) => g.black)).toEqual(['Opp 3', 'Opp 1']);
+    const losses = await listImportedGames(
+      db,
+      'p1',
+      { side: null, outcome: 'loss' },
+      page,
+    );
+    expect(losses.games.map((g) => g.black)).toEqual(['Opp 2']);
+    const draws = await listImportedGames(
+      db,
+      'p1',
+      { side: null, outcome: 'draw' },
+      page,
+    );
+    expect(draws.games.map((g) => g.black)).toEqual(['Opp 4']);
+    const second = await listImportedGames(db, 'p1', ALL, {
+      offset: 1,
+      limit: 2,
+    });
+    expect(second.games.map((g) => g.black)).toEqual(['Opp 2', 'Opp 1']);
+    expect(second.total).toBe(4);
+  });
+
+  it("reads, flips the side of and deletes only the player's own game", async () => {
+    await addImportedGames(db, 'p1', [game(1)], NOW);
+    const { games } = await listImportedGames(db, 'p1', ALL, {
+      offset: 0,
+      limit: 1,
+    });
+    const id = games[0]?.id ?? '';
+    expect(await getImportedGame(db, 'p2', id)).toBeUndefined();
+    expect(await setImportedGameSide(db, 'p2', id, 'black')).toBe(false);
+    expect(await deleteImportedGame(db, 'p2', id)).toBe(false);
+    expect((await getImportedGame(db, 'p1', id))?.pgn).toBe('1. e4 *1');
+    expect(await setImportedGameSide(db, 'p1', id, 'black')).toBe(true);
+    expect((await getImportedGame(db, 'p1', id))?.side).toBe('black');
+    expect(await deleteImportedGame(db, 'p1', id)).toBe(true);
+    expect(await getImportedGame(db, 'p1', id)).toBeUndefined();
+  });
+
+  it('treats a malformed id as no game', async () => {
+    expect(await getImportedGame(db, 'p1', 'not-a-uuid')).toBeUndefined();
+    expect(await setImportedGameSide(db, 'p1', 'not-a-uuid', 'black')).toBe(
+      false,
+    );
+    expect(await deleteImportedGame(db, 'p1', 'not-a-uuid')).toBe(false);
+  });
+
+  it('is removed with the account', async () => {
+    await addImportedGames(db, 'p1', [game(1), game(2)], NOW);
+    await db.delete(accounts).where(eq(accounts.id, 'p1'));
+    expect(await countImportedGames(db, 'p1')).toBe(0);
+  });
+});

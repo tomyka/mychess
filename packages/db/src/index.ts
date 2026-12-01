@@ -144,6 +144,18 @@ export {
 } from './coach-notes';
 export { databaseEnvSchema, databaseUrlSchema } from './config';
 export {
+  addImportedGames,
+  countImportedGames,
+  deleteImportedGame,
+  getImportedGame,
+  listImportedGames,
+  setImportedGameSide,
+  type AddedGames,
+  type GameFilter,
+  type GameToStore,
+  type StoredGame,
+} from './imported-games';
+export {
   addMember,
   coachGroup,
   coachGroups,
