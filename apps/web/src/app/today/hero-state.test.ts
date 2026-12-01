@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { heroState } from './hero-state';
 
-const s = (due: number, learnChapter: string | null, cards: number) => ({
+/** `chapterId` of repertoire r-1 to learn, or none when null. */
+const s = (due: number, chapterId: string | null, cards: number) => ({
   due,
-  learnChapter,
+  learn: chapterId === null ? null : { repertoireId: 'r-1', chapterId },
   cards,
 });
 

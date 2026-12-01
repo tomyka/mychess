@@ -23,15 +23,11 @@ afterEach(() => {
 });
 
 /** The hero's Learn teaches chapter c1 of r-2. */
-const LEARN_C1 = { learnRepertoireId: 'r-2', learnChapterId: 'c1' } as const;
+const LEARN_C1 = { learn: { repertoireId: 'r-2', chapterId: 'c1' } } as const;
 
 /** A summary whose Learn names no repertoire nor chapter unless the test says which. */
-type HeroSummary = Omit<
-  TodaySummary,
-  'learnRepertoireId' | 'learnChapterId'
-> & {
-  readonly learnRepertoireId?: string | null;
-  readonly learnChapterId?: string | null;
+type HeroSummary = Omit<TodaySummary, 'learn'> & {
+  readonly learn?: TodaySummary['learn'];
 };
 
 function renderHero(state: HeroState, summary: HeroSummary): void {
@@ -41,10 +37,7 @@ function renderHero(state: HeroState, summary: HeroSummary): void {
       messages={MESSAGES}
       timeZone="Europe/Vilnius"
     >
-      <TodayHero
-        state={state}
-        summary={{ learnRepertoireId: null, learnChapterId: null, ...summary }}
-      />
+      <TodayHero state={state} summary={{ learn: null, ...summary }} />
     </NextIntlClientProvider>,
   );
 }
@@ -66,8 +59,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
               due: 0,
               minutes: 0,
               nextDue: null,
-              learnRepertoireId: null,
-              learnChapterId: null,
+              learn: null,
             }}
           />
         </NextIntlClientProvider>,
@@ -120,8 +112,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       due: 0,
       minutes: 0,
       nextDue: null,
-      learnRepertoireId: 'r-3',
-      learnChapterId: 'c7',
+      learn: { repertoireId: 'r-3', chapterId: 'c7' },
     });
     expect(href('Learn 1 chapter')).toBe(
       '/training?mode=learn&r=r-3&chapter=c7',
@@ -167,8 +158,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
             due: 0,
             minutes: 0,
             nextDue: NEXT,
-            learnRepertoireId: null,
-            learnChapterId: null,
+            learn: null,
           }}
         />
       </NextIntlClientProvider>,

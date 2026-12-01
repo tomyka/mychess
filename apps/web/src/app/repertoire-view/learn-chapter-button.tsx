@@ -62,7 +62,7 @@ const SAID_BY_THE_SUMMARY = CHAPTER_REFUSALS.noneLeftToday;
  * day's chapters are used it is unavailable (aria-disabled, so it stays
  * focusable) and described by its reason beside it; nothing when the
  * chapter has nothing new. The state is the server's answer
- * (chapterLearnStates): no rule is decided here.
+ * (repertoireLearning's learnStates): no rule is decided here.
  */
 export function LearnChapterButton({
   repertoireId,
@@ -114,7 +114,7 @@ const browsedChapter = (state: ScreenState): string | null =>
 export interface LearnTarget {
   readonly repertoireId: string;
   readonly chapterId: string;
-  /** The server's answer for the chapter (chapterLearnStates). */
+  /** The server's answer for the chapter (repertoireLearning's learnStates). */
   readonly state: ChapterLearnState;
 }
 

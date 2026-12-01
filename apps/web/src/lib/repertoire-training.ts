@@ -3,25 +3,22 @@
 // page's client components render. Types only, so both sides share them
 // without a client component importing the server module.
 import type {
-  ChapterLearnState,
+  RepertoireLearning,
   Standing,
   TrainingCounts,
 } from '@mychess/chess';
 
 /**
  * What a repertoire page offers a viewer who may train it now: Review with
- * its counts, each chapter's Learn chapter (R-272, R-275), and whether
- * today's chapters are used while moves are left (decision 11), with the
- * repertoire's chapters a day for the line that says so.
+ * its counts, and its learning as chess answers it (repertoireLearning):
+ * each chapter's Learn chapter (R-272, R-275), and whether today's
+ * chapters are used while moves are left (decision 11), with the
+ * repertoire's chapters a day for the line that says so. One value, so
+ * the limit line and the chapters' states agree.
  */
-export interface TrainNow {
+export interface TrainNow extends RepertoireLearning {
   readonly repertoireId: string;
   readonly counts: TrainingCounts;
-  /** Each chapter's Learn chapter state (R-270, R-275), by chapter id. */
-  readonly learnStates: Readonly<Record<string, ChapterLearnState>>;
-  /** The repertoire's chapters a day (R-269), for the limit line. */
-  readonly chaptersPerDay: number;
-  readonly limitReached: boolean;
 }
 
 /**

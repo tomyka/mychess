@@ -1,7 +1,15 @@
 // The repertoire page's training, as the component tests build it: nothing
 // due, no chapter to learn and no standing, with each test overriding what
-// it is about.
-import type { Standing } from '@mychess/chess';
+// it is about. Whether today's chapters are used comes from chess's own
+// read of a day (`learningOn`), so a test cannot build a limit line that
+// disagrees with the chapters' states.
+import {
+  allowanceOf,
+  repertoireLearning,
+  type RepertoireGraph,
+  type RepertoireLearning,
+  type Standing,
+} from '@mychess/chess';
 import type {
   RepertoireTraining,
   TrainNow,
@@ -17,14 +25,65 @@ const NO_STANDING: Standing = {
 
 type ChapterStandings = RepertoireTraining['chapters'];
 
+/** Nothing to learn: no chapters, no limit. */
+const NO_LEARNING: RepertoireLearning = {
+  start: { kind: 'nothingLeft' },
+  chapterId: null,
+  learnStates: {},
+  chaptersPerDay: 1,
+  limitReached: false,
+};
+
+/** One repertoire's day, as `learningOn` reads it. */
+export interface LearningDay {
+  /** Its own moves already tracked. */
+  readonly tracked?: readonly string[];
+  /** Its open chapter (R-270). */
+  readonly open?: string;
+  /** Its chapters a day (R-269); 1 by default. */
+  readonly chaptersPerDay?: number;
+  /** The chapters it started today. */
+  readonly started?: number;
+}
+
+/** Chess's read of `graph`'s learning on `day` (repertoireLearning). */
+export function learningOn(
+  graph: RepertoireGraph,
+  day: LearningDay = {},
+): RepertoireLearning {
+  return repertoireLearning(
+    {
+      repertoires: [{ id: REPERTOIRE, graph, active: true }],
+      tracked: new Set(day.tracked),
+      allowance: allowanceOf({
+        chaptersPerDay: day.chaptersPerDay ?? 1,
+        started: [[REPERTOIRE, day.started ?? 0]],
+      }),
+      openChapters: new Map(
+        day.open === undefined ? [] : [[REPERTOIRE, day.open]],
+      ),
+    },
+    REPERTOIRE,
+  );
+}
+
+/**
+ * What a test sets: the repertoire and its counts, and either chapter
+ * states alone (no limit) or a whole `learning` read from chess.
+ */
+export interface TrainOverrides {
+  readonly repertoireId?: string;
+  readonly counts?: TrainNow['counts'];
+  readonly learnStates?: RepertoireLearning['learnStates'];
+  readonly learning?: RepertoireLearning;
+}
+
 /** A `TrainNow` with `overrides` over a trained, empty-handed default. */
-function trainNow(overrides: Partial<TrainNow>): TrainNow {
+function trainNow({ learning, ...overrides }: TrainOverrides): TrainNow {
   return {
     repertoireId: REPERTOIRE,
     counts: { due: 0 },
-    learnStates: {},
-    chaptersPerDay: 1,
-    limitReached: false,
+    ...(learning ?? NO_LEARNING),
     ...overrides,
   };
 }
@@ -34,7 +93,7 @@ function trainNow(overrides: Partial<TrainNow>): TrainNow {
  * chapter's, and a `trainNow` with `overrides`.
  */
 export function pageTraining(
-  overrides: Partial<TrainNow>,
+  overrides: TrainOverrides,
   standing: Standing = NO_STANDING,
   chapters: ChapterStandings = {},
 ): RepertoireTraining {

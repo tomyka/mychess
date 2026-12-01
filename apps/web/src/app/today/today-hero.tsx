@@ -73,17 +73,12 @@ function LearnLink({
 
 /** The hero's Learn, when the summary names a chapter to learn today (R-273). */
 function HeroLearn({ state, summary }: HeroProps): JSX.Element | null {
-  const { learnRepertoireId, learnChapterId } = summary;
-  if (
-    state === 'empty' ||
-    learnRepertoireId === null ||
-    learnChapterId === null
-  )
-    return null;
+  const { learn } = summary;
+  if (state === 'empty' || learn === null) return null;
   return (
     <LearnLink
-      repertoireId={learnRepertoireId}
-      chapterId={learnChapterId}
+      repertoireId={learn.repertoireId}
+      chapterId={learn.chapterId}
       className={state === 'due' ? HERO_SECONDARY_BUTTON : HERO_PRIMARY_BUTTON}
     />
   );

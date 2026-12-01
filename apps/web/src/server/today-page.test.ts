@@ -69,8 +69,7 @@ describe('todayPage', () => {
     due: 0,
     minutes: 0,
     nextDue: null,
-    learnRepertoireId: 'r-1',
-    learnChapterId: 'c1',
+    learn: { repertoireId: 'r-1', chapterId: 'c1' },
   };
   const OFFER = { id: 'f1', name: 'Kita', coachName: 'Rimantas', daysLeft: 3 };
 

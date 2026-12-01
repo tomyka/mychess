@@ -1,4 +1,4 @@
-import { todayAction } from '@mychess/chess';
+import { todayAction, type NextLearn } from '@mychess/chess';
 
 // Which of the hero card's four states Today shows (spec, "The hero card").
 export type HeroState = 'due' | 'learn' | 'done' | 'empty';
@@ -12,16 +12,16 @@ const STATE_OF = { review: 'due', learn: 'learn' } as const;
  */
 export function heroState({
   due,
-  learnChapter,
+  learn,
   cards,
 }: {
   readonly due: number;
-  /** The chapter the hero's Learn teaches (R-273), or null when none may be learned. */
-  readonly learnChapter: string | null;
+  /** The repertoire and chapter the hero's Learn teaches (R-273), or null when none may be learned. */
+  readonly learn: NextLearn | null;
   /** How many repertoires the player trains. */
   readonly cards: number;
 }): HeroState {
   if (cards === 0) return 'empty';
-  const action = todayAction(due, learnChapter);
+  const action = todayAction(due, learn?.chapterId ?? null);
   return action === null ? 'done' : STATE_OF[action.kind];
 }

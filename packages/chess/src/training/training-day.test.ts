@@ -8,15 +8,23 @@ import {
 } from '../repertoire/graph';
 import { allowanceLeft, allowanceOf, startedTodayIn } from './allowance';
 import {
-  learnChapterOf,
   learnLines,
   learnStart,
   newKeys,
-  nextLearnRepertoire,
-  repertoireLearn,
+  nextLearn,
+  repertoireLearning,
   toLearnCount,
+  type LearnDay,
 } from './learn-outlook';
 import { chapterOwnKeys } from './chapter-learning';
+
+/** Where a session of `id` alone starts on `d`. */
+const startIn = (d: LearnDay, id: string) => repertoireLearning(d, id).start;
+/** The chapter a session of `id` alone teaches on `d`. */
+const chapterIn = (d: LearnDay, id: string) =>
+  repertoireLearning(d, id).chapterId;
+/** The repertoire a learn session of `d` teaches. */
+const nextRepertoire = (d: LearnDay) => nextLearn(d)?.repertoireId ?? null;
 import { learnPlan, type LearnLine } from './learn-plan';
 import { buildQueue } from './queue';
 import { DAY_MS, startReview, type ReviewState } from './schedule';
@@ -187,8 +195,8 @@ describe('chapters a day per repertoire (R-269)', () => {
 
   it('counts chapters started today only against their repertoire', () => {
     const used = twoDay({ startedToday: started(1, 'a') });
-    expect(repertoireLearn(used, 'a')).toEqual({ kind: 'limitReached' });
-    expect(repertoireLearn(used, 'b')).toEqual({ kind: 'drill' });
+    expect(startIn(used, 'a')).toEqual({ kind: 'limitReached' });
+    expect(startIn(used, 'b')).toEqual({ kind: 'drill' });
   });
 
   it('teaches nothing with every repertoire at 0 chapters or used', () => {
@@ -241,7 +249,7 @@ describe('chapters a day per repertoire (R-269)', () => {
 describe('an unscoped learn session (R-239, R-273)', () => {
   it('teaches the first repertoire that may learn a chapter, only it', () => {
     const d = twoDay({ startedToday: started(1, 'a') });
-    expect(nextLearnRepertoire(d)).toBe('b');
+    expect(nextRepertoire(d)).toBe('b');
     const lines = learnLines(d);
     expect(lines.map((l) => l.repertoireId)).toEqual(['b']);
     expect(newKeys(lines)).toHaveLength(15);
@@ -250,9 +258,9 @@ describe('an unscoped learn session (R-239, R-273)', () => {
   });
 
   it('starts with the first repertoire in learn order when both may start', () => {
-    expect(nextLearnRepertoire(twoDay())).toBe('a');
+    expect(nextRepertoire(twoDay())).toBe('a');
     expect(learnLines(twoDay()).map((l) => l.repertoireId)).toEqual(['a']);
-    expect(learnChapterOf(twoDay(), 'a')).toBe('c1');
+    expect(chapterIn(twoDay(), 'a')).toBe('c1');
   });
 
   it('continues the first repertoire’s open chapter with no chapter left today', () => {
@@ -262,7 +270,7 @@ describe('an unscoped learn session (R-239, R-273)', () => {
       openChapters: new Map([['a', 'c1']]),
       tracked: new Set([first]),
     });
-    expect(nextLearnRepertoire(d)).toBe('a');
+    expect(nextRepertoire(d)).toBe('a');
     expect(newIn(learnLines(d), 'a')).toBe(14);
     expect(newIn(learnLines(d), 'b')).toBe(0);
   });
@@ -274,7 +282,7 @@ describe('an unscoped learn session (R-239, R-273)', () => {
         ['b', 1],
       ]),
     });
-    expect(nextLearnRepertoire(d)).toBeNull();
+    expect(nextRepertoire(d)).toBeNull();
     expect(learnLines(d)).toEqual([]);
     expect(learnStart(d)).toEqual({ kind: 'limitReached' });
     expect(toLearnCount(d)).toBe(0);
@@ -282,23 +290,23 @@ describe('an unscoped learn session (R-239, R-273)', () => {
 
   it('skips a repertoire set to 0', () => {
     const d = twoDay({ chaptersPerDayOf: new Map([['a', 0]]) });
-    expect(nextLearnRepertoire(d)).toBe('b');
+    expect(nextRepertoire(d)).toBe('b');
   });
 
   it('skips a repertoire with every move learned, and a paused one', () => {
     const learnedA = twoDay({ tracked: new Set(playerKeys(GRAPH_A)) });
-    expect(nextLearnRepertoire(learnedA)).toBe('b');
+    expect(nextRepertoire(learnedA)).toBe('b');
     const pausedA = twoDay({
       repertoires: [repertoire(GRAPH_A, 'a', false), repertoire(GRAPH_B, 'b')],
     });
-    expect(nextLearnRepertoire(pausedA)).toBe('b');
+    expect(nextRepertoire(pausedA)).toBe('b');
   });
 
   it('has no next repertoire when every move is learned', () => {
     const d = twoDay({
       tracked: new Set([...playerKeys(GRAPH_A), ...playerKeys(GRAPH_B)]),
     });
-    expect(nextLearnRepertoire(d)).toBeNull();
+    expect(nextRepertoire(d)).toBeNull();
     expect(learnStart(d)).toEqual({ kind: 'nothingLeft' });
   });
 
@@ -327,7 +335,7 @@ describe('a key two repertoires share (R-53, R-270)', () => {
   const START = new Date('2026-10-24T21:00:00Z');
 
   it('is taught under the first repertoire, then known in the second', () => {
-    expect(nextLearnRepertoire(sharedDay())).toBe('a');
+    expect(nextRepertoire(sharedDay())).toBe('a');
     expect(newKeys(learnLines(sharedDay()))).toContain(NC3);
     const plan = learnPlan(second, new Set([NC3]), chapterOf(transposed));
     expect(newKeys(plan)).not.toContain(NC3);
@@ -336,7 +344,7 @@ describe('a key two repertoires share (R-53, R-270)', () => {
 
   it('is taught under the second repertoire when the first may not start', () => {
     const d = sharedDay({ chaptersPerDayOf: new Map([['a', 0]]) });
-    expect(nextLearnRepertoire(d)).toBe('b');
+    expect(nextRepertoire(d)).toBe('b');
     expect(newKeys(learnLines(d))).toContain(NC3);
   });
 
@@ -358,8 +366,8 @@ describe('a key two repertoires share (R-53, R-270)', () => {
     expect(startedTodayIn(next.allowance, 'a')).toBe(0);
     expect(next.openChapters).toEqual(new Map([['b', chapterOf(transposed)]]));
     // `a` holds the move too, by transposition: nothing of it opened (R-270).
-    expect(learnChapterOf(next, 'a')).toBe(chapterOf(transposing));
-    expect(repertoireLearn(next, 'a')).toEqual({ kind: 'drill' });
+    expect(chapterIn(next, 'a')).toBe(chapterOf(transposing));
+    expect(startIn(next, 'a')).toEqual({ kind: 'drill' });
     expect(newKeys(learnLines(next))).not.toContain(NC3);
   });
 });
@@ -388,7 +396,7 @@ describe('withLearned opens chapters (R-269, R-270)', () => {
     expect(next.openChapters).toEqual(new Map([['r1', ONE]]));
     expect(startedTodayIn(next.allowance, 'r1')).toBe(1);
     expect(learnStart(next)).toEqual({ kind: 'drill' });
-    expect(learnChapterOf(next, 'r1')).toBe(ONE);
+    expect(chapterIn(next, 'r1')).toBe(ONE);
   });
 
   it('uses no start for a second move of the open chapter', () => {
@@ -462,7 +470,7 @@ describe('withLearned opens chapters (R-269, R-270)', () => {
       START,
     );
     expect(next.openChapters).toEqual(new Map());
-    expect(learnChapterOf(next, 'r1')).toBe(TWO);
+    expect(chapterIn(next, 'r1')).toBe(TWO);
   });
 
   it('never leaves a complete chapter open, whatever is learned in whatever order', () => {
@@ -897,7 +905,7 @@ describe('repertoireDay', () => {
   });
 });
 
-describe('repertoireLearn', () => {
+describe('repertoireLearning: where a session of one repertoire starts', () => {
   const d = (overrides: DayOverrides = {}): TrainingDay =>
     day({
       repertoires: [repertoire(white, 'w'), repertoire(black, 'b')],
@@ -905,31 +913,31 @@ describe('repertoireLearn', () => {
     });
 
   it('drills while the repertoire has moves left and a chapter may start', () => {
-    expect(repertoireLearn(d(), 'b')).toEqual({ kind: 'drill' });
+    expect(startIn(d(), 'b')).toEqual({ kind: 'drill' });
   });
   it('is limit reached with moves left but the day’s chapters used', () => {
-    expect(repertoireLearn(d({ startedToday: started(1, 'b') }), 'b')).toEqual({
+    expect(startIn(d({ startedToday: started(1, 'b') }), 'b')).toEqual({
       kind: 'limitReached',
     });
   });
   it('has nothing left once its own moves are tracked, whatever the others hold', () => {
     const tracked = d({ tracked: new Set(BLACK_KEYS) });
-    expect(repertoireLearn(tracked, 'b')).toEqual({ kind: 'nothingLeft' });
-    expect(repertoireLearn(tracked, 'w')).toEqual({ kind: 'drill' });
+    expect(startIn(tracked, 'b')).toEqual({ kind: 'nothingLeft' });
+    expect(startIn(tracked, 'w')).toEqual({ kind: 'drill' });
   });
   it('has nothing left for a paused repertoire', () => {
     const paused = day({ repertoires: [repertoire(white, 'w', false)] });
-    expect(repertoireLearn(paused, 'w')).toEqual({ kind: 'nothingLeft' });
+    expect(startIn(paused, 'w')).toEqual({ kind: 'nothingLeft' });
   });
   it('has nothing left for an id the day does not hold', () => {
-    expect(repertoireLearn(d(), 'nope')).toEqual({ kind: 'nothingLeft' });
+    expect(startIn(d(), 'nope')).toEqual({ kind: 'nothingLeft' });
   });
   it('learns only the focus when it names that repertoire', () => {
     // A focus on a chapter 'w' does not hold leaves nothing to learn in 'w';
     // 'b' drops the focus, so its own moves are still to learn.
     const focused = d({ focus: { repertoireId: 'w', chapterId: 'none' } });
-    expect(repertoireLearn(focused, 'w')).toEqual({ kind: 'nothingLeft' });
-    expect(repertoireLearn(focused, 'b')).toEqual({ kind: 'drill' });
+    expect(startIn(focused, 'w')).toEqual({ kind: 'nothingLeft' });
+    expect(startIn(focused, 'b')).toEqual({ kind: 'drill' });
   });
 });
 

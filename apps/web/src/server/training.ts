@@ -6,18 +6,16 @@ import 'server-only';
 // scope, and the snapshot query checks it is a repertoire the player trains.
 import {
   allowanceOf,
-  chapterLearnStates,
-  dailyLimit,
-  learnChapterOf,
   nextDue,
-  nextLearnRepertoire,
+  nextLearn,
   progressOf,
-  repertoireLearn,
+  repertoireLearning,
   standingOf,
   todayRows,
   trackedReviews,
   trainingCounts,
   type LearnFocus,
+  type NextLearn,
   type RepertoireProgress,
   type TodayRow,
   type TrainingCounts,
@@ -222,10 +220,8 @@ export interface TodaySummary extends TrainingCounts {
   readonly minutes: number;
   /** The earliest Review due after now, or null. */
   readonly nextDue: Date | null;
-  /** The repertoire the hero's Learn teaches (R-239, R-273), or null when none may learn. */
-  readonly learnRepertoireId: string | null;
-  /** The chapter of it the hero's Learn teaches (R-273), or null with no repertoire. */
-  readonly learnChapterId: string | null;
+  /** The repertoire and chapter the hero's Learn teaches (R-239, R-273), or null when none may learn. */
+  readonly learn: NextLearn | null;
 }
 
 /**
@@ -238,16 +234,11 @@ export interface TodaySummary extends TrainingCounts {
 async function loadTodaySummary(account: Account): Promise<TodaySummary> {
   const { day, now } = await trainingDay(account);
   const counts = trainingCounts(day, now);
-  const learnRepertoireId = nextLearnRepertoire(day);
   return {
     ...counts,
     minutes: Math.ceil((counts.due * SECONDS_PER_REVIEW) / 60),
     nextDue: nextDue(day, now),
-    learnRepertoireId,
-    learnChapterId:
-      learnRepertoireId === null
-        ? null
-        : learnChapterOf(day, learnRepertoireId),
+    learn: nextLearn(day),
   };
 }
 
@@ -274,9 +265,7 @@ function trainNow(entry: SnapshotEntry, day: TrainingDay, now: Date): TrainNow {
   return {
     repertoireId: id,
     counts: trainingCounts(day, now),
-    learnStates: chapterLearnStates(day, id),
-    chaptersPerDay: dailyLimit(day.allowance, id),
-    limitReached: repertoireLearn(day, id).kind === 'limitReached',
+    ...repertoireLearning(day, id),
   };
 }
 

@@ -36,9 +36,10 @@
  * R-54), emits one outcome per ask (R-59, R-61) and asks a Lapse again once
  * its relearning step runs out (R-78). The learn outlook
  * (`learn-outlook.ts`) works out a day's learning once: each repertoire's
- * chapter to learn and each chapter's answer (`chapterLearnStates`,
- * `learnChapterOf`), the next repertoire (R-239, R-273), what a learn
- * session teaches and where it starts. The training day
+ * start, chapter to learn, chapters' answers and limit
+ * (`repertoireLearning`), the next repertoire and chapter (`nextLearn`,
+ * R-239, R-273), what a learn session teaches and where it starts. The
+ * training day
  * (`training-day.ts`) reads a player's snapshot: the allowance and open
  * chapters, what is due, when the next Review is, the progress and the
  * screen training starts on, and catches a day up with moves learned in
@@ -149,16 +150,19 @@ export type {
   Repeat,
 } from './review-session';
 export {
-  chapterLearnStates,
-  learnChapterOf,
   learnLines,
   learnStart,
   newKeys,
-  nextLearnRepertoire,
-  repertoireLearn,
+  nextLearn,
+  repertoireLearning,
   toLearnCount,
 } from './learn-outlook';
-export type { LearnDay, LearnStart } from './learn-outlook';
+export type {
+  LearnDay,
+  LearnStart,
+  NextLearn,
+  RepertoireLearning,
+} from './learn-outlook';
 export {
   dueByRepertoire,
   dueCount,

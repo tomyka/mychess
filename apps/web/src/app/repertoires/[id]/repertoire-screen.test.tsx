@@ -4,6 +4,7 @@ import {
   addChapter,
   addMove,
   CHAPTER_REFUSALS,
+  chapterOwnKeys,
   editComment,
   fenOf,
   moveKey,
@@ -38,7 +39,7 @@ import {
   plainChapterTitle,
 } from '../../../server/chapter-names';
 import type { NoteOutcome } from '../../repertoire-view';
-import { pageTraining } from '../../repertoire-view/test-training';
+import { learningOn, pageTraining } from '../../repertoire-view/test-training';
 import type { EditOutcome } from './actions';
 import {
   RepertoireScreen,
@@ -413,7 +414,16 @@ describe('RepertoireScreen: browsing', () => {
   });
 
   it('says the day’s limit once, in the summary, not on a chapter row refused for it (R-269, R-275)', () => {
-    const [first, second] = GRAPH.chapters.map((c) => c.id);
+    const [first = '', second = ''] = GRAPH.chapters.map((c) => c.id);
+    // The first chapter learned and today's one chapter started.
+    const learning = learningOn(GRAPH, {
+      tracked: chapterOwnKeys(GRAPH, first),
+      started: 1,
+    });
+    expect(learning.learnStates).toEqual({
+      [first]: refuse(CHAPTER_REFUSALS.nothingNew),
+      [second]: refuse(CHAPTER_REFUSALS.noneLeftToday),
+    });
     renderScreen(
       GRAPH,
       'Londono sistema',
@@ -421,12 +431,7 @@ describe('RepertoireScreen: browsing', () => {
         training: pageTraining({
           repertoireId: ID,
           counts: { due: 2 },
-          learnStates: {
-            [first ?? '']: refuse(CHAPTER_REFUSALS.nothingNew),
-            [second ?? '']: refuse(CHAPTER_REFUSALS.noneLeftToday),
-          },
-          chaptersPerDay: 1,
-          limitReached: true,
+          learning,
         }),
       },
       { onList: true },

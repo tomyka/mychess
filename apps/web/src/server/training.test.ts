@@ -1,7 +1,5 @@
 import {
   CHAPTER_REFUSALS,
-  chapterOwnKeys,
-  ok,
   playerKeys,
   refuse,
   startReview,
@@ -94,14 +92,6 @@ const LONDON_SECOND = LONDON_GRAPH.chapters[1]?.id ?? '';
 const NOTHING_NEW = refuse(CHAPTER_REFUSALS.nothingNew);
 const NONE_LEFT = refuse(CHAPTER_REFUSALS.noneLeftToday);
 const TAIMANOV_FIRST = TAIMANOV_GRAPH.chapters[0]?.id ?? '';
-/** The new moves of a chapter with `tracked` tracked. */
-const untrackedCount = (
-  graph: typeof LONDON_GRAPH,
-  chapterId: string,
-  tracked: readonly string[] = [],
-): number =>
-  chapterOwnKeys(graph, chapterId).filter((key) => !tracked.includes(key))
-    .length;
 
 const review = (key: string): ReviewState => startReview(key, NOW);
 
@@ -338,8 +328,7 @@ describe('todaySummary (U1-M1-3)', () => {
       due: 8,
       minutes: 2,
       nextDue: null,
-      learnRepertoireId: null,
-      learnChapterId: null,
+      learn: null,
     });
     everySnapshot(londonDue(LONDON_KEYS.slice(0, 1)));
     expect(await todaySummary(ROKAS)).toMatchObject({ due: 1, minutes: 1 });
@@ -351,8 +340,7 @@ describe('todaySummary (U1-M1-3)', () => {
       due: 0,
       minutes: 0,
       nextDue: new Date('2026-10-22T08:00:00Z'),
-      learnRepertoireId: null,
-      learnChapterId: null,
+      learn: null,
     });
   });
 
@@ -362,8 +350,7 @@ describe('todaySummary (U1-M1-3)', () => {
       due: 0,
       minutes: 0,
       nextDue: null,
-      learnRepertoireId: null,
-      learnChapterId: null,
+      learn: null,
     });
   });
 
@@ -386,9 +373,9 @@ describe('todaySummary (U1-M1-3)', () => {
     };
     // The Taimanovas may start its first chapter, whole.
     everySnapshot(untouched);
-    expect(await todaySummary(ROKAS)).toMatchObject({
-      learnRepertoireId: OTHER,
-      learnChapterId: TAIMANOV_FIRST,
+    expect((await todaySummary(ROKAS)).learn).toEqual({
+      repertoireId: OTHER,
+      chapterId: TAIMANOV_FIRST,
     });
     // Its chapter of the day used, the London continues its open chapter.
     everySnapshot({
@@ -398,9 +385,9 @@ describe('todaySummary (U1-M1-3)', () => {
         [ID, 1],
       ]),
     });
-    expect(await todaySummary(ROKAS)).toMatchObject({
-      learnRepertoireId: ID,
-      learnChapterId: LONDON_FIRST,
+    expect((await todaySummary(ROKAS)).learn).toEqual({
+      repertoireId: ID,
+      chapterId: LONDON_FIRST,
     });
     // Neither may start and nothing is open: no repertoire to learn.
     everySnapshot({
@@ -412,8 +399,7 @@ describe('todaySummary (U1-M1-3)', () => {
       openChapters: new Map(),
     });
     expect(await todaySummary(ROKAS)).toMatchObject({
-      learnRepertoireId: null,
-      learnChapterId: null,
+      learn: null,
     });
   });
 
@@ -426,14 +412,10 @@ describe('todaySummary (U1-M1-3)', () => {
       openChapters: new Map(),
     };
     everySnapshot({ ...untouched, chaptersPerDayOf: new Map([[ID, 0]]) });
-    expect(await todaySummary(ROKAS)).toMatchObject({
-      learnRepertoireId: null,
-    });
+    expect((await todaySummary(ROKAS)).learn).toBeNull();
     // The same repertoire under the player's default may start a chapter.
     everySnapshot(untouched);
-    expect(await todaySummary(ROKAS)).toMatchObject({
-      learnRepertoireId: ID,
-    });
+    expect((await todaySummary(ROKAS)).learn?.repertoireId).toBe(ID);
   });
 
   it('learns nothing new when the player’s default is 0, unless a repertoire’s own number allows it (R-238, R-269)', async () => {
@@ -446,13 +428,9 @@ describe('todaySummary (U1-M1-3)', () => {
       settings: { ...SNAPSHOT.settings, chaptersPerDay: 0 },
     };
     everySnapshot(reviewOnly);
-    expect(await todaySummary(ROKAS)).toMatchObject({
-      learnRepertoireId: null,
-    });
+    expect((await todaySummary(ROKAS)).learn).toBeNull();
     everySnapshot({ ...reviewOnly, chaptersPerDayOf: new Map([[ID, 1]]) });
-    expect(await todaySummary(ROKAS)).toMatchObject({
-      learnRepertoireId: ID,
-    });
+    expect((await todaySummary(ROKAS)).learn?.repertoireId).toBe(ID);
   });
 });
 
@@ -648,31 +626,29 @@ describe('repertoireTraining', () => {
     settings: { sessionSize: 20, chaptersPerDay: 1, learnArrows: true },
   });
 
-  /** The London's first chapter's new moves, its first move tracked. */
-  const firstChapterLeft = (): number =>
-    untrackedCount(LONDON_GRAPH, LONDON_FIRST, LONDON_KEYS.slice(0, 1));
+  // The rules (R-269, R-270) are chess's tests (learn-outlook,
+  // repertoireLearning); these check the loader reads this repertoire's part
+  // of the snapshot into them, not another's.
 
-  it('answers each chapter’s Learn chapter from this repertoire’s tracked moves, starts and open chapter alone (R-269, R-270, R-275)', async () => {
+  it('reads this repertoire’s chapters started today, not another’s (R-269)', async () => {
+    // The other repertoire started 9: not counted here.
     server.snapshot.mockResolvedValue(fresh(0));
-    const training = await repertoireTraining(ROKAS, ID);
-    // Not the other repertoire's starts nor its open chapter, `c1`, which
-    // would make the London's first chapter one to continue.
-    expect(training?.trainable?.learnStates).toEqual({
-      [LONDON_FIRST]: ok({ kind: 'start', count: firstChapterLeft() }),
-      [LONDON_SECOND]: ok({
-        kind: 'start',
-        count: untrackedCount(
-          LONDON_GRAPH,
-          LONDON_SECOND,
-          LONDON_KEYS.slice(0, 1),
-        ),
-      }),
+    const free = await repertoireTraining(ROKAS, ID);
+    expect(free?.trainable).toMatchObject({
+      start: { kind: 'drill' },
+      chapterId: LONDON_FIRST,
+      limitReached: false,
     });
-    expect(training?.trainable?.chaptersPerDay).toBe(1);
-    expect(training?.trainable?.limitReached).toBe(false);
+    server.snapshot.mockResolvedValue(fresh(1));
+    const used = await repertoireTraining(ROKAS, ID);
+    expect(used?.trainable).toMatchObject({
+      start: { kind: 'limitReached' },
+      limitReached: true,
+    });
+    expect(used?.trainable?.learnStates[LONDON_FIRST]).toEqual(NONE_LEFT);
   });
 
-  it('gives this repertoire’s own chapters a day, not another’s (R-238, R-269)', async () => {
+  it('reads this repertoire’s own chapters a day, not another’s (R-238, R-269)', async () => {
     server.snapshot.mockResolvedValue(
       fresh(
         1,
@@ -684,46 +660,29 @@ describe('repertoireTraining', () => {
       ),
     );
     const training = await repertoireTraining(ROKAS, ID);
-    expect(training?.trainable?.chaptersPerDay).toBe(2);
-    // Its own 2 a day leave a second chapter to start.
-    expect(training?.trainable?.learnStates[LONDON_FIRST]).toEqual(
-      ok({ kind: 'start', count: firstChapterLeft() }),
-    );
-    expect(training?.trainable?.limitReached).toBe(false);
-  });
-
-  it('starts no chapter in a repertoire whose own number is 0 (R-269: review only)', async () => {
-    server.snapshot.mockResolvedValue(fresh(0, undefined, new Map([[ID, 0]])));
-    const training = await repertoireTraining(ROKAS, ID);
-    expect(training?.trainable?.chaptersPerDay).toBe(0);
-    expect(training?.trainable?.learnStates[LONDON_FIRST]).toEqual(NONE_LEFT);
-  });
-
-  it('says when today’s chapters are used while moves are left (decision 11)', async () => {
-    server.snapshot.mockResolvedValue(fresh(1));
-    expect(await repertoireTraining(ROKAS, ID)).toMatchObject({
-      trainable: {
-        counts: { due: 0 },
-        learnStates: {
-          [LONDON_FIRST]: NONE_LEFT,
-          [LONDON_SECOND]: NONE_LEFT,
-        },
-        chaptersPerDay: 1,
-        limitReached: true,
-      },
+    expect(training?.trainable).toMatchObject({
+      chaptersPerDay: 2,
+      limitReached: false,
     });
   });
 
-  it('continues the open chapter with today’s chapter used, with no limit, and locks the others on it (R-270)', async () => {
+  it('reads this repertoire’s open chapter, not another’s (R-270)', async () => {
+    // The other repertoire's open `c1` does not open the London's.
+    server.snapshot.mockResolvedValue(fresh(0));
+    expect(
+      (await repertoireTraining(ROKAS, ID))?.trainable?.learnStates[
+        LONDON_FIRST
+      ],
+    ).toMatchObject({ ok: true, value: { kind: 'start' } });
     server.snapshot.mockResolvedValue(fresh(1, LONDON_FIRST));
     const training = await repertoireTraining(ROKAS, ID);
-    expect(training?.trainable?.learnStates).toEqual({
-      [LONDON_FIRST]: ok({ kind: 'continue', count: firstChapterLeft() }),
-      [LONDON_SECOND]: refuse(CHAPTER_REFUSALS.inProgress, {
-        chapterId: LONDON_FIRST,
-      }),
+    expect(training?.trainable?.learnStates[LONDON_FIRST]).toMatchObject({
+      ok: true,
+      value: { kind: 'continue' },
     });
-    expect(training?.trainable?.limitReached).toBe(false);
+    expect(training?.trainable?.learnStates[LONDON_SECOND]).toEqual(
+      refuse(CHAPTER_REFUSALS.inProgress, { chapterId: LONDON_FIRST }),
+    );
   });
 
   /** `snapshot` with its one entry paused: the domain's isTrainingActive said no. */

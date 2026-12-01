@@ -6,7 +6,7 @@ import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
 import type { RepertoireTraining } from '../../lib/repertoire-training';
 import { SummaryLine, type SummaryAssignment } from './summary-line';
-import { pageTraining, standingsOnly } from './test-training';
+import { learningOn, pageTraining, standingsOnly } from './test-training';
 
 const ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
 const a = MESSAGES.assignment;
@@ -19,9 +19,14 @@ const STANDING = {
   mastered: false,
 };
 
+/** `due` moves due, and today's chapter used when `limitReached`. */
 function trained(due: number, limitReached = false): RepertoireTraining {
   return pageTraining(
-    { repertoireId: ID, counts: { due }, limitReached },
+    {
+      repertoireId: ID,
+      counts: { due },
+      learning: learningOn(GRAPH, { started: limitReached ? 1 : 0 }),
+    },
     STANDING,
   );
 }
@@ -32,8 +37,7 @@ const limited = (chaptersPerDay: number): RepertoireTraining =>
     {
       repertoireId: ID,
       counts: { due: 0 },
-      chaptersPerDay,
-      limitReached: true,
+      learning: learningOn(GRAPH, { chaptersPerDay, started: chaptersPerDay }),
     },
     STANDING,
   );

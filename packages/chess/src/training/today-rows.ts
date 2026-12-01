@@ -6,7 +6,7 @@
  * percentage (R-177) and Mastered (R-178).
  */
 import { repertoireStanding, type Standing } from './coach-progress';
-import { learnChapterOf, repertoireLearn } from './learn-outlook';
+import { repertoireLearning } from './learn-outlook';
 import type { TrackedReview } from './move-state';
 import type { TrainingRepertoire } from './scope';
 import { dueByRepertoire, type TrainingDay } from './training-day';
@@ -62,13 +62,10 @@ export function todayAction(
 }
 
 /** The chapter a learn session of `repertoireId` alone teaches now; null when it may not learn. */
-const chapterToStart = (
-  day: TrainingDay,
-  repertoireId: string,
-): string | null =>
-  repertoireLearn(day, repertoireId).kind === 'drill'
-    ? learnChapterOf(day, repertoireId)
-    : null;
+function chapterToStart(day: TrainingDay, repertoireId: string): string | null {
+  const { start, chapterId } = repertoireLearning(day, repertoireId);
+  return start.kind === 'drill' ? chapterId : null;
+}
 
 /** A row of `repertoire` with `due` Reviews due now. */
 function rowOf(

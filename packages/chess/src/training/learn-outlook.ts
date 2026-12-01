@@ -13,7 +13,7 @@
  * rows, the repertoire page and the training screen agree.
  */
 import { refuse } from '../result';
-import { allowanceLeft, type Allowance } from './allowance';
+import { allowanceLeft, dailyLimit, type Allowance } from './allowance';
 import {
   CHAPTER_REFUSALS,
   chapterStates,
@@ -70,17 +70,23 @@ interface RepertoireOutlook {
   readonly lines: readonly LearnLine[];
 }
 
+/** The repertoire and chapter a learn session teaches (R-239, R-273). */
+export interface NextLearn {
+  readonly repertoireId: string;
+  readonly chapterId: string;
+}
+
 /** A day's learning: each repertoire's, and the session's they decide. */
 interface LearnOutlook {
   /** Each repertoire of the day, in learn order. */
   readonly repertoires: readonly RepertoireOutlook[];
   /**
-   * The repertoire a learn session teaches: the focus's, else the first in
-   * learn order with a chapter it may learn (R-239, R-273); null when it
-   * teaches nothing.
+   * What a learn session teaches: the focus's repertoire, else the first in
+   * learn order with a chapter it may learn (R-239, R-273), and that
+   * chapter; null when it teaches nothing.
    */
-  readonly next: string | null;
-  /** The lines a learn session teaches: the `next` repertoire's chapter. */
+  readonly next: NextLearn | null;
+  /** The lines a learn session teaches: the `next` chapter's. */
   readonly lines: readonly LearnLine[];
   /** Where a learn session starts. */
   readonly start: LearnStart;
@@ -182,13 +188,20 @@ function sessionStart(
     : NOTHING_LEFT;
 }
 
+/** The session's repertoire and chapter, when it teaches lines; else null. */
+function nextOf(session: RepertoireOutlook | undefined): NextLearn | null {
+  if (session === undefined || session.lines.length === 0) return null;
+  const { repertoireId, chapterId } = session;
+  return chapterId === null ? null : { repertoireId, chapterId };
+}
+
 function outlookOf(day: LearnDay): LearnOutlook {
   const repertoires = day.repertoires.map((r) => repertoireOutlook(day, r));
   const session = sessionOf(day, repertoires);
   const lines = session?.lines ?? [];
   return {
     repertoires,
-    next: lines.length > 0 ? (session?.repertoireId ?? null) : null,
+    next: nextOf(session),
     lines,
     start: sessionStart(day, session, repertoires),
   };
@@ -206,12 +219,12 @@ export function learnOutlook(day: LearnDay): LearnOutlook {
 }
 
 /**
- * The first active repertoire, in learn order (R-145), with a chapter it
- * may learn now (R-273); null when none has. An unscoped learn session
- * teaches it alone (R-239). With a focus, the focus's repertoire when its
- * chapter may be learned.
+ * What a learn session teaches: the first active repertoire, in learn
+ * order (R-145), with a chapter it may learn now, and that chapter (R-273);
+ * null when none has. An unscoped learn session teaches it alone (R-239).
+ * With a focus, the focus's repertoire and chapter when it may be learned.
  */
-export const nextLearnRepertoire = (day: LearnDay): string | null =>
+export const nextLearn = (day: LearnDay): NextLearn | null =>
   learnOutlook(day).next;
 
 /**
@@ -243,37 +256,49 @@ const ownOutlook = (
   learnOutlook(day).repertoires.find((r) => r.repertoireId === repertoireId);
 
 /**
- * Where learning one repertoire alone stands today, in the day's focus
- * when it names this repertoire. A paused repertoire, or one the day does
- * not hold, has nothing left.
+ * One repertoire's learning today, every part from its one outlook so
+ * they agree: Today's row, the repertoire page's limit line and each of
+ * its chapters' Learn chapter.
  */
-export function repertoireLearn(
-  day: LearnDay,
-  repertoireId: string,
-): LearnStart {
-  const own = ownOutlook(day, repertoireId);
-  return own === undefined ? NOTHING_LEFT : startOf(own);
+export interface RepertoireLearning {
+  /**
+   * Where a learn session of it alone starts, in the day's focus when it
+   * names it; nothing left when paused or not held.
+   */
+  readonly start: LearnStart;
+  /**
+   * The chapter a session of it alone teaches (R-273): the day's focus when
+   * it names it, else its chapter in progress, else its next with
+   * untracked moves; null when none, paused or not held.
+   */
+  readonly chapterId: string | null;
+  /**
+   * Each of its chapters with whether it may be learned now (R-270,
+   * R-275), by id; empty when paused or not held.
+   */
+  readonly learnStates: Readonly<Record<string, ChapterLearnState>>;
+  /** Its chapters a day (R-238, R-269), for the line that says the limit. */
+  readonly chaptersPerDay: number;
+  /**
+   * Its chapters for today are used while moves are left (decision 11):
+   * `start` is limit reached. Then each chapter with new moves is refused
+   * for the day's limit, so the limit line speaks for all of them.
+   */
+  readonly limitReached: boolean;
 }
 
-/**
- * The chapter a learn session of `repertoireId` alone teaches (R-273): the
- * day's focus when it names it, else its chapter in progress, else its
- * next with untracked moves; null when none, paused or unknown.
- */
-export const learnChapterOf = (
+/** `repertoireId`'s learning on `day`, from its one outlook. */
+export function repertoireLearning(
   day: LearnDay,
   repertoireId: string,
-): string | null => ownOutlook(day, repertoireId)?.chapterId ?? null;
-
-/**
- * Each chapter of `repertoireId` with whether it may be learned now
- * (R-270, R-275): what the repertoire page shows on its rows and its Learn
- * chapter button. Empty for a paused repertoire or one the day does not hold.
- */
-export function chapterLearnStates(
-  day: LearnDay,
-  repertoireId: string,
-): Readonly<Record<string, ChapterLearnState>> {
+): RepertoireLearning {
   const own = ownOutlook(day, repertoireId);
-  return Object.fromEntries(own?.states ?? []);
+  const start = own === undefined ? NOTHING_LEFT : startOf(own);
+  return {
+    start,
+    chapterId: own?.chapterId ?? null,
+    learnStates: Object.fromEntries(own?.states ?? []),
+    chaptersPerDay: dailyLimit(day.allowance, repertoireId),
+    limitReached: start.kind === 'limitReached',
+  };
 }
