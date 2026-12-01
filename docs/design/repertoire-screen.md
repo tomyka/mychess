@@ -117,7 +117,7 @@ Sketches use English placeholders; the copy is in the message catalogue
 |  |         ===========  Mastered  |  |
 |  +--------------------------------+  |
 +--------------------------------------+
-| Today   Repertoires   Opponents      |  tab bar
+| Today   Repertoires   Games          |  tab bar
 +--------------------------------------+
 ```
 
@@ -139,7 +139,7 @@ and the list down:
 
 ```
 +------------------------------------------------------------------------------+
-|  MyChess          Today  Repertoires  Opponents  Coach                (RV)  |
+|  MyChess          Today  Repertoires  Games      Coach                (RV)  |
 +------------------------------------------------------------------------------+
 |   My repertoires                                   [Import PGN] [ New ]     |
 |   Build your openings or import PGN.                                        |
@@ -312,7 +312,7 @@ variation's view directly. Builder mode navigates the same way.
 |--------------------------------------|
 |  ...                                 |
 +--------------------------------------+
-| Today   Repertoires   Opponents      |  tab bar
+| Today   Repertoires   Games          |  tab bar
 +--------------------------------------+
 ```
 
@@ -341,7 +341,7 @@ variation's view directly. Builder mode navigates the same way.
 | [ Learn variation (12) ]               |  under the moves below lg (R-275),
 | My note ...                          |  COMPACT_TONAL; personal note
 +--------------------------------------+
-| Today   Repertoires   Opponents      |
+| Today   Repertoires   Games          |
 +--------------------------------------+
 
   A variation that cannot start now:
@@ -574,7 +574,7 @@ variation's view directly. Builder mode navigates the same way.
 
 ```
 +------------------------------------------------------------------------------+
-|  MyChess          Today  Repertoires  Opponents                       (GN)  |
+|  MyChess          Today  Repertoires  Games                           (GN)  |
 +------------------------------------------------------------------------------+
 |  +--------------------------------------+  +------------------------------+ |
 |  |                                      |  | [<]              Edit[o ] [:] | | header: the card's

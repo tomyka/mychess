@@ -48,12 +48,21 @@ Lapses, goals or coach visibility.
 
 ## Chess package
 
-- `splitPgnGames(text)`: one entry per game with its own PGN text, headers
-  and a legal-move check. Reuses `tokenize`, `splitGames` and `replay`;
-  enforces `PGN_LIMITS` (2 MB, 200 games). A failing game goes to `skipped`
-  with a reason, in the shape the repertoire importer uses.
-- `gameContentHash(game)`: hash of players, date and the normalised move
-  sequence. Comments, clock tags and formatting are ignored.
+- `readGames(text)` (built as planned under the name `splitPgnGames`): one
+  entry per game with its own PGN text, headers and main-line SAN moves.
+  Reuses `chunks` (extracted from the repertoire import), `tokenize`,
+  `splitGames` and `replay`; enforces `PGN_LIMITS` (2 MB, 200 games). A
+  failing game goes to `skipped` with a reason (`GameSkipped`), in the shape
+  the repertoire importer uses; a game with a `FEN` other than the standard
+  start is skipped as `game.customStart` (the viewer assumes the standard
+  start).
+- `gameFingerprint(game)`: a canonical string of the folded players, the
+  date as written and the main line. Comments, clock tags and every other
+  tag are ignored. The db package hashes it (sha256) because the chess
+  package may not import node builtins.
+- `gamePositions(moves)`: the start position and one position per move, with
+  the move's squares and whether the side to move is in check, for the
+  viewer.
 
 ## Domain package
 
@@ -63,8 +72,13 @@ Lapses, goals or coach visibility.
   no control or bidi characters). Issue messages are catalogue keys.
 - `resolveSide(headers, choice, names)` returns a `Result`; the refusal is
   `game.sideUnknown`.
-- `capacityFor(stored, incoming)` decides how many of an upload fit under
-  the cap (5,000) and returns the rest as `games.limitReached`.
+- `roomLeft(stored)` is what is left under the cap (5,000); the repository
+  stores games in order until it is used up (a duplicate takes no room) and
+  the rest are reported as `games.limitReached`.
+- A stored game's PGN is at most 64 KiB (`GAME_PGN_MAX_BYTES`), else
+  `game.tooLong`, so the cap bounds storage. The opening is the game's
+  `Opening` and `ECO` tags when it has them, else the opening table's name
+  for its moves.
 - Outcome-from-a-side tables and the control-character text rule move from
   `broadcast-game.ts` into a shared module so both game kinds use one
   definition.
@@ -158,6 +172,6 @@ searching inside stored games.
 
 ## Open for the owner
 
-- The 5,000-game cap (decision 6).
-- Whether the rename needs a ruling entry beside R-218 (proposed: yes, one
-  line).
+- The 5,000-game cap (decision 6), the 64 KiB per-game cap and refusing
+  custom-start games: all set by the lead and recorded in R-283.
+- Status: built and recorded as R-283 (the rename ruling the spec proposed).

@@ -49,7 +49,8 @@ Every signed-in page but training sits in one frame (R-218, #381; spec
 `docs/superpowers/specs/2026-11-25-app-shell-and-visual-refresh-design.md`).
 The code is in `apps/web/src/app/shell/`.
 
-- **Tabs:** Today (`/`), Repertoires, Opponents (`/fide`), and Coach for an
+- **Tabs:** Today (`/`), Repertoires, Games (`/games`, with My games and
+  Opponents at `/games/opponents`; `/fide` redirects there, #434), and Coach for an
   account with the coach capability. One `<nav aria-label="Main">`: fixed to
   the bottom of a phone over the home indicator's inset, centred in the
   sticky top bar from `md` (768px). The current tab has `aria-current`.
@@ -333,7 +334,7 @@ wide, "Saved" beside it; desktop text field 360px, number fields 128px;
 Unlink and Leave group in the error tone (#B3261E light, #FF8A80 dark),
 right-aligned on desktop, full rows on a phone; `#coaches` reached from the
 account menu lands 16px under the top bar (72 at 1280, bar 56). The back
-link follows `?from=` (Today, Repertoires, Opponents, Coach). The Opponents
+link follows `?from=` (Today, Repertoires, Games, Coach). The Opponents
 field error sits 8px under the field (y = 296 under 244 + 44 at 390). The
 welcome card does not move when the delete sheet opens (h1 at 107 / 227 /
 245 before and after). Two open invites read 15:08 and 15:09, and only one
