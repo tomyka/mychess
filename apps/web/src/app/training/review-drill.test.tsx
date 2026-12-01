@@ -24,6 +24,7 @@ import {
 } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
 import type { TrainingData } from '../../lib/training-data';
+import { dayOf } from '../../lib/training-day';
 import type { FrameParts } from './drill';
 import { ReviewDrill } from './review-drill';
 import { TrainingFrame } from './training-frame';
@@ -173,6 +174,7 @@ function renderDrill(
     >
       <ReviewDrill
         data={d}
+        day={dayOf(d)}
         sync={{
           record: (r) => {
             recorded.push(r);

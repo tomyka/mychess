@@ -13,7 +13,7 @@ import {
 } from '../repertoire/graph';
 import { allowanceOf } from './allowance';
 import { dayFromPlain, dayToPlain } from './plain-day';
-import { startReview } from './schedule';
+import { startReview, type ReviewState } from './schedule';
 import type { TrainingRepertoire } from './scope';
 import type { TrainingDay } from './training-day';
 
@@ -37,6 +37,7 @@ const REPERTOIRES: readonly TrainingRepertoire[] = [
 const IDS = [...REPERTOIRES.map((r) => r.id), 'gone'];
 const KEYS = [...new Set(REPERTOIRES.flatMap((r) => playerKeys(r.graph)))];
 
+const NOW = new Date('2026-06-01T08:00:00Z');
 const instant = fc.date({
   min: new Date('2026-01-01T00:00:00Z'),
   max: new Date('2027-01-01T00:00:00Z'),
@@ -47,32 +48,48 @@ const byRepertoire = <T>(value: fc.Arbitrary<T>) =>
     selector: ([id]) => id,
   });
 
+/** How one Review is drawn: when, its due date, its Lapses, and whether it was ever reviewed. */
+const reviewShape = fc.record({
+  held: fc.boolean(),
+  at: instant,
+  due: instant,
+  lapses: fc.array(instant, { maxLength: 3 }),
+  neverReviewed: fc.boolean(),
+});
+type ReviewShape = typeof reviewShape extends fc.Arbitrary<infer T> ? T : never;
+
+/** A Review of `key` drawn as `shape`: with or without Lapses and a last review. */
+function reviewOf(key: string, shape: ReviewShape): ReviewState {
+  const review = startReview(key, shape.at);
+  const fsrs = { ...review.fsrs, due: shape.due };
+  if (shape.neverReviewed) delete fsrs.last_review;
+  return { ...review, fsrs, lapses: shape.lapses };
+}
+
 /** Any training day over the two repertoires, without a focus. */
 const anyDay: fc.Arbitrary<TrainingDay> = fc
   .record({
     tracked: fc.subarray(KEYS),
-    reviewed: fc.array(fc.tuple(fc.boolean(), instant, instant)),
+    reviewed: fc.array(reviewShape),
     known: fc.array(fc.boolean()),
     chaptersPerDay: fc.nat(5),
     own: byRepertoire(fc.nat(5)),
     started: byRepertoire(fc.nat(9)),
-    open: byRepertoire(fc.constantFrom('c1', 'c2', 'gone')),
+    open: byRepertoire(fc.constantFrom('c1', 'c2', 'c9')),
     reviews: fc.integer({ min: 10, max: 100 }),
   })
   .map((p): TrainingDay => {
-    const held = p.tracked.filter((_, i) => p.reviewed[i]?.[0] ?? true);
+    const shaped = p.tracked.flatMap((key, i) => {
+      const shape = p.reviewed[i];
+      return shape === undefined || shape.held ? [[key, shape] as const] : [];
+    });
     return {
       repertoires: REPERTOIRES,
       reviews: new Map(
-        held.map((key, i) => {
-          const [, at, due] = p.reviewed[i] ?? [
-            false,
-            new Date(0),
-            new Date(0),
-          ];
-          const review = startReview(key, at);
-          return [key, { ...review, fsrs: { ...review.fsrs, due } }];
-        }),
+        shaped.map(([key, shape]) => [
+          key,
+          shape === undefined ? startReview(key, NOW) : reviewOf(key, shape),
+        ]),
       ),
       tracked: new Set(p.tracked),
       knownWithoutLearning: new Set(p.tracked.filter((_, i) => p.known[i])),

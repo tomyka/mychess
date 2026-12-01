@@ -125,6 +125,7 @@ export function TrainingScreen({
       // A drill starts again from the caught-up day: its state is set once.
       key={data === snapshot ? 'snapshot' : 'caught-up'}
       data={data}
+      day={day}
       sync={sync}
       links={links}
       frame={frame}

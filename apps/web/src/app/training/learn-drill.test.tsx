@@ -154,6 +154,7 @@ function renderDrill(d: TrainingData = data()) {
     >
       <LearnDrill
         data={d}
+        day={dayOf(d)}
         sync={{
           record: (r) => {
             recorded.push(r);

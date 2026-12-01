@@ -53,13 +53,14 @@ function newMovePrompt(state: LearnDrillState): PromptKey {
  */
 export function LearnDrill({
   data,
+  day,
   sync,
   links,
   frame,
   clock,
 }: DrillProps): JSX.Element {
   const t = useTranslations('training.learn');
-  const drill = useLearnDrill(data, sync, clock);
+  const drill = useLearnDrill({ data, day }, sync, clock);
   const { state } = drill;
   const counts = learnCounts(state);
   const prompt = promptOf(state);

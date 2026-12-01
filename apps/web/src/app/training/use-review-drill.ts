@@ -13,7 +13,6 @@ import {
 } from '@mychess/chess';
 import { dayEnd } from '@mychess/domain';
 import { useEffect, useMemo, useState } from 'react';
-import type { TrainingData } from '../../lib/training-data';
 import type { DrillResult, Step } from './drill-core';
 import { BROWSER_CLOCK, type DrillClock } from './drill-input';
 import {
@@ -28,7 +27,12 @@ import {
   startReviewDrill,
   type ReviewDrillState,
 } from './review-drill-state';
-import { useDrill, type Drill, type DrillRules } from './use-drill';
+import {
+  useDrill,
+  type Drill,
+  type DrillRules,
+  type DrillSource,
+} from './use-drill';
 import type { ResultSync } from './use-result-sync';
 
 /** The longest wait `setTimeout` keeps (about 24.8 days). */
@@ -149,11 +153,15 @@ function useDueAgain(
  * view of it.
  */
 export function useReviewDrill(
-  data: TrainingData,
+  source: DrillSource,
   sync: ResultSync,
   clock: DrillClock = BROWSER_CLOCK,
 ): ReviewDrill {
-  const { drill, day, take } = useDrill(REVIEW_RULES, { data, sync, clock });
+  const { drill, day, take } = useDrill(REVIEW_RULES, {
+    ...source,
+    sync,
+    clock,
+  });
   const { state } = drill;
   const gradedDay = useMemo(
     () => ({ ...day, reviews: state.reviews }),

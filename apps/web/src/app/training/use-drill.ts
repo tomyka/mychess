@@ -23,7 +23,6 @@ import {
 import { dayEnd } from '@mychess/domain';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { TrainingData } from '../../lib/training-data';
-import { dayOf } from '../../lib/training-day';
 import { MOVE_DURATION, type BoardView } from '../board/board-config';
 import { putBack, typedUnknown, type DrillCore, type Step } from './drill-core';
 import { useDrillBoard } from './drill-board';
@@ -119,8 +118,14 @@ export interface DrillCoreHook<S> {
   readonly take: (step: (s: S, now: Date) => Step<S>) => void;
 }
 
-export interface DrillContext {
+/** What a drill runs on: the page's data and its training day, decoded once. */
+export interface DrillSource {
   readonly data: TrainingData;
+  /** `data`'s training day, as the screen decoded it (dayOf). */
+  readonly day: TrainingDay;
+}
+
+export interface DrillContext extends DrillSource {
   /** Each result is queued here and synced (R-60). */
   readonly sync: ResultSync;
   readonly clock: DrillClock;
@@ -207,8 +212,7 @@ export function useDrill<S extends DrillCore>(
   rules: DrillRules<S>,
   c: DrillContext,
 ): DrillCoreHook<S> {
-  const { data, sync, clock } = c;
-  const day = useMemo(() => dayOf(data), [data]);
+  const { data, day, sync, clock } = c;
   const [state, setState] = useState(() =>
     rules.start({ day, data, now: clock.now() }),
   );

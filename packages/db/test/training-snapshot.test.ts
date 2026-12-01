@@ -98,8 +98,10 @@ describe('trainingSnapshot', () => {
       // The player's default of 3, no own number, nothing started.
       allowance: allowanceOf({ chaptersPerDay: 3 }),
       openChapters: new Map(),
-      settings,
+      settings: { sessionSize: 30, learnArrows: false },
     });
+    // Chapters a day is the Allowance's alone.
+    expect(snapshot?.settings).not.toHaveProperty('chaptersPerDay');
     expect(snapshot?.reviews.get(D4)).toEqual(d4);
   });
 

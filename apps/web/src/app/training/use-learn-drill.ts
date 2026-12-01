@@ -1,7 +1,6 @@
 'use client';
 
 import { learnLines, playLearn, type BoardMove } from '@mychess/chess';
-import type { TrainingData } from '../../lib/training-data';
 import type { Step } from './drill-core';
 import { NOTHING_MORE } from './done-offer';
 import { BROWSER_CLOCK, type DrillClock } from './drill-input';
@@ -17,7 +16,12 @@ import {
   taughtMove,
   type LearnDrillState,
 } from './learn-drill-state';
-import { useDrill, type Drill, type DrillRules } from './use-drill';
+import {
+  useDrill,
+  type Drill,
+  type DrillRules,
+  type DrillSource,
+} from './use-drill';
 import type { ResultSync } from './use-result-sync';
 
 export type LearnDrill = Drill<LearnDrillState>;
@@ -80,9 +84,9 @@ const LEARN_RULES: DrillRules<LearnDrillState> = {
  * of their own to it (a review adds its Hint).
  */
 export function useLearnDrill(
-  data: TrainingData,
+  source: DrillSource,
   sync: ResultSync,
   clock: DrillClock = BROWSER_CLOCK,
 ): LearnDrill {
-  return useDrill(LEARN_RULES, { data, sync, clock }).drill;
+  return useDrill(LEARN_RULES, { ...source, sync, clock }).drill;
 }

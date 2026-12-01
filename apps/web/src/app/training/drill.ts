@@ -2,6 +2,7 @@
 // screen owns the page: the frame, the way back, the sync banner and the
 // empty states; a drill owns its session, from the first item to its done
 // summary, and draws itself through `frame`.
+import type { TrainingDay } from '@mychess/chess';
 import type { JSX, ReactNode } from 'react';
 import type { TrainingData } from '../../lib/training-data';
 import type { DrillClock } from './drill-input';
@@ -36,6 +37,8 @@ export interface TrainingLinks {
 
 export interface DrillProps {
   readonly data: TrainingData;
+  /** `data`'s training day, decoded once by the screen (dayOf). */
+  readonly day: TrainingDay;
   /** Record each result here; it queues and syncs them (R-60). */
   readonly sync: ResultSync;
   readonly links: TrainingLinks;

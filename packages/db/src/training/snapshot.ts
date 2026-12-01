@@ -74,8 +74,12 @@ export interface TrainingSnapshot {
   readonly allowance: Allowance;
   /** The player's open chapter by repertoire id (R-270), as stored. */
   readonly openChapters: ReadonlyMap<string, string>;
-  readonly settings: TrainingSettings;
+  /** The rest of the player's settings: chapters a day is the Allowance's. */
+  readonly settings: SnapshotSettings;
 }
+
+/** The player's training settings a snapshot carries beside its Allowance. */
+type SnapshotSettings = Omit<TrainingSettings, 'chaptersPerDay'>;
 
 /**
  * The entries of `all` that every-repertoire training holds: all but the
@@ -167,14 +171,14 @@ export async function snapshotOf(
   const stored = await reviewsOf(tx, playerId);
   const held = repertoireKeys(all.map((e) => e.repertoire));
   const reviews = heldReviews(stored, held);
-  const settings = await accountSettings(tx, playerId);
+  const { chaptersPerDay, ...settings } = await accountSettings(tx, playerId);
   return {
     entries,
     others: othersOf(all, entries),
     reviews,
     tracked: new Set(reviews.keys()),
     knownWithoutLearning: knownWithoutLearningKeys(stored, held),
-    allowance: await allowanceIn(tx, playerId, { all, now, settings }),
+    allowance: await allowanceIn(tx, playerId, { all, now, chaptersPerDay }),
     openChapters: await openChapters(tx, playerId),
     settings,
   };
@@ -192,16 +196,17 @@ async function allowanceIn(
   {
     all,
     now,
-    settings,
+    chaptersPerDay,
   }: {
     readonly all: readonly TrainingRepertoireEntry[];
     readonly now: Date;
-    readonly settings: TrainingSettings;
+    /** The player's default chapters a day, from their settings. */
+    readonly chaptersPerDay: number;
   },
 ): Promise<Allowance> {
   const ids = new Set(all.map((e) => e.repertoire.id));
   return allowanceOf({
-    chaptersPerDay: settings.chaptersPerDay,
+    chaptersPerDay,
     own: await ownChaptersPerDay(tx, playerId, ids),
     started: await chaptersStartedBetween(
       tx,

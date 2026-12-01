@@ -6,6 +6,7 @@
  * Client-safe: zod and chess only.
  */
 import { z } from 'zod';
+import { chapterIdSchema } from '../repertoire/schema';
 import { allowanceOf } from './allowance';
 import type { QueueLimits } from './queue';
 import type { ReviewState } from './schedule';
@@ -13,8 +14,8 @@ import type { TrainingRepertoire } from './scope';
 import { reviewStateSchema } from './stored-review';
 import type { TrainingDay } from './training-day';
 
-/** Pairs of a repertoire id and something of it. */
-type Pairs<T> = readonly (readonly [string, T])[];
+/** Something of each repertoire, as pairs of its id and the thing. */
+type ByRepertoire<T> = readonly (readonly [string, T])[];
 
 /** A training day as plain data, without its repertoires and focus. */
 export interface PlainDay {
@@ -25,16 +26,17 @@ export interface PlainDay {
   /** Its Allowance, the counts as pairs. */
   readonly allowance: {
     readonly chaptersPerDay: number;
-    readonly ownChaptersPerDay: Pairs<number>;
-    readonly startedToday: Pairs<number>;
+    readonly ownChaptersPerDay: ByRepertoire<number>;
+    readonly startedToday: ByRepertoire<number>;
   };
   /** The open chapter by repertoire id, as pairs (R-270). */
-  readonly openChapters: Pairs<string>;
+  readonly openChapters: ByRepertoire<string>;
   readonly limits: QueueLimits;
 }
 
 const count = z.number().int().nonnegative();
-const counts = z.array(z.tuple([z.string(), count]));
+const repertoireId = z.string().min(1);
+const counts = z.array(z.tuple([repertoireId, count]));
 
 /** Typed as a PlainDay schema, so the compiler checks the parsed shape. */
 const plainDaySchema: z.ZodType<PlainDay> = z.object({
@@ -46,7 +48,7 @@ const plainDaySchema: z.ZodType<PlainDay> = z.object({
     ownChaptersPerDay: counts,
     startedToday: counts,
   }),
-  openChapters: z.array(z.tuple([z.string(), z.string()])),
+  openChapters: z.array(z.tuple([repertoireId, chapterIdSchema])),
   limits: z.object({ reviews: count }),
 });
 
@@ -66,8 +68,8 @@ export const dayToPlain = (day: TrainingDay): PlainDay => ({
 
 /**
  * The training day `data` holds over `repertoires`, without a focus.
- * `data` is parsed first: what reached the page is not trusted, and plain
- * data that is not a day is a programmer error, so it throws.
+ * `data` is parsed first: the server built it from this deploy's schema;
+ * data that does not parse is a bug, so it throws.
  */
 export function dayFromPlain(
   data: unknown,

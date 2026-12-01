@@ -40,13 +40,14 @@ const replyOf = (state: ReviewDrillState): string | null =>
  */
 export function ReviewDrill({
   data,
+  day,
   sync,
   links,
   frame,
   clock,
 }: DrillProps): JSX.Element {
   const t = useTranslations('training.review');
-  const drill = useReviewDrill(data, sync, clock);
+  const drill = useReviewDrill({ data, day }, sync, clock);
   const { state } = drill;
   const status = statusOf(state);
   const reply = replyOf(state);

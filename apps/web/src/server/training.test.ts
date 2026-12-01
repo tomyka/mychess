@@ -132,7 +132,7 @@ const SNAPSHOT: TrainingSnapshot = {
   knownWithoutLearning: new Set(['k2|Bf4']),
   allowance: allowance({ own: [[OTHER, 3]], started: [[ID, 1]] }),
   openChapters: new Map([[ID, LONDON_FIRST]]),
-  settings: { sessionSize: 20, chaptersPerDay: 1, learnArrows: false },
+  settings: { sessionSize: 20, learnArrows: false },
 };
 
 /** The all-repertoire snapshot of a player who trains nothing. */
@@ -629,7 +629,7 @@ describe('repertoireTraining', () => {
       ...(open === undefined ? [] : [[ID, open] as const]),
       [OTHER, 'c1'],
     ]),
-    settings: { sessionSize: 20, chaptersPerDay: 1, learnArrows: true },
+    settings: { sessionSize: 20, learnArrows: true },
   });
 
   // The rules (R-269, R-270) are chess's tests (learn-outlook,

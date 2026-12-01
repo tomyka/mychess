@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { START_KEY, startReview } from '@mychess/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TrainingData } from '../../lib/training-data';
+import { dayOf } from '../../lib/training-day';
 import {
   answerMarks,
   startCore,
@@ -74,7 +75,8 @@ function renderDrill() {
     now: () => new Date(Date.now()),
     newId: () => `id-${String(++ids)}`,
   };
-  const hook = renderHook(() => useDrill(RULES, { data, sync, clock }));
+  const day = dayOf(data);
+  const hook = renderHook(() => useDrill(RULES, { data, day, sync, clock }));
   const drill = () => hook.result.current.drill;
   /** Takes `step` through the drill core, as a drill's own step. */
   const take = (step: (s: Fake) => Step<Fake>): void => {
