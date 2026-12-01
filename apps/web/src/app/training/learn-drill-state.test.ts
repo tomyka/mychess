@@ -8,7 +8,6 @@ import {
   START_KEY,
   type BoardMove,
   type RepertoireGraph,
-  type Side,
 } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import { graphOf } from '../../../test/fixtures/repertoires';
@@ -96,7 +95,6 @@ describe('the learn drill state', () => {
 /** The drill over `graph` with its own moves `known` already tracked. */
 function drillOver(
   graph: RepertoireGraph,
-  side: Side,
   known: readonly string[],
   arrows = true,
 ): LearnDrillState {
@@ -142,7 +140,7 @@ function until(
 
 describe('the lead-in in the learn drill state (R-282)', () => {
   it('slides the known start in by itself, then asks the 3rd last known move as known', () => {
-    let s = drillOver(graphOf(PLAIN), 'white', OWN);
+    let s = drillOver(graphOf(PLAIN), OWN);
     // 1. d4 d5 2. c4 e6 slide in: nothing asked, no answer to wait on.
     for (let i = 0; i < 4; i += 1) {
       expect(leadingIn(s)).toBe(true);
@@ -157,7 +155,7 @@ describe('the lead-in in the learn drill state (R-282)', () => {
   });
 
   it('after a played move the reply is an answer awaiting its reply, not lead-in', () => {
-    let s = drillOver(graphOf(PLAIN), 'white', OWN);
+    let s = drillOver(graphOf(PLAIN), OWN);
     while (leadingIn(s)) s = step(s);
     s = step(s);
     s = step(s);
@@ -167,7 +165,7 @@ describe('the lead-in in the learn drill state (R-282)', () => {
   });
 
   it('opens each later line of a session with its own lead-in', () => {
-    const start = drillOver(graphOf(LONG), 'white', OWN);
+    const start = drillOver(graphOf(LONG), OWN);
     expect(start.lines).toHaveLength(2);
     const later = until(start, (t) => t.at === 1 || isDone(t));
     expect(later.at).toBe(1);
@@ -176,7 +174,7 @@ describe('the lead-in in the learn drill state (R-282)', () => {
   });
 
   it('opens the blind round with the lead-in again', () => {
-    const start = drillOver(graphOf(LONG), 'white', OWN);
+    const start = drillOver(graphOf(LONG), OWN);
     // The last arrows-round move is held for its flash first.
     const blind = until(
       start,
@@ -189,7 +187,7 @@ describe('the lead-in in the learn drill state (R-282)', () => {
   });
 
   it('runs in the blind-only session when the arrows are off', () => {
-    const s = drillOver(graphOf(PLAIN), 'white', OWN, false);
+    const s = drillOver(graphOf(PLAIN), OWN, false);
     expect(s.session?.round).toBe('blind');
     expect(leadingIn(s)).toBe(true);
   });
@@ -199,7 +197,7 @@ describe('the lead-in in the learn drill state (R-282)', () => {
       '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 *',
       'black',
     );
-    let s = drillOver(black, 'black', ['c5', 'd6', 'cxd4', 'Nf6']);
+    let s = drillOver(black, ['c5', 'd6', 'cxd4', 'Nf6']);
     expect(s.session?.lead).toEqual({ to: 3 });
     // 1. e4 c5 2. Nf3 slide in; the player then plays 2...d6 as a known move.
     for (let i = 0; i < 3; i += 1) {
@@ -212,7 +210,7 @@ describe('the lead-in in the learn drill state (R-282)', () => {
   });
 
   it('has none when 3 or fewer own moves are known, as in a first line', () => {
-    const s = drillOver(graphOf(PLAIN), 'white', ['d4', 'c4', 'Nc3']);
+    const s = drillOver(graphOf(PLAIN), ['d4', 'c4', 'Nc3']);
     expect(s.session?.lead).toBeNull();
     expect(leadingIn(s)).toBe(false);
     expect(askedStep(s)?.kind).toBe('known');
