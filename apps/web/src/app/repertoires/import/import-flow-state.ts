@@ -336,7 +336,7 @@ export function nameRefused({ message }: FlowState): boolean {
 const BYTES_PER_MB = 1024 * 1024;
 
 /** `message` with its limit as the text names it: the byte limit in MB. */
-const shown = ({ key, limit }: FlowMessage): FlowMessage =>
+export const shown = ({ key, limit }: FlowMessage): FlowMessage =>
   key === 'pgn.tooLarge' && limit !== undefined
     ? { key, limit: limit / BYTES_PER_MB }
     : { key, ...(limit === undefined ? {} : { limit }) };

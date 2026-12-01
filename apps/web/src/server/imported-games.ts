@@ -11,6 +11,7 @@ import {
   readGames,
   type GamePosition,
   type GameSkipped,
+  type ImportRefusal,
   type ReadGame,
   type ReadGames,
   type Side,
@@ -35,6 +36,7 @@ import {
   resolveSide,
   roomLeft,
   type Account,
+  type GameRefusal,
   type PlayerOutcome,
   type SideChoice,
 } from '@mychess/domain';
@@ -42,12 +44,15 @@ import { z } from 'zod';
 import { getDb } from './db';
 import { refusalOf } from './parse-refusal';
 
+/** Why one game of an upload was not stored: a message-catalogue key. */
+export type GameNotStoredReason =
+  GameSkipped['reason'] | GameRefusal['reason'] | 'games.limitReached';
+
 /** A game the upload did not store: its number, its label and why. */
 export interface GameNotStored {
   readonly game: number;
   readonly label: string;
-  /** A message-catalogue key. */
-  readonly reason: string;
+  readonly reason: GameNotStoredReason;
   /** The limit broken, when the reason is a limit. */
   readonly limit?: number;
 }
@@ -62,9 +67,15 @@ export interface AddGamesSummary {
   readonly slotsLeft: number;
 }
 
-/** Why an upload is refused as a whole: a key, and the limit when it is one. */
+/** Why an upload is refused as a whole: a message-catalogue key. */
+export type AddGamesRefusalReason =
+  | ImportRefusal['reason']
+  | typeof GAMES_ADD_RATE_LIMIT.reason
+  | typeof PGN_UNREADABLE;
+
+/** An upload refused as a whole: the reason, and the limit when it is one. */
 export interface AddGamesRefusal {
-  readonly reason: string;
+  readonly reason: AddGamesRefusalReason;
   readonly limit?: number;
 }
 

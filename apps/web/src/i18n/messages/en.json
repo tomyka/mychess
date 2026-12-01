@@ -427,6 +427,12 @@
     "nothingToAdd": "Nothing new to add from this file: each of its games is already in the repertoire or answers a position differently.",
     "fileNameFallback": "repertoire"
   },
+  "game": {
+    "sideUnknown": "Could not tell which side you were. Add it again choosing White or Black.",
+    "invalid": "A name or date in this game could not be read.",
+    "tooLong": "This game is too long to store.",
+    "customStart": "This game starts from a custom position, which is not supported."
+  },
   "personalNote": {
     "tooLong": "The note is too long: at most 2,000 characters."
   },
@@ -936,7 +942,33 @@
     },
     "more": "Show more",
     "shown": "{shown} of {total} games",
-    "noneMatch": "No games match these filters."
+    "noneMatch": "No games match these filters.",
+    "limitReached": "Your game limit ({limit}) is reached. Delete games to make room.",
+    "tooManyUploads": "Too many uploads. Try again in a minute.",
+    "import": {
+      "title": "Add games",
+      "intro": "Upload a PGN file or paste games. Each game is stored once, even if you add it again.",
+      "file": "Choose PGN file",
+      "fileHint": "or drop it here",
+      "fileChosen": "{name} · {size} KB",
+      "paste": "Or paste PGN",
+      "sideTitle": "Which side were you?",
+      "auto": "Detect from my name",
+      "autoHint": "Matches your display name and linked Lichess name against the players.",
+      "white": "White",
+      "black": "Black",
+      "submit": "Add games",
+      "adding": "Adding",
+      "noFile": "Choose a PGN file or paste games.",
+      "summaryTitle": "Result",
+      "added": "{count, plural, one {# game added} other {# games added}}",
+      "duplicates": "{count, plural, one {# game was already stored} other {# games were already stored}}",
+      "notStoredTitle": "Not stored",
+      "notStoredItem": "Game {game}, {label}: {reason}",
+      "slotsLeft": "{count, plural, one {You can store # more game.} other {You can store # more games.}}",
+      "view": "View my games",
+      "more": "Add more"
+    }
   },
   "fide": {
     "intro": "Enter a player's FIDE ID to list their over-the-board games broadcast on Lichess in the last 12 months.",
