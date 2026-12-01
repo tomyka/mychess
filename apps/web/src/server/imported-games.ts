@@ -45,7 +45,7 @@ import { getDb } from './db';
 import { refusalOf } from './parse-refusal';
 
 /** Why one game of an upload was not stored: a message-catalogue key. */
-export type GameNotStoredReason =
+type GameNotStoredReason =
   GameSkipped['reason'] | GameRefusal['reason'] | 'games.limitReached';
 
 /** A game the upload did not store: its number, its label and why. */
@@ -74,7 +74,7 @@ export type AddGamesRefusalReason =
   | typeof PGN_UNREADABLE;
 
 /** An upload refused as a whole: the reason, and the limit when it is one. */
-export interface AddGamesRefusal {
+interface AddGamesRefusal {
   readonly reason: AddGamesRefusalReason;
   readonly limit?: number;
 }

@@ -42,7 +42,7 @@ beforeEach(() => {
   server.lichess.mockReset().mockResolvedValue('rokasp');
   server.names
     .mockReset()
-    .mockImplementation((account, lichess) => [
+    .mockImplementation((_account, lichess) => [
       'Rokas',
       ...(lichess === null ? [] : [lichess]),
     ]);

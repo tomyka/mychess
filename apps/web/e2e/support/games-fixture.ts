@@ -49,7 +49,7 @@ export const STRANGERS: FixtureGame = {
 };
 
 /** One game as PGN text: the seven tag roster, a blank line, the moves. */
-export function pgnOf(game: FixtureGame): string {
+function pgnOf(game: FixtureGame): string {
   const tags = [
     ['Event', game.event],
     ['Site', 'Lithuania'],

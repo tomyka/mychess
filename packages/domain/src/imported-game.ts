@@ -59,7 +59,7 @@ export const importedGameSchema = z.object({
   side: z.enum(SIDES),
 });
 
-export type ImportedGameInput = z.input<typeof importedGameSchema>;
+type ImportedGameInput = z.input<typeof importedGameSchema>;
 export type ImportedGameValue = z.infer<typeof importedGameSchema>;
 
 /** The side an upload names: a side, or `auto` to match the player's names. */
