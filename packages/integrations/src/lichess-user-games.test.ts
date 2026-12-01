@@ -27,15 +27,23 @@ function ndjson(text: string, status = 200): Response {
   });
 }
 
+const PERFS = ['blitz', 'rapid', 'classical'];
+
 function request(
   fetch: FakeFetch,
-  extra: { since?: number | null; id?: string; signal?: AbortSignal } = {},
+  extra: {
+    since?: number | null;
+    id?: string;
+    signal?: AbortSignal;
+    perfTypes?: readonly string[];
+  } = {},
 ): ReturnType<typeof lichessUserGames> {
   return lichessUserGames({
     fetch,
     id: extra.id ?? ID,
     since: extra.since ?? null,
     max: 50,
+    perfTypes: extra.perfTypes ?? PERFS,
     signal: extra.signal ?? never,
   });
 }
@@ -57,6 +65,29 @@ describe('lichessUserGames', () => {
       'User-Agent': USER_AGENT,
     });
   });
+
+  it('builds the perfType query from the perfs it is given, in their order', async () => {
+    const url = GAMES_URL.replace('blitz,rapid,classical', 'bullet,rapid');
+    const fetch = fakeFetch({ [url]: ndjson(FIXTURE) });
+    const result = await request(fetch, { perfTypes: ['bullet', 'rapid'] });
+    expect(result.ok).toBe(true);
+    expect(fetch.calls[0]?.url).toBe(url);
+  });
+
+  it.each([
+    ['none', []],
+    ['an empty one', ['blitz', '']],
+    ['one with a capital', ['ultraBullet']],
+    ['one with a comma', ['blitz,rapid']],
+    ['one that would add a parameter', ['blitz&max=1']],
+  ])(
+    'throws a RangeError for perfs that are %s, asking nothing',
+    async (_c, perfTypes) => {
+      const fetch = fakeFetch({});
+      await expect(request(fetch, { perfTypes })).rejects.toThrow(RangeError);
+      expect(fetch.calls).toHaveLength(0);
+    },
+  );
 
   it('adds since, in milliseconds, when given', async () => {
     const url = `${GAMES_URL}&since=1764000000000`;
@@ -302,6 +333,7 @@ describe('lichessUserGames', () => {
       id: ID,
       since: null,
       max: 50,
+      perfTypes: PERFS,
       signal: never,
       baseUrl: 'http://127.0.0.1:4010',
     });
@@ -328,6 +360,7 @@ describe('lichessUserGames', () => {
         id: ID,
         since: null,
         max: 50,
+        perfTypes: PERFS,
         signal: never,
         baseUrl,
       });
@@ -351,6 +384,7 @@ describe('lichessUserGames', () => {
       id: ID,
       since: null,
       max: 50,
+      perfTypes: PERFS,
       signal: never,
       baseUrl,
     });

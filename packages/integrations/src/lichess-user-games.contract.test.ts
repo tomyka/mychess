@@ -23,6 +23,7 @@ describe.runIf(enabled)('Lichess user games contract', () => {
       id: BUSY_ACCOUNT,
       since: null,
       max: 2,
+      perfTypes: ['blitz', 'rapid', 'classical'],
       signal: AbortSignal.timeout(30_000),
     });
     if (!result.ok) throw new Error(result.refusal.reason);
@@ -42,6 +43,7 @@ describe.runIf(enabled)('Lichess user games contract', () => {
       id: MISSING_ACCOUNT,
       since: null,
       max: 1,
+      perfTypes: ['blitz', 'rapid', 'classical'],
       signal: AbortSignal.timeout(15_000),
     });
     expect(result).toEqual({

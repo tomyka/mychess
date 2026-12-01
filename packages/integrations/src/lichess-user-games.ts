@@ -52,6 +52,11 @@ export interface LichessGamesRequest {
   readonly since: number | null;
   /** The most games asked for. */
   readonly max: number;
+  /**
+   * The perfs asked for (`perfType`): lower-case words such as `blitz`, at
+   * least one. The caller owns which perfs; the client has no default.
+   */
+  readonly perfTypes: readonly string[];
   readonly signal: AbortSignal;
   /**
    * The Lichess origin, `https://lichess.org` unless given: a trusted value
@@ -103,14 +108,9 @@ const UNAVAILABLE = 'lichess.unavailable';
 /** What the errors call the stream, without the username. */
 const STREAM = 'the Lichess games stream';
 
-/**
- * Only rated blitz, rapid and classical games are asked for (owner,
- * 2026-12-01): bullet, ultraBullet and correspondence are not imported, as a
- * game's start time is the cursor and a long game could end after a later
- * press. This is the transport form of that decision; the domain's
- * `lichessGamesToImport` allow-list is its guard. The remaining query is fixed.
- */
-const QUERY_BEFORE_MAX = 'rated=true&perfType=blitz,rapid,classical';
+const PERF_TYPE = /^[a-z]+$/;
+
+/** Only rated games are asked for; the perfs are the caller's. */
 const QUERY_AFTER_MAX =
   'sort=dateDesc&pgnInJson=true&opening=true&tags=true&clocks=false&evals=false';
 
@@ -131,13 +131,17 @@ const gameSchema = z.object({
  * 404, `lichess.unavailable` for another status, a network error, a redirect,
  * a stream past 10 MB or an aborted `signal`. Throws LichessUserIdError for
  * an `id` that is no Lichess user id (callers pass one Lichess issued) and
- * RangeError for an invalid `baseUrl`, a configuration error.
+ * RangeError for an invalid `baseUrl` or for `perfTypes` that are empty or
+ * not lower-case words, configuration errors.
  */
 export async function lichessUserGames(
   request: LichessGamesRequest,
 ): Promise<Result<LichessGamesResult, LichessGamesRefusal>> {
-  const { id, signal } = request;
+  const { id, signal, perfTypes } = request;
   if (!USER_ID.test(id)) throw new LichessUserIdError();
+  if (perfTypes.length === 0 || !perfTypes.every((p) => PERF_TYPE.test(p))) {
+    throw new RangeError('the Lichess perf types are invalid');
+  }
   if (
     !lichessOriginSchema.safeParse(request.baseUrl ?? DEFAULT_ORIGIN).success
   ) {
@@ -167,9 +171,11 @@ export async function lichessUserGames(
 async function answer(
   request: LichessGamesRequest,
 ): Promise<Response | undefined> {
-  const { fetch, id, since, max, signal, baseUrl = DEFAULT_ORIGIN } = request;
+  const { fetch, id, since, max, perfTypes, signal } = request;
+  const { baseUrl = DEFAULT_ORIGIN } = request;
   const from = since === null ? '' : `&since=${String(since)}`;
-  const query = `${QUERY_BEFORE_MAX}&max=${String(max)}&${QUERY_AFTER_MAX}${from}`;
+  const perfs = `rated=true&perfType=${perfTypes.join(',')}`;
+  const query = `${perfs}&max=${String(max)}&${QUERY_AFTER_MAX}${from}`;
   const url = `${baseUrl}/api/games/user/${id}?${query}`;
   try {
     return await get(fetch, url, signal, { Accept: 'application/x-ndjson' });

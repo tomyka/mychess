@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { readGames } from '@mychess/chess';
+import { LICHESS_IMPORTED_PERFS } from '@mychess/domain';
 import {
   fakeLichessReachable,
   forgetRequests,
@@ -99,7 +100,7 @@ async function firstImport(page: Page, email: string): Promise<void> {
   expect(query['since']).toBeUndefined();
   expect(query['max']).toBe('200');
   expect(query['rated']).toBe('true');
-  expect(query['perfType']).toBe('blitz,rapid,classical');
+  expect(query['perfType']).toBe(LICHESS_IMPORTED_PERFS.join(','));
   expect((await requestsSeen())[0]?.userId).toBe(LINKED_ID);
 
   await expectCounts(page, { added: 3, duplicates: 0 });

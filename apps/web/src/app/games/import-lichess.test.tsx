@@ -51,6 +51,21 @@ const press = (): void => {
   fireEvent.click(screen.getByRole('button', { name: g.importLichess.button }));
 };
 
+/**
+ * A press after an earlier one: the button shows its pending label and is
+ * disabled until the first transition settles, which a loaded machine can
+ * take longer than the summary appearing, so wait for it to be idle.
+ */
+async function pressAgain(): Promise<void> {
+  const button = await screen.findByRole('button', {
+    name: g.importLichess.button,
+  });
+  await waitFor(() => {
+    expect(button.hasAttribute('disabled')).toBe(false);
+  });
+  fireEvent.click(button);
+}
+
 describe('ImportLichess (#435)', () => {
   it('offers the import when Lichess is linked, and no link to Settings', () => {
     show(true);
@@ -166,7 +181,7 @@ describe('ImportLichess (#435)', () => {
       ok: false,
       refusal: { reason: 'games.tooManyImports' },
     });
-    press();
+    await pressAgain();
     await screen.findByText(g.tooManyImports);
     expect(screen.queryByText('4 games added')).toBeNull();
   });

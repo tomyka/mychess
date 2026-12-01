@@ -219,6 +219,7 @@ export { ok, refuse, type Result } from '@mychess/chess';
 export { DISPLAY_NAME_ISSUES } from './display-name';
 export {
   GAME_ISSUE,
+  cursorMayAdvance,
   GAME_PGN_MAX_BYTES,
   GAME_SOURCES,
   GAME_TEXT_MAX,
@@ -237,14 +238,12 @@ export {
   type SideChoice,
 } from './game-intake';
 export {
-  intakeLichessGames,
-  lichessCursorAfter,
-  lichessCursorMayAdvance,
+  decideLichessBatch,
+  LICHESS_IMPORTED_PERFS,
   lichessGameAddress,
-  lichessGamesToImport,
   lichessImportWindow,
-  lichessLimitHit,
   type LichessGameInput,
+  type LichessImportWindow,
 } from './lichess-games';
 export {
   outcomeFor,

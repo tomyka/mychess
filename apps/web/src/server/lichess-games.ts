@@ -12,14 +12,13 @@ import {
   readGameSync,
 } from '@mychess/db';
 import {
-  intakeLichessGames,
+  decideLichessBatch,
   LICHESS_IMPORT_RATE_LIMIT,
-  lichessCursorAfter,
-  lichessGamesToImport,
+  LICHESS_IMPORTED_PERFS,
   lichessImportRateKey,
   lichessImportWindow,
-  lichessLimitHit,
   type Account,
+  type LichessImportWindow,
 } from '@mychess/domain';
 import {
   LichessUserIdError,
@@ -75,11 +74,6 @@ const refuse = (refusal: LichessImportRefusal): LichessImportOutcome => ({
 const network = (url: string, init: RequestInit): Promise<Response> =>
   fetch(url, init);
 
-interface ImportWindow {
-  readonly since: number | null;
-  readonly max: number;
-}
-
 /**
  * The games of the account's linked Lichess id, or the refusal. A stored id
  * the client says Lichess would not issue (LichessUserIdError) is no usable
@@ -88,7 +82,7 @@ interface ImportWindow {
  */
 async function fetchGames(
   username: string,
-  window: ImportWindow,
+  window: LichessImportWindow,
 ): Promise<Result<LichessGamesResult, LichessImportRefusal>> {
   try {
     const result = await lichessUserGames({
@@ -96,6 +90,7 @@ async function fetchGames(
       id: username,
       since: window.since,
       max: window.max,
+      perfTypes: LICHESS_IMPORTED_PERFS,
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       ...baseUrl(),
     });
@@ -117,15 +112,15 @@ function baseUrl(): { baseUrl?: string } {
 }
 
 /** Where the last import stopped: the window of this one. */
-async function windowOf(account: Account): Promise<ImportWindow> {
+async function windowOf(account: Account): Promise<LichessImportWindow> {
   const cursor = await readGameSync(getDb(), account.id, 'lichess');
   return lichessImportWindow(cursor);
 }
 
 /**
- * Stores what the games bring and moves the cursor in the one transaction
+ * Stores what the batch brings and moves the cursor in the one transaction
  * (the domain says where it goes; the db keeps it back when the cap left a
- * game out). No games fetched changes nothing.
+ * game out). No games fetched (no cursor) changes nothing.
  */
 async function summarise(
   account: Account,
@@ -134,15 +129,18 @@ async function summarise(
 ): Promise<LichessImportSummary> {
   const { fetched, username, max } = request;
   const { games, dropped } = fetched;
-  const { keep, ignored } = lichessGamesToImport(games);
-  const { ready, refused } = intakeLichessGames({ games: keep, username });
-  const lastGameAt = lichessCursorAfter(games);
+  const { ready, refused, ignored, cursor, atLimit } = decideLichessBatch({
+    games,
+    dropped,
+    username,
+    window: { max },
+  });
   const added =
-    lastGameAt === null
+    cursor === null
       ? NOTHING_ADDED
       : await addImportedGamesWithCursor(getDb(), account.id, ready, {
           now,
-          cursor: { source: 'lichess', lastGameAt },
+          cursor: { source: 'lichess', lastGameAt: cursor },
         });
   const summary = await addGamesSummary(account, {
     added,
@@ -154,8 +152,7 @@ async function summarise(
     ...summary,
     fetched: games.length,
     ignored,
-    // The lines Lichess sent, the ones that did not parse included.
-    atLimit: lichessLimitHit(games.length + dropped, max),
+    atLimit,
   };
 }
 

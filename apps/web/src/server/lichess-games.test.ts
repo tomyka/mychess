@@ -1,5 +1,9 @@
 import type { LichessGame } from '@mychess/integrations';
-import type { Account, GameToStore } from '@mychess/domain';
+import {
+  LICHESS_IMPORTED_PERFS,
+  type Account,
+  type GameToStore,
+} from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { importFromLichess, type LichessImportOutcome } from './lichess-games';
 
@@ -26,6 +30,7 @@ interface GamesRequest {
   id: string;
   since: number | null;
   max: number;
+  perfTypes: readonly string[];
   signal: AbortSignal;
   baseUrl?: string;
 }
@@ -193,10 +198,11 @@ describe('importFromLichess', () => {
     await expect(importFromLichess(ACCOUNT, NOW)).rejects.toThrow(TypeError);
   });
 
-  it('asks for the last 200 games the first time, with the linked id', async () => {
+  it('asks for the last 200 games the first time, with the linked id and the domain perfs', async () => {
     await importFromLichess(ACCOUNT, NOW);
     expect(client.games).toHaveBeenCalledTimes(1);
     expect(asked()).toMatchObject({ id: USERNAME, since: null, max: 200 });
+    expect(asked()?.perfTypes).toBe(LICHESS_IMPORTED_PERFS);
     expect(db.cursor).toHaveBeenCalledWith(DB, 'rokas', 'lichess');
   });
 
@@ -255,33 +261,18 @@ describe('importFromLichess', () => {
     });
   });
 
-  it('moves the cursor to an ignored game that is the newest', async () => {
-    client.games.mockResolvedValue(
-      found([
-        game('aaaaaaaa', 9000, { perf: 'bullet' }),
-        game('bbbbbbbb', 1000),
-      ]),
-    );
-    await importFromLichess(ACCOUNT, NOW);
-    expect(storedCall().cursor.lastGameAt).toEqual(new Date(9000));
-    expect(storedCall().games).toHaveLength(1);
-  });
-
-  it('counts ignored games and does not list them as not stored', async () => {
+  it('reports the ignored count of the decision and fetched as all the games', async () => {
     client.games.mockResolvedValue(
       found([
         game('aaaaaaaa', 4000, { perf: 'bullet' }),
-        game('bbbbbbbb', 3000, { variant: 'chess960' }),
-        game('cccccccc', 2000, { rated: false }),
-        game('eeeeeeee', 1500, { perf: 'correspondence' }),
         game('dddddddd', 1000),
       ]),
     );
     const summary = summaryOf(await importFromLichess(ACCOUNT, NOW));
-    expect(summary).toMatchObject({ fetched: 5, ignored: 4, notStored: [] });
+    expect(summary).toMatchObject({ fetched: 2, ignored: 1, notStored: [] });
   });
 
-  it('lists a game it cannot place the player in as not stored', async () => {
+  it('lists a game the decision refused as not stored', async () => {
     client.games.mockResolvedValue(
       found([game('aaaaaaaa', 2000, { whiteId: 'x', blackId: 'y' })]),
     );
@@ -323,19 +314,7 @@ describe('importFromLichess', () => {
     });
   });
 
-  it('says the limit was hit when as many games came back as were asked for', async () => {
-    const games = Array.from({ length: 200 }, (_, i) =>
-      game(`g${String(i).padStart(7, '0')}`, 1000 + i),
-    );
-    client.games.mockResolvedValue(found(games));
-    db.add.mockResolvedValue({ ...ADDED, added: 200 });
-    expect(summaryOf(await importFromLichess(ACCOUNT, NOW))).toMatchObject({
-      fetched: 200,
-      atLimit: true,
-    });
-  });
-
-  it('counts a line that did not parse as one Lichess sent, for the limit', async () => {
+  it('passes the decision on the limit to the summary, against the window asked', async () => {
     const games = Array.from({ length: 199 }, (_, i) =>
       game(`g${String(i).padStart(7, '0')}`, 1000 + i),
     );
@@ -344,15 +323,8 @@ describe('importFromLichess', () => {
       fetched: 199,
       atLimit: true,
     });
-  });
-
-  it('says it was not hit one game short of the limit', async () => {
-    const games = Array.from({ length: 199 }, (_, i) =>
-      game(`g${String(i).padStart(7, '0')}`, 1000 + i),
-    );
     client.games.mockResolvedValue(found(games));
     expect(summaryOf(await importFromLichess(ACCOUNT, NOW))).toMatchObject({
-      fetched: 199,
       atLimit: false,
     });
   });

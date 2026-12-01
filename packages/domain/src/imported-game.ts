@@ -53,6 +53,15 @@ export type ImportedGameValue = z.infer<typeof importedGameSchema>;
 export const roomLeft = (stored: number): number =>
   Math.max(0, GAMES_PER_PLAYER_MAX - stored);
 
+/**
+ * Whether an import's cursor may move past a fetch: only when no game ready
+ * to store was left out for lack of room (`leftOut`, their numbers), so the
+ * left-out games are fetched again on a later press, after the player made
+ * room.
+ */
+export const cursorMayAdvance = (leftOut: readonly number[]): boolean =>
+  leftOut.length === 0;
+
 /** The names the player goes by in a game: the display name and Lichess's. */
 export const ownGameNames = (
   account: Pick<Account, 'displayName'>,

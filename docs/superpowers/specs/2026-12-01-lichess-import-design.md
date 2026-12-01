@@ -23,8 +23,8 @@ button; it adds no background sync, no coach visibility and no Deviation.
    is correspondence: a game's start time is the cursor, so a long game that
    ends after a later press would be missed. Casual games and variants
    (including Chess960) are not asked for. The request asks for the three
-   perfs (`perfType`), and the domain keeps an allow-list of the same three:
-   a game that still arrives with another perf, a variant or from a custom
+   perfs (`perfType`) from the domain's `LICHESS_IMPORTED_PERFS`, which the
+   domain's decision also filters by: a game that still arrives with another perf, a variant or from a custom
    position is skipped (not stored, not listed: they were never asked for).
 4. The account is the one linked through Lichess OAuth (R-26, R-68): its
    Lichess id is the stored provider account id (the username in lower
@@ -40,13 +40,13 @@ button; it adds no background sync, no coach visibility and no Deviation.
 ## Integrations package
 
 `packages/integrations/src/lichess-user-games.ts`: `lichessUserGames({ id,
-since, max, fetch, signal })` returns a `Result` of the games, newest
+since, max, perfTypes, fetch, signal })` returns a `Result` of the games, newest
 first, each as `{ id, createdAt (ms), pgn, whiteId, blackId, variant }`, or a
 refusal (`lichess.unavailable` for a network error, a timeout, a 429 or a
 5xx; `lichess.userNotFound` for a 404).
 - Request: `Accept: application/x-ndjson`, query `rated=true`,
-  `perfType=blitz,rapid,classical`,
-  `max`, `since` (ms, when given), `sort=dateDesc`, `pgnInJson=true`,
+  `perfType` from the given `perfTypes` (lower-case words, at least one,
+  else RangeError; no default in the client), `max`, `since` (ms, when given), `sort=dateDesc`, `pgnInJson=true`,
   `opening=true`, `tags=true`, `clocks=false`, `evals=false`.
 - Every line is parsed with zod; a line that does not parse is dropped and
   counted, never trusted. The stream is read with a byte cap (10 MB) and a
@@ -68,10 +68,15 @@ refusal (`lichess.unavailable` for a network error, a timeout, a 429 or a
   fingerprint, opening) are one function both use.
 - `lichessImportWindow(cursor)`: the rule for a press: no cursor means
   `{ max: 200 }`; a cursor means `{ since: cursor + 1 ms, max: 1000 }`.
-- `lichessCursorAfter(games)`: the newest creation time of all the games
-  fetched, the ignored included; none when nothing was fetched, which
-  changes nothing. `lichessCursorMayAdvance(leftOut)`: the cursor moves only
-  when no game ready to store was left out for lack of room.
+- `decideLichessBatch({ games, dropped, username, window })`: one decision
+  for a fetched batch. It keeps the wanted games (rated, standard, a perf in
+  `LICHESS_IMPORTED_PERFS`: blitz, rapid, classical, the one owner of that
+  list), runs `intakeLichessGames` on them, counts the ignored, and returns
+  `{ ready, refused, ignored, cursor, atLimit }`: `cursor` is the newest
+  creation time of ALL the games fetched, the ignored included, and null
+  when nothing was fetched (leave the cursor alone). `cursorMayAdvance(leftOut)`
+  (source-free): the cursor moves only when no game ready to store was left
+  out for lack of room.
 - `lichessGameAddress(id)`: `https://lichess.org/{id}`, only when it matches
   `LICHESS_GAME_URL`.
 - A game is "at the limit" when the number of lines Lichess sent (games
@@ -99,9 +104,9 @@ refusal (`lichess.unavailable` for a network error, a timeout, a 429 or a
   `apps/web/src/server/lichess-games.ts`: rate limit (one import a minute per
   account, `games.tooManyImports`), read the linked Lichess id through
   `lichessUsername()` (not linked: `lichess.notLinked`), read the cursor,
-  `lichessImportWindow`, fetch, `intakeLichessGames`, `addImportedGames`,
-  advance the cursor to the newest game fetched (only when the fetch
-  succeeded), build the summary with `notStoredGames` and the shared
+  `lichessImportWindow`, fetch (passing `LICHESS_IMPORTED_PERFS` as the
+  client's `perfTypes`), `decideLichessBatch`, `addImportedGamesWithCursor`
+  (with the cursor when it is not null, only when the fetch succeeded), build the summary with `notStoredGames` and the shared
   `slotsLeft`. A failed fetch changes nothing, the cursor included. The
   summary type is the one uploads use, plus `atLimit` and `fetched`.
 - Server action `importFromLichessAction()`: `requireOnboarded()`, call the
@@ -126,8 +131,9 @@ coach visibility and Deviation.
 
 - Integrations: unit tests on fixtures (ndjson parse, dropped bad lines,
   404, 429, 5xx, timeout, byte cap, request parameters) and a contract test.
-- Domain: table tests for `intakeLichessGames` (side by id, neither id,
-  variant, custom start, invalid fields) and `lichessImportWindow`.
+- Domain: table tests for `decideLichessBatch` (allow-list, side by id,
+  neither id, numbering, invalid fields, cursor target, atLimit) and
+  `lichessImportWindow`.
 - DB (Testcontainers): the cursor (read, advance, never back, player scoping,
   cascade), and that games and cursor commit together.
 - Web: the use case with the client and db mocked at their seams (not

@@ -3,13 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { intakeGames } from './game-intake';
 import { GAME_PGN_MAX_BYTES } from './imported-game';
 import {
-  intakeLichessGames,
-  lichessCursorAfter,
-  lichessCursorMayAdvance,
+  decideLichessBatch,
+  LICHESS_IMPORTED_PERFS,
   lichessGameAddress,
-  lichessGamesToImport,
   lichessImportWindow,
-  lichessLimitHit,
   type LichessGameInput,
 } from './lichess-games';
 
@@ -36,18 +33,29 @@ const game = (over: Partial<LichessGameInput> = {}): LichessGameInput => ({
   ...over,
 });
 
-const intake = (
+const decide = (
   games: readonly LichessGameInput[],
-  username = 'rokas',
-): ReturnType<typeof intakeLichessGames> =>
-  intakeLichessGames({ games, username });
+  extra: { username?: string; dropped?: number; max?: number } = {},
+): ReturnType<typeof decideLichessBatch> =>
+  decideLichessBatch({
+    games,
+    dropped: extra.dropped ?? 0,
+    username: extra.username ?? 'rokas',
+    window: { max: extra.max ?? 200 },
+  });
 
-describe('intakeLichessGames side', () => {
+describe('LICHESS_IMPORTED_PERFS', () => {
+  it('is blitz, rapid and classical', () => {
+    expect(LICHESS_IMPORTED_PERFS).toEqual(['blitz', 'rapid', 'classical']);
+  });
+});
+
+describe('decideLichessBatch side', () => {
   it.each([
     ['white', 'rokas', 'white'],
     ['black', 'ana', 'black'],
   ] as const)('takes the %s side by id', (_case, username, side) => {
-    const result = intake([game()], username);
+    const result = decide([game()], { username });
     expect(result.refused).toEqual([]);
     expect(result.ready.map((r) => r.value.side)).toEqual([side]);
   });
@@ -60,7 +68,7 @@ describe('intakeLichessGames side', () => {
       game({ whiteId: null, blackId: 'y' }),
     ],
   ])('refuses the game when %s', (_case, input) => {
-    const result = intake([input]);
+    const result = decide([input]);
     expect(result.ready).toEqual([]);
     expect(result.refused).toEqual([
       {
@@ -72,14 +80,14 @@ describe('intakeLichessGames side', () => {
   });
 
   it('takes the side whose id matches when the other side has no id', () => {
-    const result = intake([game({ whiteId: null })], 'ana');
+    const result = decide([game({ whiteId: null })], { username: 'ana' });
     expect(result.ready.map((r) => r.value.side)).toEqual(['black']);
   });
 });
 
-describe('intakeLichessGames stored game', () => {
+describe('decideLichessBatch stored game', () => {
   it('stores the Lichess source and id with the fields read from the PGN', () => {
-    const [ready] = intake([game()]).ready;
+    const [ready] = decide([game()]).ready;
     expect(ready?.value).toMatchObject({
       source: 'lichess',
       sourceGameId: 'abcd1234',
@@ -101,15 +109,15 @@ describe('intakeLichessGames stored game', () => {
       side: 'white',
       names: ['rokas'],
     }).ready;
-    const [imported] = intake([game()]).ready;
+    const [imported] = decide([game()]).ready;
     expect(imported?.fingerprint).toBe(uploaded?.fingerprint);
     expect(imported?.fingerprint).toBe(
       games[0] === undefined ? null : gameFingerprint(games[0]),
     );
   });
 
-  it('numbers the games by their place in the list', () => {
-    const result = intake([
+  it('numbers the games kept by their place among the kept', () => {
+    const result = decide([
       game({ id: 'g1' }),
       game({ id: 'g2', whiteId: 'x', blackId: 'y' }),
       game({ id: 'g3' }),
@@ -123,7 +131,7 @@ describe('intakeLichessGames stored game', () => {
 
   it('lists a game with an illegal move with the chess reason, without players', () => {
     const bad = game({ pgn: PGN.replace('2. Nf3', '2. Ke4') });
-    const result = intake([game(), bad]);
+    const result = decide([game(), bad]);
     expect(result.ready.map((r) => r.game)).toEqual([1]);
     expect(result.refused).toEqual([
       { game: 2, players: null, reason: 'pgn.illegalMove' },
@@ -131,14 +139,14 @@ describe('intakeLichessGames stored game', () => {
   });
 
   it('lists a PGN with no game as unreadable', () => {
-    const result = intake([game({ pgn: '' })]);
+    const result = decide([game({ pgn: '' })]);
     expect(result.refused).toEqual([
       { game: 1, players: null, reason: 'pgn.unreadable' },
     ]);
   });
 
   it('refuses invalid fields as game.invalid', () => {
-    const result = intake([game({ pgn: PGN.replace('Rokas', 'a‮b') })]);
+    const result = decide([game({ pgn: PGN.replace('Rokas', 'a‮b') })]);
     expect(result.ready).toEqual([]);
     expect(result.refused.map((r) => [r.game, r.reason])).toEqual([
       [1, 'game.invalid'],
@@ -150,7 +158,7 @@ describe('intakeLichessGames stored game', () => {
       '1. e4',
       `1. e4 {${'x'.repeat(GAME_PGN_MAX_BYTES)}}`,
     );
-    const result = intake([game({ pgn: long })]);
+    const result = decide([game({ pgn: long })]);
     expect(result.refused.map((r) => r.reason)).toEqual(['game.tooLong']);
   });
 });
@@ -161,16 +169,15 @@ function uploadedGames(pgn: string): readonly ReadGame[] {
   return [...read.value.games];
 }
 
-describe('lichessGamesToImport', () => {
+describe('decideLichessBatch allow-list', () => {
   it.each([
     ['blitz', game({ perf: 'blitz' })],
     ['rapid', game({ perf: 'rapid' })],
     ['classical', game({ perf: 'classical' })],
   ])('keeps a %s game', (_case, input) => {
-    expect(lichessGamesToImport([input])).toEqual({
-      keep: [input],
-      ignored: 0,
-    });
+    const result = decide([input]);
+    expect(result.ready).toHaveLength(1);
+    expect(result.ignored).toBe(0);
   });
 
   it.each([
@@ -180,20 +187,90 @@ describe('lichessGamesToImport', () => {
     ['an ultraBullet game', game({ perf: 'ultraBullet' })],
     ['a correspondence game', game({ perf: 'correspondence' })],
     ['a game of a perf not known', game({ perf: 'crazyhouse' })],
-  ])('ignores and counts %s', (_case, input) => {
-    expect(lichessGamesToImport([input])).toEqual({ keep: [], ignored: 1 });
+  ])('ignores and counts %s, listing it nowhere', (_case, input) => {
+    const result = decide([input]);
+    expect(result).toMatchObject({ ready: [], refused: [], ignored: 1 });
   });
 
   it('keeps the order of what it keeps and counts only what it drops', () => {
-    const a = game({ id: 'a' });
-    const c = game({ id: 'c', perf: 'rapid' });
-    const result = lichessGamesToImport([
-      a,
+    const result = decide([
+      game({ id: 'a' }),
       game({ id: 'b', perf: 'bullet' }),
-      c,
+      game({ id: 'c', perf: 'rapid' }),
       game({ id: 'd', rated: false }),
     ]);
-    expect(result).toEqual({ keep: [a, c], ignored: 2 });
+    expect(result.ready.map((r) => r.value.sourceGameId)).toEqual(['a', 'c']);
+    expect(result.ignored).toBe(2);
+  });
+
+  it('numbers games by their place among the kept, not among the fetched', () => {
+    const result = decide([
+      game({ id: 'a', perf: 'bullet' }),
+      game({ id: 'b', whiteId: 'x', blackId: 'y' }),
+    ]);
+    expect(result.refused.map((r) => r.game)).toEqual([1]);
+  });
+});
+
+describe('decideLichessBatch cursor', () => {
+  it('is the newest creation time of the games, whatever their order', () => {
+    const result = decide([
+      game({ createdAt: 3000 }),
+      game({ createdAt: 9000 }),
+      game({ createdAt: 1000 }),
+    ]);
+    expect(result.cursor).toEqual(new Date(9000));
+  });
+
+  it('counts an ignored game that is the newest', () => {
+    const result = decide([
+      game({ createdAt: 9000, perf: 'bullet' }),
+      game({ createdAt: 1000 }),
+    ]);
+    expect(result.cursor).toEqual(new Date(9000));
+    expect(result.ready).toHaveLength(1);
+  });
+
+  it('is the one game time for one game, zero included', () => {
+    expect(decide([game({ createdAt: 0 })]).cursor).toEqual(new Date(0));
+  });
+
+  it('moves when every game fetched is ignored', () => {
+    const result = decide([game({ createdAt: 7000, perf: 'bullet' })]);
+    expect(result).toMatchObject({ ready: [], cursor: new Date(7000) });
+  });
+
+  it('is none when nothing was fetched, which leaves the cursor alone', () => {
+    expect(decide([]).cursor).toBeNull();
+  });
+
+  it('is none when only lines that did not parse came back', () => {
+    expect(decide([], { dropped: 3 }).cursor).toBeNull();
+  });
+});
+
+describe('decideLichessBatch atLimit', () => {
+  it.each([
+    [199, 0, 200, false],
+    [200, 0, 200, true],
+    [201, 0, 200, true],
+    [199, 1, 200, true],
+    [198, 1, 200, false],
+    [0, 0, 1000, false],
+    [0, 1000, 1000, true],
+  ])(
+    '%i games and %i dropped lines against %i is at the limit: %s',
+    (count, dropped, max, hit) => {
+      const games = Array.from({ length: count }, (_, i) =>
+        game({ id: `g${String(i)}`, createdAt: i }),
+      );
+      expect(decide(games, { dropped, max }).atLimit).toBe(hit);
+    },
+  );
+
+  it('counts the ignored games among those Lichess sent', () => {
+    const games = [game({ perf: 'bullet' }), game({ perf: 'bullet' })];
+    expect(decide(games, { max: 2 }).atLimit).toBe(true);
   });
 });
 
@@ -211,36 +288,6 @@ describe('lichessImportWindow', () => {
   });
 });
 
-describe('lichessCursorAfter', () => {
-  it('is the newest creation time of the games, whatever their order', () => {
-    expect(
-      lichessCursorAfter([
-        game({ createdAt: 3000 }),
-        game({ createdAt: 9000, perf: 'bullet' }),
-        game({ createdAt: 1000 }),
-      ]),
-    ).toEqual(new Date(9000));
-  });
-
-  it('is the one game time for one game', () => {
-    expect(lichessCursorAfter([game({ createdAt: 0 })])).toEqual(new Date(0));
-  });
-
-  it('is none when no game was fetched', () => {
-    expect(lichessCursorAfter([])).toBeNull();
-  });
-});
-
-describe('lichessCursorMayAdvance', () => {
-  it('may when no game was left out for lack of room', () => {
-    expect(lichessCursorMayAdvance([])).toBe(true);
-  });
-
-  it.each([[[1]], [[2, 3]]])('may not when games %j were left out', (left) => {
-    expect(lichessCursorMayAdvance(left)).toBe(false);
-  });
-});
-
 describe('lichessGameAddress', () => {
   it('is the Lichess address of a game id', () => {
     expect(lichessGameAddress('abcd1234')).toBe('https://lichess.org/abcd1234');
@@ -252,15 +299,4 @@ describe('lichessGameAddress', () => {
       expect(lichessGameAddress(id)).toBeNull();
     },
   );
-});
-
-describe('lichessLimitHit', () => {
-  it.each([
-    [199, 200, false],
-    [200, 200, true],
-    [201, 200, true],
-    [0, 1000, false],
-  ])('fetched %i of %i hit the limit: %s', (fetched, max, hit) => {
-    expect(lichessLimitHit(fetched, max)).toBe(hit);
-  });
 });

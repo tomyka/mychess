@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { GAMES_PER_PLAYER_MAX, ownGameNames, roomLeft } from './imported-game';
+import {
+  cursorMayAdvance,
+  GAMES_PER_PLAYER_MAX,
+  ownGameNames,
+  roomLeft,
+} from './imported-game';
+
+describe('cursorMayAdvance', () => {
+  it('may when no game was left out for lack of room', () => {
+    expect(cursorMayAdvance([])).toBe(true);
+  });
+
+  it.each([[[1]], [[2, 3]]])('may not when games %j were left out', (left) => {
+    expect(cursorMayAdvance(left)).toBe(false);
+  });
+});
 
 describe('ownGameNames', () => {
   it('is the display name alone without a Lichess name', () => {
