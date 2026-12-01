@@ -12,8 +12,10 @@ const server = vi.hoisted(() => ({
   >(),
 }));
 
-vi.mock('../../server/session', () => ({ requireOnboarded: server.account }));
-vi.mock('../../server/fide-services', () => ({
+vi.mock('../../../server/session', () => ({
+  requireOnboarded: server.account,
+}));
+vi.mock('../../../server/fide-services', () => ({
   fideServices: () => ({
     search: { start: server.start, poll: server.poll },
   }),

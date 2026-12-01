@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
-import { CardSkeletons } from '../card-skeletons';
-import { CONTENT } from '../surfaces';
+import { CardSkeletons } from '../../card-skeletons';
+import { CONTENT } from '../../surfaces';
 import { FideHeader } from './fide-header';
 
 /**

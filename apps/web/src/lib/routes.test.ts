@@ -9,6 +9,8 @@ import {
   coachPlayerPath,
   coachProgressPath,
   coachSharedRepertoirePath,
+  gamePath,
+  gamesListPath,
   importIntoRoute,
   invitePath,
   inviteTokenOf,
@@ -21,6 +23,7 @@ import {
   ROUTES,
   myCoachesPath,
   readAssignedManageQuery,
+  readGamesQuery,
   readImportQuery,
   readLinkedQuery,
   variationInUrl,
@@ -196,6 +199,85 @@ describe('repertoiresListPath', () => {
   });
 });
 
+describe('games routes (#434)', () => {
+  it('names the Games tab, its import page and Opponents', () => {
+    expect(ROUTES.games).toBe('/games');
+    expect(ROUTES.gamesImport).toBe('/games/import');
+    expect(ROUTES.opponents).toBe('/games/opponents');
+  });
+
+  it('gamePath is /games/ followed by the id as one path segment', () => {
+    expect(gamePath('abc-1')).toBe('/games/abc-1');
+    expect(gamePath('a/b?c')).toBe('/games/a%2Fb%3Fc');
+  });
+});
+
+describe('readGamesQuery', () => {
+  it('defaults to All sides, All results, the first page', () => {
+    expect(readGamesQuery({})).toEqual({
+      side: null,
+      outcome: null,
+      page: 1,
+    });
+  });
+
+  it('reads the side, the result and the page', () => {
+    expect(
+      readGamesQuery({ side: 'black', result: 'loss', page: '3' }),
+    ).toEqual({ side: 'black', outcome: 'loss', page: 3 });
+  });
+
+  it('takes the first of a repeated param', () => {
+    expect(
+      readGamesQuery({
+        side: ['white', 'black'],
+        result: ['draw', 'win'],
+        page: ['2', '5'],
+      }),
+    ).toEqual({ side: 'white', outcome: 'draw', page: 2 });
+  });
+
+  it.each([
+    [{ side: 'green' }, { side: null, outcome: null, page: 1 }],
+    [{ result: 'won' }, { side: null, outcome: null, page: 1 }],
+    [{ page: '0' }, { side: null, outcome: null, page: 1 }],
+    [{ page: '201' }, { side: null, outcome: null, page: 1 }],
+    [{ page: '2.5' }, { side: null, outcome: null, page: 1 }],
+    [{ page: 'x' }, { side: null, outcome: null, page: 1 }],
+  ])('falls back on a bad value (%j)', (params, expected) => {
+    expect(readGamesQuery(params)).toEqual(expected);
+  });
+});
+
+describe('gamesListPath', () => {
+  it('leaves the defaults out', () => {
+    expect(gamesListPath({ side: null, outcome: null, page: 1 })).toBe(
+      '/games',
+    );
+  });
+
+  it('builds each filter', () => {
+    expect(gamesListPath({ side: 'white', outcome: null, page: 1 })).toBe(
+      '/games?side=white',
+    );
+    expect(gamesListPath({ side: null, outcome: 'draw', page: 1 })).toBe(
+      '/games?result=draw',
+    );
+    expect(gamesListPath({ side: null, outcome: null, page: 4 })).toBe(
+      '/games?page=4',
+    );
+    expect(gamesListPath({ side: 'black', outcome: 'win', page: 2 })).toBe(
+      '/games?side=black&result=win&page=2',
+    );
+  });
+
+  it('round-trips through readGamesQuery', () => {
+    const q = { side: 'black', outcome: 'loss', page: 7 } as const;
+    const params = new URL(gamesListPath(q), 'http://localhost').searchParams;
+    expect(readGamesQuery(Object.fromEntries(params))).toEqual(q);
+  });
+});
+
 describe('repertoireDeletedRoute', () => {
   it('is the repertoire list, told a repertoire was deleted', () => {
     expect(repertoireDeletedRoute).toBe('/repertoires?deleted=1');
@@ -281,8 +363,8 @@ describe('query readers (#402)', () => {
       error: undefined,
     });
     expect(
-      readSettingsQuery({ from: ['opponents', 'coach'], error: 'link_failed' }),
-    ).toEqual({ from: 'opponents', error: 'link_failed' });
+      readSettingsQuery({ from: ['games', 'coach'], error: 'link_failed' }),
+    ).toEqual({ from: 'games', error: 'link_failed' });
     expect(readSettingsQuery({})).toEqual({
       from: undefined,
       error: undefined,

@@ -18,7 +18,7 @@ const TODAY: NavTab = { id: 'today', href: ROUTES.home };
 const TABS: readonly NavTab[] = [
   TODAY,
   { id: 'repertoires', href: ROUTES.repertoires },
-  { id: 'opponents', href: ROUTES.fideSearch },
+  { id: 'games', href: ROUTES.games },
   { id: 'coach', href: ROUTES.coach },
 ];
 

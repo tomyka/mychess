@@ -144,7 +144,7 @@ describe('AccountMenu', () => {
   it.each([
     ['/', 'today'],
     ['/repertoires/r-1', 'repertoires'],
-    ['/fide', 'opponents'],
+    ['/games', 'games'],
     ['/coach/groups/g-1', 'coach'],
   ])(
     'opened on %s, sends Settings and My coaches back to the %s tab (#381)',

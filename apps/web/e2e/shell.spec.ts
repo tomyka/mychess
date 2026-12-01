@@ -44,8 +44,8 @@ test(
     await expect(page).toHaveURL(/\/repertoires$/);
 
     // A player without Coach mode has no Coach tab.
-    await openTab(page, en, 'opponents');
-    await expect(page).toHaveURL(/\/fide$/);
+    await openTab(page, en, 'games');
+    await expect(page).toHaveURL(/\/games$/);
     await expect(nav.getByRole('link', { name: en.nav.coach })).toHaveCount(0);
 
     await page.goto('/training?mode=review');

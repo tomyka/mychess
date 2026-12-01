@@ -1,7 +1,7 @@
 import { FOUND_GAMES_LIMIT } from '@mychess/db';
 import type { JSX } from 'react';
-import { requireOnboarded } from '../../server/session';
-import { CONTENT } from '../surfaces';
+import { requireOnboarded } from '../../../server/session';
+import { CONTENT } from '../../surfaces';
 import { FideHeader } from './fide-header';
 import { FideSearch } from './fide-search';
 

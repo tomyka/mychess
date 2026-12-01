@@ -239,7 +239,7 @@ describe('the settings page', () => {
 
   it.each([
     ['repertoires', 'Back to Repertoires', '/repertoires'],
-    ['opponents', 'Back to Opponents', '/fide'],
+    ['games', 'Back to Games', '/games'],
     [undefined, 'Back to Today', '/'],
     ['https://evil.example', 'Back to Today', '/'],
     ['toString', 'Back to Today', '/'],

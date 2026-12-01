@@ -11,7 +11,7 @@
     "loading": "Loading",
     "todayDue": "Today, {count} due",
     "repertoires": "Repertoires",
-    "opponents": "Opponents",
+    "games": "Games",
     "coach": "Coach",
     "back": "Back to {parent}",
     "account": {
@@ -893,6 +893,11 @@
     "linked": "You are linked with {coach}",
     "linkedThrough": "You are linked with {coach} through {group}",
     "dismiss": "Dismiss"
+  },
+  "games": {
+    "switchLabel": "Games",
+    "mine": "My games",
+    "opponents": { "title": "Opponents" }
   },
   "fide": {
     "intro": "Enter a player's FIDE ID to list their over-the-board games broadcast on Lichess in the last 12 months.",

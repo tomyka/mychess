@@ -5,7 +5,7 @@ import type { JSX } from 'react';
 import { repertoiresListPath } from '../../lib/routes';
 
 /** The sunken track, 44px high: full width on a phone, its own width from sm (Task 0). */
-const TRACK = 'flex rounded-control bg-sunken sm:self-start';
+export const TRACK = 'flex rounded-control bg-sunken sm:self-start';
 
 /**
  * A segment is the whole 44px target; its 4px transparent border, with the
@@ -15,7 +15,7 @@ const TRACK = 'flex rounded-control bg-sunken sm:self-start';
  * colors, where fills and rings are dropped, the chosen one's border
  * turns Highlight.
  */
-const SEGMENT =
+export const SEGMENT =
   'flex min-h-touch flex-1 items-center justify-center rounded-control border-4 border-transparent bg-clip-padding px-3 text-sm font-semibold text-fg-muted sm:min-w-28 sm:flex-none aria-[current=true]:bg-surface aria-[current=true]:text-fg aria-[current=true]:inset-ring aria-[current=true]:inset-ring-border-strong forced-colors:border-[Canvas] forced-colors:aria-[current=true]:border-[Highlight]';
 
 /** The filter's choices: All (null), then each side. */

@@ -6,7 +6,7 @@ describe('the account menu links (#381 part 6)', () => {
     ['/', 'today'],
     ['/repertoires', 'repertoires'],
     ['/repertoires/r-1/manage', 'repertoires'],
-    ['/fide', 'opponents'],
+    ['/games', 'games'],
     ['/coach', 'coach'],
     ['/coach/players/p-1', 'coach'],
     ['/settings', 'today'],

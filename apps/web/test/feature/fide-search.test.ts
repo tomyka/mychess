@@ -3,7 +3,7 @@ import { broadcastMonthSchema } from '@mychess/domain';
 import {
   pollFideSearchAction,
   startFideSearchAction,
-} from '../../src/app/fide/actions';
+} from '../../src/app/games/opponents/actions';
 import {
   broadcastIndexOn,
   createBroadcastRunner,

@@ -24,7 +24,7 @@ describe('TabNav', () => {
     expect(links.map((l) => l.textContent)).toEqual([
       'Today',
       'Repertoires',
-      'Opponents',
+      'Games',
     ]);
     const current = (name: string) =>
       within(nav).getByRole('link', { name }).getAttribute('aria-current');
@@ -47,7 +47,7 @@ describe('TabNav', () => {
     expect(icon('Repertoires')).toContain('rounded-pill');
     expect(icon('Repertoires')).toContain('bg-accent-subtle');
     expect(icon('Today')).not.toContain('bg-accent-subtle');
-    expect(icon('Opponents')).not.toContain('bg-accent-subtle');
+    expect(icon('Games')).not.toContain('bg-accent-subtle');
   });
 
   it('names the due count on Today, capped at 99+ on the badge', () => {

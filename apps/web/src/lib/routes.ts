@@ -60,8 +60,12 @@ export const ROUTES = {
   coach: '/coach',
   /** The training page (S6 plan decision 9); trainingPath builds its links. */
   training: '/training',
-  /** The FIDE ID search (#316); the ID is posted, never in the URL. */
-  fideSearch: '/fide',
+  /** The Games tab: My games (#434). */
+  games: '/games',
+  /** Add games to My games from a PGN file or text (#434). */
+  gamesImport: '/games/import',
+  /** The FIDE ID search, the Opponents part of Games (#316, #434); the ID is posted, never in the URL. */
+  opponents: '/games/opponents',
   /** The "My coaches" section of settings (plan decision 12). */
   myCoaches: `/settings#${MY_COACHES_SECTION}`,
   /** The training section of settings: the limits and the arrows (R-205). */
@@ -122,7 +126,7 @@ export const inviteTokenOf = (path: string | null): string | null => {
  * The main navigation's tabs by id. Which tabs an account has, their pages
  * and their order are shell/nav-tabs.ts's (#400).
  */
-export type TabId = 'today' | 'repertoires' | 'opponents' | 'coach';
+export type TabId = 'today' | 'repertoires' | 'games' | 'coach';
 
 /** Settings' query parameters: the tab it came from, a provider's error. */
 const SETTINGS_PARAMS = { from: 'from', error: 'error' } as const;
@@ -379,3 +383,36 @@ export const repertoiresListPath = (side: Side | null): string =>
   side === null
     ? ROUTES.repertoires
     : `${ROUTES.repertoires}?${SIDE_PARAM}=${side}`;
+
+/** One stored game's page (#434). */
+export const gamePath = (id: string): string =>
+  `${ROUTES.games}/${encodeURIComponent(id)}`;
+
+const OUTCOME_PARAM = 'result';
+const PAGE_PARAM = 'page';
+const outcomeParam = z.enum(['win', 'draw', 'loss']).nullable().catch(null);
+const pageParam = z.coerce.number().int().min(1).max(200).catch(1);
+
+/** My games' filters and how many pages are shown (#434). */
+export interface GamesQuery {
+  readonly side: Side | null;
+  readonly outcome: 'win' | 'draw' | 'loss' | null;
+  readonly page: number;
+}
+
+/** My games' query: the side and result filters (null for All) and how many pages are shown. */
+export const readGamesQuery = (params: SearchParams): GamesQuery => ({
+  side: sideParam.parse(firstValue.parse(params[SIDE_PARAM]) ?? null),
+  outcome: outcomeParam.parse(firstValue.parse(params[OUTCOME_PARAM]) ?? null),
+  page: pageParam.parse(firstValue.parse(params[PAGE_PARAM]) ?? 1),
+});
+
+/** My games with the given filters and pages shown; defaults are left out. */
+export const gamesListPath = (q: GamesQuery): string => {
+  const query = new URLSearchParams();
+  if (q.side !== null) query.set(SIDE_PARAM, q.side);
+  if (q.outcome !== null) query.set(OUTCOME_PARAM, q.outcome);
+  if (q.page > 1) query.set(PAGE_PARAM, String(q.page));
+  const text = query.toString();
+  return text === '' ? ROUTES.games : `${ROUTES.games}?${text}`;
+};

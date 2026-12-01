@@ -3,14 +3,14 @@ import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { broadcastMonthSchema, fideIdSchema } from '@mychess/domain';
 import type { FidePlayer } from '@mychess/integrations';
-import { MESSAGES } from '../../i18n/catalogue';
+import { MESSAGES } from '../../../i18n/catalogue';
 import type {
   FidePollState,
   FideSearchState,
   SearchSnapshot,
   StartedSearch,
-} from '../../server/fide-search';
-import { outOfOrder } from '../../../test/dom-order';
+} from '../../../server/fide-search';
+import { outOfOrder } from '../../../../test/dom-order';
 import { FideSearch } from './fide-search';
 import { POLL_MS } from './use-search-progress';
 

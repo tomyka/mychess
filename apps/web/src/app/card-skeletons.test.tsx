@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../i18n/catalogue';
 import { CardSkeletons } from './card-skeletons';
-import FideLoading from './fide/loading';
+import FideLoading from './games/opponents/loading';
 import InviteLoading from './invite/[token]/loading';
 import RepertoiresLoading from './repertoires/(list)/loading';
 import SettingsLoading from './settings/loading';
@@ -100,7 +100,7 @@ describe('the loading pages (#381 part 6)', () => {
     expect(
       within(main).getByRole('heading', {
         level: 1,
-        name: MESSAGES.nav.opponents,
+        name: MESSAGES.games.opponents.title,
       }),
     ).toBeDefined();
     expect(within(main).getByText(MESSAGES.fide.intro)).toBeDefined();

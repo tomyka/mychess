@@ -3,7 +3,7 @@ import type {
   FidePollState,
   SearchSnapshot,
   StartedSearch,
-} from '../../server/fide-search';
+} from '../../../server/fide-search';
 import { pollFideSearchAction } from './actions';
 
 /** How long the page waits between progress polls. */

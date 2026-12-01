@@ -2,7 +2,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Messages } from './journey';
 
-type Tab = 'today' | 'repertoires' | 'opponents' | 'coach';
+type Tab = 'today' | 'repertoires' | 'games' | 'coach';
 
 /** The main navigation (bottom bar on a phone, top bar on desktop). */
 export const mainNav = (page: Page, messages: Messages): Locator =>
@@ -16,6 +16,18 @@ export async function openTab(
 ): Promise<void> {
   await mainNav(page, messages)
     .getByRole('link', { name: messages.nav[tab] })
+    .click();
+}
+
+/** Opens the Games tab, then its Opponents part through the switch (#434). */
+export async function openOpponents(
+  page: Page,
+  messages: Messages,
+): Promise<void> {
+  await openTab(page, messages, 'games');
+  await page
+    .getByRole('navigation', { name: messages.games.switchLabel })
+    .getByRole('link', { name: messages.games.opponents.title })
     .click();
 }
 

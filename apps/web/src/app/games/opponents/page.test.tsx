@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MESSAGES } from '../../i18n/catalogue';
+import { MESSAGES } from '../../../i18n/catalogue';
 import FidePage from './page';
 
 const server = vi.hoisted(() => ({
@@ -10,7 +10,9 @@ const server = vi.hoisted(() => ({
 
 // requireOnboarded never returns for a signed-out or new account; the
 // feature suite covers that for the actions.
-vi.mock('../../server/session', () => ({ requireOnboarded: server.account }));
+vi.mock('../../../server/session', () => ({
+  requireOnboarded: server.account,
+}));
 vi.mock('@mychess/db', () => ({ FOUND_GAMES_LIMIT: 1000 }));
 vi.mock('./actions', () => ({
   startFideSearchAction: vi.fn(),
@@ -32,9 +34,17 @@ describe('the FIDE ID search page', () => {
     );
     expect(server.account).toHaveBeenCalledOnce();
     expect(
-      // The tab's name (#381).
-      screen.getByRole('heading', { level: 1, name: MESSAGES.nav.opponents }),
+      // The Games tab's Opponents part (#434).
+      screen.getByRole('heading', {
+        level: 1,
+        name: MESSAGES.games.opponents.title,
+      }),
     ).toBeDefined();
+    expect(
+      screen
+        .getByRole('link', { name: MESSAGES.games.opponents.title })
+        .getAttribute('aria-current'),
+    ).toBe('true');
     expect(screen.getByText(en.intro)).toBeDefined();
     expect(screen.getByLabelText(en.idLabel)).toBeDefined();
     // Pasting a Lichess broadcast link was removed (R-201, #360).

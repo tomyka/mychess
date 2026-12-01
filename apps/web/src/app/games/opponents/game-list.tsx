@@ -7,8 +7,8 @@ import {
 } from '@mychess/domain';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId, type JSX, type ReactNode } from 'react';
-import type { SearchSnapshot } from '../../server/fide-search';
-import { CARD } from '../surfaces';
+import type { SearchSnapshot } from '../../../server/fide-search';
+import { CARD } from '../../surfaces';
 import { familyKey, useFamilyDisclosures } from './use-family-disclosures';
 
 type FoundGame = SearchSnapshot['games'][number];

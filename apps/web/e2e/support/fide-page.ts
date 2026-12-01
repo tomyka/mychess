@@ -1,4 +1,4 @@
-// Opponent's games (/fide) as a person reads it, for the journeys over the
+// Opponent's games (/games/opponents) as a person reads it, for the journeys over the
 // month dumps (fide-search.spec.ts) and the community broadcasts
 // (community-broadcasts.spec.ts).
 import { expect, type Locator, type Page } from '@playwright/test';

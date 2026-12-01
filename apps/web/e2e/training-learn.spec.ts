@@ -176,8 +176,9 @@ test('U1-M1-4: the Two Knights after the Pianissimo teaches only its own new mov
     .map((a) => a.move.san);
   expect(new Set(taught)).toEqual(new Set(['d3', 'c3']));
   const pianissimo = new Set(ownKeys(italian).slice(0, 8));
+  // The known moves before 4.d3 are the lead-in (R-282), autoplayed, never
+  // asked; any shared move asked later is asked as known.
   const shared = asked.filter((a) => pianissimo.has(`${a.key}|${a.move.san}`));
-  expect(shared.length).toBeGreaterThan(0);
   for (const a of shared) expect(a.prompt).toBe(en.training.learn.known);
   await expect(stat(page, en.training.done.learned)).toHaveText('2');
   await expect(async () => {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Fetch } from '@mychess/integrations';
-import { startFideSearchAction } from '../../src/app/fide/actions';
+import { startFideSearchAction } from '../../src/app/games/opponents/actions';
 import { GET } from '../../src/app/api/cron/index-broadcasts/route';
 import type { ComposedFideServices } from '../../src/server/fide-services';
 import type { StartedSearch } from '../../src/server/fide-search';

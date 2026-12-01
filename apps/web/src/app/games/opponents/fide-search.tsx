@@ -2,12 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 import { useActionState, useId, type JSX } from 'react';
-import type { FideSearchState } from '../../server/fide-search';
-import { PRIMARY_BUTTON } from '../buttons';
-import { FIELD } from '../fields';
-import { CARD } from '../surfaces';
-import { StatusLine } from '../status-line';
-import { submitByHand } from '../submit-by-hand';
+import type { FideSearchState } from '../../../server/fide-search';
+import { PRIMARY_BUTTON } from '../../buttons';
+import { FIELD } from '../../fields';
+import { CARD } from '../../surfaces';
+import { StatusLine } from '../../status-line';
+import { submitByHand } from '../../submit-by-hand';
 import { startFideSearchAction } from './actions';
 import { SearchResult } from './search-result';
 

@@ -11,7 +11,7 @@ const PATHS: Record<TabId, string> = {
   repertoires:
     'M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5m0-13c2-1.5 5-2 8-1.5v13c-3-.5-6 0-8 1.5m0-13v13',
   // two people
-  opponents:
+  games:
     'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 9c0-3.3 2.7-6 6-6s6 2.7 6 6m1-9a3 3 0 1 0 0-6m2 15c0-2.6-1.6-4.8-4-5.6',
   // a person at a table
   coach:

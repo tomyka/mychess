@@ -35,15 +35,20 @@ const config: NextConfig = {
   // A PGN upload is posted as text to a server action: up to 2 MB (R-66)
   // plus the form's own overhead. The action re-checks every limit.
   experimental: { serverActions: { bodySizeLimit: '3mb' } },
+  // The FIDE ID search was the Opponents tab at /fide before Games (#434).
+  redirects: () =>
+    Promise.resolve([
+      { source: '/fide', destination: '/games/opponents', permanent: true },
+    ]),
   headers: () =>
     Promise.resolve([
       { source: '/:path*', headers: SECURITY_HEADERS },
       // The FIDE ID search (#316, security requirements of task 4): an
       // opponent's ID is typed there, so no URL leaves it as a referrer,
       // not even to this site. Next applies the last matching value of a
-      // header, so this one wins on /fide.
+      // header, so this one wins on /games/opponents.
       {
-        source: '/fide',
+        source: '/games/opponents',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
     ]),

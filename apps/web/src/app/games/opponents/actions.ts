@@ -5,9 +5,12 @@
 // authenticates, then hands the untrusted input to the use case the
 // services built (fide-services.ts), which parses it and counts it against
 // the account's rate limit.
-import type { FidePollState, FideSearchState } from '../../server/fide-search';
-import { fideServices } from '../../server/fide-services';
-import { requireOnboarded } from '../../server/session';
+import type {
+  FidePollState,
+  FideSearchState,
+} from '../../../server/fide-search';
+import { fideServices } from '../../../server/fide-services';
+import { requireOnboarded } from '../../../server/session';
 
 /** Starts a search for the FIDE ID in the form's `fideId` field. */
 export async function startFideSearchAction(

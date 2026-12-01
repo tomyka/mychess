@@ -9,11 +9,11 @@ import {
 } from './nav-tabs';
 
 describe('navTabs', () => {
-  it('gives a player Today, Repertoires and Opponents', () => {
+  it('gives a player Today, Repertoires and Games', () => {
     expect(navTabs({ isCoach: false }).map((t) => [t.id, t.href])).toEqual([
       ['today', '/'],
       ['repertoires', '/repertoires'],
-      ['opponents', '/fide'],
+      ['games', '/games'],
     ]);
   });
 
@@ -21,7 +21,7 @@ describe('navTabs', () => {
     expect(navTabs({ isCoach: true }).map((t) => t.id)).toEqual([
       'today',
       'repertoires',
-      'opponents',
+      'games',
       'coach',
     ]);
   });
@@ -33,7 +33,10 @@ describe('activeTab', () => {
     ['/repertoires', 'repertoires'],
     ['/repertoires/import', 'repertoires'],
     ['/repertoires/assigned/abc', 'repertoires'],
-    ['/fide', 'opponents'],
+    ['/games', 'games'],
+    ['/games/opponents', 'games'],
+    ['/games/import', 'games'],
+    ['/games/0b9f1c7e-4d5a-4e3b-8a61-2f7c9d1e5a30', 'games'],
     ['/coach', 'coach'],
     ['/coach/players/p1/progress/r1', 'coach'],
   ] as const)('%s is %s', (path, tab) => {
@@ -49,23 +52,25 @@ describe('activeTab', () => {
 });
 
 describe('isTabRoot', () => {
-  it.each(['/', '/repertoires', '/fide', '/coach'])('%s is a tab', (path) => {
+  it.each(['/', '/repertoires', '/games', '/coach'])('%s is a tab', (path) => {
     expect(isTabRoot(path)).toBe(true);
   });
 
-  it.each(['/settings', '/repertoires/import', '/coach/groups/g1'])(
-    '%s is an inner page',
-    (path) => {
-      expect(isTabRoot(path)).toBe(false);
-    },
-  );
+  it.each([
+    '/settings',
+    '/repertoires/import',
+    '/games/opponents',
+    '/coach/groups/g1',
+  ])('%s is an inner page', (path) => {
+    expect(isTabRoot(path)).toBe(false);
+  });
 });
 
 describe('settingsBack (#400)', () => {
   it.each([
     ['today', false, 'today', '/'],
     ['repertoires', false, 'repertoires', '/repertoires'],
-    ['opponents', false, 'opponents', '/fide'],
+    ['games', false, 'games', '/games'],
     ['coach', true, 'coach', '/coach'],
     // A player has no Coach tab to go back to.
     ['coach', false, 'today', '/'],
@@ -81,7 +86,7 @@ describe('settingsBack (#400)', () => {
 });
 
 describe('phoneMenuIn (#400)', () => {
-  it.each(['/', '/repertoires', '/fide', '/coach'])(
+  it.each(['/', '/repertoires', '/games', '/coach'])(
     'a tab’s own page carries it in the top bar (%s)',
     (path) => {
       expect(phoneMenuIn(path)).toBe('topBar');

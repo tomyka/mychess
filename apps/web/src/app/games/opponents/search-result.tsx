@@ -3,7 +3,10 @@
 import type { FidePlayer } from '@mychess/integrations';
 import { useTranslations } from 'next-intl';
 import { useId, type JSX } from 'react';
-import type { SearchProgress, StartedSearch } from '../../server/fide-search';
+import type {
+  SearchProgress,
+  StartedSearch,
+} from '../../../server/fide-search';
 import { GameList } from './game-list';
 import { useSearchProgress } from './use-search-progress';
 

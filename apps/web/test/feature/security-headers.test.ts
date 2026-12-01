@@ -18,9 +18,17 @@ describe('the security headers on every page', () => {
       // site, from the page where an opponent's ID is typed. Next applies
       // the last matching value of a header, so this overrides the above.
       {
-        source: '/fide',
+        source: '/games/opponents',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
+    ]);
+  });
+});
+
+describe('the old FIDE search address (#434)', () => {
+  it('redirects permanently to Opponents under Games', async () => {
+    expect(await config.redirects?.()).toEqual([
+      { source: '/fide', destination: '/games/opponents', permanent: true },
     ]);
   });
 });

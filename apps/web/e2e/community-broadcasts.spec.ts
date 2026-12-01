@@ -83,7 +83,7 @@ test("an approved organiser's community tournament, found by the nightly route, 
     .poll(fixtureTourStates, { timeout: TOUR_FETCHED_MS })
     .toEqual({ [ORGANISER_TOUR.id]: 'done' });
 
-  await page.goto('/fide');
+  await page.goto('/games/opponents');
   const result = await searchReady(page, ORGANISER_PLAYER_FIDE_ID);
 
   const [community, copy] = organiserGames();
