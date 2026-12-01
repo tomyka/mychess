@@ -293,6 +293,70 @@ describe('lichessUserGames', () => {
     },
   );
 
+  it('builds the URL on the base URL it is given', async () => {
+    const url = `http://127.0.0.1:4010/api/games/user/${ID}?${QUERY}`;
+    const fetch = fakeFetch({ [url]: ndjson(FIXTURE) });
+    const result = await lichessUserGames({
+      fetch,
+      id: ID,
+      since: null,
+      max: 50,
+      signal: never,
+      baseUrl: 'http://127.0.0.1:4010',
+    });
+    expect(result.ok).toBe(true);
+    expect(fetch.calls[0]?.url).toBe(url);
+  });
+
+  it.each([
+    'http://lichess.org',
+    'https://lichess.org/',
+    'https://lichess.org/path',
+    'https://user@lichess.org',
+    'https://lichess.org?x=1',
+    'http://127.0.0.1.evil.test',
+    'http://localhost:80/x',
+    'ftp://lichess.org',
+    '',
+  ])(
+    'throws RangeError for the base URL %j, without naming it',
+    async (baseUrl) => {
+      const fetch = fakeFetch({});
+      const pending = lichessUserGames({
+        fetch,
+        id: ID,
+        since: null,
+        max: 50,
+        signal: never,
+        baseUrl,
+      });
+      await expect(pending).rejects.toThrow(RangeError);
+      await expect(pending).rejects.toThrow(
+        /^the Lichess base URL is invalid$/,
+      );
+      expect(fetch.calls).toHaveLength(0);
+    },
+  );
+
+  it.each([
+    'https://lichess.org',
+    'https://lichess.example:8443',
+    'http://localhost:3000',
+  ])('accepts the base URL %s', async (baseUrl) => {
+    const fetch = fakeFetch({});
+    await lichessUserGames({
+      fetch,
+      id: ID,
+      since: null,
+      max: 50,
+      signal: never,
+      baseUrl,
+    });
+    expect(fetch.calls[0]?.url.startsWith(`${baseUrl}/api/games/user/`)).toBe(
+      true,
+    );
+  });
+
   it('never puts the id or the URL in a refusal', async () => {
     const answers = [
       fakeFetch({ [GAMES_URL]: ndjson('x', 404) }),

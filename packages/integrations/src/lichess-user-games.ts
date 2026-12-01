@@ -53,7 +53,30 @@ export interface LichessGamesRequest {
   /** The most games asked for. */
   readonly max: number;
   readonly signal: AbortSignal;
+  /**
+   * The Lichess origin, `https://lichess.org` unless given: a trusted value
+   * from the server's environment (a fake in the E2E), never user input.
+   * An https origin, or an http one on this machine; see lichessOriginSchema.
+   */
+  readonly baseUrl?: string;
 }
+
+const LICHESS_ORIGIN_INVALID = 'the Lichess base URL is invalid';
+
+/**
+ * An origin the games client may be pointed at: an https host with an
+ * optional port, or http on 127.0.0.1 or localhost (a fake in tests); no
+ * path, query, credentials or trailing slash. The server's environment
+ * parses LICHESS_API_URL with it too.
+ */
+export const lichessOriginSchema = z
+  .string(LICHESS_ORIGIN_INVALID)
+  .regex(
+    /^(https:\/\/[a-z0-9][a-z0-9.-]*|http:\/\/(127\.0\.0\.1|localhost))(:[0-9]{1,5})?$/,
+    LICHESS_ORIGIN_INVALID,
+  );
+
+const DEFAULT_ORIGIN = 'https://lichess.org';
 
 /** The most bytes of the stream read. */
 const GAMES_MAX_BYTES = 10 * 1024 * 1024;
@@ -102,6 +125,11 @@ export async function lichessUserGames(
   if (!USER_ID.test(id)) {
     throw new RangeError('the Lichess user id is invalid');
   }
+  if (
+    !lichessOriginSchema.safeParse(request.baseUrl ?? DEFAULT_ORIGIN).success
+  ) {
+    throw new RangeError(LICHESS_ORIGIN_INVALID);
+  }
   const response = await answer(request);
   if (response === undefined) return refuse(UNAVAILABLE);
   if (response.status === 404) {
@@ -126,10 +154,10 @@ export async function lichessUserGames(
 async function answer(
   request: LichessGamesRequest,
 ): Promise<Response | undefined> {
-  const { fetch, id, since, max, signal } = request;
+  const { fetch, id, since, max, signal, baseUrl = DEFAULT_ORIGIN } = request;
   const from = since === null ? '' : `&since=${String(since)}`;
   const query = `${QUERY_BEFORE_MAX}&max=${String(max)}&${QUERY_AFTER_MAX}${from}`;
-  const url = `https://lichess.org/api/games/user/${id}?${query}`;
+  const url = `${baseUrl}/api/games/user/${id}?${query}`;
   try {
     return await get(fetch, url, signal, { Accept: 'application/x-ndjson' });
   } catch {

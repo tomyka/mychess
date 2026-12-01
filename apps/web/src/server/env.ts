@@ -1,6 +1,6 @@
 import 'server-only';
 import { databaseEnvSchema } from '@mychess/db';
-import { lichessTokenSchema } from '@mychess/integrations';
+import { lichessOriginSchema, lichessTokenSchema } from '@mychess/integrations';
 import { z } from 'zod';
 
 /** The secret `.env.example` ships with; no environment may run on it (A7). */
@@ -75,6 +75,14 @@ export const webEnvSchema = databaseEnvSchema
       (value) => (value === '' ? undefined : value),
       lichessTokenSchema.optional(),
     ),
+    // Where the Lichess games import (#435) reaches Lichess; unset means
+    // https://lichess.org. Local E2E points it at a fake on this machine;
+    // production refuses anything but https (refine below). A trusted
+    // deployment value, never from user input.
+    LICHESS_API_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      lichessOriginSchema.optional(),
+    ),
   })
   .refine(
     (e) => e.MAIL_TRANSPORT !== 'resend' || e.RESEND_API_KEY !== undefined,
@@ -100,6 +108,13 @@ export const webEnvSchema = databaseEnvSchema
     (e) =>
       e.FIDE_DUMP_FIXTURE_DIR === undefined || e.MYCHESS_ENV !== PRODUCTION,
     { path: ['FIDE_DUMP_FIXTURE_DIR'] },
+  )
+  .refine(
+    (e) =>
+      e.MYCHESS_ENV !== PRODUCTION ||
+      e.LICHESS_API_URL === undefined ||
+      isHttps(e.LICHESS_API_URL),
+    { path: ['LICHESS_API_URL'] },
   )
   .refine(productionNeeds('BETTER_AUTH_URL', isHttps), {
     path: ['BETTER_AUTH_URL'],

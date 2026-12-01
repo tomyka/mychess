@@ -280,6 +280,46 @@ describe('webEnvSchema on production (security A7)', () => {
     },
   );
 
+  // #435: where the Lichess games client points; local E2E uses a fake.
+  it.each([undefined, ''])(
+    'leaves the Lichess API URL unset for %j',
+    (value) => {
+      const env =
+        value === undefined ? base : { ...base, LICHESS_API_URL: value };
+      expect(webEnvSchema.parse(env).LICHESS_API_URL).toBeUndefined();
+    },
+  );
+
+  it.each(['https://lichess.org', 'http://127.0.0.1:4010'])(
+    'takes the Lichess API URL %s locally',
+    (url) => {
+      expect(
+        webEnvSchema.parse({ ...base, LICHESS_API_URL: url }).LICHESS_API_URL,
+      ).toBe(url);
+    },
+  );
+
+  it.each([
+    'https://lichess.org/',
+    'https://lichess.org/api',
+    'ftp://lichess.org',
+    'not a url',
+  ])('refuses the malformed Lichess API URL %j at start-up', (url) => {
+    expect(issuePaths({ ...base, LICHESS_API_URL: url })).toEqual([
+      ['LICHESS_API_URL'],
+    ]);
+  });
+
+  it('takes an https Lichess API URL in production and refuses http', () => {
+    const production = { ...productionReady, MYCHESS_ENV: 'production' };
+    expect(
+      issuePaths({ ...production, LICHESS_API_URL: 'https://lichess.org' }),
+    ).toEqual([]);
+    expect(
+      issuePaths({ ...production, LICHESS_API_URL: 'http://127.0.0.1:4010' }),
+    ).toEqual([['LICHESS_API_URL']]);
+  });
+
   it('takes production with the test sign-in switched off', () => {
     expect(
       issuePaths({
