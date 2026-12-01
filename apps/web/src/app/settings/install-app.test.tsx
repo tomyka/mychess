@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
@@ -47,6 +53,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
+  // The offer is held for the whole visit: end it between tests.
+  window.dispatchEvent(new Event('appinstalled'));
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });

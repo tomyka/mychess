@@ -105,6 +105,8 @@
       "title": "Install the app",
       "intro": "Add MyChess to your home screen to open it like an app.",
       "button": "Install MyChess",
+      "short": "Install",
+      "close": "Got it",
       "ios": "On iPhone or iPad, tap Share, then Add to Home Screen."
     },
     "export": {

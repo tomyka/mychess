@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 
 /** Where the service worker is served from (public/sw.js). */
-export const SERVICE_WORKER_PATH = '/sw.js';
+const SERVICE_WORKER_PATH = '/sw.js';
 
 /**
  * Registers the service worker that makes the app installable (R-7, #438).

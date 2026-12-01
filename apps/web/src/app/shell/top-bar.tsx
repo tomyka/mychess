@@ -6,6 +6,7 @@ import type { JSX } from 'react';
 import { ROUTES } from '../../lib/routes';
 import { Logo } from '../logo';
 import { AccountMenu } from './account-menu';
+import { InstallButton } from './install-button';
 import { phoneMenuIn } from './nav-tabs';
 import { TabNav } from './tab-nav';
 
@@ -37,7 +38,8 @@ export function TopBar({
           </Link>
         </div>
         <TabNav isCoach={isCoach} due={due} />
-        <div className={end}>
+        <div className={`${end} items-center gap-1`}>
+          <InstallButton />
           <AccountMenu />
         </div>
       </div>
