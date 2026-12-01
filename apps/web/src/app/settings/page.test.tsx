@@ -172,6 +172,11 @@ const openDelete = (): HTMLElement => {
 };
 
 beforeEach(() => {
+  // jsdom has no matchMedia; the Install card asks it if the app is installed.
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: false })),
+  );
   server.google = { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' };
   server.links = [];
   server.lichessUnlinked = false;

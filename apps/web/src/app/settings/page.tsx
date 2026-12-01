@@ -19,6 +19,7 @@ import { EXPORT_PATH, ExportNotFresh } from '../delete-account-form';
 import { settingsBack } from '../shell/nav-tabs';
 import { PageHeader } from '../shell/page-header';
 import { CoachMode } from './coach-mode';
+import { InstallApp } from './install-app';
 import { LichessUnlinkedNotice } from './lichess-unlinked-notice';
 import { MyCoaches } from './my-coaches';
 import { ProfileForm } from './profile-form';
@@ -137,6 +138,7 @@ export default async function SettingsPage({
         </Providers>
       </AccountSection>
       <CoachMode isCoach={isCoach(account)} />
+      <InstallApp />
       <DataSection account={deletableAccount(account)} fresh={fresh} />
     </main>
   );
