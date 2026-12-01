@@ -12,7 +12,7 @@ import {
   type ImportedGameValue,
   type PlayerOutcome,
 } from '@mychess/domain';
-import { and, count, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
 import type { Executor } from './client';
 import { isUuid } from './ids';
 import { importedGames } from './schema';
@@ -183,6 +183,43 @@ export async function listImportedGames(
     .from(importedGames)
     .where(where);
   return { games, total: row?.n ?? 0 };
+}
+
+/** A stored game as the data export holds it: no id, no content hash. */
+export interface ExportedGameRow {
+  readonly source: GameSource;
+  readonly white: string;
+  readonly black: string;
+  readonly result: GameResult;
+  readonly playedOn: string | null;
+  readonly event: string;
+  readonly opening: string | null;
+  readonly side: Side;
+  readonly pgn: string;
+  readonly createdAt: Date;
+}
+
+/** All the player's games, oldest added first, for the account export. */
+export function exportedGameRows(
+  db: Executor,
+  playerId: string,
+): Promise<ExportedGameRow[]> {
+  return db
+    .select({
+      source: importedGames.source,
+      white: importedGames.white,
+      black: importedGames.black,
+      result: importedGames.result,
+      playedOn: importedGames.playedOn,
+      event: importedGames.event,
+      opening: importedGames.opening,
+      side: importedGames.side,
+      pgn: importedGames.pgn,
+      createdAt: importedGames.createdAt,
+    })
+    .from(importedGames)
+    .where(ownedBy(playerId))
+    .orderBy(asc(importedGames.createdAt), asc(importedGames.id));
 }
 
 export async function getImportedGame(

@@ -22,6 +22,7 @@ import {
   revokeInvite,
   updateProfile,
 } from '../src';
+import { addImportedGames, type GameToStore } from '../src/imported-games';
 import { inviteTokenHash } from '../src/invite-token';
 import { providerAccounts, sessions } from '../src/schema';
 import { useTestDatabase } from '../src/testing';
@@ -39,6 +40,23 @@ import { writeReview } from './support/training';
 const { db, client } = useTestDatabase();
 const T0 = new Date('2026-10-16T08:00:00Z');
 const NOW = new Date('2026-10-16T09:00:00Z');
+
+const storedGame = (n: number): GameToStore => ({
+  value: {
+    source: 'pgn',
+    sourceGameId: null,
+    pgn: `1. e4 *${String(n)}`,
+    white: 'Rokas',
+    black: `Opp ${String(n)}`,
+    result: '1-0',
+    playedOn: `2024-01-${String(n).padStart(2, '0')}`,
+    event: 'Club',
+    eco: null,
+    opening: null,
+    side: 'white',
+  },
+  fingerprint: `fp-${String(n)}`,
+});
 
 const counts = async (): Promise<unknown> =>
   (
@@ -209,6 +227,21 @@ describe('deleteAccount', () => {
     expect(await verificationIds()).toEqual(['v-other']);
   });
 
+  it("removes the account's stored games and keeps another player's", async () => {
+    await seedAccount(db, 'a1', 'ruta@example.lt');
+    await seedAccount(db, 'a2', 'jonas@example.lt');
+    await addImportedGames(db, 'a1', [storedGame(1)], NOW);
+    await addImportedGames(db, 'a2', [storedGame(2)], NOW);
+    await deleteAccount(db, 'a1');
+    expect(
+      (
+        await client.query(
+          'select player_account_id from imported_games order by id',
+        )
+      ).rows,
+    ).toEqual([{ player_account_id: 'a2' }]);
+  });
+
   it('does nothing for an unknown account', async () => {
     await seedAccount(db, 'a1', 'ruta@example.lt');
     await deleteAccount(db, 'nobody');
@@ -268,10 +301,43 @@ describe('exportAccount', () => {
       },
       repertoires: [],
       personalNotes: [],
+      games: [],
       forkCoachNotes: [],
       training: { reviews: [], results: [], variations: [] },
     });
     expect(JSON.stringify(data)).not.toMatch(/encrypted|jonas|t-a1/);
+  });
+
+  it("holds the requester's own games only, oldest first, never an id or a hash (#434)", async () => {
+    await seedAccount(db, 'a1', 'ruta@example.lt');
+    await seedAccount(db, 'a2', 'jonas@example.lt');
+    await addImportedGames(db, 'a1', [storedGame(1)], NOW);
+    await addImportedGames(db, 'a2', [storedGame(2)], NOW);
+    const data = await exportAccount(db, 'a1', NOW);
+    expect(data?.games).toEqual([
+      {
+        source: 'pgn',
+        white: 'Rokas',
+        black: 'Opp 1',
+        result: '1-0',
+        playedOn: '2024-01-01',
+        event: 'Club',
+        opening: null,
+        side: 'white',
+        pgn: '1. e4 *1',
+        addedAt: NOW.toISOString(),
+      },
+    ]);
+    expect(JSON.stringify(data?.games)).not.toMatch(/Opp 2|fp-|contentHash/);
+  });
+
+  it('lists the games oldest added first', async () => {
+    await seedAccount(db, 'a1', 'ruta@example.lt');
+    await addImportedGames(db, 'a1', [storedGame(1)], NOW);
+    await addImportedGames(db, 'a1', [storedGame(2)], T0);
+    expect(
+      (await exportAccount(db, 'a1', NOW))?.games.map((g) => g.black),
+    ).toEqual(['Opp 2', 'Opp 1']);
   });
 
   it('holds the picture and the onboarding time once they are set', async () => {

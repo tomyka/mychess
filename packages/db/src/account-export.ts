@@ -2,6 +2,8 @@ import {
   accountSchema,
   inviteState,
   type Entitlement,
+  type GameResult,
+  type GameSource,
   type InviteKind,
   type InviteState,
 } from '@mychess/domain';
@@ -11,6 +13,7 @@ import { z } from 'zod';
 import { accountColumns } from './accounts';
 import { iso, notedMove } from './export-values';
 import { forkCoachNotesOf } from './assignments/fork';
+import { exportedGameRows } from './imported-games';
 import { openForkOffers } from './assignments/offers';
 import { playerAssignments } from './assignments/player-list';
 import type { Executor } from './client';
@@ -139,6 +142,20 @@ export interface AccountExport {
     readonly coach: string;
   }[];
   readonly training: TrainingExport;
+  /** The account's own games (#434), oldest first; never an id or a hash. */
+  readonly games: readonly {
+    readonly source: GameSource;
+    readonly white: string;
+    readonly black: string;
+    readonly result: GameResult;
+    /** `YYYY-MM-DD`, or null. */
+    readonly playedOn: string | null;
+    readonly event: string;
+    readonly opening: string | null;
+    readonly side: Side;
+    readonly pgn: string;
+    readonly addedAt: string;
+  }[];
 }
 
 export interface AccountExportOptions {
@@ -341,6 +358,17 @@ async function exportedForkNotes(
   }));
 }
 
+/** The account's own games (#434), oldest added first. */
+async function exportedGames(
+  db: Executor,
+  id: string,
+): Promise<AccountExport['games']> {
+  return (await exportedGameRows(db, id)).map(({ createdAt, ...game }) => ({
+    ...game,
+    addedAt: createdAt.toISOString(),
+  }));
+}
+
 /**
  * The requester's own data (R-40, security item 9), with the sessions
  * active at `now` (R-89), the coaching data (R-106, R-139), the
@@ -391,5 +419,6 @@ export async function exportAccount(
     personalNotes: await exportedNotes(db, id),
     forkCoachNotes: await exportedForkNotes(db, id),
     training: await exportedTraining(db, id, options.variationTitle),
+    games: await exportedGames(db, id),
   };
 }
