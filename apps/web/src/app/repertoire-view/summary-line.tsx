@@ -9,7 +9,10 @@ import { COMPACT_PRIMARY } from '../buttons';
 import { TEXT_LINK } from '../settings/styles';
 import { StandingLine } from '../standing-line';
 import { useShortDeadline } from '../use-deadline';
-import type { RepertoireTraining, TrainNow } from '../../server/training';
+import type {
+  RepertoireTraining,
+  TrainNow,
+} from '../../lib/repertoire-training';
 import type { ScreenState } from './screen-state';
 
 /** What of the view decides whether there is a row: its mode and chapters. */

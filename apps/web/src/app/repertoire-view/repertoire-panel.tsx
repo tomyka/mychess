@@ -19,7 +19,7 @@ import { ChapterHeading } from './chapter-heading';
 import { ChapterList, type ChapterBuilder } from './chapter-list';
 import type { CommentEditor } from './comment';
 import { MoveList, type MoveListProps } from './move-list';
-import type { RepertoireTraining } from '../../server/training';
+import type { RepertoireTraining } from '../../lib/repertoire-training';
 import { PositionBody, PositionEdit } from './position-body';
 import type { ScreenView } from './screen-state';
 import { learnTarget, OpenChapterLearn } from './learn-chapter-button';

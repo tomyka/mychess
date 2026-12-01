@@ -36,7 +36,8 @@ import {
   type VersionedRepertoireForViewer,
 } from './repertoire-for-viewer';
 import { requireOnboarded } from './session';
-import { repertoireTraining, type RepertoireTraining } from './training';
+import type { RepertoireTraining } from '../lib/repertoire-training';
+import { repertoireTraining } from './training';
 
 type Own = Result<LoadedRepertoire, RepertoireAccessRefusal>;
 

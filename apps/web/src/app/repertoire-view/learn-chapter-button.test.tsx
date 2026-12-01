@@ -9,13 +9,15 @@ import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
 import { COMPACT_TONAL } from '../buttons';
-import { LearnChapterButton } from './learn-chapter-button';
+import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
+import { LearnChapterButton, OpenChapterLearn } from './learn-chapter-button';
 
 const R = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
 const c = MESSAGES.training.chapter;
 
-const titleOf = (chapterId: string): string =>
-  chapterId === 'c1' ? 'Italian' : 'Other';
+/** Titles c1 only: any other chapter is one the page does not hold. */
+const titleOf = (chapterId: string): string | null =>
+  chapterId === 'c1' ? 'Italian' : null;
 
 function renderButton(state: ChapterLearnState) {
   return render(
@@ -67,6 +69,11 @@ describe('LearnChapterButton (R-272, R-275)', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
+  it('says a chapter is in progress, never its id, when the page does not hold the chapter to finish (R-270)', () => {
+    renderButton(refuse(CHAPTER_REFUSALS.inProgress, { chapterId: 'c9' }));
+    expect(lockedButton().reason).toBe(c.inProgress);
+  });
+
   it('is unavailable once the day’s chapters are used, and says so (R-269)', () => {
     renderButton(refuse(CHAPTER_REFUSALS.noneLeftToday));
     const { button, reason } = lockedButton();
@@ -77,5 +84,40 @@ describe('LearnChapterButton (R-272, R-275)', () => {
   it('shows nothing for a chapter with nothing new', () => {
     const { container } = renderButton(refuse(CHAPTER_REFUSALS.nothingNew));
     expect(container.textContent).toBe('');
+  });
+});
+
+describe('OpenChapterLearn (R-275)', () => {
+  const { chapters } = graphOf(LONDON);
+  const NAMES = { taxonomyNames: {}, distinctions: {} };
+
+  function renderOpen(toFinish: string): void {
+    render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <OpenChapterLearn
+          target={{
+            repertoireId: R,
+            chapterId: 'c2',
+            state: refuse(CHAPTER_REFUSALS.inProgress, { chapterId: toFinish }),
+          }}
+          chapters={chapters}
+          names={NAMES}
+        />
+      </NextIntlClientProvider>,
+    );
+  }
+
+  it('names the chapter to finish as the page titles it', () => {
+    const [first] = chapters;
+    if (first === undefined) throw new Error('no chapter');
+    renderOpen(first.id);
+    const { reason } = lockedButton();
+    expect(reason).toMatch(/^Finish .+ first$/u);
+    expect(reason).not.toBe(`Finish ${first.id} first`);
+  });
+
+  it('says a chapter is in progress, never its id, for a chapter it does not hold', () => {
+    renderOpen('c99');
+    expect(lockedButton().reason).toBe(c.inProgress);
   });
 });

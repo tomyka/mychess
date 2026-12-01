@@ -206,7 +206,9 @@ async function expectTrainingRefuses(
   const e = en.training.empty.chapterInProgress;
   await page.goto(`/training?mode=learn&r=${id}&chapter=${secondId}`);
   await expect(
-    page.getByRole('heading', { name: format(e.title, { title: first }) }),
+    page.getByRole('heading', {
+      name: format(t.finishFirst, { title: first }),
+    }),
   ).toBeVisible();
   await page.getByRole('link', { name: e.open, exact: true }).click();
   await expect(page).toHaveURL(

@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
-import type { RepertoireTraining } from '../../server/training';
+import type { RepertoireTraining } from '../../lib/repertoire-training';
 import { SummaryLine, type SummaryAssignment } from './summary-line';
 import { pageTraining, standingsOnly } from './test-training';
 

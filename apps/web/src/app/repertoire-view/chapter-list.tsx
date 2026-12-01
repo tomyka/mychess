@@ -3,7 +3,11 @@
 import type { Chapter, ChapterLearnState, Standing } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import type { JSX, Ref } from 'react';
-import { plainChapterLabel, type ChapterNames } from '../../lib/chapter-label';
+import {
+  chapterLabel,
+  plainChapterLabel,
+  type ChapterNames,
+} from '../../lib/chapter-label';
 import { SECONDARY_BUTTON } from '../buttons';
 import { ChapterRow, type ChapterBuilder } from './chapter-row';
 import { useLearnNote, useTitleOf } from './learn-chapter-button';
@@ -51,9 +55,9 @@ export function ChapterList({
   listRef,
 }: ChapterListProps): JSX.Element | null {
   const t = useTranslations();
-  const titleOf = useTitleOf(chapters, names);
-  const note = useLearnNote(titleOf);
+  const note = useLearnNote(useTitleOf(chapters, names));
   if (chapters.length === 0) return null;
+  const title = chapterLabel(t, names, chapters);
   const name = plainChapterLabel(t, names);
   return (
     <div className="flex flex-col gap-2">
@@ -67,7 +71,7 @@ export function ChapterList({
             <ChapterRow
               chapter={c}
               current={c.id === chapterId}
-              title={titleOf(c.id)}
+              title={title(c)}
               name={name(c)}
               onChoose={onSelect}
               builder={builder}

@@ -213,7 +213,7 @@ export const repertoireChapterRoute = (id: string, chapterId: string): string =>
   `${repertoireRoute(id)}?${CHAPTER_PARAM}=${encodeURIComponent(chapterId)}`;
 
 /** An assigned repertoire's page, opened on one of its chapters (R-270). */
-export const assignedChapterPath = (id: string, chapterId: string): string =>
+export const assignedChapterRoute = (id: string, chapterId: string): string =>
   `${assignedRepertoirePath(id)}?${CHAPTER_PARAM}=${encodeURIComponent(chapterId)}`;
 
 /**

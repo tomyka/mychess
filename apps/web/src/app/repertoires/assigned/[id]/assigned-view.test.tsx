@@ -16,7 +16,7 @@ import { outOfOrder } from '../../../../../test/dom-order';
 import { graphOf, LONDON } from '../../../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../../../i18n/catalogue';
 import type { AssignedRepertoirePage } from '../../../../server/assignment-pages';
-import type { RepertoireTraining } from '../../../../server/training';
+import type { RepertoireTraining } from '../../../../lib/repertoire-training';
 import {
   pageTraining,
   standingsOnly,

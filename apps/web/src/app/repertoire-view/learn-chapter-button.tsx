@@ -9,83 +9,51 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, type JSX } from 'react';
 import { chapterLabel, type ChapterNames } from '../../lib/chapter-label';
+import type { RepertoireTraining } from '../../lib/repertoire-training';
 import { learnPath } from '../../lib/routes';
-import type { RepertoireTraining } from '../../server/training';
 import { COMPACT_TONAL } from '../buttons';
+import { useChapterRefusalText, type TitleOf } from '../chapter-refusal-text';
 import type { ScreenState } from './screen-state';
-
-/** A chapter's title by id, for "Finish <title> first". */
-export type TitleOf = (chapterId: string) => string;
-
-/**
- * A chapter's title by id, as `title` writes it; the id itself for a
- * chapter `chapters` does not hold (a stale answer, never shown otherwise).
- */
-const titleById =
-  (
-    chapters: readonly Chapter[],
-    title: (chapter: Chapter) => string,
-  ): TitleOf =>
-  (chapterId) => {
-    const chapter = chapters.find((c) => c.id === chapterId);
-    return chapter === undefined ? chapterId : title(chapter);
-  };
 
 /**
  * Each chapter's title by id as the page titles it (decision 17, R-158),
  * for "Finish <title> first": the chapter list and Learn chapter share it.
+ * Null for a chapter `chapters` does not hold (a stale answer).
  */
 export function useTitleOf(
   chapters: readonly Chapter[],
   names: ChapterNames,
 ): TitleOf {
   const t = useTranslations();
-  return titleById(chapters, chapterLabel(t, names, chapters));
-}
-
-/**
- * Why a chapter may not be learned now, in words: the chapter in progress
- * to finish first (R-270) or that the day's chapters are used (R-269);
- * null when it may be learned or has nothing new.
- */
-function useLearnReason(
-  titleOf: TitleOf,
-): (state: ChapterLearnState) => string | null {
-  const t = useTranslations('training.chapter');
-  return (state) => {
-    if (state.ok) return null;
-    const { refusal } = state;
-    switch (refusal.reason) {
-      case CHAPTER_REFUSALS.inProgress:
-        return t('finishFirst', { title: titleOf(refusal.chapterId) });
-      case CHAPTER_REFUSALS.noneLeftToday:
-        return t('noneLeftToday');
-      case CHAPTER_REFUSALS.nothingNew:
-        return null;
-    }
+  const title = chapterLabel(t, names, chapters);
+  return (chapterId) => {
+    const chapter = chapters.find((c) => c.id === chapterId);
+    return chapter === undefined ? null : title(chapter);
   };
 }
 
 /**
  * What a chapter row says of its learning (R-270, R-275): "In progress" on
- * the chapter in progress, "Finish <title> first" on a chapter refused
- * while another is in progress, else nothing. A chapter refused because
- * the day's chapters are used says nothing: the summary's one limit line
- * says it for every chapter.
+ * the chapter in progress, why it may not start as Learn chapter says it,
+ * else nothing. A chapter refused because the day's chapters are used
+ * says nothing: the summary's one limit line says it for every chapter.
  */
 export function useLearnNote(
   titleOf: TitleOf,
 ): (state: ChapterLearnState | undefined) => string | null {
   const t = useTranslations('training.chapter');
-  const reason = useLearnReason(titleOf);
+  const refusalText = useChapterRefusalText(titleOf);
   return (state) => {
     if (state === undefined) return null;
     if (state.ok) return state.value.kind === 'continue' ? t('current') : null;
-    return state.refusal.reason === CHAPTER_REFUSALS.inProgress
-      ? reason(state)
-      : null;
+    return state.refusal.reason === SAID_BY_THE_SUMMARY
+      ? null
+      : refusalText(state.refusal);
   };
 }
+
+/** The refusal the summary's limit line says once for every chapter row. */
+const SAID_BY_THE_SUMMARY = CHAPTER_REFUSALS.noneLeftToday;
 
 /**
  * Learn chapter (N) (R-272, R-275): a link that starts or continues the
@@ -109,7 +77,8 @@ export function LearnChapterButton({
 }): JSX.Element | null {
   const t = useTranslations('training.chapter');
   const reasonId = useId();
-  const reason = useLearnReason(titleOf)(state);
+  const refusalText = useChapterRefusalText(titleOf);
+  const reason = state.ok ? null : refusalText(state.refusal);
   if (state.ok)
     return (
       <Link

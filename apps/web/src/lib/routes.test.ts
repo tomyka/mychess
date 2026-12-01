@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   acceptedInvitePath,
-  assignedChapterPath,
+  assignedChapterRoute,
   assignedForkRoute,
   assignedManageRoute,
   assignedRepertoirePath,
@@ -158,12 +158,12 @@ describe('repertoireChapterRoute', () => {
   });
 });
 
-describe('assignedChapterPath', () => {
+describe('assignedChapterRoute', () => {
   it('opens an assigned repertoire on one chapter, as its own page reads it', () => {
-    expect(assignedChapterPath('3f1c', 'c3')).toBe(
+    expect(assignedChapterRoute('3f1c', 'c3')).toBe(
       '/repertoires/assigned/3f1c?chapter=c3',
     );
-    expect(assignedChapterPath('a/b', 'a&b')).toBe(
+    expect(assignedChapterRoute('a/b', 'a&b')).toBe(
       '/repertoires/assigned/a%2Fb?chapter=a%26b',
     );
   });
@@ -325,7 +325,7 @@ describe('query readers (#402)', () => {
     ).toEqual({ chapterId: 'c12' });
     // An assigned repertoire's page reads the same query.
     expect(
-      readRepertoireQuery(queryOf(assignedChapterPath('r1', 'c12'))),
+      readRepertoireQuery(queryOf(assignedChapterRoute('r1', 'c12'))),
     ).toEqual({ chapterId: 'c12' });
     // Only the shape chess gives a chapter id (`c` and its number).
     for (const chapter of ['', 'c-2', 'main', `c${'1'.repeat(20)}`])

@@ -10,7 +10,7 @@ import {
   ROUTES,
 } from '../../../../lib/routes';
 import type { AssignedRepertoirePage } from '../../../../server/assignment-pages';
-import type { RepertoireTraining } from '../../../../server/training';
+import type { RepertoireTraining } from '../../../../lib/repertoire-training';
 import { SECONDARY_BUTTON } from '../../../buttons';
 import {
   PersonalNote,

@@ -29,7 +29,7 @@ import { outOfOrder } from '../../../test/dom-order';
 import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
 import { RepertoireShell, useBrowseView } from '.';
-import type { RepertoireTraining } from '../../server/training';
+import type { RepertoireTraining } from '../../lib/repertoire-training';
 import { pageTraining, standingsOnly } from './test-training';
 import type { PanelBasis } from './repertoire-frame';
 

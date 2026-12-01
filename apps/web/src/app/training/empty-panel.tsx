@@ -1,12 +1,12 @@
 'use client';
 
-import type { StartState } from '@mychess/chess';
+import { CHAPTER_REFUSALS, type StartState } from '@mychess/chess';
 import type { RepertoireKind } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 import {
-  assignedChapterPath,
+  assignedChapterRoute,
   importIntoRoute,
   repertoireChapterRoute,
   repertoireRoute,
@@ -17,6 +17,7 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from '../buttons';
+import { useChapterRefusalText } from '../chapter-refusal-text';
 import { CARD } from '../surfaces';
 import type { TrainingLinks } from './drill';
 import { useReviewTime } from './review-time';
@@ -32,7 +33,7 @@ export interface ScopedRepertoire {
 const chapterHref = (scoped: ScopedRepertoire, chapterId: string): string =>
   scoped.kind === 'own'
     ? repertoireChapterRoute(scoped.id, chapterId)
-    : assignedChapterPath(scoped.id, chapterId);
+    : assignedChapterRoute(scoped.id, chapterId);
 
 /** A start state with nothing to drill. */
 type EmptyState = Exclude<StartState, { readonly kind: 'drill' }>;
@@ -162,14 +163,12 @@ function ChapterInProgress({
   readonly scoped: ScopedRepertoire | null;
 }): JSX.Element {
   const t = useTranslations('training');
-  const title = scoped?.chapterTitles[chapterId];
+  const refusalText = useChapterRefusalText(
+    (id) => scoped?.chapterTitles[id] ?? null,
+  );
   return (
     <Empty
-      title={
-        title === undefined
-          ? t('chapter.inProgress')
-          : t('empty.chapterInProgress.title', { title })
-      }
+      title={refusalText({ reason: CHAPTER_REFUSALS.inProgress, chapterId })}
     >
       <p className="text-fg-muted">{t('empty.chapterInProgress.body')}</p>
       {scoped === null ? null : (

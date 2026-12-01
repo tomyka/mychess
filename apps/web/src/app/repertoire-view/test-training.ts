@@ -2,7 +2,10 @@
 // due, no chapter to learn and no standing, with each test overriding what
 // it is about.
 import type { Standing } from '@mychess/chess';
-import type { RepertoireTraining, TrainNow } from '../../server/training';
+import type {
+  RepertoireTraining,
+  TrainNow,
+} from '../../lib/repertoire-training';
 
 const REPERTOIRE = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
 

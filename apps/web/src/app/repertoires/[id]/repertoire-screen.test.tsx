@@ -3,10 +3,12 @@ import type { Key } from '@lichess-org/chessground/types';
 import {
   addChapter,
   addMove,
+  CHAPTER_REFUSALS,
   editComment,
   fenOf,
   moveKey,
   ok,
+  refuse,
   removeChapter,
   removeMove,
   setMarks,
@@ -408,6 +410,44 @@ describe('RepertoireScreen: browsing', () => {
     allChapters();
     expect(chapterRows()).toHaveLength(2);
     expect(screen.queryByText('New · 4 moves')).toBeNull();
+  });
+
+  it('says the day’s limit once, in the summary, not on a chapter row refused for it (R-269, R-275)', () => {
+    const [first, second] = GRAPH.chapters.map((c) => c.id);
+    renderScreen(
+      GRAPH,
+      'Londono sistema',
+      {
+        training: pageTraining({
+          repertoireId: ID,
+          counts: { due: 2 },
+          learnStates: {
+            [first ?? '']: refuse(CHAPTER_REFUSALS.nothingNew),
+            [second ?? '']: refuse(CHAPTER_REFUSALS.noneLeftToday),
+          },
+          chaptersPerDay: 1,
+          limitReached: true,
+        }),
+      },
+      { onList: true },
+    );
+    const limitWords = MESSAGES.training.chapter.noneLeftToday;
+    const row = chapterRows()[1];
+    if (row === undefined) throw new Error('no second row');
+    // The refused row: its standing only, no note of the day's limit.
+    expect(row.textContent).not.toContain(limitWords);
+    const described = (row.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent ?? '');
+    expect(described.join(' ')).not.toContain(limitWords);
+    // The summary's one limit line: its desktop line and its phone sentence.
+    const list = screen.getByRole('list', { name: r.chapters.title });
+    const short = screen.getAllByText(new RegExp(`^${limitWords}\\.`, 'u'));
+    expect(short).toHaveLength(1);
+    expect(list.contains(short[0] ?? null)).toBe(false);
+    expect(
+      screen.getAllByText(/Daily limit reached: 1 chapter a day\./u),
+    ).toHaveLength(1);
   });
 
   it('opens on the chapter list with the first chapter’s root on the board (R-275)', () => {

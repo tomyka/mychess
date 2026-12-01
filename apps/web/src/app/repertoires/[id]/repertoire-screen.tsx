@@ -12,7 +12,7 @@ import {
   ROUTES,
 } from '../../../lib/routes';
 import type { ForkNote, OwnerCoachNote } from '../../../server/repertoires';
-import type { RepertoireTraining } from '../../../server/training';
+import type { RepertoireTraining } from '../../../lib/repertoire-training';
 import { SECONDARY_BUTTON } from '../../buttons';
 import {
   RepertoireShell,

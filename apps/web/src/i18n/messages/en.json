@@ -767,7 +767,6 @@
         "body": "There are no new moves left to learn."
       },
       "chapterInProgress": {
-        "title": "Finish {title} first",
         "body": "One chapter of a repertoire is learned at a time.",
         "open": "Open the chapter"
       },
