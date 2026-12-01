@@ -551,10 +551,13 @@ describe('exportAccount', () => {
       new RegExp(`Jono Sicilija|${london}|${sicilian}`),
     );
     const untitled = await exportAccount(db, 'a1', NOW);
+    // With no titles given, chapters are called as exportPgn calls them:
+    // by their name source, here the ECO code the import derived.
     expect(untitled?.training.chapters.map((c) => c.chapter)).toEqual([
-      first,
-      second,
+      'D00',
+      'A48',
     ]);
+    expect(untitled?.repertoires[0]?.pgn).toContain('[Event "D00"]');
   });
 
   it('returns undefined for an unknown account', async () => {

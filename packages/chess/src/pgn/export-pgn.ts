@@ -38,6 +38,9 @@ export type ChapterTitles = (
   graph: RepertoireGraph,
 ) => (chapter: Chapter) => string;
 
+/** Each chapter called by its name source itself: export's default titles. */
+export const sourceChapterTitles: ChapterTitles = () => chapterName;
+
 /** Options of `exportPgn`. */
 export interface ExportOptions {
   /** How export names each chapter's game; the default is the name source itself. */
@@ -144,7 +147,7 @@ export function exportPgn(
   options: ExportOptions = {},
 ): string {
   const walks = chapterWalks(graph);
-  const title = options.title?.(graph) ?? chapterName;
+  const title = (options.title ?? sourceChapterTitles)(graph);
   return graph.chapters
     .map((chapter) => game(walks(chapter.id), chapter, title))
     .join('\n\n');

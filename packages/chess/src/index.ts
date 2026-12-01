@@ -1,5 +1,6 @@
 export {
   exportPgn,
+  sourceChapterTitles,
   type ChapterTitles,
   type ExportOptions,
 } from './pgn/export-pgn';

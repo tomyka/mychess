@@ -1,6 +1,7 @@
 /** The account's training in its export (R-40, S6, R-276). */
 import {
   sideSchema,
+  sourceChapterTitles,
   type ChapterTitles,
   type RepertoireGraph,
 } from '@mychess/chess';
@@ -16,7 +17,7 @@ import { chapterLearning, reviewResults, reviews } from '../training-schema';
 /**
  * The account's training (S6): its Reviews and every result it sent, each
  * move as notes are, and the chapters it started (R-276) by repertoire name
- * and chapter title; never a repertoire id.
+ * and chapter title; never a repertoire or chapter id.
  */
 export interface TrainingExport {
   /** By move key. */
@@ -81,9 +82,6 @@ const chapterRowsSchema = z.array(
 );
 
 type ChapterRow = z.infer<typeof chapterRowsSchema>[number];
-
-/** Each chapter titled by its id: the titles when the caller gives none. */
-const idTitles: ChapterTitles = () => (chapter) => chapter.id;
 
 /** The titles of the chapters of `graph`, by chapter id. */
 function titlesIn(
@@ -159,12 +157,13 @@ function exportedChapters(
 
 /**
  * The account's own Reviews, training results and chapter learning (S6,
- * R-276), each chapter called as `titles` calls it (by default its id).
+ * R-276), each chapter called as `titles` calls it (by default by its name
+ * source, as `exportPgn` does).
  */
 export async function exportedTraining(
   db: Executor,
   id: string,
-  titles: ChapterTitles = idTitles,
+  titles: ChapterTitles = sourceChapterTitles,
 ): Promise<TrainingExport> {
   const reviewRows = reviewRowsSchema.parse(
     await db
