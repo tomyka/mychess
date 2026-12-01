@@ -7,7 +7,7 @@ import { requireOnboarded } from '../../../server/session';
 import { PageHeader } from '../../shell/page-header';
 import { CONTENT } from '../../surfaces';
 import { useGameDate } from '../game-date';
-import { Opening } from '../games-list';
+import { Opening } from '../opening';
 import { OutcomeBadge } from '../outcome-badge';
 import { GameActions } from './game-actions';
 import { GameViewer } from './game-viewer';
@@ -38,7 +38,7 @@ export default async function GamePage({
 /** The players as the title; when, where, the opening and the outcome under it. */
 function GameHeader({ game }: { readonly game: GameView }): JSX.Element {
   const t = useTranslations('games');
-  const date = useGameDate(game.playedOn);
+  const date = useGameDate(game.playedOn, t('row.unknownDate'));
   return (
     <PageHeader
       back={{ href: ROUTES.games, parent: t('mine') }}
@@ -48,7 +48,7 @@ function GameHeader({ game }: { readonly game: GameView }): JSX.Element {
         <span>
           {date} · {game.event}
         </span>
-        <Opening eco={game.eco} opening={game.opening} />
+        <Opening eco={game.eco} opening={game.opening} as="span" />
         <OutcomeBadge
           outcome={game.outcome}
           label={t(`outcome.${game.outcome}`)}

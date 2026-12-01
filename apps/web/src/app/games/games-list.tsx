@@ -1,4 +1,4 @@
-import { openingVariation, otherSide } from '@mychess/chess';
+import { otherSide } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX } from 'react';
@@ -12,15 +12,9 @@ import type { GameRow } from '../../server/imported-games';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../buttons';
 import { CARD } from '../surfaces';
 import { useGameDate } from './game-date';
+import { Opening } from './opening';
 import { OutcomeBadge } from './outcome-badge';
-
-/** A side's swatch, in the piece colours (tokens.css). */
-const SIDE_SWATCH: Record<GameRow['side'], string> = {
-  white:
-    'size-4 shrink-0 rounded-pill border border-piece-outline bg-piece-white',
-  black:
-    'size-4 shrink-0 rounded-pill border border-piece-outline bg-piece-black',
-};
+import { SIDE_SWATCH } from './side-swatch';
 
 /**
  * My games' rows, newest first, each opening its game; "Show more" while
@@ -96,7 +90,7 @@ function NoGames({ filtered }: { readonly filtered: boolean }): JSX.Element {
  */
 function GameItem({ game }: { readonly game: GameRow }): JSX.Element {
   const t = useTranslations('games');
-  const date = useGameDate(game.playedOn);
+  const date = useGameDate(game.playedOn, t('row.unknownDate'));
   return (
     <li>
       <Link
@@ -116,7 +110,7 @@ function GameItem({ game }: { readonly game: GameRow }): JSX.Element {
           />
         </span>
         <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <Opening eco={game.eco} opening={game.opening} />
+          <Opening eco={game.eco} opening={game.opening} as="span" />
           <span className="flex items-center gap-2 text-sm">
             <span aria-hidden="true" className={SIDE_SWATCH[game.side]} />
             {game.side === 'white' ? t('row.asWhite') : t('row.asBlack')}
@@ -125,18 +119,4 @@ function GameItem({ game }: { readonly game: GameRow }): JSX.Element {
       </Link>
     </li>
   );
-}
-
-/** A game's opening: the ECO code and the name, as the Opponents list writes it. */
-export function Opening({
-  eco,
-  opening,
-}: {
-  readonly eco: string | null;
-  readonly opening: string | null;
-}): JSX.Element | null {
-  const text = [eco, openingVariation(opening) ?? opening]
-    .filter((part) => part !== null)
-    .join(' ');
-  return text === '' ? null : <span className="text-sm">{text}</span>;
 }

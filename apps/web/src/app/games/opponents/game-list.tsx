@@ -1,15 +1,17 @@
-import { openingVariation } from '@mychess/chess';
 import {
   LICHESS_GAME_URL,
   groupByColourAndFamily,
   type ColourSection,
   type OpeningFamilyGroup,
 } from '@mychess/domain';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useId, type JSX, type ReactNode } from 'react';
 import type { SearchSnapshot } from '../../../server/fide-search';
 import { CARD } from '../../surfaces';
+import { useGameDate } from '../game-date';
+import { Opening } from '../opening';
 import { OutcomeBadge } from '../outcome-badge';
+import { SIDE_SWATCH } from '../side-swatch';
 import { familyKey, useFamilyDisclosures } from './use-family-disclosures';
 
 type FoundGame = SearchSnapshot['games'][number];
@@ -30,26 +32,10 @@ const CREDIT_LINKS = {
 /** A game's Lichess link: a 44 px target, centred beside the opening. */
 const GAME_LINK = 'inline-flex min-h-touch items-center text-accent underline';
 
-/** A colour section's swatch, in the piece colours (tokens.css). */
-const COLOUR_SWATCH: Record<FoundGame['colour'], string> = {
-  white:
-    'size-4 shrink-0 rounded-pill border border-piece-outline bg-piece-white',
-  black:
-    'size-4 shrink-0 rounded-pill border border-piece-outline bg-piece-black',
-};
-
 const SECTION_TITLE: Record<FoundGame['colour'], 'asWhite' | 'asBlack'> = {
   white: 'asWhite',
   black: 'asBlack',
 };
-
-/** A game's date (`YYYY-MM-DD`, a calendar day) as the page's language writes it. */
-const DATE_FORMAT = {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-} as const;
 
 /** A group's score at a glance: its numbers in the results' colours. */
 const SCORE_TAGS = {
@@ -92,7 +78,7 @@ function ColourGroups({
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3">
       <h3 id={titleId} className="flex items-center gap-2 text-lg font-bold">
-        <span aria-hidden="true" className={COLOUR_SWATCH[section.colour]} />
+        <span aria-hidden="true" className={SIDE_SWATCH[section.colour]} />
         {t(SECTION_TITLE[section.colour])}
       </h3>
       {section.groups.map((group) => (
@@ -198,12 +184,8 @@ function ExternalLink({
  */
 function GameItem({ game }: { readonly game: FoundGame }): JSX.Element {
   const t = useTranslations('fide');
-  const format = useFormatter();
   const { opponent } = game;
-  const date =
-    game.date === null
-      ? t('dateUnknown')
-      : format.dateTime(new Date(`${game.date}T00:00:00Z`), DATE_FORMAT);
+  const date = useGameDate(game.date, t('dateUnknown'));
   return (
     <li className="flex flex-col gap-1 px-4 pt-3 pb-1">
       <p className="text-sm text-fg-muted">
@@ -221,7 +203,7 @@ function GameItem({ game }: { readonly game: FoundGame }): JSX.Element {
         <OutcomeBadge outcome={game.outcome} label={t(game.outcome)} />
       </p>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <Opening eco={game.eco} opening={game.opening} />
+        <Opening eco={game.eco} opening={game.opening} as="p" />
         {LICHESS_GAME.test(game.url) ? (
           <a
             href={game.url}
@@ -235,22 +217,4 @@ function GameItem({ game }: { readonly game: FoundGame }): JSX.Element {
       </div>
     </li>
   );
-}
-
-/**
- * A game's opening inside its family's group: the ECO code and the
- * variation alone, since the group names the family (#347 F2); the whole
- * name when it has no variation.
- */
-function Opening({
-  eco,
-  opening,
-}: {
-  readonly eco: string | null;
-  readonly opening: string | null;
-}): JSX.Element | null {
-  const text = [eco, openingVariation(opening) ?? opening]
-    .filter((part) => part !== null)
-    .join(' ');
-  return text === '' ? null : <p className="text-sm">{text}</p>;
 }

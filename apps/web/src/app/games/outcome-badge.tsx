@@ -1,17 +1,16 @@
+import type { PlayerOutcome } from '@mychess/domain';
 import type { JSX } from 'react';
 
 /** Every badge has a border, so the outlined ones are no taller. */
 const BADGE =
   'rounded-pill border border-transparent px-2 py-0.5 text-sm font-semibold';
 
-export type BadgeOutcome = 'win' | 'draw' | 'loss' | 'unknown';
-
 /**
  * A game's result. A draw is a neutral pill, filled as Won and Lost are
  * tinted (ux-designer, #381 part 6 sign-off). An unknown result stays
  * outlined and dashed: it is not a result.
  */
-const OUTCOME_BADGE: Record<BadgeOutcome, string> = {
+const OUTCOME_BADGE: Record<PlayerOutcome, string> = {
   win: `${BADGE} bg-success-subtle text-success`,
   draw: `${BADGE} bg-sunken text-fg-muted`,
   loss: `${BADGE} bg-error-subtle text-error`,
@@ -23,7 +22,7 @@ export function OutcomeBadge({
   outcome,
   label,
 }: {
-  readonly outcome: BadgeOutcome;
+  readonly outcome: PlayerOutcome;
   readonly label: string;
 }): JSX.Element {
   return <span className={OUTCOME_BADGE[outcome]}>{label}</span>;
