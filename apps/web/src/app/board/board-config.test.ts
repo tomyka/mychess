@@ -237,7 +237,7 @@ describe('mountConfig', () => {
       { reducedMotion: false, brushes },
       handlers,
     );
-    expect(config.animation).toEqual({ enabled: true, duration: 150 });
+    expect(config.animation).toEqual({ enabled: true, duration: 200 });
   });
 
   it('does not animate when reduced motion is asked for', () => {

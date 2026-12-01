@@ -133,7 +133,7 @@
   --shadow-card: 0 1px 3px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.04);
   --shadow-sheet: 0 -4px 16px rgb(0 0 0 / 0.16);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --duration-move: 150ms; /* piece slide */
+  --duration-move: 200ms; /* piece slide */
   --duration-feedback: 700ms; /* correct/wrong flash and the wrong move's hold */
 
   /* A slow wait's line ("Loading") shows after about a second (no spinner

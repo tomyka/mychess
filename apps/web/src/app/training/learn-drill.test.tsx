@@ -223,7 +223,7 @@ function miss(move: string): void {
 function play(move: string): void {
   drag(move);
   wait(FEEDBACK_MS);
-  wait(150);
+  wait(200);
 }
 
 const panel = () => screen.getByTestId('panel').textContent;
@@ -262,7 +262,7 @@ describe('the learn drill, arrows round', () => {
     // The reply 1...d5 is sliding in: nothing is asked yet.
     expect(panel()).toContain(T.learn.correct);
     expect(panel()).not.toContain(T.learn.arrows);
-    wait(150);
+    wait(200);
     expect(panel()).toContain(T.learn.arrows);
     expect(panel()).not.toContain(T.learn.correct);
   });
@@ -305,7 +305,7 @@ describe('the learn drill, arrows round', () => {
     expect(lastWith('fen')).toBe(fenOf(AFTER_D5));
     expect(lastWith('lastMove')).toEqual(['d7', 'd5']);
     expect(lastWith('movable')?.dests?.size ?? 0).toBe(0);
-    wait(150);
+    wait(200);
     expect(lastWith('movable')?.dests?.size ?? 0).toBeGreaterThan(0);
     expect(arrows()).toEqual(['c1f4']);
     expect(panel()).toContain('1. d4 d5');
@@ -385,11 +385,11 @@ describe('the learn drill, arrows round', () => {
       ['c2', 'c4'],
       ['e7', 'e6'],
     ]) {
-      wait(150);
+      wait(200);
       expect(lastWith('lastMove')).toEqual(reply);
       expect(panel()).toContain(T.learn.leadIn);
     }
-    wait(150);
+    wait(200);
     // Then the last 3 own moves are the player's, as known moves.
     expect(panel()).toContain(T.learn.known);
     expect(arrows()).toEqual([]);
@@ -553,7 +553,7 @@ describe('the learn drill over a whole plan', () => {
     /** One round of `steps`: the replies play themselves. */
     const round = (steps: (typeof lines)[number]['steps']) => {
       for (const step of steps)
-        if (step.kind === 'opponent') wait(150);
+        if (step.kind === 'opponent') wait(200);
         else play(step.move.san);
     };
     for (const [at, line] of lines.entries()) {
@@ -591,7 +591,7 @@ describe('the learn drill in a Black repertoire', () => {
     );
     expect(lastWith('orientation')).toBe('black');
     expect(lastWith('lastMove')).toEqual(['e2', 'e4']);
-    wait(150);
+    wait(200);
     expect(arrows()).toEqual(['c7c5']);
     expect(panel()).toContain(MESSAGES.training.drill.toMove.black);
     drag('c5');
@@ -715,7 +715,7 @@ describe('the two-answers notice in learn (R-54, #330 decision 4)', () => {
     const button = next();
     if (button === null) throw new Error('Next holds the drill');
     fireEvent.click(button);
-    wait(150);
+    wait(200);
     expect(notice()).toBeNull();
     expect(panel()).toContain(T.learn.recall);
   });
@@ -789,7 +789,7 @@ describe('the learn drill with arrows off (R-205, #330 decision 1)', () => {
       const button = next();
       if (button === null) throw new Error('Next holds the drill');
       fireEvent.click(button);
-      wait(150);
+      wait(200);
       expect(note()).toBeNull();
       expect(next()).toBeNull();
       expect(panel()).toContain(T.learn.recall);
@@ -801,7 +801,7 @@ describe('the learn drill with arrows off (R-205, #330 decision 1)', () => {
       const button = next();
       if (button === null) throw new Error('Next holds the drill');
       fireEvent.click(button);
-      wait(150);
+      wait(200);
       drag('Bf4');
       expect(next()).toBeNull();
       wait(FEEDBACK_MS);

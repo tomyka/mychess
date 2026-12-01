@@ -1030,7 +1030,7 @@ selectors with tokens (plan Task 13):
   `board.css` and from script, never through a utility, so `tokens.css`
   keeps it in its own `@theme static` block, which always emits every
   variable. Do not move board tokens back into the main `@theme` block.
-- **Motion:** piece animation `duration-move` (150ms). Chessground animates
+- **Motion:** piece animation `duration-move` (200ms). Chessground animates
   in script, so the global reduced-motion CSS does not reach it: the board
   passes `animation.enabled: false` when `prefers-reduced-motion: reduce`
   matches.

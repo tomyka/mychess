@@ -151,7 +151,7 @@ export interface MountOptions {
 }
 
 /** The `duration-move` token (tokens.css), in milliseconds. */
-export const MOVE_DURATION = 150;
+export const MOVE_DURATION = 200;
 
 /** The configuration a board is created with: view, cursor, brushes, handlers. */
 export function mountConfig(

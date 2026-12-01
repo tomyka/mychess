@@ -278,7 +278,7 @@ describe('the review drill', () => {
     expect(lastWith('lastMove')).toEqual(['d7', 'd5']);
     expect(panel()).toContain('1... d5');
     expect(lastWith('movable')?.dests?.size ?? 0).toBe(0);
-    wait(150);
+    wait(200);
     expect(lastWith('movable')?.dests?.size ?? 0).toBeGreaterThan(0);
     expect(panel()).toContain('1. d4 d5');
     drag('Bf4');
@@ -300,7 +300,7 @@ describe('the review drill', () => {
     wait(FEEDBACK_MS);
     drag('c4');
     expect(kinds()).toEqual(['pass']);
-    wait(150);
+    wait(200);
     drag('Bf4');
     expect(kinds()).toEqual(['pass', 'pass']);
   });
@@ -331,7 +331,7 @@ describe('the review drill', () => {
     expect(kinds()).toEqual(['lapse']);
     expect(panel()).toContain(T.review.correct);
     wait(FEEDBACK_MS);
-    wait(150);
+    wait(200);
     // The lapsed move is asked again at the end (R-78); owing its repeat,
     // it is not finished (R-223).
     expect(counter()).toBe('0 / 2');
@@ -372,7 +372,7 @@ describe('the review drill', () => {
       ground.handlers.after?.('d2', 'd4');
     });
     wait(FEEDBACK_MS);
-    wait(150);
+    wait(200);
     expect(screen.getByRole('main').textContent).toContain(T.review.prompt);
     expect(document.activeElement).toBe(board);
   });
@@ -462,7 +462,7 @@ describe('the review drill', () => {
       const button = next();
       if (button === null) throw new Error('a Next button');
       fireEvent.click(button);
-      wait(150);
+      wait(200);
       expect(screen.queryByRole('note')).toBeNull();
       expect(panel()).toContain('1. d4 d5');
     });
@@ -495,7 +495,7 @@ describe('the review drill', () => {
     renderDrill();
     drag('d4');
     wait(FEEDBACK_MS);
-    wait(150);
+    wait(200);
     drag('Bf4');
     wait(FEEDBACK_MS);
     expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();
@@ -534,7 +534,7 @@ describe('the review drill', () => {
     drag('d4');
     wait(FEEDBACK_MS);
     expect(counter()).toBe('0 / 2');
-    wait(150);
+    wait(200);
     drag('Bf4');
     expect(counter()).toBe('1 / 2');
     wait(FEEDBACK_MS);
@@ -599,13 +599,13 @@ describe('the review drill', () => {
     wait(FEEDBACK_MS);
     drag(right?.san ?? 'no move');
     wait(FEEDBACK_MS);
-    wait(150);
+    wait(200);
     // Inside the step: the next due move.
     expect(panel()).toContain(T.review.prompt);
     drag(moves()[0]?.san ?? 'no move');
     clock.at = new Date(NOW.getTime() + 2 * 60_000);
     wait(FEEDBACK_MS);
-    wait(150);
+    wait(200);
     expect(panel()).toContain(T.review.again);
     expect(lastWith('fen')).toBe(fenOf(START_KEY));
     // The second move is finished; the lapsed one, asked again, is not (R-223).
@@ -640,7 +640,7 @@ describe('the review drill', () => {
       const [move] = legalMoves(positionKey(lastWith('fen') ?? ''));
       drag(move?.san ?? 'no move');
       wait(FEEDBACK_MS);
-      wait(150);
+      wait(200);
     }
     expect(kinds()).toEqual(Array<string>(10).fill('pass'));
     expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();
@@ -802,7 +802,7 @@ describe('the review drill and coach notes (#322, R-174)', () => {
     const button = next();
     if (button === null) throw new Error('a Next button');
     fireEvent.click(button);
-    wait(150);
+    wait(200);
     // 2. Bf4 has no note: the next card shows none, and goes on by itself.
     expect(panel()).toContain('1. d4 d5');
     expect(note()).toBeNull();
@@ -847,7 +847,7 @@ describe('the review drill and coach notes (#322, R-174)', () => {
     const button = next();
     if (button === null) throw new Error('a Next button');
     fireEvent.click(button);
-    wait(150);
+    wait(200);
     expect(hint()).not.toBeNull();
   });
 
