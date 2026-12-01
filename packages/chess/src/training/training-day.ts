@@ -58,8 +58,6 @@ export type StartState =
 export interface TrainingCounts {
   /** Every Review due now across the active repertoires, not cut at a session. */
   readonly due: number;
-  /** The new moves a learn session would teach now. */
-  readonly toLearn: number;
 }
 
 /** Where the active repertoires stand (the Done state's progress bar). */
@@ -294,14 +292,11 @@ export function withLearned(
   return { ...day, reviews, tracked, openChapters, allowance };
 }
 
-/** The due and to-learn counts of `day` at `now`. */
+/** The due count of `day` at `now`. */
 export const trainingCounts = (
   day: TrainingDay,
   now: Date,
-): TrainingCounts => ({
-  due: dueCount(day, now),
-  toLearn: toLearnCount(day),
-});
+): TrainingCounts => ({ due: dueCount(day, now) });
 
 /**
  * What training opens on for `mode` at `now`. A paused repertoire still

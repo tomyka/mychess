@@ -1,16 +1,12 @@
 /**
  * Today's list of repertoires (R-221): each repertoire the player trains,
  * the ones with due moves first (R-207's order), then the rest in learn
- * order (R-145), each with its due count, the new moves a learn session of
- * it alone would teach (R-243), and its R-151 standing for the learned
+ * order (R-145), each with its due count, the button it shows (R-243,
+ * R-273), and its R-151 standing for the learned
  * percentage (R-177) and Mastered (R-178).
  */
 import { repertoireStanding, type Standing } from './coach-progress';
-import {
-  learnChapterOf,
-  repertoireLearn,
-  repertoireToLearn,
-} from './learn-outlook';
+import { learnChapterOf, repertoireLearn } from './learn-outlook';
 import type { TrackedReview } from './move-state';
 import type { TrainingRepertoire } from './scope';
 import { dueByRepertoire, type TrainingDay } from './training-day';
@@ -30,12 +26,6 @@ export interface TodayRow {
   readonly repertoireId: string;
   /** Its Reviews due now, as a review of it alone asks them; 0 when paused. */
   readonly due: number;
-  /**
-   * The new moves a learn session of it alone teaches now
-   * (`repertoireToLearn`): its chapter's, 0 when paused or no chapter may
-   * be learned today.
-   */
-  readonly toLearn: number;
   /** Its button: `todayAction` of its due moves and the chapter it may learn. */
   readonly action: TodayAction;
   /** Its moves' R-151 states and whether it is mastered. */
@@ -87,13 +77,9 @@ function rowOf(
   due: number,
   standing: Standing,
 ): TodayRow {
-  // Reads the day's one learn outlook, planned once for every row. Honours
-  // a focus naming this repertoire; Today's day has none.
-  const toLearn = repertoireToLearn(day, repertoire.id);
   return {
     repertoireId: repertoire.id,
     due,
-    toLearn,
     action: todayAction(due, chapterToStart(day, repertoire.id)),
     standing,
   };

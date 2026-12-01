@@ -47,7 +47,6 @@ const page = (over: Partial<TodayPage> = {}): TodayPage => ({
   displayName: 'Rūta',
   summary: {
     due: 3,
-    toLearn: 0,
     minutes: 1,
     nextDue: null,
     learnRepertoireId: null,
@@ -129,7 +128,6 @@ describe('TodayView (#381 part 2)', () => {
       page({
         summary: {
           due: 0,
-          toLearn: 0,
           minutes: 0,
           nextDue: null,
           learnRepertoireId: null,
@@ -149,7 +147,6 @@ describe('TodayView (#381 part 2)', () => {
       page({
         summary: {
           due: 0,
-          toLearn: 0,
           minutes: 0,
           nextDue: null,
           learnRepertoireId: null,

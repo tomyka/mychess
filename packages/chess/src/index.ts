@@ -178,7 +178,6 @@ export {
   standingOf,
   reconcile,
   repertoireLearn,
-  repertoireToLearn,
   reviewStateSchema,
   reviewCounts,
   reviewProgress,

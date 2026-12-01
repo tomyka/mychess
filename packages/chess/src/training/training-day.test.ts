@@ -954,15 +954,13 @@ describe('dueByRepertoire (R-207)', () => {
 });
 
 describe('trainingCounts', () => {
-  it('is every due Review and the new moves of the chapter it may learn', () => {
+  it('is every due Review, not cut at a session', () => {
     const d = day({
       ...reviewed(reviewIn(E4, -1), reviewIn(NF3, -1)),
-      limits: { reviews: 10 },
+      limits: { reviews: 1 },
     });
-    expect(trainingCounts(d, NOW)).toEqual({ due: 2, toLearn: 2 });
-    expect(
-      trainingCounts({ ...d, ...day({ startedToday: started(1) }) }, NOW),
-    ).toEqual({ due: 0, toLearn: 0 });
+    expect(trainingCounts(d, NOW)).toEqual({ due: 2 });
+    expect(trainingCounts(day(), NOW)).toEqual({ due: 0 });
   });
 });
 

@@ -82,7 +82,7 @@ const STANDING = {
   mastered: false,
 };
 const TRAINING: RepertoireTraining = pageTraining(
-  { counts: { due: 3, toLearn: 5 } },
+  { counts: { due: 3 } },
   STANDING,
 );
 
@@ -315,7 +315,7 @@ describe('AssignedView (R-21, R-102)', () => {
       { changes: { added: [], removed: [], commentsChanged: 2 } },
       pageTraining(
         {
-          counts: { due: 3, toLearn: 5 },
+          counts: { due: 3 },
           learnStates: { c1: ok({ kind: 'continue', count: 5 }) },
         },
         STANDING,

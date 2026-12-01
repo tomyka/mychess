@@ -256,16 +256,6 @@ export function repertoireLearn(
 }
 
 /**
- * The new moves a learn session of `repertoireId` alone teaches now: its
- * chapter's untracked moves when it may be learned; 0 for a paused or
- * unknown repertoire.
- */
-export function repertoireToLearn(day: LearnDay, repertoireId: string): number {
-  const own = ownOutlook(day, repertoireId);
-  return own === undefined ? 0 : newKeys(own.lines).length;
-}
-
-/**
  * The chapter a learn session of `repertoireId` alone teaches (R-273): the
  * day's focus when it names it, else its chapter in progress, else its
  * next with untracked moves; null when none, paused or unknown.

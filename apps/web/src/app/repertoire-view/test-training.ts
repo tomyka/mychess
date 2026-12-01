@@ -18,7 +18,7 @@ type ChapterStandings = RepertoireTraining['chapters'];
 function trainNow(overrides: Partial<TrainNow>): TrainNow {
   return {
     repertoireId: REPERTOIRE,
-    counts: { due: 0, toLearn: 0 },
+    counts: { due: 0 },
     learnStates: {},
     chaptersPerDay: 1,
     limitReached: false,

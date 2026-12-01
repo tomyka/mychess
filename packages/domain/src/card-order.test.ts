@@ -10,7 +10,6 @@ const STANDING: Standing = {
 const row = (repertoireId: string, due = 0): TodayRow => ({
   repertoireId,
   due,
-  toLearn: 0,
   action: due > 0 ? { kind: 'review', count: due } : null,
   standing: STANDING,
 });

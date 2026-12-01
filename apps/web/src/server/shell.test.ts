@@ -41,7 +41,6 @@ const RUTA: Account = {
 
 const summary = (due: number): TodaySummary => ({
   due,
-  toLearn: 0,
   minutes: 0,
   nextDue: null,
   learnRepertoireId: null,

@@ -13,7 +13,7 @@ import {
   chapterToLearn,
   untrackedIn,
 } from './chapter-learning';
-import { learnPlan, type LearnFocus } from './learn-plan';
+import type { LearnFocus } from './learn-plan';
 import {
   chapterLearnStates,
   learnChapterOf,
@@ -23,7 +23,6 @@ import {
   newKeys,
   nextLearnRepertoire,
   repertoireLearn,
-  repertoireToLearn,
   toLearnCount,
   type LearnDay,
 } from './learn-outlook';
@@ -106,7 +105,6 @@ describe('learning one chapter (R-269, R-270)', () => {
   it('has no daily cut, even above the old ten moves', () => {
     const d: LearnDay = { ...BASE, repertoires: [repertoire('q')] };
     expect(toLearnCount(d)).toBe(12);
-    expect(repertoireToLearn(d, 'q')).toBe(12);
   });
 
   it('refuses a focus on another chapter while one is in progress', () => {
@@ -145,7 +143,6 @@ describe('learning one chapter (R-269, R-270)', () => {
     const d = italianDay({ tracked: new Set(playerKeys(italian)) });
     expect(learnStart(d)).toEqual({ kind: 'nothingLeft' });
     expect(learnChapterOf(d, 'a')).toBeNull();
-    expect(repertoireToLearn(d, 'a')).toBe(0);
   });
 
   it('has nothing left for a focus on a chapter the repertoire does not hold', () => {
@@ -318,13 +315,6 @@ describe('learnOutlook: each repertoire alone', () => {
           expect(states).toEqual(expected);
           const chapterId = r.active ? expectedChapter(d, r) : null;
           expect(learnChapterOf(d, r.id)).toBe(chapterId);
-          const drills = repertoireLearn(d, r.id).kind === 'drill';
-          expect(repertoireToLearn(d, r.id) > 0).toBe(drills);
-          const taught =
-            drills && chapterId !== null
-              ? newKeys(learnPlan(r, d.tracked, chapterId)).length
-              : 0;
-          expect(repertoireToLearn(d, r.id)).toBe(taught);
         }
       }),
     );
@@ -342,9 +332,10 @@ describe('learnOutlook: an unscoped session (R-239, R-273)', () => {
         expect(next).toBe(drilling?.id ?? null);
         // No Reviews: Today lists the repertoires in learn order.
         const rows = todayRows(d, NOW);
-        expect(rows.find((row) => row.toLearn > 0)?.repertoireId ?? null).toBe(
-          next,
-        );
+        expect(
+          rows.find((row) => row.action?.kind === 'learn')?.repertoireId ??
+            null,
+        ).toBe(next);
         const chapterId = next === null ? null : learnChapterOf(d, next);
         expect(learnLines(d).every((l) => l.chapterId === chapterId)).toBe(
           true,

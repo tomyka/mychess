@@ -19,13 +19,9 @@ const STANDING = {
   mastered: false,
 };
 
-function trained(
-  due: number,
-  toLearn: number,
-  limitReached = false,
-): RepertoireTraining {
+function trained(due: number, limitReached = false): RepertoireTraining {
   return pageTraining(
-    { repertoireId: ID, counts: { due, toLearn }, limitReached },
+    { repertoireId: ID, counts: { due }, limitReached },
     STANDING,
   );
 }
@@ -35,7 +31,7 @@ const limited = (chaptersPerDay: number): RepertoireTraining =>
   pageTraining(
     {
       repertoireId: ID,
-      counts: { due: 0, toLearn: 0 },
+      counts: { due: 0 },
       chaptersPerDay,
       limitReached: true,
     },
@@ -81,7 +77,7 @@ const assignment = (
 
 describe('SummaryLine (spec, Summary row)', () => {
   it('says the share learned, then Review, on one wrapping row; no Learn today (R-272)', () => {
-    renderLine({ training: trained(4, 9) });
+    renderLine({ training: trained(4) });
     const learned = screen.getByText('64% learned');
     expect(href('Review 4')).toBe(`/training?mode=review&r=${ID}`);
     expect(screen.queryByRole('link', { name: /Learn/u })).toBeNull();
@@ -99,7 +95,7 @@ describe('SummaryLine (spec, Summary row)', () => {
   });
 
   it('draws Review filled, the page’s one primary button, compact and 44px high (R-264, R-275)', () => {
-    renderLine({ training: trained(4, 9) });
+    renderLine({ training: trained(4) });
     const review = screen
       .getByRole('link', { name: 'Review 4' })
       .className.split(/\s+/u);
@@ -116,7 +112,7 @@ describe('SummaryLine (spec, Summary row)', () => {
   });
 
   it('runs the learned bar across the panel on a desktop with the words on its row, Review on the row under it; one wrapping row on a phone (R-266)', () => {
-    renderLine({ training: trained(4, 9) });
+    renderLine({ training: trained(4) });
     const standing = screen.getByText('64% learned').parentElement;
     const row = standing?.parentElement;
     expect(row?.className.split(/\s+/u)).toEqual(
@@ -153,17 +149,17 @@ describe('SummaryLine (spec, Summary row)', () => {
   });
 
   it('never says the due count beside the share learned: Review says it', () => {
-    renderLine({ training: trained(4, 0) });
+    renderLine({ training: trained(4) });
     expect(screen.queryByText(/due/u)).toBeNull();
   });
 
-  it('has no button with nothing due, even with moves to learn: Learn chapter is the chapter’s (R-272, R-275)', () => {
-    renderLine({ training: trained(0, 9) });
+  it('has no button with nothing due: Learn chapter is the chapter’s (R-272, R-275)', () => {
+    renderLine({ training: trained(0) });
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
   it('says the daily limit is reached, in chapters, beside Review (decision 11, R-269)', () => {
-    renderLine({ training: trained(2, 0, true) });
+    renderLine({ training: trained(2, true) });
     expect(
       screen.getByText(/Daily limit reached: 1 chapter a day\./u),
     ).toBeDefined();
@@ -174,7 +170,7 @@ describe('SummaryLine (spec, Summary row)', () => {
   });
 
   it('says the daily limit in one short line with a Change link on a desktop, in Learn chapter’s words for a chapter refused today, the full sentence on a phone (R-256)', () => {
-    renderLine({ training: trained(2, 0, true) });
+    renderLine({ training: trained(2, true) });
     const short = screen.getByText(
       new RegExp(`^${MESSAGES.training.chapter.noneLeftToday}\\.`, 'u'),
     );
@@ -223,19 +219,19 @@ describe('SummaryLine (spec, Summary row)', () => {
   });
 
   it('is nothing in the builder (spec, Summary row)', () => {
-    renderLine({ training: trained(4, 9), mode: 'build' });
+    renderLine({ training: trained(4), mode: 'build' });
     expect(document.body.textContent).toBe('');
   });
 
   it('is nothing in an empty repertoire (spec, Empty repertoire)', () => {
-    renderLine({ training: trained(4, 9), graph: EMPTY });
+    renderLine({ training: trained(4), graph: EMPTY });
     expect(document.body.textContent).toBe('');
   });
 });
 
 describe('SummaryLine: the assigned status strip', () => {
   it('names the coach, a separator, then the deadline with the days left, on the second line', () => {
-    renderLine({ training: trained(4, 9), assignment: assignment() });
+    renderLine({ training: trained(4), assignment: assignment() });
     // One inline run: no flex gap widens the first separator (sign-off).
     const run = screen.getByText('Rimantas V.').parentElement;
     expect(run?.textContent).toBe('Rimantas V. · due Nov 30 · in 4 days');
@@ -294,7 +290,7 @@ describe('SummaryLine: the assigned status strip', () => {
 
   it('keeps the status strip in a repertoire without chapters, with no row', () => {
     renderLine({
-      training: trained(4, 9),
+      training: trained(4),
       assignment: assignment(),
       graph: EMPTY,
     });

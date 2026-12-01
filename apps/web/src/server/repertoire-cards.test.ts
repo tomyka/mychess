@@ -45,7 +45,6 @@ const SICILIAN = graph('1. e4 c5 2. Nf3 d6 (2... Nc6 3. d4) 3. d4 *');
 const row = (repertoireId: string, over: Partial<TodayRow> = {}): TodayRow => ({
   repertoireId,
   due: 0,
-  toLearn: 0,
   action: null,
   standing: STANDING,
   ...over,
@@ -181,7 +180,6 @@ describe('cardsOf', () => {
 
   it('carries a row’s standing, due and action as the card’s training, nothing else (R-273)', () => {
     const learn = row('a', {
-      toLearn: 4,
       action: { kind: 'learn', chapterId: 'c1' },
     });
     const [card] = cardsOf([own('a', 'Alpha')], [learn]);

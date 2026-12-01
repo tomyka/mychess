@@ -334,7 +334,6 @@ describe('todaySummary (U1-M1-3)', () => {
     // reads this on every page.
     expect(await todaySummary(ROKAS)).toEqual({
       due: 8,
-      toLearn: 0,
       minutes: 2,
       nextDue: null,
       learnRepertoireId: null,
@@ -348,7 +347,6 @@ describe('todaySummary (U1-M1-3)', () => {
     everySnapshot(londonDue([]));
     expect(await todaySummary(ROKAS)).toEqual({
       due: 0,
-      toLearn: 0,
       minutes: 0,
       nextDue: new Date('2026-10-22T08:00:00Z'),
       learnRepertoireId: null,
@@ -360,7 +358,6 @@ describe('todaySummary (U1-M1-3)', () => {
     everySnapshot(NOTHING);
     expect(await todaySummary(ROKAS)).toEqual({
       due: 0,
-      toLearn: 0,
       minutes: 0,
       nextDue: null,
       learnRepertoireId: null,
@@ -388,7 +385,6 @@ describe('todaySummary (U1-M1-3)', () => {
     // The Taimanovas may start its first chapter, whole.
     everySnapshot(untouched);
     expect(await todaySummary(ROKAS)).toMatchObject({
-      toLearn: untrackedCount(TAIMANOV_GRAPH, TAIMANOV_FIRST),
       learnRepertoireId: OTHER,
       learnChapterId: TAIMANOV_FIRST,
     });
@@ -401,7 +397,6 @@ describe('todaySummary (U1-M1-3)', () => {
       ]),
     });
     expect(await todaySummary(ROKAS)).toMatchObject({
-      toLearn: untrackedCount(LONDON_GRAPH, LONDON_FIRST),
       learnRepertoireId: ID,
       learnChapterId: LONDON_FIRST,
     });
@@ -415,7 +410,6 @@ describe('todaySummary (U1-M1-3)', () => {
       openChapters: new Map(),
     });
     expect(await todaySummary(ROKAS)).toMatchObject({
-      toLearn: 0,
       learnRepertoireId: null,
       learnChapterId: null,
     });
@@ -431,13 +425,11 @@ describe('todaySummary (U1-M1-3)', () => {
     };
     everySnapshot({ ...untouched, chaptersPerDayOf: new Map([[ID, 0]]) });
     expect(await todaySummary(ROKAS)).toMatchObject({
-      toLearn: 0,
       learnRepertoireId: null,
     });
     // The same repertoire under the player's default may start a chapter.
     everySnapshot(untouched);
     expect(await todaySummary(ROKAS)).toMatchObject({
-      toLearn: untrackedCount(LONDON_GRAPH, LONDON_FIRST),
       learnRepertoireId: ID,
     });
   });
@@ -453,12 +445,10 @@ describe('todaySummary (U1-M1-3)', () => {
     };
     everySnapshot(reviewOnly);
     expect(await todaySummary(ROKAS)).toMatchObject({
-      toLearn: 0,
       learnRepertoireId: null,
     });
     everySnapshot({ ...reviewOnly, chaptersPerDayOf: new Map([[ID, 1]]) });
     expect(await todaySummary(ROKAS)).toMatchObject({
-      toLearn: untrackedCount(LONDON_GRAPH, LONDON_FIRST),
       learnRepertoireId: ID,
     });
   });
@@ -477,8 +467,6 @@ describe('trainedRows (R-221)', () => {
       {
         repertoireId: ID,
         due: 8,
-        // Every move is tracked: nothing is left to learn.
-        toLearn: 0,
         action: { kind: 'review', count: 8 },
         standing: {
           counts: { notStarted: 0, skipped: 0, due: 8, learned: 0 },
@@ -574,7 +562,7 @@ describe('repertoireTraining', () => {
     expect(await repertoireTraining(ROKAS, ID)).toMatchObject({
       trainable: {
         repertoireId: ID,
-        counts: { due: 3, toLearn: 0 },
+        counts: { due: 3 },
         // Every move is learned: no chapter has anything new.
         learnStates: Object.fromEntries(
           LONDON_GRAPH.chapters.map((c) => [c.id, NOTHING_NEW]),
@@ -679,7 +667,6 @@ describe('repertoireTraining', () => {
       }),
     });
     expect(training?.trainable?.chaptersPerDay).toBe(1);
-    expect(training?.trainable?.counts.toLearn).toBe(firstChapterLeft());
     expect(training?.trainable?.limitReached).toBe(false);
   });
 
@@ -700,7 +687,6 @@ describe('repertoireTraining', () => {
     expect(training?.trainable?.learnStates[LONDON_FIRST]).toEqual(
       ok({ kind: 'start', count: firstChapterLeft() }),
     );
-    expect(training?.trainable?.counts.toLearn).toBe(firstChapterLeft());
     expect(training?.trainable?.limitReached).toBe(false);
   });
 
@@ -709,14 +695,13 @@ describe('repertoireTraining', () => {
     const training = await repertoireTraining(ROKAS, ID);
     expect(training?.trainable?.chaptersPerDay).toBe(0);
     expect(training?.trainable?.learnStates[LONDON_FIRST]).toEqual(NONE_LEFT);
-    expect(training?.trainable?.counts.toLearn).toBe(0);
   });
 
   it('says when today’s chapters are used while moves are left (decision 11)', async () => {
     server.snapshot.mockResolvedValue(fresh(1));
     expect(await repertoireTraining(ROKAS, ID)).toMatchObject({
       trainable: {
-        counts: { due: 0, toLearn: 0 },
+        counts: { due: 0 },
         learnStates: {
           [LONDON_FIRST]: NONE_LEFT,
           [LONDON_SECOND]: NONE_LEFT,
@@ -736,7 +721,6 @@ describe('repertoireTraining', () => {
         chapterId: LONDON_FIRST,
       }),
     });
-    expect(training?.trainable?.counts.toLearn).toBe(firstChapterLeft());
     expect(training?.trainable?.limitReached).toBe(false);
   });
 
@@ -754,7 +738,7 @@ describe('repertoireTraining', () => {
     const training = await repertoireTraining(ROKAS, ID);
     expect(training?.trainable).toMatchObject({
       repertoireId: ID,
-      counts: { due: 2, toLearn: 0 },
+      counts: { due: 2 },
     });
   });
 

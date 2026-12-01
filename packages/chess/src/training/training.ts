@@ -155,7 +155,6 @@ export {
   newKeys,
   nextLearnRepertoire,
   repertoireLearn,
-  repertoireToLearn,
   toLearnCount,
 } from './learn-outlook';
 export type { LearnDay, LearnStart } from './learn-outlook';

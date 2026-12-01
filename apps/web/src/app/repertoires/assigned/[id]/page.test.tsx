@@ -91,10 +91,7 @@ describe('the assigned repertoire page', () => {
     loader.training
       .mockReset()
       .mockResolvedValue(
-        pageTraining(
-          { repertoireId: ID, counts: { due: 3, toLearn: 5 } },
-          NEW_STANDING,
-        ),
+        pageTraining({ repertoireId: ID, counts: { due: 3 } }, NEW_STANDING),
       );
   });
 

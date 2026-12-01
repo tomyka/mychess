@@ -67,7 +67,6 @@ describe('todayPage', () => {
   };
   const SUMMARY: TodaySummary = {
     due: 0,
-    toLearn: 1,
     minutes: 0,
     nextDue: null,
     learnRepertoireId: 'r-1',

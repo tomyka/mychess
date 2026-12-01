@@ -52,7 +52,7 @@ const LONDON_DATA: RepertoirePageData = {
   coachNotes: [],
   forkNotes: [],
   training: pageTraining(
-    { repertoireId: ID, counts: { due: 4, toLearn: 6 } },
+    { repertoireId: ID, counts: { due: 4 } },
     {
       counts: { notStarted: 10, skipped: 0, due: 0, learned: 0 },
       mastered: false,

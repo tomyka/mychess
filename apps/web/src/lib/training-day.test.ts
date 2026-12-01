@@ -127,7 +127,7 @@ describe('a training snapshot as a training day', () => {
       }),
     );
     expect(day.openChapters).toEqual(new Map([['r1', LONDON_CHAPTER]]));
-    expect(trainingCounts(day, NOW).toLearn).toBe(
+    expect(newKeys(learnLines(day)).length).toBe(
       untrackedIn(london, LONDON_CHAPTER, new Set([D4])).length,
     );
     const spent = data({

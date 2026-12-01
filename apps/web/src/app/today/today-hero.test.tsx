@@ -64,7 +64,6 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
             state={state}
             summary={{
               due: 0,
-              toLearn: 0,
               minutes: 0,
               nextDue: null,
               learnRepertoireId: null,
@@ -84,7 +83,6 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
   it('shows the due count and the time before starting, then both ways in', () => {
     renderHero('due', {
       due: 12,
-      toLearn: 5,
       minutes: 2,
       nextDue: NEXT,
       ...LEARN_C1,
@@ -100,7 +98,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
 
   it('offers no chapter when none may be learned today (R-273)', () => {
     // The new moves count is the day's; only the chapter decides Learn.
-    renderHero('due', { due: 4, toLearn: 3, minutes: 1, nextDue: NEXT });
+    renderHero('due', { due: 4, minutes: 1, nextDue: NEXT });
     expect(linkNames()).toEqual([t.start]);
   });
 
@@ -108,7 +106,6 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
     at('2026-10-27T03:30:00Z');
     renderHero('learn', {
       due: 0,
-      toLearn: 2,
       minutes: 0,
       nextDue: NEXT,
       ...LEARN_C1,
@@ -121,7 +118,6 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
   it('starts the chapter the next repertoire in learn order teaches (R-145, R-273)', () => {
     renderHero('learn', {
       due: 0,
-      toLearn: 4,
       minutes: 0,
       nextDue: null,
       learnRepertoireId: 'r-3',
@@ -135,7 +131,6 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
   it('says nothing of the next review when none is scheduled', () => {
     renderHero('learn', {
       due: 0,
-      toLearn: 2,
       minutes: 0,
       nextDue: null,
       ...LEARN_C1,
@@ -145,7 +140,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
 
   it('says all is done, when the next review is, and offers nothing', () => {
     at('2026-10-27T03:30:00Z');
-    renderHero('done', { due: 0, toLearn: 0, minutes: 0, nextDue: NEXT });
+    renderHero('done', { due: 0, minutes: 0, nextDue: NEXT });
     expect(screen.getByText(today.allDone)).toBeDefined();
     expect(screen.getByText('Next review: in 3 h')).toBeDefined();
     expect(linkNames()).toEqual([]);
@@ -158,7 +153,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
     ['2026-10-25T05:00:00Z', 'Next review: October 27 at 08:30'],
   ])('at %s says "%s"', (now, text) => {
     at(now);
-    renderHero('done', { due: 0, toLearn: 0, minutes: 0, nextDue: NEXT });
+    renderHero('done', { due: 0, minutes: 0, nextDue: NEXT });
     expect(screen.getByText(text)).toBeDefined();
   });
 
@@ -170,7 +165,6 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
           state="done"
           summary={{
             due: 0,
-            toLearn: 0,
             minutes: 0,
             nextDue: NEXT,
             learnRepertoireId: null,
@@ -183,7 +177,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
   });
 
   it('welcomes a player with nothing to train and shows the ways to start', () => {
-    renderHero('empty', { due: 0, toLearn: 0, minutes: 0, nextDue: null });
+    renderHero('empty', { due: 0, minutes: 0, nextDue: null });
     expect(screen.getByText(today.welcome)).toBeDefined();
     expect(linkNames()).toEqual([today.create, today.import]);
     expect(href(today.create)).toBe('/repertoires');
@@ -193,7 +187,6 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
   it('keeps every button a 44px target with a focus ring seen on the accent', () => {
     renderHero('due', {
       due: 3,
-      toLearn: 2,
       minutes: 1,
       nextDue: null,
       ...LEARN_C1,

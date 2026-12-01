@@ -91,7 +91,7 @@ const r = MESSAGES.repertoires;
 
 /** The owner's training: 4 due, 9 to learn today, 64% learned. */
 const TRAINING = pageTraining(
-  { repertoireId: ID, counts: { due: 4, toLearn: 9 } },
+  { repertoireId: ID, counts: { due: 4 } },
   {
     counts: { notStarted: 5, skipped: 0, due: 4, learned: 16 },
     mastered: false,
@@ -318,7 +318,7 @@ describe('RepertoireScreen: browsing', () => {
       training: pageTraining(
         {
           repertoireId: ID,
-          counts: { due: 4, toLearn: 9 },
+          counts: { due: 4 },
           learnStates: { c1: ok({ kind: 'start', count: 9 }) },
         },
         TRAINING.standing,
@@ -343,7 +343,7 @@ describe('RepertoireScreen: browsing', () => {
       training: pageTraining(
         {
           repertoireId: ID,
-          counts: { due: 4, toLearn: 9 },
+          counts: { due: 4 },
           learnStates: { c1: ok({ kind: 'start', count: 9 }) },
         },
         TRAINING.standing,
