@@ -110,7 +110,11 @@ const STREAM = 'the Lichess games stream';
 
 const PERF_TYPE = /^[a-z]+$/;
 
-/** Only rated games are asked for; the perfs are the caller's. */
+/**
+ * The query's fixed tail, after `max`: newest first, the PGN in the JSON line,
+ * with the opening and tags, no clocks or evaluations. `rated=true` and the
+ * perf types (the caller's, the domain's list) come before `max`.
+ */
 const QUERY_AFTER_MAX =
   'sort=dateDesc&pgnInJson=true&opening=true&tags=true&clocks=false&evals=false';
 

@@ -57,8 +57,8 @@ refusal (`lichess.unavailable` for a network error, a timeout, a 429 or a
 
 ## Domain package
 
-- `intakeLichessGames({ games, username })`: for each fetched game it
-  reads the PGN with the chess package's reader (`readGames`), takes the
+- The intake inside `decideLichessBatch` (private to `lichess-games.ts`): for
+  each fetched game it reads the PGN with the chess package's reader (`readGames`), takes the
   player's side from `whiteId` or `blackId` against the username (neither
   matching skips the game as `game.sideUnknown`; it should not happen), sets
   `source` `lichess` and `sourceGameId` to the Lichess id, and validates the
@@ -71,7 +71,7 @@ refusal (`lichess.unavailable` for a network error, a timeout, a 429 or a
 - `decideLichessBatch({ games, dropped, username, window })`: one decision
   for a fetched batch. It keeps the wanted games (rated, standard, a perf in
   `LICHESS_IMPORTED_PERFS`: blitz, rapid, classical, the one owner of that
-  list), runs `intakeLichessGames` on them, counts the ignored, and returns
+  list), runs that intake on them, counts the ignored, and returns
   `{ ready, refused, ignored, cursor, atLimit }`: `cursor` is the newest
   creation time of ALL the games fetched, the ignored included, and null
   when nothing was fetched (leave the cursor alone). `cursorMayAdvance(leftOut)`
