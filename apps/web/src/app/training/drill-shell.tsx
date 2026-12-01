@@ -39,7 +39,8 @@ type StatusKey =
   | 'known'
   | 'arrows'
   | 'blind'
-  | 'recall';
+  | 'recall'
+  | 'leadIn';
 
 /** Each status's look: a right answer, a wrong one, a warning, or the prompt. */
 const TONES: Record<StatusKey, StatusTone> = {
@@ -50,6 +51,7 @@ const TONES: Record<StatusKey, StatusTone> = {
   again: 'due',
   prompt: 'prompt',
   known: 'prompt',
+  leadIn: 'prompt',
   arrows: 'prompt',
   blind: 'prompt',
   recall: 'prompt',

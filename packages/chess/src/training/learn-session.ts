@@ -91,6 +91,10 @@ function autoplayed(
 export const autoplaying = (s: LearnSessionState): boolean =>
   !s.done && autoplayed(s.line, s.lead, s.index);
 
+/** Is the session playing its lead-in now (R-282), not an opponent's reply? */
+export const inLeadIn = (s: LearnSessionState): boolean =>
+  !s.done && s.lead !== null && s.index >= s.lead.from && s.index < s.lead.to;
+
 /**
  * Did the player's own right answer come just before the current step: it
  * is the reply (or the next ask) that follows it, not the round's start?

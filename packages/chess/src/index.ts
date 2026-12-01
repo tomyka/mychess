@@ -148,6 +148,7 @@ export {
   advanceLearn,
   autoplaying,
   followsAnswer,
+  inLeadIn,
   LEAD_OWN_MOVES,
   leadOf,
   allowanceLeft,

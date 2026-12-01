@@ -7,6 +7,7 @@ import {
   autoplaying,
   currentLearnStep,
   followsAnswer,
+  inLeadIn,
   leadOf,
   playLearn,
   startLearnSession,
@@ -379,6 +380,14 @@ describe('the lead-in (R-282)', () => {
     expect(followsAnswer(leadEnd(s))).toBe(false);
     const answered = playLearn(leadEnd(s), 'Nf3', now).state;
     expect(followsAnswer(answered)).toBe(true);
+  });
+  it('is in the lead-in only through its steps, not at an opponent reply or after it', () => {
+    const lead = startLearnSession(second);
+    expect(inLeadIn(lead)).toBe(true);
+    expect(inLeadIn(leadEnd(lead))).toBe(false);
+    // A first line's opening reply is the opponent's, not a lead-in.
+    expect(inLeadIn(startLearnSession(first))).toBe(false);
+    expect(inLeadIn(startLearnSession({ ...first, steps: [] }))).toBe(false);
   });
   it('learns only the new move though the lead-in is autoplayed', () => {
     const arrows = runRound(startLearnSession(second));

@@ -1,6 +1,6 @@
 'use client';
 
-import { followsAnswer } from '@mychess/chess';
+import { followsAnswer, inLeadIn } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
 import type { DrillProps } from './drill';
@@ -18,7 +18,8 @@ import { useLearnDrill } from './use-learn-drill';
  * What the panel says. 'known' mirrors chess's `kind: 'known'` learn step:
  * a Tracked move, played for its line.
  */
-type PromptKey = 'correct' | 'wrong' | 'known' | 'arrows' | 'blind' | 'recall';
+type PromptKey =
+  'correct' | 'wrong' | 'known' | 'arrows' | 'blind' | 'recall' | 'leadIn';
 
 /**
  * After a right move, the opponent's reply slides in: the answer still
@@ -28,12 +29,17 @@ type PromptKey = 'correct' | 'wrong' | 'known' | 'arrows' | 'blind' | 'recall';
 const answeredAwaitingReply = (state: LearnDrillState): boolean =>
   moveSliding(state) && state.session !== null && followsAnswer(state.session);
 
+/** A move of the line's lead-in is sliding in (R-282): nothing is asked. */
+const leadingIn = (state: LearnDrillState): boolean =>
+  moveSliding(state) && state.session !== null && inLeadIn(state.session);
+
 /**
  * What the panel asks (docs/design/training-screen.md, Learn pass): with
  * arrows off a new move is asked to be played from memory (R-205), not
  * "again". A move the player knows is played for its line.
  */
 function promptOf(state: LearnDrillState): PromptKey {
+  if (leadingIn(state)) return 'leadIn';
   if (state.hold !== null || answeredAwaitingReply(state)) return 'correct';
   if (state.wrong && state.session?.arrow === true) return 'wrong';
   if (askedStep(state)?.kind === 'known') return 'known';

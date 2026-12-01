@@ -181,7 +181,7 @@ lower half of the screen was empty; stacked, it is 880px.
 | Hint (review, R-61) | `board-hint` amber ring with a `board-hint-edge` inner edge on the piece to move | "Hint: move the highlighted piece." as a `due-subtle` / `due` pill; Hint disabled |
 | Learn pass, shown | expected move as a `board-arrow` | "Play the move the arrow shows" |
 | Learn pass, blind retest | no arrow | "Now without the arrow" |
-| Learn pass, lead-in (R-282) | a line that has known own moves before its first new move opens with the board set up to the last 3 of them; those moves and the replies then slide in one after another (`duration-move` each), input locked, then the new move is asked. At the start of both rounds, once per line | the previous prompt stays; no "Correct" for the lead-in |
+| Learn pass, lead-in (R-282) | a line that has known own moves before its first new move opens with the board set up to the last 3 of them; those moves and the replies then slide in one after another (`duration-move` each), input locked, then the new move is asked. At the start of both rounds, once per line | "Here is the line so far" while the lead-in slides; then the new move's usual prompt |
 
 The 700ms are holds, not motion, so reduced motion keeps them; the piece
 slide is already instant there.

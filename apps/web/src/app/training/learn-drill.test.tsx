@@ -339,6 +339,7 @@ describe('the learn drill, arrows round', () => {
     // 1. d4 slides in by itself, with no arrow and nothing asked.
     expect(lastWith('lastMove')).toEqual(['d2', 'd4']);
     expect(arrows()).toEqual([]);
+    expect(panel()).toContain(T.learn.leadIn);
     expect(panel()).not.toContain(T.learn.known);
     // Then the reply, then the new move is asked with its arrow.
     wait(150);
@@ -346,6 +347,7 @@ describe('the learn drill, arrows round', () => {
     expect(arrows()).toEqual([]);
     wait(150);
     expect(arrows()).toEqual(['c1f4']);
+    expect(panel()).toContain(T.learn.arrows);
     expect(recorded).toEqual([]);
     play('Bf4');
     // The blind round opens with the lead-in again, then asks Bf4 blind.

@@ -122,6 +122,7 @@ export {
   autoplaying,
   currentLearnStep,
   followsAnswer,
+  inLeadIn,
   LEAD_OWN_MOVES,
   leadOf,
   playLearn,
