@@ -50,6 +50,18 @@ describe('playerSide (decision 8)', () => {
     expect(playerSide('', ['Rokas'])).toBeNull();
     expect(playerSide('[White "Rokas"', ['Rokas'])).toBeNull();
   });
+  it('ignores a chunk it cannot read, as the import does', () => {
+    const bad = '[White "Rokas"\n\n1. c4 *\n';
+    const name = ['Rokas'];
+    expect(
+      playerSide(game('Rokas', 'X') + bad + game('Rokas', 'Y'), name),
+    ).toBe('white');
+    // the readable games still disagree, or name neither side
+    expect(
+      playerSide(game('Rokas', 'X') + bad + game('X', 'Rokas'), name),
+    ).toBeNull();
+    expect(playerSide(bad + game('A', 'B'), name)).toBeNull();
+  });
   it('flips with the colours: swapping White and Black swaps the side', () => {
     const name = fc.stringMatching(/^[A-Za-z][A-Za-z ]{0,10}[A-Za-z]$/);
     fc.assert(

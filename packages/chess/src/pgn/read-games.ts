@@ -7,12 +7,11 @@
  */
 import { DEFAULT_POSITION } from 'chess.js';
 import { ok, refuse, type Result } from '../result';
-import { chunks } from './chunks';
-import type { ImportRefusal, Skipped } from './import-pgn';
 import { checkLimits, PGN_LIMITS } from './limits';
-import { replay, type ReplayedMove } from './replay';
-import { splitGames, type PgnHeaders } from './split-games';
-import { tokenize } from './tokenize';
+import { replay, type ReplayedMove, type ReplayRefusal } from './replay';
+import type { ImportRefusal, Skipped } from './skipped';
+import type { PgnHeaders, RawGame } from './split-games';
+import { textChunks, type TextChunk } from './text-games';
 
 /** A game of the text that can be kept. */
 export interface ReadGame {
@@ -68,15 +67,19 @@ const startsFromTheStandardPosition = (headers: PgnHeaders): boolean => {
   return fen === undefined || fen === DEFAULT_POSITION;
 };
 
-function readChunk(text: string, game: number): Read {
-  const tokens = tokenize(text);
-  if (!tokens.ok) return skip(game, 'pgn.unreadable');
-  const raw = splitGames(tokens.value);
-  const [only] = raw;
-  // A chunk that holds several games has no single text to keep.
-  if (raw.length !== 1 || only === undefined) {
-    return skip(game, 'pgn.unreadable');
-  }
+/**
+ * The one game a chunk holds. A chunk that is unreadable or holds several
+ * games has no single game, so no single text to keep.
+ */
+function onlyGame(chunk: TextChunk): RawGame | null {
+  if (!chunk.games.ok) return null;
+  const [only] = chunk.games.value;
+  return chunk.games.value.length === 1 && only !== undefined ? only : null;
+}
+
+function readChunk(chunk: TextChunk, game: number): Read {
+  const only = onlyGame(chunk);
+  if (only === null) return skip(game, 'pgn.unreadable');
   if (!startsFromTheStandardPosition(only.headers)) {
     return skip(game, 'game.customStart');
   }
@@ -86,14 +89,37 @@ function readChunk(text: string, game: number): Read {
   }
   const moves = mainLine(movetext.value.moves);
   if (moves.length === 0) return skip(game, 'pgn.noMoves');
-  return ok({ game, pgn: text.trim(), headers: only.headers, moves });
+  const pgn = chunk.text.trim();
+  return ok({ game, pgn, headers: only.headers, moves });
+}
+
+/** Why a stored game's main line could not be read. */
+export type StoredRefusal =
+  { readonly reason: 'pgn.unreadable' } | ReplayRefusal;
+
+/**
+ * The main line of one stored game, in SAN. The upload limits are not applied:
+ * the game was read (and so limited) when it was added, and the text is
+ * trusted. Refused when the text is not exactly one readable game that
+ * replays from the standard start, which a stored game always is, so a caller
+ * may treat a refusal as a guard.
+ */
+export function storedMainLine(pgn: string): Result<string[], StoredRefusal> {
+  const found = textChunks(pgn);
+  const [first] = found;
+  const only =
+    found.length === 1 && first !== undefined ? onlyGame(first) : null;
+  if (only === null) return refuse('pgn.unreadable');
+  const movetext = replay(DEFAULT_POSITION, only.body);
+  if (!movetext.ok) return movetext;
+  return ok(mainLine(movetext.value.moves));
 }
 
 /** Reads `text`'s games; refused over the limits or with no usable game. */
 export function readGames(text: string): Result<ReadGames, ImportRefusal> {
   const limits = checkLimits(text);
   if (!limits.ok) return limits;
-  const pieces = chunks(text).filter((piece) => piece.trim() !== '');
+  const pieces = textChunks(text);
   if (pieces.length > PGN_LIMITS.games) {
     return refuse('pgn.tooManyGames', { limit: PGN_LIMITS.games });
   }

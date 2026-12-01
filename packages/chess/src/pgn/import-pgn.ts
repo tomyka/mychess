@@ -23,57 +23,13 @@ import { RepertoireMoves, type DraftMove } from '../repertoire/moves';
 import { taxonomyNamed } from '../repertoire/naming';
 import { variationWalks } from '../repertoire/walk';
 import type { Result } from '../result';
-import { chunks } from './chunks';
 import { gameNames } from './game-names';
-import { checkLimits, PGN_LIMITS, type LimitRefusal } from './limits';
+import { checkLimits, PGN_LIMITS } from './limits';
 import { markKey } from './marks';
-import {
-  replay,
-  type ReplayedMove,
-  type ReplayedMovetext,
-  type ReplayRefusal,
-} from './replay';
-import { splitGames, type PgnHeaders, type RawGame } from './split-games';
-import { tokenize, type UnreadablePgn } from './tokenize';
-
-/** Why a game of the file was left out; each reason is a message-catalogue key. */
-export type SkipReason =
-  | UnreadablePgn['reason']
-  | ReplayRefusal['reason']
-  | 'pgn.invalidFen'
-  | 'pgn.noMoves'
-  | 'pgn.secondAnswer';
-
-/**
- * What an import left out, by the game's 1-based position among the file's
- * games: a whole game, with the move at fault when there is one, or a
- * second player answer (with its full-move number) and everything below it.
- */
-export type Skipped =
-  | {
-      readonly game: number;
-      readonly reason: 'pgn.secondAnswer';
-      readonly san: string;
-      readonly move: number;
-    }
-  | {
-      readonly game: number;
-      readonly reason: Exclude<SkipReason, 'pgn.secondAnswer'>;
-      readonly san?: string;
-    };
-
-/**
- * A second player answer left out (R-54): `san` at full move `move` of the
- * file's game number `game`.
- */
-export const secondAnswer = (
-  game: number,
-  san: string,
-  move: number,
-): Skipped => ({ game, reason: 'pgn.secondAnswer', san, move });
-
-/** Why a whole file is refused. */
-export type ImportRefusal = LimitRefusal | { reason: 'pgn.noValidGames' };
+import { replay, type ReplayedMove, type ReplayedMovetext } from './replay';
+import { secondAnswer, type ImportRefusal, type Skipped } from './skipped';
+import type { PgnHeaders, RawGame } from './split-games';
+import { textChunks } from './text-games';
 
 export interface ImportedRepertoire {
   readonly graph: RepertoireGraph;
@@ -93,10 +49,9 @@ type Replayed = Result<GoodGame, Skipped>;
 
 /** The file's games; null stands for a chunk the tokenizer cannot read. */
 function rawGames(text: string): (RawGame | null)[] {
-  return chunks(text).flatMap((chunk) => {
-    const tokens = tokenize(chunk);
-    return tokens.ok ? splitGames(tokens.value) : [null];
-  });
+  return textChunks(text).flatMap((chunk): (RawGame | null)[] =>
+    chunk.games.ok ? [...chunk.games.value] : [null],
+  );
 }
 
 const skipGame = (skipped: Skipped): Replayed => ({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readGames } from './read-games';
+import { readGames, storedMainLine } from './read-games';
 
 const GAME_1 = `[Event "Club"]
 [White "Rokas"]
@@ -67,6 +67,46 @@ describe('readGames', () => {
     expect(readGames('[Event "x"]\n\n1. e4 e4 *')).toEqual({
       ok: false,
       refusal: { reason: 'pgn.noValidGames' },
+    });
+  });
+});
+
+describe('storedMainLine', () => {
+  it('gives the main line of a stored game, sidelines left out', () => {
+    const pgn = '[Event "x"]\n\n1. e4 e5 (1... c5 2. Nf3) 2. Nf3 *';
+    expect(storedMainLine(pgn)).toEqual({
+      ok: true,
+      value: ['e4', 'e5', 'Nf3'],
+    });
+  });
+
+  it('reads a game with comments and move marks', () => {
+    const pgn = GAME_1.replace(
+      '1. e4 e5',
+      '1. e4! {the king pawn [%cal Ge2e4]} e5',
+    );
+    expect(storedMainLine(pgn)).toEqual({
+      ok: true,
+      value: ['e4', 'e5', 'Nf3', 'Nc6'],
+    });
+  });
+
+  it('refuses text that is not one readable game, with a reason', () => {
+    expect(storedMainLine('')).toEqual({
+      ok: false,
+      refusal: { reason: 'pgn.unreadable' },
+    });
+    expect(storedMainLine('[Event "bad"\n\n1. e4 *')).toEqual({
+      ok: false,
+      refusal: { reason: 'pgn.unreadable' },
+    });
+    expect(storedMainLine(`${GAME_1}\n\n${GAME_2}`)).toEqual({
+      ok: false,
+      refusal: { reason: 'pgn.unreadable' },
+    });
+    expect(storedMainLine('[Event "x"]\n\n1. e4 e4 *')).toEqual({
+      ok: false,
+      refusal: { reason: 'pgn.illegalMove', san: 'e4' },
     });
   });
 });

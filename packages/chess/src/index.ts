@@ -4,15 +4,11 @@ export {
   type VariationTitles,
   type ExportOptions,
 } from './pgn/export-pgn';
-export {
-  importPgn,
-  type ImportedRepertoire,
-  type ImportRefusal,
-  type Skipped,
-  type SkipReason,
-} from './pgn/import-pgn';
+export { importPgn, type ImportedRepertoire } from './pgn/import-pgn';
+export type { ImportRefusal, Skipped, SkipReason } from './pgn/skipped';
 export {
   readGames,
+  storedMainLine,
   type GameSkipped,
   type ReadGame,
   type ReadGames,

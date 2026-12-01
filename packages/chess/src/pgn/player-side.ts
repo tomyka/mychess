@@ -5,8 +5,8 @@
  * still chooses.
  */
 import type { Side } from '../repertoire/graph';
-import { splitGames, type PgnHeaders } from './split-games';
-import { tokenize } from './tokenize';
+import type { PgnHeaders } from './split-games';
+import { readableGames } from './text-games';
 
 /**
  * A name as compared: composed letters (a decomposed "ė" matches a composed
@@ -34,7 +34,8 @@ export function sideFromNames(
 /**
  * The colour every game of `text` names one of `names` in, compared without
  * case or surrounding spaces; null when a game names none of them or both
- * sides, the games disagree, there are none, or the text cannot be read.
+ * sides, the games disagree, or there are none. A chunk of the text that
+ * cannot be read is left out, as the import leaves it out.
  */
 export function playerSide(
   text: string,
@@ -42,10 +43,9 @@ export function playerSide(
 ): Side | null {
   const wanted = new Set(names.map(fold).filter((n) => n !== ''));
   if (wanted.size === 0) return null;
-  const tokens = tokenize(text);
-  if (!tokens.ok) return null;
+  // An unreadable chunk is left out, as the import leaves it out.
   const sides = new Set(
-    splitGames(tokens.value).map((g) => sideIn(g.headers, wanted)),
+    readableGames(text).map((g) => sideIn(g.headers, wanted)),
   );
   const [only = null] = sides;
   return sides.size === 1 ? only : null;

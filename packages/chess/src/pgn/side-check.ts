@@ -4,7 +4,8 @@
  * every other one out as a second answer, so most of its games lose moves.
  */
 import { otherSide, type Side } from '../repertoire/graph';
-import { importPgn, type ImportedRepertoire, type Skipped } from './import-pgn';
+import { importPgn, type ImportedRepertoire } from './import-pgn';
+import type { Skipped } from './skipped';
 
 /** The file's games that lost at least one second answer, by number. */
 function gamesLosingAnswers(skipped: readonly Skipped[]): Set<number> {

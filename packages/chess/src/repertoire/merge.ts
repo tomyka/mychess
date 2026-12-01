@@ -8,11 +8,8 @@
  * that adds no move adds no variation, but its comments and NAGs still go to
  * the moves that have none (R-176); its marks do not.
  */
-import {
-  secondAnswer,
-  type ImportedRepertoire,
-  type Skipped,
-} from '../pgn/import-pgn';
+import type { ImportedRepertoire } from '../pgn/import-pgn';
+import { secondAnswer, type Skipped } from '../pgn/skipped';
 import type { Result } from '../result';
 import {
   moveKey,

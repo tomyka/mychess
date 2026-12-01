@@ -10,6 +10,7 @@ import {
   PGN_LIMITS,
   otherSide,
   readGames,
+  storedMainLine,
   type GamePosition,
   type GameSkipped,
   type ImportRefusal,
@@ -289,8 +290,10 @@ export async function myGame(
 ): Promise<GameView | null> {
   const row = await getImportedGame(getDb(), account.id, id);
   if (row === undefined) return null;
-  const read = readGames(row.pgn);
-  const moves = read.ok ? (read.value.games[0]?.moves ?? []) : [];
+  // A stored game was read when it was added, so a refusal here is only a
+  // guard: the page still shows the start position.
+  const line = storedMainLine(row.pgn);
+  const moves = line.ok ? line.value : [];
   return { ...withOutcome(row), positions: gamePositions(moves) };
 }
 
