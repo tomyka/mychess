@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { accountColumns } from './accounts';
 import { iso, notedMove } from './export-values';
 import { forkCoachNotesOf } from './assignments/fork';
+import { gameSyncRows } from './game-sync';
 import { exportedGameRows } from './imported-games';
 import { openForkOffers } from './assignments/offers';
 import { playerAssignments } from './assignments/player-list';
@@ -155,6 +156,11 @@ export interface AccountExport {
     readonly side: Side;
     readonly pgn: string;
     readonly addedAt: string;
+  }[];
+  /** Where the account's game imports stopped (#435), by source; no ids. */
+  readonly gameSync: readonly {
+    readonly source: GameSource;
+    readonly lastGameAt: string;
   }[];
 }
 
@@ -369,6 +375,17 @@ async function exportedGames(
   }));
 }
 
+/** Where the account's game imports stopped (#435), by source. */
+async function exportedGameSync(
+  db: Executor,
+  id: string,
+): Promise<AccountExport['gameSync']> {
+  return (await gameSyncRows(db, id)).map(({ source, lastGameAt }) => ({
+    source,
+    lastGameAt: lastGameAt.toISOString(),
+  }));
+}
+
 /**
  * The requester's own data (R-40, security item 9), with the sessions
  * active at `now` (R-89), the coaching data (R-106, R-139), the
@@ -420,5 +437,6 @@ export async function exportAccount(
     forkCoachNotes: await exportedForkNotes(db, id),
     training: await exportedTraining(db, id, options.variationTitle),
     games: await exportedGames(db, id),
+    gameSync: await exportedGameSync(db, id),
   };
 }

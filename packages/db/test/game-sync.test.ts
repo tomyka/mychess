@@ -1,0 +1,150 @@
+import type { GameToStore, ImportedGameValue } from '@mychess/domain';
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { exportAccount } from '../src';
+import {
+  advanceGameSync,
+  readGameSync,
+  type GameSyncCursor,
+} from '../src/game-sync';
+import { addImportedGamesWithCursor } from '../src/imported-games';
+import { accounts, gameSync, importedGames } from '../src/schema';
+import { signedUpAccount, useTestDatabase } from '../src/testing';
+
+const { db } = useTestDatabase();
+
+const NOW = new Date('2026-12-01T10:00:00Z');
+const T1 = new Date('2026-11-01T10:00:00.123Z');
+const T2 = new Date('2026-11-02T10:00:00.456Z');
+
+const game = (
+  n: number,
+  over: Partial<ImportedGameValue> = {},
+): GameToStore => ({
+  game: n,
+  players: { white: 'Rokas', black: `Opp ${String(n)}` },
+  value: {
+    source: 'lichess',
+    sourceGameId: `abc${String(n)}`,
+    pgn: `1. e4 *${String(n)}`,
+    white: 'Rokas',
+    black: `Opp ${String(n)}`,
+    result: '1-0',
+    playedOn: '2026-11-01',
+    event: 'Rated blitz',
+    eco: null,
+    opening: null,
+    side: 'white',
+    ...over,
+  },
+  fingerprint: `fp-${String(n)}`,
+});
+
+const cursor = { source: 'lichess', lastGameAt: T2 } as const;
+
+const advance = (
+  playerId: string,
+  source: GameSyncCursor['source'],
+  lastGameAt: Date,
+): Promise<void> => advanceGameSync(db, playerId, { source, lastGameAt }, NOW);
+
+beforeEach(async () => {
+  for (const id of ['p1', 'p2']) {
+    await db
+      .insert(accounts)
+      .values(signedUpAccount({ id, email: `${id}@example.lt`, at: NOW }));
+  }
+});
+
+describe('the game sync cursor', () => {
+  it('reads null when there is no row', async () => {
+    expect(await readGameSync(db, 'p1', 'lichess')).toBeNull();
+  });
+
+  it('reads what was advanced', async () => {
+    await advance('p1', 'lichess', T1);
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T1);
+  });
+
+  it('never moves back, and moves forward', async () => {
+    await advance('p1', 'lichess', T2);
+    await advance('p1', 'lichess', T1);
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T2);
+    const later = new Date('2026-11-03T00:00:00Z');
+    await advance('p1', 'lichess', later);
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(later);
+  });
+
+  it('keeps one cursor per player', async () => {
+    await advance('p1', 'lichess', T1);
+    await advance('p2', 'lichess', T2);
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T1);
+    expect(await readGameSync(db, 'p2', 'lichess')).toEqual(T2);
+  });
+
+  it('keeps one cursor per source', async () => {
+    await advance('p1', 'lichess', T1);
+    expect(await readGameSync(db, 'p1', 'pgn')).toBeNull();
+    await advance('p1', 'pgn', T2);
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T1);
+    expect(await readGameSync(db, 'p1', 'pgn')).toEqual(T2);
+  });
+
+  it('stores the games and moves the cursor together', async () => {
+    const added = await addImportedGamesWithCursor(
+      db,
+      'p1',
+      [game(1), game(2)],
+      { now: NOW, cursor },
+    );
+    expect(added.added).toBe(2);
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T2);
+  });
+
+  it('moves the cursor when every game was already stored', async () => {
+    await addImportedGamesWithCursor(db, 'p1', [game(1)], {
+      now: NOW,
+      cursor: { source: 'lichess', lastGameAt: T1 },
+    });
+    const again = await addImportedGamesWithCursor(db, 'p1', [game(1)], {
+      now: NOW,
+      cursor,
+    });
+    expect(again).toEqual({ added: 0, duplicates: 1, notStored: [] });
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T2);
+  });
+
+  it('rolls the cursor back when a game fails to insert', async () => {
+    await advance('p1', 'lichess', T1);
+    // An empty name breaks the imported_games_text_check constraint.
+    const bad = game(2, { white: '' });
+    await expect(
+      addImportedGamesWithCursor(db, 'p1', [game(1), bad], {
+        now: NOW,
+        cursor,
+      }),
+    ).rejects.toThrow();
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T1);
+    expect(
+      await db
+        .select()
+        .from(importedGames)
+        .where(eq(importedGames.playerAccountId, 'p1')),
+    ).toEqual([]);
+  });
+
+  it('is removed with the account', async () => {
+    await advance('p1', 'lichess', T1);
+    await db.delete(accounts).where(eq(accounts.id, 'p1'));
+    expect(await db.select().from(gameSync)).toEqual([]);
+  });
+
+  it('is listed in the account export, and an empty list without one', async () => {
+    expect((await exportAccount(db, 'p1', NOW))?.gameSync).toEqual([]);
+    await advance('p1', 'lichess', T1);
+    await advance('p2', 'lichess', T2);
+    expect((await exportAccount(db, 'p1', NOW))?.gameSync).toEqual([
+      { source: 'lichess', lastGameAt: T1.toISOString() },
+    ]);
+  });
+});

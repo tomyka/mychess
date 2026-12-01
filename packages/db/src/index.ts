@@ -143,8 +143,10 @@ export {
   type CoachNoteRemoval,
 } from './coach-notes';
 export { databaseEnvSchema, databaseUrlSchema } from './config';
+export { readGameSync } from './game-sync';
 export {
   addImportedGames,
+  addImportedGamesWithCursor,
   countImportedGames,
   deleteImportedGame,
   getImportedGame,

@@ -305,6 +305,7 @@ describe('exportAccount', () => {
       repertoires: [],
       personalNotes: [],
       games: [],
+      gameSync: [],
       forkCoachNotes: [],
       training: { reviews: [], results: [], variations: [] },
     });

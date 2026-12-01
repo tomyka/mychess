@@ -4,6 +4,7 @@
 export * from './accounts';
 export * from './audit';
 export * from './coaching';
+export * from './game-sync';
 export * from './imported-games';
 export * from './rate-limits';
 export * from './repertoires';

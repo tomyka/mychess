@@ -16,6 +16,7 @@ import {
 } from '@mychess/domain';
 import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
 import type { Executor } from './client';
+import { advanceGameSync, type GameSyncCursor } from './game-sync';
 import { isUuid } from './ids';
 import { importedGames } from './schema';
 
@@ -153,23 +154,53 @@ export function addImportedGames(
 ): Promise<AddedGames> {
   return db.transaction(async (tx) => {
     await lockPlayer(tx, playerId);
-    let room = roomLeft(await countImportedGames(tx, playerId));
-    let added = 0;
-    let duplicates = 0;
-    const notStored: number[] = [];
-    for (const game of games) {
-      const placed = await place(tx, playerId, game, { room, now });
-      if (placed === 'added') {
-        added += 1;
-        room -= 1;
-      } else if (placed === 'duplicate') {
-        duplicates += 1;
-      } else {
-        notStored.push(game.game);
-      }
-    }
-    return { added, duplicates, notStored };
+    return storeGames(tx, playerId, games, now);
   });
+}
+
+/**
+ * As `addImportedGames`, and moves the import cursor (#435) in the same
+ * transaction, after the lock, whether or not any game was new: a press that
+ * finds only games already stored still moves it. A failed insert rolls both
+ * back.
+ */
+export function addImportedGamesWithCursor(
+  db: Executor,
+  playerId: string,
+  games: readonly GameToStore[],
+  { now, cursor }: { readonly now: Date; readonly cursor: GameSyncCursor },
+): Promise<AddedGames> {
+  return db.transaction(async (tx) => {
+    await lockPlayer(tx, playerId);
+    const result = await storeGames(tx, playerId, games, now);
+    await advanceGameSync(tx, playerId, cursor, now);
+    return result;
+  });
+}
+
+/** The count and inserts of `addImportedGames`; the caller holds the lock. */
+async function storeGames(
+  tx: Executor,
+  playerId: string,
+  games: readonly GameToStore[],
+  now: Date,
+): Promise<AddedGames> {
+  let room = roomLeft(await countImportedGames(tx, playerId));
+  let added = 0;
+  let duplicates = 0;
+  const notStored: number[] = [];
+  for (const game of games) {
+    const placed = await place(tx, playerId, game, { room, now });
+    if (placed === 'added') {
+      added += 1;
+      room -= 1;
+    } else if (placed === 'duplicate') {
+      duplicates += 1;
+    } else {
+      notStored.push(game.game);
+    }
+  }
+  return { added, duplicates, notStored };
 }
 
 /**
