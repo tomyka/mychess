@@ -34,6 +34,7 @@ import { en, format, test } from './support/journey';
 import { ownKeysOf, shareWithCoach } from './support/progress';
 import {
   chip,
+  chooseChapterAt,
   openRepertoireOptions,
   openRepertoires,
   plural,
@@ -160,6 +161,8 @@ const SECOND_NOTE = 'Po 3...Bc5 žaisk c3, tada d4 su tempu.';
  */
 async function stepToBc4(coach: Page): Promise<void> {
   const t = en.repertoires;
+  // The page opens on the chapter list (R-275): the Pianissimo is first.
+  await chooseChapterAt(coach, 0);
   await chip(coach, '1... e5').click();
   const forward = coach.getByRole('button', {
     name: t.nav.forward,

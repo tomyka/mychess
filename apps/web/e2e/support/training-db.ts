@@ -105,3 +105,40 @@ export async function storedReviews(email: string): Promise<StoredReviewRow[]> {
   );
   return z.array(reviewRowSchema).parse(rows);
 }
+
+/** The chapter ids of the repertoire `repertoireId`, in chapter order. */
+export async function chapterIdsOf(repertoireId: string): Promise<string[]> {
+  const { rows } = await query(
+    `select chapter_id from chapters where repertoire_id = $1 order by ord`,
+    [repertoireId],
+  );
+  return z
+    .array(z.object({ chapter_id: z.string() }))
+    .parse(rows)
+    .map((row) => row.chapter_id);
+}
+
+const chapterLearningRowSchema = z.object({
+  chapter_id: z.string(),
+  completed: z.boolean(),
+});
+
+/** One chapter the player started learning (R-270). */
+type ChapterLearningRow = z.infer<typeof chapterLearningRowSchema>;
+
+/**
+ * The chapters the player of `email` started learning, oldest first, and
+ * whether each is closed.
+ */
+export async function chapterLearning(
+  email: string,
+): Promise<ChapterLearningRow[]> {
+  const { rows } = await query(
+    `select chapter_id, completed_at is not null as completed
+     from chapter_learning
+     where player_id = (select id from accounts where email = $1)
+     order by started_at`,
+    [email],
+  );
+  return z.array(chapterLearningRowSchema).parse(rows);
+}

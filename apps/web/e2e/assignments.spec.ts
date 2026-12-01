@@ -39,6 +39,7 @@ import { en, format, test } from './support/journey';
 import {
   backToRepertoire,
   chip,
+  chooseChapterAt,
   openRepertoireOptions,
   typeMove,
 } from './support/repertoires';
@@ -68,6 +69,8 @@ async function expectCoachNote(page: Page, cast: Cast): Promise<void> {
   const { messages } = cast;
   const r = messages.repertoires;
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(ITALIAN);
+  // The page opens on the chapter list (R-275): the Pianissimo is the first.
+  await chooseChapterAt(page, 0);
   await chip(page, `4. c3, ${r.moves.hasComment}`).click();
   const note = page.getByRole('region', {
     name: format(messages.coachNote.byCoach, { name: COACH }),
@@ -224,9 +227,11 @@ async function coachAddsMove(coach: Page, cast: Cast): Promise<void> {
   await coach
     .getByRole('switch', { name: messages.repertoires.mode.build })
     .click();
+  await chooseChapterAt(coach, 0);
   await chip(coach, '8... Ba7').click();
   await typeMove(coach, messages, 'h3');
   await coach.reload();
+  await chooseChapterAt(coach, 0);
   await expect(chip(coach, '9. h3')).toBeVisible();
 }
 
@@ -313,7 +318,9 @@ async function makeOwnCopy(
   // A move the chapter lacks (1.d4 for 1.e4): the board says it is the
   // coach's, with the way to a copy; it opens the Repertoire screen with
   // the copy's question asked (?fork=1). Played on the board: the page
-  // has no typed-move field while browsing (R-240).
+  // has no typed-move field while browsing (R-240). In the first chapter:
+  // the page opens on the chapter list (R-275).
+  await chooseChapterAt(rokas, 0);
   await playOnBoard({ page: rokas, isMobile: false }, 'd2', 'd4');
   await expect(rokas.getByText(messages.assignment.notInChapter)).toBeVisible();
   await rokas.getByRole('link', { name: t.label, exact: true }).click();
@@ -330,6 +337,7 @@ async function makeOwnCopy(
   await expect(rokas).toHaveURL(/\/repertoires\/[0-9a-f-]{36}$/);
   await expect(rokas.getByRole('heading', { level: 1 })).toHaveText(ITALIAN);
   // The fork's 4.c3 has no comment of its own, only the kept note's mark.
+  await chooseChapterAt(rokas, 0);
   await chip(rokas, `4. c3, ${r.moves.hasKeptCoachNote}`).click();
   const kept = rokas.getByRole('list', { name: messages.coachNote.list });
   const byCoach = format(messages.coachNote.byCoach, { name: COACH });

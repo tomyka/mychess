@@ -1,20 +1,22 @@
-// #405 (plan Task 7, R-238, R-239): each repertoire learns within its own
-// daily limit. A fresh player with two own repertoires, the Italian (A) and
-// the Caro-Kann (B), on the default of 10 new moves a day, gives B its own
-// 3 in Settings; learning A to its 10 leaves B's 3 untouched, and Today's
-// hero then opens a learn session of B only.
+// #405 (plan Task 7, R-238, R-239) as #425 made it (R-269, R-273): each
+// repertoire learns within its own chapters a day. A fresh player with two
+// own repertoires, the Italian (A) and the Caro-Kann (B), on the default
+// of one chapter a day, gives B its own 3 in Settings; learning A's first
+// chapter uses A's day and leaves B's untouched, and Today's hero "Learn 1
+// chapter" then opens B's first chapter.
 import {
   expect,
   type APIRequestContext,
   type Locator,
   type Page,
 } from '@playwright/test';
-import { trainingPath } from '../src/lib/routes';
+import { learnPath } from '../src/lib/routes';
 import { importRepertoire } from './support/assignments';
 import { en, newOnboardedAccount, test } from './support/journey';
-import { limitNotice, plural } from './support/repertoires';
+import { chooseChapterAt, limitNotice } from './support/repertoires';
 import { today } from './support/today';
-import { drillToDone, expectCounter, type Drill } from './support/training';
+import { drillToDone, type Drill } from './support/training';
+import { chapterIdsOf } from './support/training-db';
 import {
   ITALIAN,
   ITALIAN_PGN,
@@ -22,6 +24,7 @@ import {
   KARO_KAN,
   KARO_KAN_PGN,
   karoKan,
+  startChapter,
   stat,
   trainLink,
 } from './support/training-cast';
@@ -29,13 +32,13 @@ import {
 /** The default chapters a day a fresh player has (R-269). */
 const DEFAULT_CHAPTERS_PER_DAY = 1;
 
-/**
- * The moves a learn session of A teaches: the old new-moves-a-day limit
- * these journeys were written for. qa rewrites them for chapters in Task 10.
- */
-const A_LEARN_MOVES = 10;
+/** A's first chapter, the Pianissimo: eight White moves. */
+const A_FIRST = 8;
 
-/** B's own chapters a day (R-238). */
+/** B's first chapter, the Advance: eleven Black moves, 1...c6 to 11...Be4. */
+const B_FIRST = 11;
+
+/** B's own chapters a day (R-238, R-269). */
 const B_PER_DAY = 3;
 
 /** The id in a repertoire page's URL. */
@@ -102,33 +105,35 @@ async function limitB(page: Page): Promise<void> {
   );
 }
 
-/** From A's page, learns its day's 10 to the end of the session. */
+/** From A's page, learns its first chapter, whole, to the end of the session. */
 async function learnA(drill: Drill, a: string): Promise<void> {
   const { page } = drill;
   await page.goto(`/repertoires/${a}`);
-  await trainLink(page, en, 'learn', A_LEARN_MOVES).click();
-  await expect(page).toHaveURL(
-    new RegExp(`${escape(trainingPath('learn', a))}$`),
-  );
-  await expectCounter(page, 0, A_LEARN_MOVES);
+  await startChapter(page, 0, A_FIRST);
   await drillToDone(drill);
   await expect(stat(page, en.training.done.learned)).toHaveText(
-    String(A_LEARN_MOVES),
+    String(A_FIRST),
   );
 }
 
-/** A's page says its day is used, and offers no learning. */
+/** A's page says its day is used, and its next chapter cannot start. */
 async function expectAUsed(page: Page, a: string): Promise<void> {
   await page.goto(`/repertoires/${a}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(ITALIAN);
-  // The notice's count is the day's limit: now chapters (R-269).
+  // The notice's count is the day's limit, in chapters (R-269).
   await expect(
     limitNotice(page, en, DEFAULT_CHAPTERS_PER_DAY).text,
   ).toBeVisible();
-  await expect(trainLink(page, en, 'learn', A_LEARN_MOVES)).toHaveCount(0);
+  await chooseChapterAt(page, 1);
+  await expect(
+    page.getByRole('button', {
+      name: en.training.chapter.learnPlain,
+      exact: true,
+    }),
+  ).toHaveAccessibleDescription(en.training.chapter.noneLeftToday);
 }
 
-test('R-238/R-239: each repertoire learns within its own daily limit; Today opens the one with moves left', async ({
+test('R-238/R-239, R-269, R-273: each repertoire learns within its own chapters a day; Today opens the next chapter of the one with chapters left', async ({
   page,
   request,
   isMobile,
@@ -138,15 +143,20 @@ test('R-238/R-239: each repertoire learns within its own daily limit; Today open
   await limitB(page);
   await learnA({ page, messages: en, books: [italian, karoKan], isMobile }, a);
   await expectAUsed(page, a);
-  // B's page: its own 3 are all still there.
+  // B's page: its first chapter may still start.
   await page.goto(`/repertoires/${b}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(KARO_KAN);
-  await expect(trainLink(page, en, 'learn', B_PER_DAY)).toBeVisible();
-  // Today's hero: Learn opens B only, with its 3.
+  await chooseChapterAt(page, 0);
+  await expect(trainLink(page, en, 'learn', B_FIRST)).toBeVisible();
+  // Today's hero: Learn 1 chapter opens B's first chapter.
+  const [first = ''] = await chapterIdsOf(b);
   await page.goto('/');
   const learn = today(page, en).getByRole('link', {
-    name: plural(en.training.today.learn, { count: B_PER_DAY }),
+    name: en.training.today.learn,
     exact: true,
   });
-  await expect(learn).toHaveAttribute('href', trainingPath('learn', b));
+  await expect(learn).toHaveAttribute(
+    'href',
+    learnPath(b, { chapterId: first }),
+  );
 });

@@ -17,7 +17,7 @@ import {
   repertoireCard,
 } from './support/repertoires';
 import { rowAction, todayList, todayRow } from './support/today';
-import { drillToDone, ownKeys } from './support/training';
+import { drillToDone, expectCounter, ownKeys } from './support/training';
 import {
   ITALIAN,
   ITALIAN_PGN,
@@ -25,6 +25,10 @@ import {
   KARO_KAN_PGN,
   italian,
   karoKan,
+  london,
+  LONDON,
+  LONDON_FIRST,
+  rokasWithLondon,
 } from './support/training-cast';
 
 const t = en.repertoires.list;
@@ -38,7 +42,7 @@ const filterChoice = (page: Page, name: string): Locator =>
     .getByRole('navigation', { name: t.filter, exact: true })
     .getByRole('link', { name, exact: true });
 
-/** Any card button within `scope`: Review N or Learn N new. */
+/** Any card button within `scope`: Review N or Learn 1 chapter. */
 const anyAction = (scope: Locator): Locator =>
   scope
     .getByRole('link', {
@@ -157,3 +161,26 @@ test(
     await expectAllUpToDate(page);
   },
 );
+
+test('R-243, R-273: a card with a chapter left today offers Learn 1 chapter, which learns its next chapter; once the day’s chapter is used, none', async ({
+  page,
+  request,
+  isMobile,
+}) => {
+  test.setTimeout(180_000);
+  const { id } = await rokasWithLondon(page, request);
+  await openRepertoires(page, en);
+  const card = repertoireCard(page.getByRole('main'), LONDON);
+  await expect(rowAction(card, en)).toHaveAttribute(
+    'href',
+    `/training?mode=learn&r=${id}`,
+  );
+  await rowAction(card, en).click();
+  // The first chapter, whole: the default one chapter a day (R-269).
+  await expectCounter(page, 0, LONDON_FIRST);
+  await drillToDone({ page, messages: en, books: [london], isMobile });
+  // From the training page, which has no tab bar.
+  await page.goto('/repertoires');
+  await expect(card).toBeVisible();
+  await expect(anyAction(card)).toHaveCount(0);
+});

@@ -1,6 +1,7 @@
 // #381 (plan Task 14, steps 3 and 4) and #415 (R-253 to R-256): the
-// repertoire page's layout as a player meets it. The chapter line starts
-// closed at every width; on a phone the comment strip stays pinned while
+// repertoire page's layout as a player meets it. The page opens on the
+// chapter list with no moves, and a chapter opened from it is headed
+// "Ch 1/8 · <title>" (R-275); the comment strip stays pinned while
 // the board row steps; there is no "I know this" (R-274); the steps sit
 // in the bar under the board on a desktop (R-253); choosing a move there
 // scrolls only the move list's box, never the page (finding 8), and the
@@ -25,7 +26,9 @@ import {
   chapterLine,
   chip,
   chooseChapter,
+  chooseChapterAt,
   chapterHeading,
+  openChapters,
   distinctTitle,
   plural,
 } from './support/repertoires';
@@ -54,15 +57,21 @@ const ENGLISH_ATTACK = distinctTitle(en, {
   move: '6. Be3',
 });
 
-/** The chapter line is closed on load, at every width: its list is not there. */
-async function expectChapterLineClosed(page: Page): Promise<void> {
-  const line = chapterHeading(page);
-  await expect(line).toHaveAttribute('aria-expanded', 'false');
-  await expect(line).toContainText(
+/**
+ * The page opens on the chapter list, with no moves and no chapter
+ * heading; the first row opens the Pianissimo, headed "Ch 1/8 ·" (R-275).
+ */
+async function openFirstFromList(page: Page): Promise<void> {
+  const list = await openChapters(page);
+  await expect(list.getByRole('listitem')).toHaveCount(
+    italian.graph.chapters.length,
+  );
+  await expect(chapterHeading(page)).toHaveCount(0);
+  await expect(chip(page, '1... e5')).toHaveCount(0);
+  await chooseChapterAt(page, 0);
+  await expect(chapterHeading(page)).toContainText(
     chapterLine(en, 1, italian.graph.chapters.length),
   );
-  const list = String(await line.getAttribute('aria-controls'));
-  await expect(page.locator(`[id="${list}"]`)).toHaveCount(0);
 }
 
 /**
@@ -89,7 +98,7 @@ async function stepToCommentedMove(page: Page): Promise<void> {
 }
 
 test(
-  '#381: the chapter line starts closed; stepping with the board row keeps the comment strip in view; no I know this (R-274)',
+  '#381, R-275: the page opens on the chapter list; in a chapter, stepping with the board row keeps the comment strip in view; no I know this (R-274)',
   { tag: '@mobile' },
   async ({ page, request }) => {
     test.setTimeout(180_000);
@@ -99,7 +108,9 @@ test(
       side: 'white',
       name: ITALIAN,
     });
-    await expectChapterLineClosed(page);
+    // Afresh, not on the chapter the import links to.
+    await page.goto(page.url().replace(/\?.*$/, ''));
+    await openFirstFromList(page);
     await stepToCommentedMove(page);
     await expect(
       page.getByRole('button', { name: 'I know this', exact: true }),

@@ -20,7 +20,6 @@ import { storedReviews } from './support/training-db';
 import {
   answer,
   drillToDone,
-  expectCounter,
   nextButton,
   setTrainingLimits,
   type Drill,
@@ -33,9 +32,12 @@ import {
   arrow,
   catalan,
   italian,
+  startChapter,
   stat,
-  trainLink,
 } from './support/training-cast';
+
+/** The Catalan's first chapter's White moves, 1.d4 to 21.Rdc1. */
+const CATALAN_FIRST = 21;
 
 /** The coach's comments on 3.Bc4 and 4.c3 (fixtures/italiskoji.pgn). */
 const BC4_COMMENT = 'Rikis taikosi į f7 langelį.';
@@ -55,8 +57,8 @@ test('D-M1 arrows off (R-205): Dovydas learns blind: no arrow, a right move lear
     name: CATALAN,
   });
   const drill: Drill = { page, messages: en, books: [catalan], isMobile };
-  await trainLink(page, en, 'learn', 10).click();
-  await expectCounter(page, 0, 10);
+  // The first chapter, whole (R-269).
+  await startChapter(page, 0, CATALAN_FIRST);
   // The first new move: asked without its arrow.
   await expect(arrow(page)).toHaveCount(0);
   const first = await answer(drill);
@@ -76,10 +78,12 @@ test('D-M1 arrows off (R-205): Dovydas learns blind: no arrow, a right move lear
   await expect(page.getByText(en.training.learn.wrong)).toBeVisible();
   await expect(arrow(page)).toHaveCount(1);
   await drillToDone(drill);
-  await expect(stat(page, en.training.done.learned)).toHaveText('10');
+  await expect(stat(page, en.training.done.learned)).toHaveText(
+    String(CATALAN_FIRST),
+  );
   await expect(async () => {
     const reviews = await storedReviews(email);
-    expect(reviews).toHaveLength(10);
+    expect(reviews).toHaveLength(CATALAN_FIRST);
     for (const review of reviews) expect(review.learned_at).not.toBeNull();
   }).toPass({ timeout: 10_000 });
 });
@@ -105,7 +109,8 @@ async function rokasLearnsAssigned(coach: Page, cast: Cast): Promise<Page> {
   await rokas.goto('/');
   await rokas.getByRole('link', { name: ITALIAN, exact: true }).click();
   await expect(rokas).toHaveURL(/\/repertoires\/assigned\//);
-  await trainLink(rokas, en, 'learn', 8).click();
+  // The Pianissimo, the first chapter: its eight White moves.
+  await startChapter(rokas, 0, 8);
   return rokas;
 }
 
@@ -123,7 +128,6 @@ test(
     };
     try {
       const rokas = await rokasLearnsAssigned(coach, cast);
-      await expectCounter(rokas, 0, 8);
       const drill: Drill = {
         page: rokas,
         messages: en,

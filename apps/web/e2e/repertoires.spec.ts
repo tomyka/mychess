@@ -22,6 +22,7 @@ import {
   chapterLine,
   chip,
   chooseChapter,
+  chooseChapterAt,
   createRepertoire,
   chapterHeading,
   distinctTitle,
@@ -182,6 +183,8 @@ async function checkLondon(
 ): Promise<void> {
   const t = messages.repertoires;
   await page.reload();
+  // The page opens on the chapter list (R-275); the London is one chapter.
+  await chooseChapterAt(page, 0);
   await expect(chip(page, '8. Bd3')).toBeVisible();
   // R-261: the 1...Nf6 line shows its first six half-moves, its other
   // eight behind "... 8 more".
@@ -193,8 +196,8 @@ async function checkLondon(
     })
     .click();
   await expect(chip(page, '8. O-O')).toBeVisible();
-  // The chapter line starts closed, at every width (spec, Chapter line).
-  await expect(chapterHeading(page)).toHaveAttribute('aria-expanded', 'false');
+  // The open chapter's heading, under All chapters (R-275).
+  await expect(chapterHeading(page)).toContainText(chapterLine(messages, 1, 1));
   await chip(page, `2. Bf4, ${t.moves.hasComment}`).click();
   await expect(page.getByText(comment)).toBeVisible();
   await expect(
@@ -378,6 +381,7 @@ test('the board takes a move from the keyboard in builder mode', async ({
   await page.keyboard.press('Enter');
   await expect(chip(page, '1. d4')).toHaveAttribute('aria-current', 'true');
   await page.reload();
+  await chooseChapterAt(page, 0);
   await expect(chip(page, '1. d4')).toBeVisible();
 });
 

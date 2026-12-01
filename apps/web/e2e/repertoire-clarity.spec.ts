@@ -1,18 +1,12 @@
 // #419 (R-260 to R-266): the repertoire page made clearer. A first-level
 // variation longer than six half-moves shows six and "... N more" (R-261),
 // with a run nested in it folded to a "+N" badge (R-262); on a desktop the
-// bar under the board names the current move and its opening (R-263), the
-// panel card ends level with that bar (R-265), the title is 18px (R-266),
-// and Learn today is the page's one filled action, Learn this line and
-// chapter text links (R-264); the page never scrolls. Rokas's London
-// (docs/personas/u1400.md) and Dovydas's long chapter
-// (docs/personas/2000plus.md).
-import {
-  namedPositions,
-  openingOnPath,
-  type RepertoireGraph,
-  type RepertoireMove,
-} from '@mychess/chess';
+// bar under the board holds the steps and Learn chapter only, no move or
+// opening text (R-275, which superseded R-263's), the panel card ends
+// level with that bar (R-265), the title is 18px (R-266), and Learn
+// chapter is tonal: Review is the page's one filled button (R-264, R-275);
+// the page never scrolls. Rokas's London (docs/personas/u1400.md) and
+// Dovydas's long chapter (docs/personas/2000plus.md).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { fixture, importRepertoire } from './support/assignments';
 import { en, format, newOnboardedAccount, test } from './support/journey';
@@ -22,9 +16,8 @@ import {
   expectNoPageScroll,
   settle,
 } from './support/page-layout';
-import { chip, learnChapter, plural } from './support/repertoires';
-import { bookOf } from './support/training';
-import { dovydasWithLongChapter, longChapter } from './support/training-cast';
+import { anyCount, chip, learnChapter, plural } from './support/repertoires';
+import { dovydasWithLongChapter } from './support/training-cast';
 
 /**
  * Rokas's London with Black's 3...c5 (fixtures/londono-variantai.pgn): a
@@ -33,31 +26,6 @@ import { dovydasWithLongChapter, longChapter } from './support/training-cast';
  */
 const LONDON = 'Londono sistema';
 const LONDON_PGN = fixture('londono-variantai.pgn');
-const london = bookOf(LONDON_PGN, 'white', LONDON);
-
-/** The moves `sans` from `graph`'s first chapter's root. */
-function pathAlong(
-  graph: RepertoireGraph,
-  sans: readonly string[],
-): RepertoireMove[] {
-  let key = graph.chapters[0]?.rootKey ?? '';
-  return sans.map((san) => {
-    const move = graph.moves.find((m) => m.from === key && m.san === san);
-    if (move === undefined) throw new Error(`no ${san} at ${key}`);
-    key = move.to;
-    return move;
-  });
-}
-
-/** What the desktop bar says of the opening at the end of `sans` (R-263). */
-function openingText(graph: RepertoireGraph, sans: readonly string[]): string {
-  const opening = openingOnPath(pathAlong(graph, sans), namedPositions(graph));
-  if (opening === null) throw new Error(`${sans.join(' ')} names no opening`);
-  return format(en.repertoires.bar.opening, {
-    code: opening.code,
-    name: opening.name,
-  });
-}
 
 /** The bar under the board: the frame's cell that holds the steps. */
 const barOf = (page: Page): Locator =>
@@ -68,27 +36,19 @@ const barOf = (page: Page): Locator =>
     }),
   });
 
-/** The bar's current move and opening: shown on a desktop, hidden below `lg`. */
-async function expectBarSays(
+/** The bar names none of `moves` (R-275): it holds the steps and Learn chapter. */
+async function expectBarSaysNone(
   page: Page,
-  isMobile: boolean,
-  texts: readonly string[],
+  moves: readonly string[],
 ): Promise<void> {
-  for (const text of texts) {
-    const line = barOf(page).getByText(text, { exact: true });
-    if (isMobile) await expect(line).toBeHidden();
-    else await expect(line).toBeVisible();
-  }
+  for (const move of moves)
+    await expect(barOf(page).getByText(move, { exact: true })).toHaveCount(0);
 }
-
-/** Along 3...c5 to 6.Qb3, its last shown move, then 6...c4, its first hidden one. */
-const TO_QB3 = ['d4', 'd5', 'Bf4', 'Nf6', 'e3', 'c5', 'c3', 'Nc6', 'Nd2'];
-const TO_C4 = [...TO_QB3, 'Qb6', 'Qb3', 'c4'];
 
 test(
   '#419 R-261: a first-level variation over six half-moves shows six and "... N more", opens and folds on a click, and opens by itself while the current move is in it',
   { tag: '@mobile' },
-  async ({ page, request, isMobile }) => {
+  async ({ page, request }) => {
     test.setTimeout(180_000);
     await newOnboardedAccount(page, request, 'Rokas Petrauskas');
     await importRepertoire(page, en, {
@@ -136,10 +96,7 @@ test(
     // A step on from its last shown move goes into the rest, which opens by
     // itself, with no control to hide the current move.
     await chip(page, '6. Qb3').click();
-    await expectBarSays(page, isMobile, [
-      '6. Qb3',
-      openingText(london.graph, [...TO_QB3, 'Qb6', 'Qb3']),
-    ]);
+    await expectBarSaysNone(page, ['6. Qb3']);
     await page
       .getByRole('button', { name: en.repertoires.nav.forward, exact: true })
       .click();
@@ -147,10 +104,7 @@ test(
     await expect(hidden).toBeVisible();
     await expect(more).toHaveCount(0);
     await expect(folds).toHaveCount(0);
-    await expectBarSays(page, isMobile, [
-      '6... c4',
-      openingText(london.graph, TO_C4),
-    ]);
+    await expectBarSaysNone(page, ['6... c4']);
     // Back on the main line, the variation is shortened again.
     await chip(page, '3... e6').click();
     await expect(more).toHaveAttribute('aria-expanded', 'false');
@@ -196,7 +150,32 @@ async function expectOneFilledAction(page: Page): Promise<void> {
   expect(await background(learn)).not.toBe(await background(current));
 }
 
-test('#419 R-263 to R-266: on a desktop the bar names the move and its opening, the card ends level with it, the title is 18px, Learn today is the one filled action, and the page never scrolls', async ({
+/**
+ * The bar holds Learn chapter, then the steps (R-275): Learn chapter
+ * comes first in the DOM, and the bar has no other words.
+ */
+async function expectBarHoldsLearnAndSteps(page: Page): Promise<void> {
+  const bar = barOf(page);
+  const learn = bar.getByRole('link', {
+    name: anyCount(en.training.chapter.learn),
+  });
+  await expect(learn).toBeVisible();
+  await expect(bar).toHaveText((await learn.textContent()) ?? '');
+  const start = bar.getByRole('button', {
+    name: en.repertoires.nav.start,
+    exact: true,
+  });
+  const learnFirst = await learn.evaluate(
+    (node, other) =>
+      (node.compareDocumentPosition(other) &
+        Node.DOCUMENT_POSITION_FOLLOWING) !==
+      0,
+    await start.elementHandle(),
+  );
+  expect(learnFirst).toBe(true);
+}
+
+test('#419, #425 R-265, R-266, R-275: on a desktop the bar holds Learn chapter and the steps only, the card ends level with it, the title is 18px, Learn chapter is not filled, and the page never scrolls', async ({
   page,
   request,
   isMobile,
@@ -211,21 +190,15 @@ test('#419 R-263 to R-266: on a desktop the bar names the move and its opening, 
     'font-size',
     '18px',
   );
-  // R-263: at the root the bar has the steps alone; a move, then a step
-  // forward, name the move and the opening of its position.
-  const bar = barOf(page);
-  await expect(bar.getByText('1. b4', { exact: true })).toHaveCount(0);
+  // R-275: at the root, on a move and a step forward, the bar says no
+  // move and no opening: Learn chapter and the steps only.
+  await expectBarHoldsLearnAndSteps(page);
   await chip(page, '1. b4').click();
-  await expectBarSays(page, false, [
-    '1. b4',
-    openingText(longChapter.graph, ['b4']),
-  ]);
+  await expectBarHoldsLearnAndSteps(page);
   await page.getByRole('button', { name: t.nav.forward, exact: true }).click();
   await expect(chip(page, '1... f5')).toHaveAttribute('aria-current', 'true');
-  await expectBarSays(page, false, [
-    '1... f5',
-    openingText(longChapter.graph, ['b4', 'f5']),
-  ]);
+  await expectBarSaysNone(page, ['1. b4', '1... f5']);
+  await expectBarHoldsLearnAndSteps(page);
   await expectOneFilledAction(page);
   // R-265: the card ends level with the bar; the page never scrolls.
   for (const size of LEVEL_SIZES) await expectCardLevelWithBar(page, size);
@@ -233,9 +206,4 @@ test('#419 R-263 to R-266: on a desktop the bar names the move and its opening, 
     await page.setViewportSize(size);
     await expectNoPageScroll(page);
   }
-  // Back to the start: the bar names no move.
-  await page.setViewportSize(LEVEL_SIZES[0]);
-  await page.getByRole('button', { name: t.nav.start, exact: true }).click();
-  await expect(bar.getByText('1... f5', { exact: true })).toHaveCount(0);
-  await expect(bar.getByText('1. b4', { exact: true })).toHaveCount(0);
 });
