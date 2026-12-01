@@ -70,8 +70,16 @@ Lapses, goals or coach visibility.
   `chesscom`), nullable `sourceGameId`, players, result, date, event, ECO,
   opening, `side`. Text fields use the broadcast rules (single line, capped,
   no control or bidi characters). Issue messages are catalogue keys.
-- `resolveSide(headers, choice, names)` returns a `Result`; the refusal is
-  `game.sideUnknown`.
+- `intakeGames({ games, side, names })` is the one intake module: for every
+  game read it resolves the side (a chosen side, or `auto` from the names
+  through chess's `sideFromNames`; neither or both matching is refused as
+  `game.sideUnknown`), validates the stored fields and builds the
+  fingerprint, and returns the games ready to store (`GameToStore`: game
+  number, players, value and fingerprint together) and the refused ones
+  (`GameNotStored`: number, players, reason). `notStoredGames` assembles the
+  summary's not-stored list. The domain builds no display text: a game
+  `readGames` skipped has no players (`players` is null) and the catalogue
+  words the line.
 - `roomLeft(stored)` is what is left under the cap (5,000); the repository
   stores games in order until it is used up (a duplicate takes no room) and
   the rest are reported as `games.limitReached`.
@@ -108,10 +116,12 @@ Constraints: unique `(player_id, content_hash)`; partial unique
 result, side and text length. Index `(player_id, played_on desc)`. The
 migration is generated from the Drizzle schema and reviewed.
 
-Repository: `addMany` (cap check and insert in one transaction; returns
-added, duplicates and the not-stored remainder), `list` (paged, filtered by
-side and result), `get` (by id, scoped to the player), `setSide`, `delete`,
-`count`. Every query filters on the session player (Q26).
+Repository: `addImportedGames` (cap check, dedup and insert in one
+transaction under a lock on the account row; returns added, duplicates and
+the game numbers the cap left out), `listImportedGames` (paged, filtered by
+side and result), `getImportedGame` (by id, scoped to the player),
+`setImportedGameSide`, `deleteImportedGame`, `countImportedGames`. Every
+query filters on the session player (Q26).
 
 ## Upload flow
 
@@ -121,10 +131,10 @@ side and result), `get` (by id, scoped to the player), `setSide`, `delete`,
   sending; the file and paste step is shared with the repertoire import
   rather than copied.
 - Server action: `requireOnboarded()`, zod-parse `{ text, side }`, call the
-  use case `addImportedGames(account, input)`. No rules in the action.
+  use case `addGames(account, input, now, names)`. No rules in the action.
   The player is always the session account.
-- Use case: `splitPgnGames`, `resolveSide` per game, `gameContentHash`,
-  `capacityFor`, `addMany`.
+- Use case: parse, rate limit, `readGames`, `intakeGames`,
+  `addImportedGames`, `notStoredGames`.
 - Summary on the same page: added, already stored (skipped), and a list of
   games not stored with number, "White vs Black" and a translated reason
   (illegal move, no moves, `game.sideUnknown`, `games.limitReached`, the
@@ -159,8 +169,9 @@ searching inside stored games.
 
 ## Testing
 
-- Chess and domain: unit tests; a fast-check property that the hash ignores
-  comments and tags; `resolveSide` and `capacityFor` table tests.
+- Chess and domain: unit tests; a fast-check property that the fingerprint
+  ignores comments and tags; `intakeGames`, `notStoredGames` and `roomLeft`
+  table tests.
 - DB (Testcontainers): dedup, the cap under concurrent uploads, player
   scoping, cascade on account deletion, filter and paging.
 - Web: component tests for the form, summary, filters and viewer; the
