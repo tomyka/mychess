@@ -9,6 +9,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useId, type JSX, type ReactNode } from 'react';
 import type { SearchSnapshot } from '../../../server/fide-search';
 import { CARD } from '../../surfaces';
+import { OutcomeBadge } from '../outcome-badge';
 import { familyKey, useFamilyDisclosures } from './use-family-disclosures';
 
 type FoundGame = SearchSnapshot['games'][number];
@@ -28,10 +29,6 @@ const CREDIT_LINKS = {
 
 /** A game's Lichess link: a 44 px target, centred beside the opening. */
 const GAME_LINK = 'inline-flex min-h-touch items-center text-accent underline';
-
-/** Every badge has a border, so the outlined ones are no taller. */
-const BADGE =
-  'rounded-pill border border-transparent px-2 py-0.5 text-sm font-semibold';
 
 /** A colour section's swatch, in the piece colours (tokens.css). */
 const COLOUR_SWATCH: Record<FoundGame['colour'], string> = {
@@ -53,18 +50,6 @@ const DATE_FORMAT = {
   year: 'numeric',
   timeZone: 'UTC',
 } as const;
-
-/**
- * A game's result. A draw is a neutral pill, filled as Won and Lost are
- * tinted (ux-designer, #381 part 6 sign-off). An unknown result stays
- * outlined and dashed: it is not a result.
- */
-const OUTCOME_BADGE: Record<FoundGame['outcome'], string> = {
-  win: `${BADGE} bg-success-subtle text-success`,
-  draw: `${BADGE} bg-sunken text-fg-muted`,
-  loss: `${BADGE} bg-error-subtle text-error`,
-  unknown: `${BADGE} border-dashed border-border-strong text-fg-muted`,
-};
 
 /** A group's score at a glance: its numbers in the results' colours. */
 const SCORE_TAGS = {
@@ -233,7 +218,7 @@ function GameItem({ game }: { readonly game: FoundGame }): JSX.Element {
                 id: String(opponent.fideId),
               })}
         </span>
-        <span className={OUTCOME_BADGE[game.outcome]}>{t(game.outcome)}</span>
+        <OutcomeBadge outcome={game.outcome} label={t(game.outcome)} />
       </p>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <Opening eco={game.eco} opening={game.opening} />

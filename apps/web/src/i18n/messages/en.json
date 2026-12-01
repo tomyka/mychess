@@ -101,6 +101,12 @@
         "generic": "That did not work. Please try again."
       }
     },
+    "install": {
+      "title": "Install the app",
+      "intro": "Add MyChess to your home screen to open it like an app.",
+      "button": "Install MyChess",
+      "ios": "On iPhone or iPad, tap Share, then Add to Home Screen."
+    },
     "export": {
       "title": "Your data",
       "intro": "Download all your account data as a JSON file.",
@@ -331,6 +337,10 @@
   "mail": {
     "magicLink": {
       "subject": "Sign in to MyChess",
+      "lead": "Press the button to sign in. The link works for 15 minutes.",
+      "button": "Sign in to MyChess",
+      "fallback": "If the button does not work, copy this link into your browser:",
+      "ignore": "If you did not ask for this link, you can ignore this email.",
       "body": "To sign in to MyChess, open this link (it works for 15 minutes):\n{url}\n\nIf you did not ask for this link, you can ignore this email."
     },
     "deleted": {
@@ -895,9 +905,38 @@
     "dismiss": "Dismiss"
   },
   "games": {
+    "title": "Games",
     "switchLabel": "Games",
     "mine": "My games",
-    "opponents": { "title": "Opponents" }
+    "opponents": { "title": "Opponents" },
+    "intro": "Your own games, stored for review.",
+    "empty": "No games yet. Add a PGN file or paste games to review them here.",
+    "add": "Add games",
+    "filters": {
+      "side": "Side",
+      "result": "Result",
+      "all": "All",
+      "white": "White",
+      "black": "Black",
+      "win": "Won",
+      "draw": "Drew",
+      "loss": "Lost"
+    },
+    "row": {
+      "vs": "vs {name}",
+      "asWhite": "White",
+      "asBlack": "Black",
+      "unknownDate": "Date unknown"
+    },
+    "outcome": {
+      "win": "Won",
+      "draw": "Drew",
+      "loss": "Lost",
+      "unknown": "Unfinished"
+    },
+    "more": "Show more",
+    "shown": "{shown} of {total} games",
+    "noneMatch": "No games match these filters."
   },
   "fide": {
     "intro": "Enter a player's FIDE ID to list their over-the-board games broadcast on Lichess in the last 12 months.",
