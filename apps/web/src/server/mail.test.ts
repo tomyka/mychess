@@ -6,6 +6,7 @@ const message = {
   to: 'ruta@example.lt',
   subject: 'Sign in to MyChess',
   text: 'Link: https://app/x?token=t',
+  html: '<p>Link</p>',
 };
 
 function okFetch() {
@@ -40,21 +41,37 @@ const resend = {
 
 describe('magicLinkMail', () => {
   it('writes the link into an English message from the catalogue', () => {
-    expect(magicLinkMail('a@b.lt', 'https://app/y')).toEqual({
-      to: 'a@b.lt',
-      subject: MESSAGES.mail.magicLink.subject,
-      text: MESSAGES.mail.magicLink.body.replace('{url}', 'https://app/y'),
-    });
+    const mail = magicLinkMail('a@b.lt', 'https://app/y');
+    expect(mail.to).toBe('a@b.lt');
+    expect(mail.subject).toBe(MESSAGES.mail.magicLink.subject);
+    expect(mail.text).toBe(
+      MESSAGES.mail.magicLink.body.replace('{url}', 'https://app/y'),
+    );
+  });
+
+  it('styles the mail: a button to the link, the link as text, the ignore line', () => {
+    const { html } = magicLinkMail('a@b.lt', 'https://app/y?a=1&b=2');
+    expect(html).toContain('<!DOCTYPE html>');
+    expect(html).toContain('href="https://app/y?a=1&amp;b=2"');
+    expect(html).toContain(`>${MESSAGES.mail.magicLink.button}</a>`);
+    expect(html).toContain(MESSAGES.mail.magicLink.lead);
+    expect(html).toContain(MESSAGES.mail.magicLink.fallback);
+    expect(html).toContain(MESSAGES.mail.magicLink.ignore);
   });
 });
 
 describe('deletedMail', () => {
   it('tells the person in English that the account is gone', () => {
-    expect(deletedMail('a@b.lt')).toEqual({
-      to: 'a@b.lt',
-      subject: MESSAGES.mail.deleted.subject,
-      text: MESSAGES.mail.deleted.body,
-    });
+    const mail = deletedMail('a@b.lt');
+    expect(mail.to).toBe('a@b.lt');
+    expect(mail.subject).toBe(MESSAGES.mail.deleted.subject);
+    expect(mail.text).toBe(MESSAGES.mail.deleted.body);
+  });
+
+  it('styles the mail in the shared frame', () => {
+    const { html } = deletedMail('a@b.lt');
+    expect(html).toContain(MESSAGES.mail.deleted.subject);
+    expect(html).toContain(MESSAGES.mail.deleted.body);
   });
 });
 
@@ -72,6 +89,7 @@ describe('createMailer with Mailpit', () => {
       To: [{ Email: 'ruta@example.lt' }],
       Subject: message.subject,
       Text: message.text,
+      HTML: message.html,
     });
   });
 
@@ -158,6 +176,7 @@ describe('createMailer with Resend', () => {
       to: ['ruta@example.lt'],
       subject: message.subject,
       text: message.text,
+      html: message.html,
     });
   });
 

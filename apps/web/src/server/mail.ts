@@ -2,11 +2,21 @@ import 'server-only';
 import { createTranslator } from 'next-intl';
 import { LOCALE, MESSAGES } from '../i18n/catalogue';
 import type { WebEnv } from './env';
+import {
+  button,
+  closing,
+  fallbackLink,
+  heading,
+  lead,
+  mailFrame,
+} from './mail-frame';
 
 export interface MailMessage {
   readonly to: string;
   readonly subject: string;
   readonly text: string;
+  /** The styled version; `text` is for clients that show no HTML. */
+  readonly html: string;
 }
 
 export interface Mailer {
@@ -25,6 +35,14 @@ export function magicLinkMail(to: string, url: string): MailMessage {
     to,
     subject: mailText('magicLink.subject'),
     text: mailText('magicLink.body', { url }),
+    html: mailFrame([
+      heading(mailText('magicLink.subject')),
+      lead(mailText('magicLink.lead')),
+      button(mailText('magicLink.button'), url),
+      lead(mailText('magicLink.fallback')),
+      fallbackLink(url),
+      closing(mailText('magicLink.ignore')),
+    ]),
   };
 }
 
@@ -33,6 +51,10 @@ export function deletedMail(to: string): MailMessage {
     to,
     subject: mailText('deleted.subject'),
     text: mailText('deleted.body'),
+    html: mailFrame([
+      heading(mailText('deleted.subject')),
+      lead(mailText('deleted.body')),
+    ]),
   };
 }
 
@@ -72,6 +94,7 @@ function resendRequest(from: string, apiKey: string): MailRequest {
         to: [m.to],
         subject: m.subject,
         text: m.text,
+        html: m.html,
       }),
     },
   ];
@@ -88,6 +111,7 @@ function mailpitRequest(from: string, mailpitUrl: string): MailRequest {
         To: [{ Email: m.to }],
         Subject: m.subject,
         Text: m.text,
+        HTML: m.html,
       }),
     },
   ];
