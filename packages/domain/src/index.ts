@@ -218,7 +218,30 @@ export {
 export { ok, refuse, type Result } from '@mychess/chess';
 export { DISPLAY_NAME_ISSUES } from './display-name';
 export {
+  GAME_ISSUE,
+  GAME_PGN_MAX_BYTES,
+  GAME_SOURCES,
+  GAME_TEXT_MAX,
+  GAMES_PER_PLAYER_MAX,
+  importedGameFromRead,
+  importedGameSchema,
+  resolveSide,
+  roomLeft,
+  type GameRefusal,
+  type GameSource,
+  type ImportedGameValue,
+  type SideChoice,
+} from './imported-game';
+export {
+  outcomeFor,
+  GAME_RESULTS,
+  type GameResult,
+  type PlayerOutcome,
+} from './game-fields';
+export {
   FIDE_SEARCH_RATE_LIMIT,
+  GAMES_ADD_RATE_LIMIT,
+  gamesAddRateKey,
   IMPORT_PREVIEW_RATE_LIMIT,
   IMPORT_RATE_LIMIT,
   MAGIC_LINK_EMAIL_RATE_LIMIT,

@@ -41,6 +41,17 @@ export const IMPORT_PREVIEW_RATE_LIMIT = {
   reason: 'pgn.tooManyPreviews',
 } as const satisfies RateRule;
 
+/** An account adds games to My games at most ten times a minute (#434). */
+export const GAMES_ADD_RATE_LIMIT = {
+  windowMs: 60_000,
+  max: 10,
+  reason: 'games.tooManyUploads',
+} as const satisfies RateRule;
+
+/** The counter of an account's game uploads (#434). */
+export const gamesAddRateKey = (accountId: string): string =>
+  `games-add:${accountId}`;
+
 /**
  * A sign-in magic link is mailed at most three times a minute per client
  * address (security A6). Better Auth counts it, as a custom rule whose

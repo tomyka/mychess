@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FIDE_SEARCH_RATE_LIMIT,
+  GAMES_ADD_RATE_LIMIT,
   IMPORT_PREVIEW_RATE_LIMIT,
   IMPORT_RATE_LIMIT,
   MAGIC_LINK_EMAIL_RATE_LIMIT,
@@ -9,6 +10,7 @@ import {
   TRAINING_RESULTS_RATE_LIMIT,
   countRequest,
   fideSearchRateKey,
+  gamesAddRateKey,
   importPreviewRateKey,
   importRateKey,
   magicLinkEmailRateKey,
@@ -134,6 +136,17 @@ describe('the import limits (R-119, R-208)', () => {
       importPreviewRateKey('acc-1'),
     );
     expect(importPreviewRateKey('acc-1')).not.toBe(importRateKey('acc-1'));
+  });
+
+  it('limits game uploads to ten a minute per account', () => {
+    expect(GAMES_ADD_RATE_LIMIT).toEqual({
+      windowMs: 60_000,
+      max: 10,
+      reason: 'games.tooManyUploads',
+    });
+    expect(gamesAddRateKey('a')).toBe('games-add:a');
+    expect(gamesAddRateKey('b')).not.toBe(gamesAddRateKey('a'));
+    expect(gamesAddRateKey('a')).not.toBe(importRateKey('a'));
   });
 
   it('refuses the thirty-first preview in a minute but not a confirm', () => {
