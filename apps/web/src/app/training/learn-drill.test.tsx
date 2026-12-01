@@ -4,6 +4,7 @@ import type { Key } from '@lichess-org/chessground/types';
 import {
   fenOf,
   findLegalMove,
+  leadOf,
   learnLines,
   moveKey,
   newKeys,
@@ -332,19 +333,26 @@ describe('the learn drill, arrows round', () => {
     expect(recorded).toEqual([]);
   });
 
-  it('plays a known move without an arrow and records nothing for it', () => {
+  it('autoplays the known moves before a new one as a lead-in, asking and recording nothing for them (R-282)', () => {
     renderDrill(data({ tracked: [D4] }));
     expect(counter()).toBe('0 / 1');
+    // 1. d4 slides in by itself, with no arrow and nothing asked.
+    expect(lastWith('lastMove')).toEqual(['d2', 'd4']);
     expect(arrows()).toEqual([]);
-    expect(panel()).toContain(T.learn.known);
-    miss('e4');
-    expect(arrows()).toEqual(['d2d4']);
-    play('d4');
+    expect(panel()).not.toContain(T.learn.known);
+    // Then the reply, then the new move is asked with its arrow.
+    wait(150);
+    expect(lastWith('lastMove')).toEqual(['d7', 'd5']);
+    expect(arrows()).toEqual([]);
+    wait(150);
     expect(arrows()).toEqual(['c1f4']);
+    expect(recorded).toEqual([]);
     play('Bf4');
+    // The blind round opens with the lead-in again, then asks Bf4 blind.
+    expect(lastWith('lastMove')).toEqual(['d7', 'd5']);
+    wait(150);
     expect(arrows()).toEqual([]);
-    play('d4');
-    play('Bf4');
+    drag('Bf4');
     wait(FEEDBACK_MS);
     expect(learnedKeys()).toEqual([BF4]);
   });
@@ -500,16 +508,25 @@ describe('the learn drill over a whole plan', () => {
     expect(lines).toHaveLength(2);
     expect(newKeys(lines)).toHaveLength(3);
     renderDrill(d);
-    /** One round of `steps`: the replies play themselves. */
-    const round = (steps: (typeof lines)[number]['steps']) => {
-      for (const step of steps)
-        if (step.kind === 'opponent') wait(150);
+    /** One round of `line`: the replies and the lead-in play themselves (R-282). */
+    const round = (line: (typeof lines)[number]) => {
+      const lead = leadOf(line);
+      for (const [i, step] of line.steps.entries()) {
+        const auto =
+          step.kind === 'opponent' ||
+          (lead !== null && i >= lead.from && i < lead.to);
+        if (auto) wait(150);
         else play(step.move.san);
+      }
     };
     for (const [at, line] of lines.entries()) {
-      expect(lastWith('fen')).toBe(fenOf(line.rootKey));
-      round(line.steps);
-      round(line.steps);
+      // A line with a lead-in opens with its first autoplayed moves already
+      // on the board, not at the root.
+      expect(lastWith('fen') === fenOf(line.rootKey)).toBe(
+        leadOf(line) === null,
+      );
+      round(line);
+      round(line);
       expect(learnedKeys()).toEqual(newKeys(lines.slice(0, at + 1)));
     }
     expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();

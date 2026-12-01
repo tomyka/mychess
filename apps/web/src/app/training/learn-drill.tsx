@@ -1,5 +1,6 @@
 'use client';
 
+import { followsAnswer } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
 import type { DrillProps } from './drill';
@@ -7,7 +8,7 @@ import { DrillShell } from './drill-shell';
 import {
   askedStep,
   learnCounts,
-  opponentMoving,
+  moveSliding,
   playedMoves,
   type LearnDrillState,
 } from './learn-drill-state';
@@ -21,11 +22,11 @@ type PromptKey = 'correct' | 'wrong' | 'known' | 'arrows' | 'blind' | 'recall';
 
 /**
  * After a right move, the opponent's reply slides in: the answer still
- * stands until the next move is asked (UX sign-off). At a line's start
- * nothing was answered yet.
+ * stands until the next move is asked (UX sign-off). At a line's start, and
+ * through its lead-in, nothing was answered yet.
  */
 const answeredAwaitingReply = (state: LearnDrillState): boolean =>
-  opponentMoving(state) && (state.session?.index ?? 0) > 0;
+  moveSliding(state) && state.session !== null && followsAnswer(state.session);
 
 /**
  * What the panel asks (docs/design/training-screen.md, Learn pass): with

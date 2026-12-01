@@ -7,6 +7,7 @@
 // draws them.
 import {
   advanceLearn,
+  autoplaying,
   currentLearnStep,
   newKeys,
   startLearnSession,
@@ -86,14 +87,16 @@ const waitingOn = (s: LearnDrillState): LearnPlanStep | undefined =>
 export const isDone = (s: LearnDrillState): boolean =>
   s.session === null || (s.session.done && s.hold === null);
 
-/** The opponent's move is on the board, sliding in: no move is taken yet. */
-export const opponentMoving = (s: LearnDrillState): boolean =>
-  waitingOn(s)?.kind === 'opponent';
+/**
+ * A move played for the player is on the board, sliding in (the opponent's,
+ * or one of the lead-in's, R-282): no move is taken yet.
+ */
+export const moveSliding = (s: LearnDrillState): boolean =>
+  s.session !== null && waitingOn(s) !== undefined && autoplaying(s.session);
 
-/** Is the player asked a move, the opponent's not sliding in? */
+/** Is the player asked a move, no move sliding in? */
 function asking(s: LearnDrillState): boolean {
-  const step = waitingOn(s);
-  return step !== undefined && step.kind !== 'opponent';
+  return waitingOn(s) !== undefined && !moveSliding(s);
 }
 
 /** The step the player is asked, if any: for the panel's words. */
@@ -128,7 +131,7 @@ function plies(s: LearnDrillState): number {
   if (s.session === null) return 0;
   if (s.hold !== null) return s.hold;
   if (s.session.done) return s.session.line.steps.length;
-  return s.session.index + (opponentMoving(s) ? 1 : 0);
+  return s.session.index + (moveSliding(s) ? 1 : 0);
 }
 
 /** The moves on the board: the line so far. */

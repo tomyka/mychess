@@ -69,6 +69,11 @@ export interface DrillRules<S extends DrillCore> {
   readonly onward: (s: S, day: TrainingDay, now: Date) => S;
   /** The opponent's move slides in; the board waits for it. */
   readonly sliding: (s: S) => boolean;
+  /**
+   * Tells one slide from the next when moves slide in one after another
+   * (a learn lead-in, R-282): a new number restarts the slide's timer.
+   */
+  readonly slideKey?: (s: S) => number;
   /** Once it has slid in. */
   readonly slid: (s: S) => S;
   /** The session is over: the Done state shows. */
@@ -169,7 +174,7 @@ function useDrillTimers<S extends DrillCore>(
     },
     [rules, setState],
   );
-  useTimer(rules.sliding(state), MOVE_DURATION, slid);
+  useTimer(rules.sliding(state), MOVE_DURATION, slid, rules.slideKey?.(state));
   return onward;
 }
 

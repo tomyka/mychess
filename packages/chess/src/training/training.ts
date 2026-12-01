@@ -119,12 +119,17 @@ export type {
 } from './learn-plan';
 export {
   advanceLearn,
+  autoplaying,
   currentLearnStep,
+  followsAnswer,
+  LEAD_OWN_MOVES,
+  leadOf,
   playLearn,
   startLearnSession,
 } from './learn-session';
 export type {
   LearnEmit,
+  LearnLead,
   LearnRound,
   LearnSessionOptions,
   LearnSessionState,

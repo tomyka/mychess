@@ -9,7 +9,7 @@ import {
   afterPlay,
   frameOf,
   isDone,
-  opponentMoving,
+  moveSliding,
   released,
   startLearnDrill,
   taughtMove,
@@ -67,7 +67,8 @@ const LEARN_RULES: DrillRules<LearnDrillState> = {
   noticed: (s) => ({ move: taughtMove(s), holds: s.answered !== null }),
   answeredRight: (s) => s.hold !== null,
   onward: released,
-  sliding: opponentMoving,
+  sliding: moveSliding,
+  slideKey: (s) => s.session?.index ?? 0,
   slid: advanced,
   isDone,
   // The plan already takes all that today's allowance allows: no Continue.

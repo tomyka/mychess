@@ -4,7 +4,10 @@ import type { RepertoireGraph } from '../repertoire/graph';
 import { learnPlan, type LearnLine } from './learn-plan';
 import {
   advanceLearn,
+  autoplaying,
   currentLearnStep,
+  followsAnswer,
+  leadOf,
   playLearn,
   startLearnSession,
   type LearnEmit,
@@ -44,6 +47,48 @@ function lineAt(i: number): LearnLine {
 }
 const first = lineAt(0);
 const second = lineAt(1);
+// The first line with 2. Nf3 known: a known step after a new one, which the
+// player still plays (the lead-in covers only the known steps before the
+// first new one).
+const mixed: LearnLine = {
+  ...first,
+  steps: first.steps.map((step) =>
+    step.move.san === 'Nf3' ? { ...step, kind: 'known' as const } : step,
+  ),
+};
+/** `s` advanced through whatever is autoplayed, to the step the player is asked. */
+function leadEnd(s: LearnSessionState): LearnSessionState {
+  let state = s;
+  while (autoplaying(state)) state = advanceLearn(state);
+  return state;
+}
+/** `s` played on, through the new step and the replies, to the known step. */
+function atKnown(s: LearnSessionState): LearnSessionState {
+  let state = s;
+  while (currentLearnStep(state)?.kind !== 'known') {
+    const step = currentLearnStep(state);
+    if (step === undefined) throw new Error('no known step');
+    state = autoplaying(state)
+      ? advanceLearn(state)
+      : playLearn(state, step.move.san, now).state;
+  }
+  return state;
+}
+/** A line of known and opponent steps, then one new step. */
+function knownLine(knownCount: number): LearnLine {
+  const template = first.steps[0];
+  if (template === undefined) throw new Error('no step');
+  const plies = knownCount * 2;
+  const steps = Array.from({ length: plies }, (_, i) => ({
+    ...template,
+    key: `k${String(i)}`,
+    kind: i % 2 === 0 ? ('known' as const) : ('opponent' as const),
+  }));
+  return {
+    ...first,
+    steps: [...steps, { ...template, key: 'new', kind: 'new' as const }],
+  };
+}
 const keyOf = (line: LearnLine, san: string): string => {
   const step = line.steps.find((s) => s.move.san === san);
   if (step === undefined) throw new Error(san);
@@ -63,7 +108,7 @@ function runRound(s: LearnSessionState): {
   while (!state.done && state.round === round) {
     const step = currentLearnStep(state);
     if (step === undefined) throw new Error('no step');
-    if (step.kind === 'opponent') {
+    if (autoplaying(state)) {
       state = advanceLearn(state);
       continue;
     }
@@ -188,63 +233,58 @@ describe('learnSession', () => {
     expect(advanceLearn(state)).toBe(state);
   });
   it('a known step goes on in the arrows round without a learn state', () => {
-    const t = playLearn(startLearnSession(second), 'e4', now);
+    const s = atKnown(startLearnSession(mixed));
+    const t = playLearn(s, 'Nf3', now);
     expect(t.correct).toBe(true);
-    expect(t.state.index).toBe(1);
-    expect(t.state.states).toEqual(startLearnSession(second).states);
+    expect(t.state.index).toBe(s.index + 1);
+    expect(t.state.states).toEqual(s.states);
   });
   it('a known step emits nothing blind; a wrong move shows its arrow only', () => {
-    const blind = blindStart(second);
-    const right = playLearn(blind, 'e4', now);
-    expect(right).toMatchObject({ emit: null, correct: true });
-    expect(right.state.index).toBe(1);
-
-    const atNf3 = advanceLearn(right.state);
-    const wrong = playLearn(atNf3, 'd4', now);
+    const blind = atKnown(blindStart(mixed));
+    const wrong = playLearn(blind, 'd4', now);
     expect(wrong).toMatchObject({ emit: null, correct: false });
     expect(wrong.state.arrow).toBe(true);
-    expect(wrong.state.index).toBe(2);
-    expect(wrong.state.states).toBe(atNf3.states);
+    expect(wrong.state.index).toBe(blind.index);
+    expect(wrong.state.states).toBe(blind.states);
 
     const fixed = playLearn(wrong.state, 'Nf3', now);
     expect(fixed).toMatchObject({ emit: null, correct: true });
     expect(fixed.state.arrow).toBe(false);
-    expect(fixed.state.index).toBe(3);
+    expect(fixed.state.index).toBe(blind.index + 1);
   });
-  it('starts a line that opens with a known step without an arrow (R-144)', () => {
-    const s = startLearnSession(second);
-    expect(currentLearnStep(s)?.kind).toBe('known');
-    expect(s).toMatchObject({ round: 'arrows', index: 0, arrow: false });
+  it('starts a line that opens with a new step with its arrow (R-144)', () => {
+    const s = startLearnSession(mixed);
+    expect(currentLearnStep(s)?.kind).toBe('new');
+    expect(s).toMatchObject({ round: 'arrows', index: 0, arrow: true });
   });
   it('in the arrows round shows an arrow on new steps only (R-144)', () => {
     const arrows: [string, boolean][] = [];
-    let s = startLearnSession(second);
+    let s = startLearnSession(mixed);
     while (s.round === 'arrows') {
       const step = currentLearnStep(s);
       if (step === undefined) throw new Error('no step');
       arrows.push([`${step.kind}:${step.move.san}`, s.arrow]);
-      s =
-        step.kind === 'opponent'
-          ? advanceLearn(s)
-          : playLearn(s, step.move.san, now).state;
+      s = autoplaying(s)
+        ? advanceLearn(s)
+        : playLearn(s, step.move.san, now).state;
     }
     expect(arrows).toEqual([
-      ['known:e4', false],
+      ['new:e4', true],
       ['opponent:e5', false],
       ['known:Nf3', false],
       ['opponent:Nc6', false],
-      ['known:Bc4', false],
-      ['opponent:Nf6', false],
-      ['new:d3', true],
+      ['new:Bc4', true],
+      ['opponent:Bc5', false],
+      ['new:c3', true],
     ]);
   });
   it('a wrong move on a known step in the arrows round shows its arrow, the right one goes on', () => {
-    const s = startLearnSession(second);
+    const s = atKnown(startLearnSession(mixed));
     const wrong = playLearn(s, 'd4', now);
     expect(wrong).toMatchObject({ emit: null, correct: false });
     expect(wrong.state).toMatchObject({
       round: 'arrows',
-      index: 0,
+      index: s.index,
       arrow: true,
     });
     expect(wrong.state.states).toBe(s.states);
@@ -253,21 +293,13 @@ describe('learnSession', () => {
     expect(again.correct).toBe(false);
     expect(again.state).toBe(wrong.state);
 
-    const right = playLearn(wrong.state, 'e4', now);
+    const right = playLearn(wrong.state, 'Nf3', now);
     expect(right).toMatchObject({ emit: null, correct: true });
-    expect(right.state).toMatchObject({ index: 1, arrow: false });
+    expect(right.state).toMatchObject({ index: s.index + 1, arrow: false });
     expect(right.state.states).toEqual(s.states);
   });
   it('a wrong move on a new step in the arrows round changes nothing', () => {
-    let s = startLearnSession(second);
-    while (currentLearnStep(s)?.kind !== 'new') {
-      const step = currentLearnStep(s);
-      if (step === undefined) throw new Error('no step');
-      s =
-        step.kind === 'opponent'
-          ? advanceLearn(s)
-          : playLearn(s, step.move.san, now).state;
-    }
+    const s = leadEnd(startLearnSession(second));
     const t = playLearn(s, 'h3', now);
     expect(t).toEqual({ state: s, emit: null, correct: false });
   });
@@ -285,6 +317,76 @@ describe('learnSession', () => {
   it('emits only the new move of a line with known steps', () => {
     const { emits } = runRound(blindStart(second));
     expect(emits).toEqual([{ kind: 'learned', key: keyOf(second, 'd3') }]);
+  });
+});
+
+describe('the lead-in (R-282)', () => {
+  it('has none for a first line, which opens with a new move', () => {
+    expect(leadOf(first)).toBeNull();
+    expect(startLearnSession(first)).toMatchObject({ lead: null, index: 0 });
+  });
+  it('covers a known prefix of up to 3 own moves whole', () => {
+    expect(leadOf(second)).toEqual({ from: 0, to: 6 });
+    const s = startLearnSession(second);
+    expect(s).toMatchObject({ index: 0, arrow: false });
+    expect(autoplaying(s)).toBe(true);
+  });
+  it('sets up the steps before the last 3 own known moves and starts there', () => {
+    const line = knownLine(5);
+    expect(leadOf(line)).toEqual({ from: 4, to: 10 });
+    const s = startLearnSession(line);
+    expect(s.index).toBe(4);
+    expect(s.lead).toEqual({ from: 4, to: 10 });
+  });
+  it('autoplays the lead-in step by step to the new move, which is then asked', () => {
+    let s = startLearnSession(knownLine(5));
+    let steps = 0;
+    while (autoplaying(s)) {
+      steps += 1;
+      s = advanceLearn(s);
+    }
+    expect(steps).toBe(6);
+    expect(currentLearnStep(s)?.kind).toBe('new');
+    expect(s).toMatchObject({ index: 10, arrow: true });
+  });
+  it('takes fewer than 3 own known moves as they are', () => {
+    expect(leadOf(knownLine(2))).toEqual({ from: 0, to: 4 });
+    expect(leadOf(knownLine(1))).toEqual({ from: 0, to: 2 });
+  });
+  it('is never asked of the player: a move at an autoplayed step changes nothing', () => {
+    const s = startLearnSession(second);
+    expect(playLearn(s, 'e4', now)).toEqual({
+      state: s,
+      emit: null,
+      correct: false,
+    });
+  });
+  it('begins the blind round with the lead-in again', () => {
+    const { state } = runRound(startLearnSession(second));
+    expect(state.round).toBe('blind');
+    expect(state.index).toBe(0);
+    expect(autoplaying(state)).toBe(true);
+  });
+  it('is no answer: the lead-in follows none, the reply after the new move does', () => {
+    const line: LearnLine = {
+      ...first,
+      steps: first.steps.map((step, i) =>
+        i === 0 ? { ...step, kind: 'known' as const } : step,
+      ),
+    };
+    const s = startLearnSession(line);
+    expect(followsAnswer(s)).toBe(false);
+    expect(followsAnswer(leadEnd(s))).toBe(false);
+    const answered = playLearn(leadEnd(s), 'Nf3', now).state;
+    expect(followsAnswer(answered)).toBe(true);
+  });
+  it('learns only the new move though the lead-in is autoplayed', () => {
+    const arrows = runRound(startLearnSession(second));
+    const blind = runRound(arrows.state);
+    expect(blind.state.done).toBe(true);
+    expect(blind.emits).toEqual([
+      { kind: 'learned', key: keyOf(second, 'd3') },
+    ]);
   });
 });
 

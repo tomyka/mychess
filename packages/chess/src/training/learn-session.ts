@@ -5,8 +5,11 @@
  * in the `blind` round it is asked without one. A new move runs its learn
  * pass (`learnStep`) and is emitted once learned, so the caller records it. A
  * known move is played for context, never graded and shown without an arrow;
- * a wrong move on it shows its arrow until the right one is played. The
- * browser drives it; it holds no clock of its own.
+ * a wrong move on it shows its arrow until the right one is played. Before a
+ * line's first new move, though, the player's known moves are not played by
+ * the player: the line's start is set up on the board and only its last
+ * `LEAD_OWN_MOVES` known moves, with the opponent's replies, are autoplayed
+ * as the lead-in (R-282). The browser drives it; it holds no clock of its own.
  */
 import type { LearnLine, LearnPlanStep } from './learn-plan';
 import { askLearn, learnStep, startLearn, type LearnState } from './learn';
@@ -14,8 +17,37 @@ import { askLearn, learnStep, startLearn, type LearnState } from './learn';
 /** The two rounds of a line's learn pass: with arrows, then blind. */
 export type LearnRound = 'arrows' | 'blind';
 
+/** How many of the player's last known moves the lead-in autoplays (R-282). */
+export const LEAD_OWN_MOVES = 3;
+
+/**
+ * The lead-in: steps `from` up to (not including) `to`, the line's first
+ * new step, are autoplayed; the steps before `from` are already on the board.
+ */
+export interface LearnLead {
+  readonly from: number;
+  readonly to: number;
+}
+
+/**
+ * The lead-in of `line`: from its last `LEAD_OWN_MOVES` known steps before
+ * the first new one (the opponent's replies in between included); null when
+ * no known step comes before the first new one, as in a variation's first line.
+ */
+export function leadOf(line: LearnLine): LearnLead | null {
+  const firstNew = line.steps.findIndex((step) => step.kind === 'new');
+  const to = firstNew === -1 ? line.steps.length : firstNew;
+  const known = line.steps
+    .slice(0, to)
+    .flatMap((step, i) => (step.kind === 'known' ? [i] : []));
+  const from = known[Math.max(0, known.length - LEAD_OWN_MOVES)];
+  return from === undefined ? null : { from, to };
+}
+
 export interface LearnSessionState {
   readonly line: LearnLine;
+  /** The line's lead-in, autoplayed at the start of each round. */
+  readonly lead: LearnLead | null;
   readonly round: LearnRound;
   /** The step to play next. */
   readonly index: number;
@@ -42,6 +74,30 @@ export const currentLearnStep = (
   s: LearnSessionState,
 ): LearnPlanStep | undefined => s.line.steps[s.index];
 
+/** Where each round begins: after the part of the line already set up. */
+const roundStart = (lead: LearnLead | null): number => lead?.from ?? 0;
+
+/** Is the step at `index` played for the player: the opponent's, or in the lead-in? */
+function autoplayed(
+  line: LearnLine,
+  lead: LearnLead | null,
+  index: number,
+): boolean {
+  const inLead = lead !== null && index >= lead.from && index < lead.to;
+  return inLead || line.steps[index]?.kind === 'opponent';
+}
+
+/** Is the session's current step played for the player, not asked of them? */
+export const autoplaying = (s: LearnSessionState): boolean =>
+  !s.done && autoplayed(s.line, s.lead, s.index);
+
+/**
+ * Did the player's own right answer come just before the current step: it
+ * is the reply (or the next ask) that follows it, not the round's start?
+ */
+export const followsAnswer = (s: LearnSessionState): boolean =>
+  s.index > roundStart(s.lead) && !autoplayed(s.line, s.lead, s.index - 1);
+
 /** R-144: up front, only a new step in the arrows round shows its arrow. */
 const arrowAt = (line: LearnLine, round: LearnRound, index: number): boolean =>
   round === 'arrows' && line.steps[index]?.kind === 'new';
@@ -64,11 +120,14 @@ export function startLearnSession(
   for (const step of line.steps) {
     if (step.kind === 'new') states.set(step.key, start(step.key));
   }
+  const lead = leadOf(line);
+  const index = roundStart(lead);
   return {
     line,
+    lead,
     round,
-    index: 0,
-    arrow: arrowAt(line, round, 0),
+    index,
+    arrow: arrowAt(line, round, index),
     states,
     done: line.steps.length === 0,
   };
@@ -80,7 +139,7 @@ function moveOn(s: LearnSessionState): LearnSessionState {
   if (index < s.line.steps.length)
     return { ...s, index, arrow: arrowAt(s.line, s.round, index) };
   if (s.round === 'arrows')
-    return { ...s, round: 'blind', index: 0, arrow: false };
+    return { ...s, round: 'blind', index: roundStart(s.lead), arrow: false };
   return { ...s, index, arrow: false, done: true };
 }
 
@@ -104,9 +163,9 @@ const goOn = (
 const showArrow = (s: LearnSessionState): LearnSessionState =>
   s.arrow ? s : { ...s, arrow: true };
 
-/** An opponent step, once the UI has animated it. */
+/** An autoplayed step (the opponent's, or in the lead-in), once the UI has animated it. */
 export function advanceLearn(s: LearnSessionState): LearnSessionState {
-  return !s.done && currentLearnStep(s)?.kind === 'opponent' ? moveOn(s) : s;
+  return autoplaying(s) ? moveOn(s) : s;
 }
 
 const learnStateOf = (s: LearnSessionState, key: string): LearnState =>
@@ -159,7 +218,7 @@ export function playLearn(
   now: Date,
 ): LearnTransition {
   const step = currentLearnStep(s);
-  if (s.done || step === undefined || step.kind === 'opponent') return wrong(s);
+  if (s.done || step === undefined || autoplaying(s)) return wrong(s);
   const right = san === step.move.san;
   if (step.kind === 'known') return playKnown(s, right);
   return s.round === 'arrows'

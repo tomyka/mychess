@@ -22,15 +22,24 @@ export const BROWSER_CLOCK: DrillClock = {
   newId: () => crypto.randomUUID(),
 };
 
-/** Runs `step` after `ms` while `on` holds; a change of `on` or `step` resets it. */
-export function useTimer(on: boolean, ms: number, step: () => void): void {
+/**
+ * Runs `step` after `ms` while `on` holds; a change of `on`, `step` or `key`
+ * resets it. `key` tells apart one run of `on` from the next when `on` never
+ * turns false between them.
+ */
+export function useTimer(
+  on: boolean,
+  ms: number,
+  step: () => void,
+  key = 0,
+): void {
   useEffect(() => {
     if (!on) return undefined;
     const timer = setTimeout(step, ms);
     return () => {
       clearTimeout(timer);
     };
-  }, [on, ms, step]);
+  }, [on, ms, step, key]);
 }
 
 /** A move from the board or the promotion choice. */

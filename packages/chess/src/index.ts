@@ -138,6 +138,10 @@ export type { EcoEntry } from './openings/data/eco';
 export { openingFamily, openingVariation } from './openings/family';
 export {
   advanceLearn,
+  autoplaying,
+  followsAnswer,
+  LEAD_OWN_MOVES,
+  leadOf,
   allowanceLeft,
   allowanceOf,
   allTracked,
@@ -215,6 +219,7 @@ export {
   type InProgressRefusal,
   type LearnDay,
   type LearnEmit,
+  type LearnLead,
   type LearnedMove,
   type LearnEvent,
   type LearnFocus,
