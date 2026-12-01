@@ -57,6 +57,8 @@ vi.mock('./actions', () => ({
   setPersonalNoteAction: vi.fn(),
 }));
 
+const NO_QUERY = Promise.resolve({});
+
 const renderLt = (node: ReactNode) =>
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
@@ -96,11 +98,35 @@ describe('the assigned repertoire page', () => {
       );
   });
 
+  it('opens on the chapter the query names, else on the chapter list (R-270, R-275)', async () => {
+    loader.data.mockResolvedValue(london(false));
+    /** The open chapter's number, or `list` on the chapter list. */
+    const open = async (chapter?: string | string[]) => {
+      const { unmount } = renderLt(
+        await AssignedRepertoirePageView({
+          params: Promise.resolve({ id: ID }),
+          searchParams: Promise.resolve({ chapter }),
+        }),
+      );
+      const heading = screen.queryByRole('heading', { level: 2 });
+      const said =
+        heading === null
+          ? 'list'
+          : /^Ch (\d+)\/2 · /u.exec(heading.textContent)?.[1];
+      unmount();
+      return said;
+    };
+    expect(await open('c2')).toBe('2');
+    expect(await open('c9')).toBe('list');
+    expect(await open()).toBe('list');
+  });
+
   it('loads the repertoire the path names and shows it', async () => {
     loader.data.mockResolvedValue(london(false));
     renderLt(
       await AssignedRepertoirePageView({
         params: Promise.resolve({ id: ID }),
+        searchParams: NO_QUERY,
       }),
     );
     expect(loader.data).toHaveBeenCalledWith(ID);
@@ -113,7 +139,10 @@ describe('the assigned repertoire page', () => {
   it('trains it from its page, with its counts (R-142)', async () => {
     loader.data.mockResolvedValue(london(false));
     renderLt(
-      await AssignedRepertoirePageView({ params: Promise.resolve({ id: ID }) }),
+      await AssignedRepertoirePageView({
+        params: Promise.resolve({ id: ID }),
+        searchParams: NO_QUERY,
+      }),
     );
     expect(loader.training).toHaveBeenCalledWith({ id: 'rokas' }, ID);
     expect(
@@ -128,7 +157,10 @@ describe('the assigned repertoire page', () => {
     // The loader decides a paused assignment trains nothing (its own test).
     loader.training.mockResolvedValue(standingsOnly(NEW_STANDING));
     renderLt(
-      await AssignedRepertoirePageView({ params: Promise.resolve({ id: ID }) }),
+      await AssignedRepertoirePageView({
+        params: Promise.resolve({ id: ID }),
+        searchParams: NO_QUERY,
+      }),
     );
     expect(screen.queryByRole('link', { name: /Review/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /Learn/ })).toBeNull();

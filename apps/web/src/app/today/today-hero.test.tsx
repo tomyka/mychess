@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
-import { trainingPath } from '../../lib/routes';
+import { learnPath } from '../../lib/routes';
 import type { TodaySummary } from '../../server/training';
 import type { HeroState } from './hero-state';
 import { TodayHero } from './today-hero';
@@ -21,6 +21,9 @@ const at = (now: string): void => {
 afterEach(() => {
   vi.useRealTimers();
 });
+
+/** The hero's Learn teaches chapter c1 of r-2. */
+const LEARN_C1 = { learnRepertoireId: 'r-2', learnChapterId: 'c1' } as const;
 
 /** A summary whose Learn names no repertoire nor chapter unless the test says which. */
 type HeroSummary = Omit<
@@ -79,48 +82,64 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
   });
 
   it('shows the due count and the time before starting, then both ways in', () => {
-    renderHero('due', { due: 12, toLearn: 5, minutes: 2, nextDue: NEXT });
+    renderHero('due', {
+      due: 12,
+      toLearn: 5,
+      minutes: 2,
+      nextDue: NEXT,
+      ...LEARN_C1,
+    });
     expect(screen.getByText('12 due')).toBeDefined();
     expect(screen.getByText('about 2 min')).toBeDefined();
-    expect(linkNames()).toEqual([t.start, 'Learn 5 new moves']);
+    expect(linkNames()).toEqual([t.start, 'Learn 1 chapter']);
     expect(href(t.start)).toBe('/training?mode=review');
-    expect(href('Learn 5 new moves')).toBe('/training?mode=learn');
+    expect(href('Learn 1 chapter')).toBe(learnPath('r-2', { chapterId: 'c1' }));
     // The next review time is for when nothing is due.
     expect(screen.queryByText(/Next review/u)).toBeNull();
   });
 
-  it('says one new move in the singular', () => {
-    renderHero('due', { due: 1, toLearn: 1, minutes: 1, nextDue: null });
-    expect(href('Learn 1 new move')).toBe('/training?mode=learn');
-  });
-
-  it('offers no new moves when none are left today', () => {
-    renderHero('due', { due: 4, toLearn: 0, minutes: 1, nextDue: NEXT });
+  it('offers no chapter when none may be learned today (R-273)', () => {
+    // The new moves count is the day's; only the chapter decides Learn.
+    renderHero('due', { due: 4, toLearn: 3, minutes: 1, nextDue: NEXT });
     expect(linkNames()).toEqual([t.start]);
   });
 
-  it('offers new moves when nothing is due, with the next review time', () => {
+  it('offers a chapter when nothing is due, with the next review time', () => {
     at('2026-10-27T03:30:00Z');
-    renderHero('learn', { due: 0, toLearn: 2, minutes: 0, nextDue: NEXT });
+    renderHero('learn', {
+      due: 0,
+      toLearn: 2,
+      minutes: 0,
+      nextDue: NEXT,
+      ...LEARN_C1,
+    });
     expect(screen.getByText(t.nothingDue)).toBeDefined();
     expect(screen.getByText('Next review: in 3 h')).toBeDefined();
-    expect(linkNames()).toEqual(['Learn 2 new moves']);
-    expect(href('Learn 2 new moves')).toBe('/training?mode=learn');
+    expect(linkNames()).toEqual(['Learn 1 chapter']);
   });
 
-  it('links Learn to the next repertoire with moves left (R-239)', () => {
+  it('starts the chapter the next repertoire in learn order teaches (R-145, R-273)', () => {
     renderHero('learn', {
       due: 0,
       toLearn: 4,
       minutes: 0,
       nextDue: null,
-      learnRepertoireId: 'r-2',
+      learnRepertoireId: 'r-3',
+      learnChapterId: 'c7',
     });
-    expect(href('Learn 4 new moves')).toBe(trainingPath('learn', 'r-2'));
+    expect(href('Learn 1 chapter')).toBe(
+      '/training?mode=learn&r=r-3&chapter=c7',
+    );
   });
 
   it('says nothing of the next review when none is scheduled', () => {
-    renderHero('learn', { due: 0, toLearn: 2, minutes: 0, nextDue: null });
+    renderHero('learn', {
+      due: 0,
+      toLearn: 2,
+      minutes: 0,
+      nextDue: null,
+      ...LEARN_C1,
+    });
     expect(screen.queryByText(/Next review/u)).toBeNull();
   });
 
@@ -172,7 +191,14 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
   });
 
   it('keeps every button a 44px target with a focus ring seen on the accent', () => {
-    renderHero('due', { due: 3, toLearn: 2, minutes: 1, nextDue: null });
+    renderHero('due', {
+      due: 3,
+      toLearn: 2,
+      minutes: 1,
+      nextDue: null,
+      ...LEARN_C1,
+    });
+    expect(screen.getAllByRole('link')).toHaveLength(2);
     for (const link of screen.getAllByRole('link')) {
       expect(link.className).toContain('min-h-touch');
       expect(link.className).toContain('focus-visible:outline-accent-fg');

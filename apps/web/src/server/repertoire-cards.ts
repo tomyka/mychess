@@ -34,13 +34,17 @@ export interface AssignedCardFacts {
 
 /**
  * What a card shows of the account's training of a repertoire today: the
- * parts of its Today row the standing line and the button (R-243) read,
- * the button's Learn counting the new moves of its chapter (`toLearn`).
+ * parts of its Today row the standing line and the button (R-243, R-273)
+ * read, and nothing more reaches the browser.
  */
-export type CardTraining = Pick<
-  TodayRow,
-  'standing' | 'due' | 'toLearn' | 'action'
->;
+export type CardTraining = Pick<TodayRow, 'standing' | 'due' | 'action'>;
+
+/** The parts of `row` a card shows. */
+const cardTraining = ({ standing, due, action }: TodayRow): CardTraining => ({
+  standing,
+  due,
+  action,
+});
 
 /** One repertoire card (R-241 to R-244). */
 export interface RepertoireCardData {
@@ -90,7 +94,7 @@ export const cardsOf = (
   rows: readonly TodayRow[],
 ): RepertoireCardData[] =>
   repertoireCardOrder(repertoires, rows).map(({ repertoire, training }) =>
-    cardOf(repertoire, training),
+    cardOf(repertoire, training === null ? null : cardTraining(training)),
   );
 
 /**

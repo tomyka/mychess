@@ -31,21 +31,19 @@ const NAME_LINK =
 const ACTION = `${TONAL_BUTTON} relative z-10 self-start`;
 
 /**
- * The card's one button (R-243): Review N, with the count its action
- * carries, or Learn N new, with the new moves of the chapter it learns
- * (`toLearn`); none otherwise. The domain decides the action
- * (todayAction): it is null for a paused assignment, and teaching material
- * has no training at all.
+ * The card's one button (R-243, R-273): Review N, with the count its action
+ * carries, or Learn 1 chapter, whose learn session the server gives the
+ * repertoire's chapter in progress, else its next; none otherwise. The
+ * domain decides the action (todayAction): it is null for a paused
+ * assignment, and teaching material has no training at all.
  */
 function CardAction({
   id,
   action,
-  toLearn,
   describedBy,
 }: {
   readonly id: string;
   readonly action: TodayAction;
-  readonly toLearn: number;
   readonly describedBy: string;
 }): JSX.Element | null {
   const t = useTranslations('repertoireCard');
@@ -53,7 +51,7 @@ function CardAction({
   const label =
     action.kind === 'review'
       ? t('review', { count: action.count })
-      : t('learnNew', { count: toLearn });
+      : t('learnChapter');
   return (
     <Link
       href={trainingPath(action.kind, id)}
@@ -123,7 +121,6 @@ export function RepertoireCard({
             <CardAction
               id={card.id}
               action={training.action}
-              toLearn={training.toLearn}
               describedBy={nameId}
             />
           </>

@@ -199,7 +199,12 @@ async function state(): Promise<Record<string, unknown[]>> {
 
 /** The assigned page for `id`, as Next.js calls it. */
 const openPage = (id: string): Promise<unknown> =>
-  outcomeOf(AssignedRepertoirePage({ params: Promise.resolve({ id }) }));
+  outcomeOf(
+    AssignedRepertoirePage({
+      params: Promise.resolve({ id }),
+      searchParams: Promise.resolve({}),
+    }),
+  );
 
 /** The player's pause or resume form. */
 const pauseForm = (

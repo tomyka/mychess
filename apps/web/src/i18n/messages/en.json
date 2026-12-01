@@ -759,19 +759,20 @@
       "nothingDue": {
         "title": "Nothing due now",
         "next": "Next review: {when}",
-        "learn": "{count, plural, one {Learn # new move} other {Learn # new moves}}"
+        "learn": "Learn 1 chapter"
       },
       "limitReached": {
-        "title": "Today's new moves are done",
-        "body": "You can learn new moves again tomorrow."
+        "title": "Today's chapters are done",
+        "body": "You can start a new chapter tomorrow."
       },
       "nothingLeft": {
         "title": "Every move is learned",
         "body": "There are no new moves left to learn."
       },
       "chapterInProgress": {
-        "title": "Finish the chapter in progress first",
-        "body": "One chapter of a repertoire is learned at a time."
+        "title": "Finish {title} first",
+        "body": "One chapter of a repertoire is learned at a time.",
+        "open": "Open the chapter"
       },
       "noMoves": {
         "title": "Nothing to train",
@@ -794,7 +795,7 @@
       "dayDone": "Today's review is done.",
       "progress": "{learned} learned · {due} due · {toLearn} to learn",
       "continue": "Continue",
-      "learn": "Learn new moves",
+      "learn": "Learn 1 chapter",
       "review": "Start review",
       "done": "Done"
     },
@@ -832,7 +833,7 @@
     "today": {
       "title": "Today's review",
       "start": "Start review",
-      "learn": "{count, plural, one {Learn # new move} other {Learn # new moves}}",
+      "learn": "Learn 1 chapter",
       "nothingDue": "Nothing due now.",
       "next": "Next review: {when}"
     },
@@ -876,7 +877,7 @@
   },
   "repertoireCard": {
     "review": "Review {count}",
-    "learnNew": "Learn {count} new"
+    "learnChapter": "Learn 1 chapter"
   },
   "standing": {
     "learned": "{percent}% learned",

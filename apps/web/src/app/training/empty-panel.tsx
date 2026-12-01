@@ -5,7 +5,13 @@ import type { RepertoireKind } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
-import { importIntoRoute, repertoireRoute, ROUTES } from '../../lib/routes';
+import {
+  assignedChapterPath,
+  importIntoRoute,
+  repertoireChapterRoute,
+  repertoireRoute,
+  ROUTES,
+} from '../../lib/routes';
 import {
   HERO_PRIMARY_BUTTON,
   PRIMARY_BUTTON,
@@ -15,11 +21,18 @@ import { CARD } from '../surfaces';
 import type { TrainingLinks } from './drill';
 import { useReviewTime } from './review-time';
 
-/** The repertoire a page is scoped to: which one, and whose. */
+/** The repertoire a page is scoped to: which one, whose, and its chapters' titles. */
 export interface ScopedRepertoire {
   readonly id: string;
   readonly kind: RepertoireKind;
+  readonly chapterTitles: Readonly<Record<string, string>>;
 }
+
+/** The scoped repertoire's own page, opened on `chapterId`. */
+const chapterHref = (scoped: ScopedRepertoire, chapterId: string): string =>
+  scoped.kind === 'own'
+    ? repertoireChapterRoute(scoped.id, chapterId)
+    : assignedChapterPath(scoped.id, chapterId);
 
 /** A start state with nothing to drill. */
 type EmptyState = Exclude<StartState, { readonly kind: 'drill' }>;
@@ -53,7 +66,7 @@ function Empty({
   );
 }
 
-/** Review with nothing due: when the next one is, and the new moves on offer. */
+/** Review with nothing due: when the next one is, and a chapter to learn if one may start. */
 function NothingDue({
   toLearn,
   nextDue,
@@ -74,7 +87,7 @@ function NothingDue({
       )}
       {toLearn > 0 ? (
         <Link href={learnHref} className={`${HERO_PRIMARY_BUTTON} self-start`}>
-          {t('learn', { count: toLearn })}
+          {t('learn')}
         </Link>
       ) : null}
     </Empty>
@@ -127,12 +140,46 @@ function NoMoves({
 function Notice({
   kind,
 }: {
-  readonly kind: 'limitReached' | 'nothingLeft' | 'chapterInProgress';
+  readonly kind: 'limitReached' | 'nothingLeft';
 }): JSX.Element {
   const t = useTranslations(`training.empty.${kind}`);
   return (
     <Empty title={t('title')}>
       <p className="text-fg-muted">{t('body')}</p>
+    </Empty>
+  );
+}
+
+/**
+ * The chapter asked for waits on another in progress (R-270): the chapter
+ * to finish, by its title, and the way to it on the repertoire's page.
+ */
+function ChapterInProgress({
+  chapterId,
+  scoped,
+}: {
+  readonly chapterId: string;
+  readonly scoped: ScopedRepertoire | null;
+}): JSX.Element {
+  const t = useTranslations('training');
+  const title = scoped?.chapterTitles[chapterId];
+  return (
+    <Empty
+      title={
+        title === undefined
+          ? t('chapter.inProgress')
+          : t('empty.chapterInProgress.title', { title })
+      }
+    >
+      <p className="text-fg-muted">{t('empty.chapterInProgress.body')}</p>
+      {scoped === null ? null : (
+        <Link
+          href={chapterHref(scoped, chapterId)}
+          className={`${PRIMARY_BUTTON} self-start`}
+        >
+          {t('empty.chapterInProgress.open')}
+        </Link>
+      )}
     </Empty>
   );
 }
@@ -165,7 +212,8 @@ export function EmptyPanel({
       return <NoMoves scoped={scoped} />;
     case 'limitReached':
     case 'nothingLeft':
-    case 'chapterInProgress':
       return <Notice kind={state.kind} />;
+    case 'chapterInProgress':
+      return <ChapterInProgress chapterId={state.chapterId} scoped={scoped} />;
   }
 }

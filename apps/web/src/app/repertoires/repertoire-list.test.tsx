@@ -18,7 +18,6 @@ const IDLE: CardTraining = {
     mastered: false,
   },
   due: 0,
-  toLearn: 0,
   action: null,
 };
 
@@ -29,7 +28,6 @@ const REVIEW: CardTraining = {
 };
 const LEARN: CardTraining = {
   ...IDLE,
-  toLearn: 5,
   action: { kind: 'learn', chapterId: 'c1' },
 };
 

@@ -147,7 +147,7 @@ describe('cardsOf', () => {
         forkCoachName: 'R. Vaitkus',
         assignedTo: 0,
       },
-      training: row('a'),
+      training: { standing: STANDING, due: 0, action: null },
     });
   });
 
@@ -179,16 +179,15 @@ describe('cardsOf', () => {
     });
   });
 
-  it('carries a row’s standing, due, new moves and action as the card’s training', () => {
+  it('carries a row’s standing, due and action as the card’s training, nothing else (R-273)', () => {
     const learn = row('a', {
       toLearn: 4,
       action: { kind: 'learn', chapterId: 'c1' },
     });
     const [card] = cardsOf([own('a', 'Alpha')], [learn]);
-    expect(card?.training).toMatchObject({
+    expect(card?.training).toEqual({
       standing: STANDING,
       due: 0,
-      toLearn: 4,
       action: { kind: 'learn', chapterId: 'c1' },
     });
   });

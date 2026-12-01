@@ -26,7 +26,6 @@ const standing = (
 const IDLE: CardTraining = {
   standing: standing(82, 0, 18),
   due: 0,
-  toLearn: 0,
   action: null,
 };
 
@@ -136,18 +135,15 @@ describe('RepertoireCard', () => {
     expect(descriptionOf(review)).toEqual(['Sicilian, Taimanov']);
   });
 
-  it('offers Learn N new when a chapter may be learned today (R-243, R-273)', () => {
+  it('offers Learn 1 chapter when a chapter may be learned today, the server picking it (R-243, R-273)', () => {
     show(
       card({
-        training: training({
-          toLearn: 10,
-          action: { kind: 'learn', chapterId: 'c1' },
-        }),
+        training: training({ action: { kind: 'learn', chapterId: 'c1' } }),
       }),
     );
-    expect(
-      screen.getByRole('link', { name: 'Learn 10 new' }).getAttribute('href'),
-    ).toBe('/training?mode=learn&r=r-1');
+    const learn = screen.getByRole('link', { name: 'Learn 1 chapter' });
+    expect(learn.getAttribute('href')).toBe('/training?mode=learn&r=r-1');
+    expect(descriptionOf(learn)).toEqual(['Sicilian, Taimanov']);
   });
 
   it('offers no button when nothing is due or left to learn', () => {

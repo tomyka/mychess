@@ -214,9 +214,13 @@ export const chapterIdSchema = z.string().min(1).max(20);
 export const repertoireChapterRoute = (id: string, chapterId: string): string =>
   `${repertoireRoute(id)}?${CHAPTER_PARAM}=${encodeURIComponent(chapterId)}`;
 
+/** An assigned repertoire's page, opened on one of its chapters (R-270). */
+export const assignedChapterPath = (id: string, chapterId: string): string =>
+  `${assignedRepertoirePath(id)}?${CHAPTER_PARAM}=${encodeURIComponent(chapterId)}`;
+
 /**
- * A repertoire page's query: the chapter it opens on, a well-formed id
- * given once, else null (the first chapter opens).
+ * A repertoire page's query, own or assigned: the chapter it opens on, a well-formed id
+ * given once, else null (the chapter list opens, R-275).
  */
 export const readRepertoireQuery = (
   params: SearchParams,

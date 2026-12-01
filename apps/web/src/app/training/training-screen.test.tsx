@@ -137,7 +137,8 @@ describe('the training screen with nothing due', () => {
     expect(heading(T.empty.nothingDue.title)).toBeDefined();
     expect(screen.getByText('Next review: tomorrow at 10:00')).toBeDefined();
     // The first chapter's own moves but 1. d4: the whole chapter (R-269).
-    expect(href('Learn 4 new moves')).toBe(`/training?mode=learn&r=${ID}`);
+    // A learn session of the repertoire: its next chapter (R-273).
+    expect(href('Learn 1 chapter')).toBe(`/training?mode=learn&r=${ID}`);
     expect(
       screen.getByRole('heading', { level: 1, name: 'Londono sistema' }),
     ).toBeDefined();
@@ -156,7 +157,7 @@ describe('the training screen with nothing due', () => {
     );
     expect(heading(T.empty.nothingDue.title)).toBeDefined();
     expect(screen.queryByText(/^Next review:/)).toBeNull();
-    expect(screen.queryByRole('link', { name: /^Learn \d/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Learn/ })).toBeNull();
   });
 
   it('shows the start position dimmed and out of reach', () => {
@@ -170,7 +171,7 @@ describe('the training screen with nothing due', () => {
     const card = heading(T.empty.nothingDue.title).closest('section');
     expect(card?.className).toContain('bg-accent');
     expect(card?.className).toContain('text-accent-fg');
-    const learn = screen.getByRole('link', { name: /^Learn \d/ });
+    const learn = screen.getByRole('link', { name: 'Learn 1 chapter' });
     expect(learn.className).toContain('bg-surface');
     expect(learn.className).toContain('text-accent');
   });
@@ -213,23 +214,52 @@ describe('the training screen with nothing to learn', () => {
     startedToday: [],
   } as const;
 
-  it('says today’s limit is reached', () => {
+  it('says today’s chapters are done (R-269)', () => {
     renderScreen(data({ mode: 'learn', allowance: NO_CHAPTERS }));
-    expect(heading(T.empty.limitReached.title)).toBeDefined();
-    expect(screen.getByText(T.empty.limitReached.body)).toBeDefined();
+    expect(heading("Today's chapters are done")).toBeDefined();
+    expect(
+      screen.getByText('You can start a new chapter tomorrow.'),
+    ).toBeDefined();
   });
 
-  it('says another chapter is in progress for a focus on a chapter that waits (R-270)', () => {
+  describe('for a focus on a chapter that waits on another (R-270)', () => {
     const [first = '', second = ''] = graphOf(LONDON).chapters.map((c) => c.id);
-    renderScreen(
-      data({
+    const waiting = (kind: 'own' | 'assigned'): TrainingData => {
+      const base = data({
         mode: 'learn',
         openChapters: [[ID, first]],
         focus: { repertoireId: ID, chapterId: second },
-      }),
-    );
-    expect(heading(T.empty.chapterInProgress.title)).toBeDefined();
-    expect(screen.getByText(T.empty.chapterInProgress.body)).toBeDefined();
+      });
+      return {
+        ...base,
+        entries: base.entries.map((e) => {
+          const titled = {
+            ...e,
+            chapterTitles: { [first]: 'Main line', [second]: 'Sidelines' },
+          };
+          return kind === 'own'
+            ? titled
+            : { ...titled, kind, coachName: 'Ona' };
+        }),
+      };
+    };
+
+    it('names the chapter in progress and opens it on its repertoire page', () => {
+      renderScreen(waiting('own'));
+      expect(heading('Finish Main line first')).toBeDefined();
+      expect(screen.getByText(T.empty.chapterInProgress.body)).toBeDefined();
+      expect(href(T.empty.chapterInProgress.open)).toBe(
+        `/repertoires/${ID}?chapter=${first}`,
+      );
+    });
+
+    it('opens the chapter on an assigned repertoire’s own page', () => {
+      renderScreen(waiting('assigned'));
+      expect(heading('Finish Main line first')).toBeDefined();
+      expect(href(T.empty.chapterInProgress.open)).toBe(
+        `/repertoires/assigned/${ID}?chapter=${first}`,
+      );
+    });
   });
 
   it('shows the notice on a plain surface card', () => {
@@ -402,6 +432,12 @@ describe('the header: the session named, the item under it (R-224)', () => {
 
   it('titles a scoped session by its repertoire, the side and chapter under it', () => {
     renderScreen({ ...due, entries: two(true) }, ID);
+    expect(title().textContent).toBe('Londono sistema');
+    expect(title().nextElementSibling?.textContent).toBe('White · Main line');
+  });
+
+  it('names the chapter a scoped learn session teaches under its repertoire (R-273)', () => {
+    renderScreen({ ...due, mode: 'learn', entries: two(true) }, ID);
     expect(title().textContent).toBe('Londono sistema');
     expect(title().nextElementSibling?.textContent).toBe('White · Main line');
   });

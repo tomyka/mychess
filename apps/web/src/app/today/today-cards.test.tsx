@@ -20,7 +20,6 @@ const IDLE: CardTraining = {
     mastered: false,
   },
   due: 0,
-  toLearn: 0,
   action: null,
 };
 
@@ -134,12 +133,12 @@ describe('TodayCards (R-221, R-244, R-251)', () => {
     ).toBe(`/training?mode=review&r=${OWN_ID}`);
   });
 
-  it('offers Learn N new on a card with new moves left today (R-243)', () => {
-    renderRows([
-      own({ toLearn: 3, action: { kind: 'learn', chapterId: 'c1' } }),
-    ]);
+  it('offers Learn 1 chapter on a card that may learn one today (R-243, R-273)', () => {
+    renderRows([own({ action: { kind: 'learn', chapterId: 'c1' } })]);
     expect(
-      screen.getByRole('link', { name: 'Learn 3 new' }).getAttribute('href'),
+      screen
+        .getByRole('link', { name: 'Learn 1 chapter' })
+        .getAttribute('href'),
     ).toBe(`/training?mode=learn&r=${OWN_ID}`);
   });
 

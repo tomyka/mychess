@@ -3,7 +3,7 @@
 // Learn N new trains that repertoire alone; the tab bar stays on Today.
 import { expect } from '@playwright/test';
 import { importRepertoire } from './support/assignments';
-import { en, format, newOnboardedAccount, test } from './support/journey';
+import { en, newOnboardedAccount, test } from './support/journey';
 import { mainNav } from './support/nav';
 import { metaLine, plural } from './support/repertoires';
 import { ownKeys } from './support/training';
@@ -71,9 +71,7 @@ test(
       ),
     ).toBeVisible();
     const action = rowAction(row, en);
-    await expect(action).toHaveText(
-      format(en.repertoireCard.learnNew, { count: String(learn) }),
-    );
+    await expect(action).toHaveText(en.repertoireCard.learnChapter);
     await action.click();
     await expect(page).toHaveURL(/\/training\?mode=learn&r=[0-9a-f-]{36}$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(ITALIAN);

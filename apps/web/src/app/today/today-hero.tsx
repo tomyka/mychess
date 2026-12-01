@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, type JSX } from 'react';
-import { ROUTES, trainingPath } from '../../lib/routes';
+import { learnPath, ROUTES, trainingPath } from '../../lib/routes';
 import type { TodaySummary } from '../../server/training';
 import { HERO_PRIMARY_BUTTON, HERO_SECONDARY_BUTTON } from '../buttons';
 import { useReviewTime } from '../training/review-time';
@@ -51,26 +51,41 @@ function Lead({ state, summary }: HeroProps): JSX.Element {
 }
 
 /**
- * The new moves the next repertoire with any left may teach today, main or
- * second button; it learns that repertoire only (R-239).
+ * The chapter the next repertoire in learn order may learn today, main or
+ * second button: a learn pass over that chapter alone (R-239, R-273).
  */
 function LearnLink({
-  count,
   repertoireId,
+  chapterId,
   className,
 }: {
-  readonly count: number;
-  readonly repertoireId: string | null;
+  readonly repertoireId: string;
+  readonly chapterId: string;
   readonly className: string;
 }): JSX.Element {
   const t = useTranslations('training.today');
   return (
-    <Link
-      href={trainingPath('learn', repertoireId ?? undefined)}
-      className={className}
-    >
-      {t('learn', { count })}
+    <Link href={learnPath(repertoireId, { chapterId })} className={className}>
+      {t('learn')}
     </Link>
+  );
+}
+
+/** The hero's Learn, when the summary names a chapter to learn today (R-273). */
+function HeroLearn({ state, summary }: HeroProps): JSX.Element | null {
+  const { learnRepertoireId, learnChapterId } = summary;
+  if (
+    state === 'empty' ||
+    learnRepertoireId === null ||
+    learnChapterId === null
+  )
+    return null;
+  return (
+    <LearnLink
+      repertoireId={learnRepertoireId}
+      chapterId={learnChapterId}
+      className={state === 'due' ? HERO_SECONDARY_BUTTON : HERO_PRIMARY_BUTTON}
+    />
   );
 }
 
@@ -98,15 +113,7 @@ function Actions({ state, summary }: HeroProps): JSX.Element | null {
           </Link>
         </>
       ) : null}
-      {state !== 'empty' && summary.toLearn > 0 ? (
-        <LearnLink
-          count={summary.toLearn}
-          repertoireId={summary.learnRepertoireId}
-          className={
-            state === 'due' ? HERO_SECONDARY_BUTTON : HERO_PRIMARY_BUTTON
-          }
-        />
-      ) : null}
+      <HeroLearn state={state} summary={summary} />
     </div>
   );
 }

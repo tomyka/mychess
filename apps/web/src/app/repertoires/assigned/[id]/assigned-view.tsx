@@ -74,6 +74,8 @@ interface AssignedViewProps {
    * R-228).
    */
   readonly training?: RepertoireTraining | null;
+  /** The chapter it opens on (`?chapter=`); none, or one it lacks, opens the list. */
+  readonly chapterId?: string | null;
 }
 
 /**
@@ -153,7 +155,12 @@ function useAssignedPanel(
 export function AssignedView(props: AssignedViewProps): JSX.Element {
   const { data } = props;
   const { id, version } = data.repertoire;
-  const view = useBrowseView(data.graph, data.repertoire.side, NOT_IN_CHAPTER);
+  const view = useBrowseView(
+    data.graph,
+    data.repertoire.side,
+    NOT_IN_CHAPTER,
+    props.chapterId ?? null,
+  );
   const notes = useNotes(data.notes, (moveKey, text) =>
     setPersonalNoteAction({ repertoireId: id, moveKey, text }),
   );

@@ -3,7 +3,7 @@
 // the player trains, own and assigned (R-221, R-222, R-244).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { format, type Messages } from './journey';
-import { anyCount, repertoireCard } from './repertoires';
+import { repertoireCard } from './repertoires';
 
 /** Today's hero card, named "Today's review" in every state. */
 export const today = (page: Page, messages: Messages): Locator =>
@@ -51,7 +51,7 @@ export const todayRow = (
 ): Locator => repertoireCard(todayList(page, messages), name);
 
 /**
- * A card's one button (R-243): "Review n", or "Learn n new" with any count
+ * A card's one button (R-243, R-273): "Review n", or "Learn 1 chapter"
  * when no `review` count is given.
  */
 export const rowAction = (
@@ -62,7 +62,7 @@ export const rowAction = (
   row.getByRole('link', {
     name:
       review === undefined
-        ? anyCount(messages.repertoireCard.learnNew)
+        ? messages.repertoireCard.learnChapter
         : format(messages.repertoireCard.review, { count: String(review) }),
     exact: true,
   });

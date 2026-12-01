@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   acceptedInvitePath,
+  assignedChapterPath,
   assignedForkRoute,
   assignedManageRoute,
   assignedRepertoirePath,
@@ -153,6 +154,17 @@ describe('repertoireChapterRoute', () => {
     );
     expect(repertoireChapterRoute('3f1c', 'a&b')).toBe(
       '/repertoires/3f1c?chapter=a%26b',
+    );
+  });
+});
+
+describe('assignedChapterPath', () => {
+  it('opens an assigned repertoire on one chapter, as its own page reads it', () => {
+    expect(assignedChapterPath('3f1c', 'c3')).toBe(
+      '/repertoires/assigned/3f1c?chapter=c3',
+    );
+    expect(assignedChapterPath('a/b', 'a&b')).toBe(
+      '/repertoires/assigned/a%2Fb?chapter=a%26b',
     );
   });
 });
@@ -310,6 +322,10 @@ describe('query readers (#402)', () => {
   it('reads the chapter a repertoire opens on, a well-formed id only', () => {
     expect(
       readRepertoireQuery(queryOf(repertoireChapterRoute('r1', 'c-2'))),
+    ).toEqual({ chapterId: 'c-2' });
+    // An assigned repertoire's page reads the same query.
+    expect(
+      readRepertoireQuery(queryOf(assignedChapterPath('r1', 'c-2'))),
     ).toEqual({ chapterId: 'c-2' });
     expect(readRepertoireQuery({ chapter: '' })).toEqual({ chapterId: null });
     expect(readRepertoireQuery({ chapter: 'x'.repeat(21) })).toEqual({
