@@ -30,9 +30,11 @@ export interface LearnLead {
 
 /**
  * The lead-in of `line`: its steps up to its last `LEAD_OWN_MOVES` known
- * moves before the first new one (the opponent's replies included); null
- * when no more than that many known moves come before the first new one, as
- * in a variation's first line.
+ * moves before the first new one (the opponent's replies included), or up
+ * to the last fork among those moves, whichever comes later, so the player
+ * plays from the branch the new move hangs on; null when no more than that
+ * many known moves come before the first new one, as in a variation's first
+ * line.
  */
 export function leadOf(line: LearnLine): LearnLead | null {
   const firstNew = line.steps.findIndex((step) => step.kind === 'new');
@@ -40,8 +42,12 @@ export function leadOf(line: LearnLine): LearnLead | null {
   const known = line.steps
     .slice(0, end)
     .flatMap((step, i) => (step.kind === 'known' ? [i] : []));
-  const to = known[known.length - LEAD_OWN_MOVES];
-  return known.length > LEAD_OWN_MOVES && to !== undefined ? { to } : null;
+  const from = known[known.length - LEAD_OWN_MOVES];
+  if (known.length <= LEAD_OWN_MOVES || from === undefined) return null;
+  const fork = line.steps.findLastIndex(
+    (s, i) => s.fork && i > from && i < end,
+  );
+  return { to: Math.max(from, fork) };
 }
 
 export interface LearnSessionState {

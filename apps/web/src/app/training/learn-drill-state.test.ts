@@ -126,6 +126,9 @@ function step(s: LearnDrillState): LearnDrillState {
 }
 
 const OWN = ['d4', 'c4', 'Nc3', 'Bg5', 'e3'];
+/** One line, no branch: the lead-in stops 3 own moves before 6. Nf3. */
+const PLAIN = '1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 *';
+/** Two lines branching after 5. e3: the lead-in runs up to that fork (R-282). */
 const LONG =
   '1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O (5... c6 6. Bd3) 6. Nf3 *';
 
@@ -139,7 +142,7 @@ function until(
 
 describe('the lead-in in the learn drill state (R-282)', () => {
   it('slides the known start in by itself, then asks the 3rd last known move as known', () => {
-    let s = drillOver(graphOf(LONG), 'white', OWN);
+    let s = drillOver(graphOf(PLAIN), 'white', OWN);
     // 1. d4 d5 2. c4 e6 slide in: nothing asked, no answer to wait on.
     for (let i = 0; i < 4; i += 1) {
       expect(leadingIn(s)).toBe(true);
@@ -154,7 +157,7 @@ describe('the lead-in in the learn drill state (R-282)', () => {
   });
 
   it('after a played move the reply is an answer awaiting its reply, not lead-in', () => {
-    let s = drillOver(graphOf(LONG), 'white', OWN);
+    let s = drillOver(graphOf(PLAIN), 'white', OWN);
     while (leadingIn(s)) s = step(s);
     s = step(s);
     s = step(s);
@@ -168,7 +171,7 @@ describe('the lead-in in the learn drill state (R-282)', () => {
     expect(start.lines).toHaveLength(2);
     const later = until(start, (t) => t.at === 1 || isDone(t));
     expect(later.at).toBe(1);
-    expect(later.session?.lead).toEqual({ to: 4 });
+    expect(later.session?.lead).toEqual({ to: 9 });
     expect(leadingIn(later)).toBe(true);
   });
 
@@ -186,7 +189,7 @@ describe('the lead-in in the learn drill state (R-282)', () => {
   });
 
   it('runs in the blind-only session when the arrows are off', () => {
-    const s = drillOver(graphOf(LONG), 'white', OWN, false);
+    const s = drillOver(graphOf(PLAIN), 'white', OWN, false);
     expect(s.session?.round).toBe('blind');
     expect(leadingIn(s)).toBe(true);
   });
@@ -209,7 +212,7 @@ describe('the lead-in in the learn drill state (R-282)', () => {
   });
 
   it('has none when 3 or fewer own moves are known, as in a first line', () => {
-    const s = drillOver(graphOf(LONG), 'white', ['d4', 'c4', 'Nc3']);
+    const s = drillOver(graphOf(PLAIN), 'white', ['d4', 'c4', 'Nc3']);
     expect(s.session?.lead).toBeNull();
     expect(leadingIn(s)).toBe(false);
     expect(askedStep(s)?.kind).toBe('known');
