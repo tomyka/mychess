@@ -33,6 +33,15 @@ const REP_ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
 /** A short White line: two own moves around one reply. */
 const SHORT = graphOf('1. d4 d5 2. Bf4 *');
 const D4 = moveKey(START_KEY, 'd4');
+/** A long White line whose first five own moves are known, 6. Nf3 new. */
+const LONG = graphOf(
+  '1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 *',
+);
+const LONG_KNOWN = ['d4', 'c4', 'Nc3', 'Bg5', 'e3'].map((san) => {
+  const move = LONG.moves.find((m) => m.san === san);
+  if (move === undefined) throw new Error(`the line has ${san}`);
+  return moveKey(move.from, san);
+});
 const AFTER_D5 = (() => {
   const d5 = SHORT.moves.find((m) => m.san === 'd5');
   if (d5 === undefined) throw new Error('the line has 1... d5');
@@ -333,30 +342,61 @@ describe('the learn drill, arrows round', () => {
     expect(recorded).toEqual([]);
   });
 
-  it('autoplays the known moves before a new one as a lead-in, asking and recording nothing for them (R-282)', () => {
+  it('plays a known move without an arrow and records nothing for it', () => {
     renderDrill(data({ tracked: [D4] }));
     expect(counter()).toBe('0 / 1');
-    // 1. d4 slides in by itself, with no arrow and nothing asked.
-    expect(lastWith('lastMove')).toEqual(['d2', 'd4']);
     expect(arrows()).toEqual([]);
-    expect(panel()).toContain(T.learn.leadIn);
-    expect(panel()).not.toContain(T.learn.known);
-    // Then the reply, then the new move is asked with its arrow.
-    wait(150);
-    expect(lastWith('lastMove')).toEqual(['d7', 'd5']);
-    expect(arrows()).toEqual([]);
-    wait(150);
+    expect(panel()).toContain(T.learn.known);
+    miss('e4');
+    expect(arrows()).toEqual(['d2d4']);
+    play('d4');
     expect(arrows()).toEqual(['c1f4']);
-    expect(panel()).toContain(T.learn.arrows);
-    expect(recorded).toEqual([]);
     play('Bf4');
-    // The blind round opens with the lead-in again, then asks Bf4 blind.
-    expect(lastWith('lastMove')).toEqual(['d7', 'd5']);
-    wait(150);
     expect(arrows()).toEqual([]);
-    drag('Bf4');
+    play('d4');
+    play('Bf4');
     wait(FEEDBACK_MS);
     expect(learnedKeys()).toEqual([BF4]);
+  });
+
+  it('autoplays a long known part up to 3 own moves before the new one, which the player plays (R-282)', () => {
+    renderDrill(
+      data({
+        entries: [
+          {
+            id: REP_ID,
+            name: 'Londono sistema',
+            side: 'white',
+            kind: 'own',
+            active: true,
+            variationTitles: {},
+            graph: LONG,
+          },
+        ],
+        tracked: LONG_KNOWN,
+      }),
+    );
+    expect(counter()).toBe('0 / 1');
+    // 1. d4 d5 2. c4 e6 slide in by themselves: nothing asked, no arrow.
+    expect(lastWith('lastMove')).toEqual(['d2', 'd4']);
+    expect(panel()).toContain(T.learn.leadIn);
+    for (const reply of [
+      ['d7', 'd5'],
+      ['c2', 'c4'],
+      ['e7', 'e6'],
+    ]) {
+      wait(150);
+      expect(lastWith('lastMove')).toEqual(reply);
+      expect(panel()).toContain(T.learn.leadIn);
+    }
+    wait(150);
+    // Then the last 3 own moves are the player's, as known moves.
+    expect(panel()).toContain(T.learn.known);
+    expect(arrows()).toEqual([]);
+    for (const move of ['Nc3', 'Bg5', 'e3']) play(move);
+    expect(arrows()).toEqual(['g1f3']);
+    expect(panel()).toContain(T.learn.arrows);
+    expect(recorded).toEqual([]);
   });
 
   it('takes a move played on the board', () => {
@@ -510,25 +550,18 @@ describe('the learn drill over a whole plan', () => {
     expect(lines).toHaveLength(2);
     expect(newKeys(lines)).toHaveLength(3);
     renderDrill(d);
-    /** One round of `line`: the replies and the lead-in play themselves (R-282). */
-    const round = (line: (typeof lines)[number]) => {
-      const lead = leadOf(line);
-      for (const [i, step] of line.steps.entries()) {
-        const auto =
-          step.kind === 'opponent' ||
-          (lead !== null && i >= lead.from && i < lead.to);
-        if (auto) wait(150);
+    /** One round of `steps`: the replies play themselves. */
+    const round = (steps: (typeof lines)[number]['steps']) => {
+      for (const step of steps)
+        if (step.kind === 'opponent') wait(150);
         else play(step.move.san);
-      }
     };
     for (const [at, line] of lines.entries()) {
-      // A line with a lead-in opens with its first autoplayed moves already
-      // on the board, not at the root.
-      expect(lastWith('fen') === fenOf(line.rootKey)).toBe(
-        leadOf(line) === null,
-      );
-      round(line);
-      round(line);
+      // Neither line has more than 3 known own moves: no lead-in (R-282).
+      expect(leadOf(line)).toBeNull();
+      expect(lastWith('fen')).toBe(fenOf(line.rootKey));
+      round(line.steps);
+      round(line.steps);
       expect(learnedKeys()).toEqual(newKeys(lines.slice(0, at + 1)));
     }
     expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();

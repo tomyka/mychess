@@ -300,7 +300,14 @@ describe('learnSession', () => {
     expect(right.state.states).toEqual(s.states);
   });
   it('a wrong move on a new step in the arrows round changes nothing', () => {
-    const s = leadEnd(startLearnSession(second));
+    let s = startLearnSession(second);
+    while (currentLearnStep(s)?.kind !== 'new') {
+      const step = currentLearnStep(s);
+      if (step === undefined) throw new Error('no step');
+      s = autoplaying(s)
+        ? advanceLearn(s)
+        : playLearn(s, step.move.san, now).state;
+    }
     const t = playLearn(s, 'h3', now);
     expect(t).toEqual({ state: s, emit: null, correct: false });
   });
@@ -326,36 +333,35 @@ describe('the lead-in (R-282)', () => {
     expect(leadOf(first)).toBeNull();
     expect(startLearnSession(first)).toMatchObject({ lead: null, index: 0 });
   });
-  it('covers a known prefix of up to 3 own moves whole', () => {
-    expect(leadOf(second)).toEqual({ from: 0, to: 6 });
+  it('has none up to 3 known own moves before the new one: the player plays them', () => {
+    expect(leadOf(second)).toBeNull();
+    expect(leadOf(knownLine(3))).toBeNull();
     const s = startLearnSession(second);
     expect(s).toMatchObject({ index: 0, arrow: false });
+    expect(autoplaying(s)).toBe(false);
+    expect(currentLearnStep(s)?.kind).toBe('known');
+  });
+  it('autoplays all but the last 3 known own moves, with the replies', () => {
+    expect(leadOf(knownLine(4))).toEqual({ to: 2 });
+    const line = knownLine(5);
+    expect(leadOf(line)).toEqual({ to: 4 });
+    const s = startLearnSession(line);
+    expect(s).toMatchObject({ index: 0, lead: { to: 4 } });
     expect(autoplaying(s)).toBe(true);
   });
-  it('sets up the steps before the last 3 own known moves and starts there', () => {
-    const line = knownLine(5);
-    expect(leadOf(line)).toEqual({ from: 4, to: 10 });
-    const s = startLearnSession(line);
-    expect(s.index).toBe(4);
-    expect(s.lead).toEqual({ from: 4, to: 10 });
-  });
-  it('autoplays the lead-in step by step to the new move, which is then asked', () => {
+  it('autoplays step by step, then asks the 3rd last known move as a known one', () => {
     let s = startLearnSession(knownLine(5));
     let steps = 0;
     while (autoplaying(s)) {
       steps += 1;
       s = advanceLearn(s);
     }
-    expect(steps).toBe(6);
-    expect(currentLearnStep(s)?.kind).toBe('new');
-    expect(s).toMatchObject({ index: 10, arrow: true });
-  });
-  it('takes fewer than 3 own known moves as they are', () => {
-    expect(leadOf(knownLine(2))).toEqual({ from: 0, to: 4 });
-    expect(leadOf(knownLine(1))).toEqual({ from: 0, to: 2 });
+    expect(steps).toBe(4);
+    expect(currentLearnStep(s)?.kind).toBe('known');
+    expect(s).toMatchObject({ index: 4, arrow: false });
   });
   it('is never asked of the player: a move at an autoplayed step changes nothing', () => {
-    const s = startLearnSession(second);
+    const s = startLearnSession(knownLine(5));
     expect(playLearn(s, 'e4', now)).toEqual({
       state: s,
       emit: null,
@@ -363,39 +369,31 @@ describe('the lead-in (R-282)', () => {
     });
   });
   it('begins the blind round with the lead-in again', () => {
-    const { state } = runRound(startLearnSession(second));
+    const { state } = runRound(startLearnSession(knownLine(5)));
     expect(state.round).toBe('blind');
     expect(state.index).toBe(0);
     expect(autoplaying(state)).toBe(true);
   });
-  it('is no answer: the lead-in follows none, the reply after the new move does', () => {
-    const line: LearnLine = {
-      ...first,
-      steps: first.steps.map((step, i) =>
-        i === 0 ? { ...step, kind: 'known' as const } : step,
-      ),
-    };
-    const s = startLearnSession(line);
+  it('is no answer: the lead-in follows none, the reply after the first played move does', () => {
+    const s = startLearnSession(knownLine(5));
     expect(followsAnswer(s)).toBe(false);
     expect(followsAnswer(leadEnd(s))).toBe(false);
-    const answered = playLearn(leadEnd(s), 'Nf3', now).state;
+    const answered = playLearn(leadEnd(s), 'e4', now).state;
     expect(followsAnswer(answered)).toBe(true);
   });
   it('is in the lead-in only through its steps, not at an opponent reply or after it', () => {
-    const lead = startLearnSession(second);
+    const lead = startLearnSession(knownLine(5));
     expect(inLeadIn(lead)).toBe(true);
     expect(inLeadIn(leadEnd(lead))).toBe(false);
     // A first line's opening reply is the opponent's, not a lead-in.
     expect(inLeadIn(startLearnSession(first))).toBe(false);
     expect(inLeadIn(startLearnSession({ ...first, steps: [] }))).toBe(false);
   });
-  it('learns only the new move though the lead-in is autoplayed', () => {
-    const arrows = runRound(startLearnSession(second));
+  it('learns only the new move, the known ones played by the player after the lead-in', () => {
+    const arrows = runRound(startLearnSession(knownLine(5)));
     const blind = runRound(arrows.state);
     expect(blind.state.done).toBe(true);
-    expect(blind.emits).toEqual([
-      { kind: 'learned', key: keyOf(second, 'd3') },
-    ]);
+    expect(blind.emits).toEqual([{ kind: 'learned', key: 'new' }]);
   });
 });
 
