@@ -269,7 +269,7 @@ describe('exportAccount', () => {
       repertoires: [],
       personalNotes: [],
       forkCoachNotes: [],
-      training: { reviews: [], results: [] },
+      training: { reviews: [], results: [], chapters: [] },
     });
     expect(JSON.stringify(data)).not.toMatch(/encrypted|jonas|t-a1/);
   });
@@ -487,7 +487,74 @@ describe('exportAccount', () => {
           applied: false,
         },
       ],
+      chapters: [],
     });
+  });
+
+  it("exports the account's own chapter learning, by repertoire name and plain chapter title, oldest start first (R-276)", async () => {
+    await seedAccount(db, 'a1', 'ruta@example.lt');
+    await seedAccount(db, 'a2', 'jonas@example.lt');
+    const london = await newRepertoire(db, {
+      ownerId: 'a1',
+      side: 'white',
+      name: 'Londono sistema',
+      graph: graphOf(LONDON),
+      now: RT0,
+    });
+    const sicilian = await newRepertoire(db, {
+      ownerId: 'a2',
+      side: 'black',
+      name: 'Jono Sicilija',
+      graph: graphOf('1. e4 c5 *', 'black'),
+      now: RT0,
+    });
+    const chapterIds = async (id: string) =>
+      (
+        await client.query(
+          'select chapter_id from chapters where repertoire_id = $1 order by ord',
+          [id],
+        )
+      ).rows.map((row: { chapter_id: string }) => row.chapter_id);
+    const [first = '', second = ''] = await chapterIds(london);
+    const [theirs = ''] = await chapterIds(sicilian);
+    const rows = [
+      ['a1', london, second, NOW, null],
+      ['a1', london, first, T0, NOW],
+      ['a2', london, first, T0, null],
+      ['a2', sicilian, theirs, T0, null],
+    ] as const;
+    for (const row of rows)
+      await client.query(
+        `insert into chapter_learning (player_id, repertoire_id, chapter_id, started_at, completed_at)
+         values ($1, $2, $3, $4, $5)`,
+        [...row],
+      );
+    const data = await exportAccount(db, 'a1', NOW, {
+      chapterTitle: (graph) => (chapter) =>
+        `Skyrius ${String(graph.chapters.findIndex((c) => c.id === chapter.id) + 1)}`,
+    });
+    expect(data?.training.chapters).toEqual([
+      {
+        repertoire: 'Londono sistema',
+        chapter: 'Skyrius 1',
+        startedAt: T0.toISOString(),
+        completedAt: NOW.toISOString(),
+      },
+      {
+        repertoire: 'Londono sistema',
+        chapter: 'Skyrius 2',
+        startedAt: NOW.toISOString(),
+        completedAt: null,
+      },
+    ]);
+    expect(JSON.stringify(data)).not.toMatch(
+      new RegExp(`Jono Sicilija|${london}|${sicilian}`),
+    );
+    const untitled = await exportAccount(db, 'a1', NOW);
+    expect(untitled?.training.chapters.map((c) => c.chapter)).toEqual([
+      first,
+      second,
+    ]);
   });
 
   it('returns undefined for an unknown account', async () => {

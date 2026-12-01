@@ -343,7 +343,8 @@ async function exportedForkNotes(
  * The requester's own data (R-40, security item 9), with the sessions
  * active at `now` (R-89), the coaching data (R-106, R-139), the
  * repertoires as PGN, the personal notes (R-21) and the coach notes of
- * their forks (R-141) and their training (S6); never tokens.
+ * their forks (R-141) and their training (S6) with its chapter learning
+ * (R-276), chapters titled as the PGN titles them; never tokens.
  */
 export async function exportAccount(
   db: Executor,
@@ -387,6 +388,6 @@ export async function exportAccount(
     repertoires: await exportedRepertoires(db, id, options),
     personalNotes: await exportedNotes(db, id),
     forkCoachNotes: await exportedForkNotes(db, id),
-    training: await exportedTraining(db, id),
+    training: await exportedTraining(db, id, options.chapterTitle),
   };
 }
