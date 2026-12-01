@@ -137,9 +137,8 @@ function invalidLimit({ reviews }: QueueLimits): keyof QueueLimits | null {
 
 /**
  * The queue at `now`: up to `limits.reviews` Due Reviews (all of them when
- * it is null), the earliest due
- * first; a move several repertoires hold is named by the first that holds
- * it (`heldMoves`). Refuses limits out of range rather than clamping them.
+ * it is null), the earliest due first; a move several repertoires hold is
+ * named by the first that holds it (`heldMoves`). Refuses limits out of range rather than clamping them.
  */
 export function buildQueue(
   input: QueueInput,
