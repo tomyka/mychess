@@ -8,6 +8,7 @@ export { importPgn, type ImportedRepertoire } from './pgn/import-pgn';
 export type { ImportRefusal, Skipped, SkipReason } from './pgn/skipped';
 export {
   readGames,
+  readSingleGame,
   storedMainLine,
   type GameSkipped,
   type ReadGame,

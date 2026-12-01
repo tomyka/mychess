@@ -123,15 +123,23 @@ function openingOf(
   return { eco: named?.code ?? null, opening: named?.name ?? null };
 }
 
-/** The stored fields of a read game, as played from `side`; refused if invalid. */
-function valueOf(
+/** Where a stored game came from: its source and the id the source gave it. */
+export type GameOrigin = Pick<ImportedGameValue, 'source' | 'sourceGameId'>;
+
+const UPLOAD: GameOrigin = { source: 'pgn', sourceGameId: null };
+
+/**
+ * The stored fields of a read game from `origin`, as played from `side`;
+ * refused if invalid.
+ */
+export function valueOf(
   game: ReadGame,
   side: Side,
+  origin: GameOrigin,
 ): Result<ImportedGameValue, GameRefusal> {
   const { White, Black, Result: result, Date: date, Event } = game.headers;
   const parsed = importedGameSchema.safeParse({
-    source: 'pgn',
-    sourceGameId: null,
+    ...origin,
     pgn: game.pgn,
     white: present(White) ?? '?',
     black: present(Black) ?? '?',
@@ -153,13 +161,13 @@ function take(
 ): Result<Pick<GameToStore, 'value' | 'fingerprint'>, GameRefusal> {
   const side = sideOf(game.headers, request.side, request.names);
   if (side === null) return refuse('game.sideUnknown');
-  const value = valueOf(game, side);
+  const value = valueOf(game, side, UPLOAD);
   if (!value.ok) return value;
   return ok({ value: value.value, fingerprint: gameFingerprint(game) });
 }
 
 /** The players from the game's tags, `?` for a missing one. */
-function playersOf(game: ReadGame): GamePlayers {
+export function playersOf(game: ReadGame): GamePlayers {
   const { White, Black } = game.headers;
   return { white: White ?? '?', black: Black ?? '?' };
 }
@@ -186,7 +194,7 @@ export function intakeGames(request: IntakeRequest): GameIntake {
 }
 
 /** A game `readGames` left out: its tags are not read, so it has no players. */
-const skippedEntry = (skip: GameSkipped): GameNotStored => ({
+export const skippedEntry = (skip: GameSkipped): GameNotStored => ({
   game: skip.game,
   players: null,
   reason: skip.reason,

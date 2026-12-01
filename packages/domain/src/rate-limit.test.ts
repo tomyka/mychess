@@ -4,6 +4,7 @@ import {
   GAMES_ADD_RATE_LIMIT,
   IMPORT_PREVIEW_RATE_LIMIT,
   IMPORT_RATE_LIMIT,
+  LICHESS_IMPORT_RATE_LIMIT,
   MAGIC_LINK_EMAIL_RATE_LIMIT,
   MAGIC_LINK_RATE_LIMIT,
   TRAINING_RATE_LIMIT,
@@ -13,6 +14,7 @@ import {
   gamesAddRateKey,
   importPreviewRateKey,
   importRateKey,
+  lichessImportRateKey,
   magicLinkEmailRateKey,
   trainingRateKey,
   trainingResultsKey,
@@ -147,6 +149,18 @@ describe('the import limits (R-119, R-208)', () => {
     expect(gamesAddRateKey('a')).toBe('games-add:a');
     expect(gamesAddRateKey('b')).not.toBe(gamesAddRateKey('a'));
     expect(gamesAddRateKey('a')).not.toBe(importRateKey('a'));
+  });
+
+  it('limits Lichess imports to one a minute per account', () => {
+    expect(LICHESS_IMPORT_RATE_LIMIT).toEqual({
+      windowMs: 60_000,
+      max: 1,
+      reason: 'games.tooManyImports',
+    });
+    expect(lichessImportRateKey('a')).toBe('lichess-import:a');
+    expect(lichessImportRateKey('b')).not.toBe(lichessImportRateKey('a'));
+    expect(lichessImportRateKey('a')).not.toBe(gamesAddRateKey('a'));
+    expect(lichessImportRateKey('a')).not.toBe(importRateKey('a'));
   });
 
   it('refuses the thirty-first preview in a minute but not a confirm', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readGames, storedMainLine } from './read-games';
+import { readGames, readSingleGame, storedMainLine } from './read-games';
 
 const GAME_1 = `[Event "Club"]
 [White "Rokas"]
@@ -107,6 +107,53 @@ describe('storedMainLine', () => {
     expect(storedMainLine('[Event "x"]\n\n1. e4 e4 *')).toEqual({
       ok: false,
       refusal: { reason: 'pgn.illegalMove', san: 'e4' },
+    });
+  });
+});
+
+describe('readSingleGame', () => {
+  it('reads the one game of the text under the number given', () => {
+    const read = readSingleGame(`\n${GAME_1}\n`, 7);
+    if (!read.ok) throw new Error('expected a game');
+    expect(read.value.game).toBe(7);
+    expect(read.value.moves).toEqual(['e4', 'e5', 'Nf3', 'Nc6']);
+    expect(read.value.headers).toMatchObject({ White: 'Rokas' });
+    expect(read.value.pgn).toBe(GAME_1);
+  });
+
+  it('carries the reason of an illegal move, with the number given', () => {
+    expect(readSingleGame('[Event "x"]\n\n1. e5 *', 3)).toEqual({
+      ok: false,
+      refusal: { game: 3, reason: 'pgn.illegalMove', san: 'e5' },
+    });
+  });
+
+  it('skips a game without moves', () => {
+    expect(readSingleGame('[Event "x"]\n\n*', 2)).toEqual({
+      ok: false,
+      refusal: { game: 2, reason: 'pgn.noMoves' },
+    });
+  });
+
+  it('skips a game from a custom position', () => {
+    const fen = '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1';
+    expect(readSingleGame(`[FEN "${fen}"]\n\n1. e4 *`, 4)).toEqual({
+      ok: false,
+      refusal: { game: 4, reason: 'game.customStart' },
+    });
+  });
+
+  it('skips blank text as unreadable', () => {
+    expect(readSingleGame('  \n ', 5)).toEqual({
+      ok: false,
+      refusal: { game: 5, reason: 'pgn.unreadable' },
+    });
+  });
+
+  it('skips a text of several games as unreadable', () => {
+    expect(readSingleGame(`${GAME_1}\n\n${GAME_2}`, 6)).toEqual({
+      ok: false,
+      refusal: { game: 6, reason: 'pgn.unreadable' },
     });
   });
 });

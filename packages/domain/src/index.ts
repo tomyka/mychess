@@ -237,6 +237,13 @@ export {
   type SideChoice,
 } from './game-intake';
 export {
+  intakeLichessGames,
+  lichessGamesToImport,
+  lichessImportWindow,
+  lichessLimitHit,
+  type LichessGameInput,
+} from './lichess-games';
+export {
   outcomeFor,
   GAME_RESULTS,
   type GameResult,
@@ -248,6 +255,7 @@ export {
   gamesAddRateKey,
   IMPORT_PREVIEW_RATE_LIMIT,
   IMPORT_RATE_LIMIT,
+  LICHESS_IMPORT_RATE_LIMIT,
   MAGIC_LINK_EMAIL_RATE_LIMIT,
   MAGIC_LINK_RATE_LIMIT,
   TRAINING_RATE_LIMIT,
@@ -256,6 +264,7 @@ export {
   fideSearchRateKey,
   importPreviewRateKey,
   importRateKey,
+  lichessImportRateKey,
   magicLinkEmailRateKey,
   trainingRateKey,
   trainingResultsKey,

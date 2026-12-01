@@ -93,6 +93,23 @@ function readOneGame(chunk: TextChunk, game: number): Read {
   return ok({ game, pgn, headers: only.headers, moves });
 }
 
+/**
+ * The one game `text` holds, or why it is skipped, numbered `game`. No upload
+ * limits are applied: the caller checks the size. Text that is blank or holds
+ * several games is `pgn.unreadable`.
+ */
+export function readSingleGame(
+  text: string,
+  game: number,
+): Result<ReadGame, GameSkipped> {
+  const found = textChunks(text);
+  const [first] = found;
+  if (found.length !== 1 || first === undefined) {
+    return skip(game, 'pgn.unreadable');
+  }
+  return readOneGame(first, game);
+}
+
 /** Why a stored game's main line could not be read. */
 export type StoredRefusal =
   { readonly reason: 'pgn.unreadable' } | ReplayRefusal;

@@ -52,6 +52,17 @@ export const GAMES_ADD_RATE_LIMIT = {
 export const gamesAddRateKey = (accountId: string): string =>
   `games-add:${accountId}`;
 
+/** An account imports from Lichess at most once a minute (#435). */
+export const LICHESS_IMPORT_RATE_LIMIT = {
+  windowMs: 60_000,
+  max: 1,
+  reason: 'games.tooManyImports',
+} as const satisfies RateRule;
+
+/** The counter of an account's Lichess imports (#435). */
+export const lichessImportRateKey = (accountId: string): string =>
+  `lichess-import:${accountId}`;
+
 /**
  * A sign-in magic link is mailed at most three times a minute per client
  * address (security A6). Better Auth counts it, as a custom rule whose
