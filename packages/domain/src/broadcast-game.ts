@@ -1,14 +1,19 @@
 import { openingFamily, type Side } from '@mychess/chess';
 import { z } from 'zod';
 import { fideIdSchema, type FideId } from './fide-id';
+import {
+  calendarDate,
+  GAME_RESULTS,
+  outcomeFor,
+  singleLineText,
+  type GameResult,
+  type PlayerOutcome,
+} from './game-fields';
 
 /** The PGN game results a broadcast header carries. */
-export const BROADCAST_RESULTS = ['1-0', '0-1', '1/2-1/2', '*'] as const;
+export const BROADCAST_RESULTS = GAME_RESULTS;
 
-type BroadcastResult = (typeof BROADCAST_RESULTS)[number];
-
-/** A game's result from one player's side; `unknown` for an unfinished `*`. */
-type PlayerOutcome = 'win' | 'draw' | 'loss' | 'unknown';
+type BroadcastResult = GameResult;
 
 /** Who played a broadcast game and how it ended (spec decision 1). */
 export interface BroadcastPairing {
@@ -29,20 +34,6 @@ export interface PlayerGame {
   readonly outcome: PlayerOutcome;
 }
 
-const WHITE_OUTCOME: Readonly<Record<BroadcastResult, PlayerOutcome>> = {
-  '1-0': 'win',
-  '0-1': 'loss',
-  '1/2-1/2': 'draw',
-  '*': 'unknown',
-};
-
-const BLACK_OUTCOME: Readonly<Record<BroadcastResult, PlayerOutcome>> = {
-  '1-0': 'loss',
-  '0-1': 'win',
-  '1/2-1/2': 'draw',
-  '*': 'unknown',
-};
-
 /**
  * A Lichess game link a broadcast game may carry, as a regular expression
  * source the database's check constraint shares (security M1): https, the
@@ -60,30 +51,9 @@ export const BROADCAST_TEXT_MAX = 200;
  */
 export const BROADCAST_GAME_ISSUE = 'fide.gameInvalid';
 
-/**
- * A C0 or C1 control character (a line break included) or a format
- * character: bidi controls and zero-width characters, which can make a name
- * show reversed or spoofed (#346). The integrations strip the same set.
- */
-const CONTROL_CHARACTER = /[\p{Cc}\p{Cf}]/u;
+const broadcastText = singleLineText(BROADCAST_TEXT_MAX, BROADCAST_GAME_ISSUE);
 
-const broadcastText = z
-  .string()
-  .trim()
-  .min(1, BROADCAST_GAME_ISSUE)
-  .max(BROADCAST_TEXT_MAX, BROADCAST_GAME_ISSUE)
-  .refine((text) => !CONTROL_CHARACTER.test(text), BROADCAST_GAME_ISSUE);
-
-/** Whether `text` (`YYYY-MM-DD`) names a day of the calendar. */
-function isCalendarDate(text: string): boolean {
-  const day = new Date(`${text}T00:00:00Z`);
-  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text);
-}
-
-const calendarDate = z
-  .string()
-  .regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/, BROADCAST_GAME_ISSUE)
-  .refine(isCalendarDate, BROADCAST_GAME_ISSUE);
+const broadcastDate = calendarDate(BROADCAST_GAME_ISSUE);
 
 /**
  * A broadcast game as the index keeps it (security M3), checked again where
@@ -98,7 +68,7 @@ export const broadcastGameSchema = z
     whiteFideId: fideIdSchema.nullable(),
     black: broadcastText,
     blackFideId: fideIdSchema.nullable(),
-    date: calendarDate.nullable(),
+    date: broadcastDate.nullable(),
     result: z.enum(BROADCAST_RESULTS, BROADCAST_GAME_ISSUE),
     eco: broadcastText.nullable(),
     opening: broadcastText.nullable(),
@@ -137,12 +107,12 @@ export function gameForPlayer(game: BroadcastPairing, id: FideId): PlayerGame {
     ? {
         colour: 'white',
         opponent: { name: game.black, fideId: game.blackFideId },
-        outcome: WHITE_OUTCOME[game.result],
+        outcome: outcomeFor(game.result, 'white'),
       }
     : {
         colour: 'black',
         opponent: { name: game.white, fideId: game.whiteFideId },
-        outcome: BLACK_OUTCOME[game.result],
+        outcome: outcomeFor(game.result, 'black'),
       };
 }
 
