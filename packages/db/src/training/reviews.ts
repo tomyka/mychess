@@ -9,7 +9,7 @@ import {
   type ReviewState,
   type TrackedReview,
 } from '@mychess/chess';
-import { and, count, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor } from '../client';
 import { reviews } from '../training-schema';
@@ -115,14 +115,20 @@ export function reviewRow(review: ReviewState): ReviewColumns {
   };
 }
 
-/** A Review and how it entered training: a learn pass or "I know this". */
+/**
+ * A Review and how it entered training: a learn pass or "I know this"
+ * (before R-274).
+ */
 export interface StoredReview {
   readonly review: ReviewState;
   readonly learnedAt: Date | null;
   readonly skippedAt: Date | null;
 }
 
-/** Whether a stored Review entered by "I know this" (R-58, R-151). */
+/**
+ * Whether a stored Review entered by "I know this" (R-58, R-151, before
+ * R-274).
+ */
 export const knownWithoutLearning = ({
   skippedAt,
 }: Pick<StoredReview, 'skippedAt'>): boolean => skippedAt !== null;
@@ -215,7 +221,8 @@ const trackedRowsSchema = z.array(
 
 /**
  * The Reviews of `keys` for each of `playerIds`, by player then key, each
- * with whether it entered by "I know this" (R-151). One statement whatever
+ * with whether it entered by "I know this" (R-151, before R-274). One
+ * statement whatever
  * the number of players; none for no players or no keys. A player with no
  * such Review has an empty map. Ungated: the caller decides who may read
  * whose Reviews and passes only those player ids.
@@ -246,36 +253,4 @@ export async function trackedReviews(
       knownWithoutLearning: knownWithoutLearning(row),
     });
   return out;
-}
-
-const learnedRowsSchema = z.array(
-  z.object({ repertoireId: z.string(), n: z.number().int() }),
-);
-
-/**
- * How many moves the player learned (not skipped) in [from, to), by the
- * repertoire that taught them (R-147, R-238). Moves taught by none (learned
- * before #405, or their repertoire deleted) count against none.
- */
-export async function learnedByRepertoireBetween(
-  db: Executor,
-  playerId: string,
-  from: Date,
-  to: Date,
-): Promise<Map<string, number>> {
-  const rows = learnedRowsSchema.parse(
-    await db
-      .select({ repertoireId: reviews.learnedFromRepertoireId, n: count() })
-      .from(reviews)
-      .where(
-        and(
-          eq(reviews.playerId, playerId),
-          gte(reviews.learnedAt, from),
-          lt(reviews.learnedAt, to),
-          isNotNull(reviews.learnedFromRepertoireId),
-        ),
-      )
-      .groupBy(reviews.learnedFromRepertoireId),
-  );
-  return new Map(rows.map((r) => [r.repertoireId, r.n]));
 }

@@ -83,7 +83,8 @@ export function weakSpots(
 /**
  * Whether every player move of `graph` is tracked (R-129, R-181: an
  * Assignment is done). `tracked` holds the keys with a Review: the learn
- * pass passed or "I know this" (R-58). Nothing to track counts as done.
+ * pass passed or "I know this" (R-58, before R-274). Nothing to track
+ * counts as done.
  */
 export function allTracked(
   graph: RepertoireGraph,

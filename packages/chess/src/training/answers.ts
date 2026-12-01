@@ -1,11 +1,9 @@
 /**
  * R-54: the other answers the player's repertoires give in a position,
- * named so the panel can say where. R-147: the keys "Learn again" returns.
+ * named so the panel can say where.
  */
 import { isPlayerMove, type RepertoireGraph } from '../repertoire/graph';
-import type { ReviewState } from './schedule';
-import { scopeKeys, type Scope, type TrainingRepertoire } from './scope';
-import { unreviewed } from './stored-review';
+import type { TrainingRepertoire } from './scope';
 
 export interface OtherAnswer {
   readonly repertoireId: string;
@@ -35,17 +33,5 @@ export function twoAnswers(
     return other === undefined || other === san
       ? []
       : [{ repertoireId: r.id, san: other }];
-  });
-}
-
-/** Keys of the scope that were skipped and never drilled (R-147), in line order. */
-export function learnAgainKeys(
-  scope: Scope,
-  reviews: ReadonlyMap<string, ReviewState>,
-  skipped: ReadonlySet<string>,
-): string[] {
-  return scopeKeys(scope).filter((key) => {
-    const review = reviews.get(key);
-    return skipped.has(key) && review !== undefined && unreviewed(review);
   });
 }

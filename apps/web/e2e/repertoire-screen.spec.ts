@@ -1,10 +1,10 @@
 // #381 (plan Task 14, steps 3 and 4) and #415 (R-253 to R-256): the
 // repertoire page's layout as a player meets it. The chapter line starts
 // closed at every width; on a phone the comment strip stays pinned while
-// the board row steps; "I know this" lives in Train here under the move
-// list on a phone and in the bar under the board on a desktop (R-227,
-// R-253, R-147); on a desktop choosing a move scrolls only the move list's
-// box, never the page (finding 8), and the page never scrolls at all; a
+// the board row steps; there is no "I know this" (R-274); the steps sit
+// in the bar under the board on a desktop (R-253); choosing a move there
+// scrolls only the move list's box, never the page (finding 8), and the
+// page never scrolls at all; a
 // variation nested in a variation folds into a "+N" badge (R-255, R-262).
 // #419's move list and bar are in repertoire-clarity.spec.ts. Rokas's
 // Italian (docs/personas/u1400.md), Dovydas's long chapter
@@ -22,14 +22,11 @@ import {
   type Box,
 } from './support/page-layout';
 import {
-  anyCount,
   chapterLine,
   chip,
   chooseChapter,
   disclosure,
   distinctTitle,
-  knowChoice,
-  knowThisButton,
   plural,
 } from './support/repertoires';
 import {
@@ -91,56 +88,8 @@ async function stepToCommentedMove(page: Page): Promise<void> {
   await expect(strip.getByText(BC4_COMMENT)).toBeInViewport();
 }
 
-/** On 3.Bc4, "I know this" for the move: Mark known at once, then Learn again. */
-async function knowTheMove(page: Page): Promise<void> {
-  const know = en.training.know;
-  const move = await knowChoice(
-    page,
-    en,
-    format(know.move, { move: '3. Bc4' }),
-  );
-  await move
-    .getByRole('button', { name: plural(know.markKnown, { count: 1 }) })
-    .click();
-  await expect(
-    move.getByText(plural(know.marked, { count: 1 }), { exact: true }),
-  ).toBeVisible();
-  await expect(move.getByText(know.knownMove, { exact: true })).toBeVisible();
-  await move
-    .getByRole('button', { name: plural(know.again, { count: 1 }) })
-    .click();
-  await expect(
-    move.getByText(plural(know.returned, { count: 1 }), { exact: true }),
-  ).toBeVisible();
-}
-
-/** "I know this" for the line: Mark known asks first, with the count (R-147). */
-async function knowTheLine(page: Page): Promise<void> {
-  const know = en.training.know;
-  const line = await knowChoice(page, en, anyCount(know.line));
-  // The move learned again, all of the line's moves are new: Mark known
-  // offers as many as the line has (once the choices have counted again).
-  const subject = (await line.getAttribute('aria-labelledby')) ?? '';
-  const named = await page.locator(`[id="${subject}"]`).textContent();
-  const count = Number(/\d+/.exec(named ?? '')?.[0]);
-  expect(count).toBeGreaterThan(1);
-  const mark = line.getByRole('button', {
-    name: plural(know.markKnown, { count }),
-    exact: true,
-  });
-  await mark.click();
-  await expect(
-    line.getByText(plural(know.question, { count }), { exact: true }),
-  ).toBeVisible();
-  await line.getByRole('button', { name: know.confirm, exact: true }).click();
-  await expect(
-    line.getByText(plural(know.marked, { count }), { exact: true }),
-  ).toBeVisible();
-  await expect(line.getByText(anyCount(know.known))).toBeVisible();
-}
-
 test(
-  '#381: the chapter line starts closed; stepping with the board row keeps the comment strip in view; I know this marks the move and the line',
+  '#381: the chapter line starts closed; stepping with the board row keeps the comment strip in view; no I know this (R-274)',
   { tag: '@mobile' },
   async ({ page, request }) => {
     test.setTimeout(180_000);
@@ -152,8 +101,9 @@ test(
     });
     await expectChapterLineClosed(page);
     await stepToCommentedMove(page);
-    await knowTheMove(page);
-    await knowTheLine(page);
+    await expect(
+      page.getByRole('button', { name: 'I know this', exact: true }),
+    ).toHaveCount(0);
   },
 );
 
@@ -208,7 +158,7 @@ async function expectUnderBoard(board: Box, control: Locator): Promise<void> {
   expect(box.right).toBeLessThanOrEqual(board.right + SLACK);
 }
 
-test('#415 R-253: on a desktop the steps and I know this sit in the bar under the board, its choices open upward, and the page never scrolls', async ({
+test('#415 R-253: on a desktop the steps sit in the bar under the board, and the page never scrolls', async ({
   page,
   request,
   isMobile,
@@ -218,46 +168,18 @@ test('#415 R-253: on a desktop the steps and I know this sit in the bar under th
   await page.setViewportSize(DESKTOPS[0]);
   await dovydasWithLongChapter(page, request);
   const t = en.repertoires;
-  const know = knowThisButton(page, en);
-  await expect(know).toBeVisible();
   const steps = [t.nav.start, t.nav.back, t.nav.forward].map((name) =>
     page.getByRole('button', { name, exact: true }),
   );
   await chip(page, '1. b4').click();
   const board = await boxOf(page.locator('cg-board'));
-  for (const control of [...steps, know])
-    await expectUnderBoard(board, control);
-  // Train here keeps Learn this line and chapter, not "I know this".
-  await expect(
-    page
-      .getByRole('region', { name: en.training.know.section })
-      .getByRole('button', { name: en.training.know.iKnowThis }),
-  ).toHaveCount(0);
-  // Its choices open upward over the board, the first one focused;
-  // Escape closes them with focus back on the button.
-  await know.click();
-  await expect(know).toHaveAttribute('aria-expanded', 'true');
-  const choices = page.locator(
-    `[id="${String(await know.getAttribute('aria-controls'))}"]`,
-  );
-  await expect(
-    choices.getByRole('group', { name: anyCount(en.training.know.chapter) }),
-  ).toBeVisible();
-  const opened = await boxOf(choices);
-  const button = await boxOf(know);
-  expect(opened.bottom).toBeLessThanOrEqual(button.top);
-  expect(opened.top).toBeGreaterThanOrEqual(0);
-  await expect(choices.locator(':focus')).toHaveCount(1);
-  await page.keyboard.press('Escape');
-  await expect(know).toHaveAttribute('aria-expanded', 'false');
-  await expect(know).toBeFocused();
+  for (const control of steps) await expectUnderBoard(board, control);
   // Browsing, then in Edit mode, with the long chapter in the panel.
   for (const size of DESKTOPS) {
     await page.setViewportSize(size);
     await expectNoPageScroll(page);
   }
   await page.getByRole('switch', { name: t.mode.build, exact: true }).click();
-  await expect(know).toHaveCount(0);
   for (const size of DESKTOPS) {
     await page.setViewportSize(size);
     await expectNoPageScroll(page);

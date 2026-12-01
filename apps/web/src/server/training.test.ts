@@ -689,7 +689,7 @@ describe('repertoireTraining', () => {
     })),
   });
 
-  it('trains an active repertoire now: Review, Learn and "I know this" (R-142)', async () => {
+  it('trains an active repertoire now: Review and Learn (R-142)', async () => {
     server.snapshot.mockResolvedValue(londonDue(LONDON_KEYS.slice(0, 2)));
     const training = await repertoireTraining(ROKAS, ID);
     expect(training?.trainable).toMatchObject({

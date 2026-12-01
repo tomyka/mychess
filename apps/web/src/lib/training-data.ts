@@ -45,7 +45,8 @@ interface TrainingDataOther {
 /**
  * What the training page sends the browser: plain data only. The training
  * day's own fields are the codec's `DayData`: the held Reviews (dormant
- * ones left out), the tracked keys, the "I know this" keys (the player's
+ * ones left out), the tracked keys, the "I know this" keys (skipped before
+ * R-274; the player's
  * own, so they may reach the browser, #383), the Allowance and the session
  * size. Its repertoires are the entries.
  */

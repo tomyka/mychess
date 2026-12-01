@@ -214,7 +214,6 @@ export {
   type NewInvite,
   type ServedFacts,
 } from './invite';
-export { canMarkKnown, knowScopeSchema, type KnowScope } from './know-scope';
 // Refusals are values (CLAUDE.md); apps read the shape from here.
 export { ok, refuse, type Result } from '@mychess/chess';
 export { DISPLAY_NAME_ISSUES } from './display-name';

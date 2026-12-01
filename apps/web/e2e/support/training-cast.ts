@@ -1,6 +1,6 @@
 // The S6 journeys' repertoires and the screens they pass through (plan
 // Task D3): the PGN fixtures as the books a drill answers from, the
-// repertoire page's train links and "I know this" menus, and the done
+// repertoire page's train links, and the done
 // summary. Today's hero and rows are in ./today.
 import {
   expect,
@@ -10,13 +10,6 @@ import {
 } from '@playwright/test';
 import { fixture, importRepertoire } from './assignments';
 import { en, format, newOnboardedAccount, type Messages } from './journey';
-import {
-  anyCount,
-  chooseChapterAt,
-  knowChoice,
-  openChapters,
-  plural,
-} from './repertoires';
 import {
   bookOf,
   drillToDone,
@@ -28,7 +21,6 @@ import {
 
 export const ITALIAN = 'Itališkoji partija';
 export const CATALAN = 'Katalonų pradžia';
-export const CATALAN_A4 = 'Katalonų pradžia: 8.a4 sistema';
 export const BACKLOG = 'Visas repertuaras';
 export const KARO_KAN = 'Karo-Kan gynyba: pagrindai';
 const LONG_CHAPTER = 'Ilgas skyrius';
@@ -40,8 +32,6 @@ const LONG_CHAPTER = 'Ilgas skyrius';
 export const ITALIAN_PGN = fixture('italiskoji.pgn');
 /** Dovydas's four Catalan lines (docs/personas/2000plus.md). */
 export const CATALAN_PGN = fixture('katalonu.pgn');
-/** His 8.a4 system, a second White answer to 7...a6 (R-54). */
-export const CATALAN_A4_PGN = fixture('katalonu-a4.pgn');
 /**
  * A White repertoire of 14 lines after 1.d4 with 211 own moves, one
  * answer per position (generated, then proven legal by bookOf), for the
@@ -60,7 +50,6 @@ export const KARO_KAN_PGN = fixture('karo-kan.pgn');
 
 export const italian = bookOf(ITALIAN_PGN, 'white', ITALIAN);
 export const catalan = bookOf(CATALAN_PGN, 'white', CATALAN);
-export const catalanA4 = bookOf(CATALAN_A4_PGN, 'white', CATALAN_A4);
 export const backlog = bookOf(BACKLOG_PGN, 'white', BACKLOG);
 export const karoKan = bookOf(KARO_KAN_PGN, 'black', KARO_KAN);
 export const longChapter = bookOf(LONG_CHAPTER_PGN, 'white', LONG_CHAPTER);
@@ -128,50 +117,4 @@ export async function learnPianissimo(drill: Drill): Promise<Asked[]> {
   const asked = await drillToDone(drill);
   await expect(stat(page, en.training.done.learned)).toHaveText('8');
   return asked;
-}
-
-/**
- * In "I know this": marks the current chapter known, through
- * its Mark known and the confirm that says how many moves (R-147); the
- * count, or null when the chapter has nothing left to mark.
- */
-async function markKnown(
-  page: Page,
-  messages: Messages,
-): Promise<number | null> {
-  const t = messages.training.know;
-  const choice = await knowChoice(page, messages, anyCount(t.chapter));
-  const mark = choice.getByRole('button', { name: anyCount(t.markKnown) });
-  if ((await mark.count()) === 0) return null;
-  const label = (await mark.textContent()) ?? '';
-  const count = Number(/\d+/.exec(label)?.[0]);
-  expect(label).toBe(plural(t.markKnown, { count }));
-  await mark.click();
-  // R-147: the confirm says how many moves.
-  await expect(
-    choice.getByText(plural(t.question, { count }), { exact: true }),
-  ).toBeVisible();
-  await choice.getByRole('button', { name: t.confirm, exact: true }).click();
-  await expect(
-    choice.getByText(plural(t.marked, { count }), { exact: true }),
-  ).toBeVisible();
-  // Nothing new is left in it: it says Known (n moves).
-  await expect(choice.getByText(anyCount(t.known))).toBeVisible();
-  return count;
-}
-
-/** Chooses every chapter in turn and marks it known; the counts confirmed. */
-export async function markChaptersKnown(
-  page: Page,
-  messages: Messages,
-): Promise<number[]> {
-  const list = await openChapters(page);
-  const chapters = await list.getByRole('listitem').count();
-  const counts: number[] = [];
-  for (let i = 0; i < chapters; i += 1) {
-    await chooseChapterAt(page, i);
-    const count = await markKnown(page, messages);
-    if (count !== null) counts.push(count);
-  }
-  return counts;
 }

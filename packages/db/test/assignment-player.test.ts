@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   moveKey,
-  ok,
+  startReview,
   type EditOp,
   type RepertoireGraph,
   type RepertoireMove,
@@ -16,7 +16,6 @@ import {
   editRepertoire,
   listPersonalNotes,
   loadRepertoire,
-  markKnown,
   markSeen,
   openForkOffers,
   pauseAssignment,
@@ -48,6 +47,7 @@ import {
   someoneWaitsForALock,
 } from './support/coaching';
 import { graphOf, newRepertoire } from './support/repertoires';
+import { keysOf, writeReview } from './support/training';
 
 const { db, client } = useTestDatabase();
 
@@ -292,15 +292,12 @@ describe('playerAssignments', () => {
   it('is done once every player move is learned or skipped, until the coach adds one (R-129)', async () => {
     await assignTo(toPlayer('p'), '2026-10-01', rep, BEFORE_DEADLINES);
     await assignTo(toPlayer('q'), '2026-10-01', rep, BEFORE_DEADLINES);
-    const chapterId = chapterOf((await coachCopy()).graph);
-    expect(
-      await markKnown(
-        db,
-        'p',
-        { kind: 'chapter', repertoireId: rep, chapterId },
-        NOW,
-      ),
-    ).toEqual(ok(2));
+    const playerMoves = keysOf((await coachCopy()).graph);
+    expect(playerMoves).toHaveLength(2);
+    // Skipped before "I know this" was removed (R-274): still counts as done.
+    for (const key of playerMoves) {
+      await writeReview(db, 'p', startReview(key, NOW), { skippedAt: NOW });
+    }
     expect(await playerAssignments(db, 'p', NOW)).toMatchObject([
       { done: true, badges: { overdue: false } },
     ]);

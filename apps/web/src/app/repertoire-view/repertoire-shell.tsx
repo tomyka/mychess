@@ -6,7 +6,6 @@ import { Board, type BoardProps } from '../board/board';
 import { BoardRow } from './board-row';
 import { Announcer, useBoardWords } from './board-words';
 import { BrowseCommentStrip } from './comment-strip';
-import { KnowThisInBar } from './know-this';
 import { RepertoireFrame, type PanelBasis } from './repertoire-frame';
 import { RepertoirePanel, type PanelContent } from './repertoire-panel';
 import type { ScreenMessage, ScreenState } from './screen-state';
@@ -68,27 +67,6 @@ function PanelStatus({
   );
 }
 
-/**
- * The desktop bar's action (R-253): "I know this" while a player who may
- * train the repertoire now browses a chapter of it; nothing otherwise.
- */
-function barActionOf(
-  state: ScreenState,
-  training: PanelContent['training'],
-): ReactNode {
-  const trainable = training?.trainable ?? null;
-  if (trainable === null || state.mode !== 'browse') return null;
-  if (state.chapterId === null) return null;
-  return (
-    <KnowThisInBar
-      training={trainable}
-      graph={state.graph}
-      chapterId={state.chapterId}
-      path={state.path}
-    />
-  );
-}
-
 /** A view that never edits is never stale, so has nothing to reload. */
 const noReload = (): void => undefined;
 
@@ -130,7 +108,6 @@ export function RepertoireShell({
         />
       }
       boardRow={<BoardRow view={view} openings={names.openings} />}
-      barAction={barActionOf(state, panel.training)}
       builderRow={toolbar}
       status={
         <PanelStatus

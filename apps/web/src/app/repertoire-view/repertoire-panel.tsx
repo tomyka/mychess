@@ -67,8 +67,8 @@ export interface PanelContent {
   /**
    * The player's training of it, as its loader gave it: while browsing,
    * each chapter's standing (R-225, kept while paused, R-228) and, when
-   * they may train it now, Train here under the move list (Learn this line
-   * or chapter, R-206; "I know this", R-227). Absent or null where the
+   * they may train it now, Train here under the move list (Learn this
+   * chapter, R-272). Absent or null where the
    * viewer does not train it.
    */
   readonly training?: RepertoireTraining | null | undefined;
@@ -103,7 +103,6 @@ function UnderMoves({
           training={trainable}
           graph={state.graph}
           chapterId={chapter.id}
-          path={state.path}
         />
       )}
       {/* No box at the root, where there are no notes: it would add a gap. */}

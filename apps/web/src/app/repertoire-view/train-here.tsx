@@ -1,36 +1,36 @@
 'use client';
 
+import type { RepertoireGraph } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
-import {
-  KnowThisInline,
-  useKnowChoices,
-  type KnowThisProps,
-} from './know-this';
+import type { TrainNow } from '../../server/training';
 import { LearnLink } from './learn-link';
 
-export type TrainHereProps = KnowThisProps;
+export interface TrainHereProps {
+  readonly training: TrainNow;
+  readonly graph: RepertoireGraph;
+  readonly chapterId: string;
+}
 
 /**
  * Train here (spec, "Train here (browse)"): Learn this chapter (R-272) as
- * a text link (R-264), only while it would teach something today, and,
- * below `lg`, one "I know this" (R-227) that opens the move, line and
- * chapter choices inline, each counted as it opens. On a desktop "I know
- * this" is at the end of the board bar instead (R-253, KnowThisInBar).
+ * a text link (R-264), only while it would teach something today. "I know
+ * this" is gone (R-274).
  */
-export function TrainHere(props: TrainHereProps): JSX.Element {
-  const { training, graph, chapterId } = props;
+export function TrainHere({
+  training,
+  graph,
+  chapterId,
+}: TrainHereProps): JSX.Element {
   const t = useTranslations('training.know');
-  const { choices } = useKnowChoices(props);
   return (
-    // On a desktop only the Learn links stay (I know this is in the bar):
-    // with none, the section is hidden, so it adds no gap to the scroller.
+    // Hidden without a Learn link, so an empty section adds no gap to the
+    // scroller.
     <section
       aria-label={t('section')}
-      className="flex flex-wrap gap-x-4 gap-y-2 lg:hidden lg:has-[>a]:flex"
+      className="hidden flex-wrap gap-x-4 gap-y-2 has-[>a]:flex"
     >
       <LearnLink training={training} graph={graph} focus={{ chapterId }} />
-      <KnowThisInline choices={choices} />
     </section>
   );
 }

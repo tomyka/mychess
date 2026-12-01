@@ -32,9 +32,9 @@ export interface TrainingDay extends LearnDay {
    */
   readonly reviews: ReadonlyMap<string, ReviewState>;
   /**
-   * The tracked keys whose Review entered by "I know this" (R-58) rather
-   * than a learn pass: a subset of `tracked`. R-151 counts such a move as
-   * skipped until its Review is first graded.
+   * The tracked keys whose Review entered by "I know this" (R-58, before
+   * R-274) rather than a learn pass: a subset of `tracked`. R-151 counts
+   * such a move as skipped until its Review is first graded.
    */
   readonly knownWithoutLearning: ReadonlySet<string>;
   /** The player's session size, already parsed (R-62). */

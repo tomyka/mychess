@@ -126,7 +126,6 @@ describe('TRAINING_REFUSALS', () => {
       notHeld: 'training.notHeld',
       paused: 'training.paused',
       notLearned: 'training.notLearned',
-      notTrained: 'training.notTrained',
       badBatch: 'training.badBatch',
     });
   });

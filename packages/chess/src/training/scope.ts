@@ -1,6 +1,6 @@
 /**
  * What a training question is about: a set of moves, a line or a chapter
- * (R-56, R-58), and the repertoires a player trains. Each resolves to the
+ * (R-56), and the repertoires a player trains. Each resolves to the
  * review keys of its player moves, so no caller filters the opponent's moves
  * or builds a key by hand.
  */
@@ -11,7 +11,7 @@ import {
   type RepertoireGraph,
   type RepertoireMove,
 } from '../repertoire/graph';
-import { chapterWalks } from '../repertoire/walk';
+import { chapterWalks, type ChapterWalk } from '../repertoire/walk';
 
 /** One of the player's repertoires, as training sees it. */
 export interface TrainingRepertoire {
@@ -55,6 +55,16 @@ const keysOf = (
   ),
 ];
 
+/**
+ * The review keys of a chapter's own moves, each once, in line order, from
+ * the chapter's walk: a caller walking every chapter builds the walks once
+ * (`chapterWalks`) and asks for each chapter's keys here.
+ */
+export const chapterKeysOf = (
+  graph: RepertoireGraph,
+  walk: ChapterWalk,
+): string[] => keysOf(graph, walk.moves());
+
 /** The review keys a scope covers, each once, in line order. */
 export function scopeKeys(scope: Scope): string[] {
   switch (scope.kind) {
@@ -63,9 +73,9 @@ export function scopeKeys(scope: Scope): string[] {
     case 'line':
       return keysOf(scope.graph, scope.line);
     case 'chapter':
-      return keysOf(
+      return chapterKeysOf(
         scope.graph,
-        chapterWalks(scope.graph)(scope.chapterId).moves(),
+        chapterWalks(scope.graph)(scope.chapterId),
       );
   }
 }

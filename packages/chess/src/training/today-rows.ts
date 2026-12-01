@@ -42,7 +42,10 @@ export interface TodayRow {
   readonly standing: Standing;
 }
 
-/** The day's Reviews with how each entered training ("I know this" or not). */
+/**
+ * The day's Reviews with how each entered training ("I know this" before
+ * R-274, or a learn pass).
+ */
 export const trackedReviews = (
   day: Pick<TrainingDay, 'reviews' | 'knownWithoutLearning'>,
 ): Map<string, TrackedReview> =>

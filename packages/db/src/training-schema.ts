@@ -25,7 +25,7 @@ import { at, between, oneOf } from './schema-columns';
 /**
  * One Review: its FSRS card as columns (`due` indexed), the R-56 lapse
  * history, and how the move entered training: a learn pass (`learned_at`)
- * or "I know this" (`skipped_at`), exactly one of the two.
+ * or "I know this" before R-274 (`skipped_at`), exactly one of the two.
  */
 export const reviews = pgTable(
   'reviews',
@@ -53,7 +53,8 @@ export const reviews = pgTable(
     skippedAt: at('skipped_at'),
     /**
      * The repertoire whose learn pass started this Review (R-238): its
-     * daily allowance counts the move. Null for "I know this", for Reviews
+     * daily allowance counts the move. Null for "I know this" (before
+     * R-274), for Reviews
      * learned before #405, and once that repertoire is deleted.
      */
     learnedFromRepertoireId: uuid('learned_from_repertoire_id').references(

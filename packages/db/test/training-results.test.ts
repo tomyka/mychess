@@ -11,7 +11,6 @@ import { z } from 'zod';
 import {
   assign,
   deleteRepertoire,
-  markKnown,
   pauseAssignment,
   recordResults,
   reviewsOf,
@@ -446,17 +445,6 @@ describe('recordResults', () => {
       await record([result('learned', D4), result('learned', E4, 1, kings)]);
       expect(await taughtBy(D4)).toBe(own);
       expect(await taughtBy(E4)).toBe(kings);
-    });
-
-    it('records none for "I know this"', async () => {
-      const known = await markKnown(
-        db,
-        'p',
-        { kind: 'move', repertoireId: own, moveKey: BF4 },
-        NOW,
-      );
-      expect(known.ok).toBe(true);
-      expect(await taughtBy(BF4)).toBeNull();
     });
 
     it('keeps the move, taught by none, once its repertoire is deleted', async () => {

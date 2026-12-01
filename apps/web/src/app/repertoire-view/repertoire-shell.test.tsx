@@ -279,23 +279,11 @@ describe('RepertoireShell', () => {
     ).toBe(true);
   });
 
-  it('ends the desktop bar with "I know this" while a player who trains it browses (R-253)', () => {
+  it('offers no "I know this", in the bar or under the moves, to a player who trains it (R-274)', () => {
     renderView({ training: pageTraining({}) });
-    const forwardButton = screen.getByRole('button', { name: r.nav.forward });
-    const row = forwardButton.closest('[data-board-row]');
-    const ends = within(
-      row instanceof HTMLElement ? row : document.body,
-    ).getAllByRole('button', { name: MESSAGES.training.know.iKnowThis });
-    expect(ends).toHaveLength(1);
-    // Below `lg` it stays under the move list instead.
-    const trainHere = screen.getByRole('region', {
-      name: MESSAGES.training.know.section,
-    });
-    expect(
-      within(trainHere).getByRole('button', {
-        name: MESSAGES.training.know.iKnowThis,
-      }).className,
-    ).toContain('lg:hidden');
+    forward();
+    expect(screen.queryByText('I know this')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Mark known/u })).toBeNull();
   });
 
   it('starts the desktop bar with the current move and its opening while browsing, and nothing but the steps at the root (R-263)', () => {
@@ -308,15 +296,6 @@ describe('RepertoireShell', () => {
     const label = row.getByText('1. d4');
     expect(label.nextElementSibling?.textContent).toMatch(/^A40 · /u);
     expect(outOfOrder([label, forwardButton])).toEqual([]);
-  });
-
-  it('has no "I know this" in the bar for a viewer who does not train it', () => {
-    renderView();
-    expect(
-      screen.queryAllByRole('button', {
-        name: MESSAGES.training.know.iKnowThis,
-      }),
-    ).toEqual([]);
   });
 
   it('opens browsing at the chapter root with its intro, and no notes there', () => {
@@ -450,11 +429,6 @@ describe('the panel', () => {
     const note = screen.getByText('Pastaba apie d4');
     if (moves === null) throw new Error('no move list');
     expect(outOfOrder([moves, trainHere, note])).toEqual([]);
-    expect(
-      within(trainHere).getByRole('button', {
-        name: MESSAGES.training.know.iKnowThis,
-      }),
-    ).toBeDefined();
   });
 
   it('has no Train here for a viewer who does not train it', () => {

@@ -253,13 +253,7 @@ export {
   chaptersStartedBetween,
   openChapters,
 } from './training/chapter-learning';
-export { knowCounts, learnAgain, markKnown } from './training/know';
-export {
-  learnedByRepertoireBetween,
-  reviewsOf,
-  trackedKeys,
-  type StoredReview,
-} from './training/reviews';
+export { reviewsOf, trackedKeys, type StoredReview } from './training/reviews';
 export { recordResults } from './training/results';
 export {
   saveTrainingSettings,

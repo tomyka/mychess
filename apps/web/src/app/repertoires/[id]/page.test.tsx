@@ -15,12 +15,6 @@ const loader = vi.hoisted(() => ({
   data: vi.fn<(id: unknown) => Promise<RepertoirePageData>>(),
 }));
 
-vi.mock('../know-actions', () => ({
-  knowCountAction: vi.fn(),
-  markKnownAction: vi.fn(),
-  learnAgainAction: vi.fn(),
-}));
-
 // The loader's access check (404 for anything not the viewer's) and its
 // sign-in redirect are covered by the feature suite; which training it
 // reads, and for whom, by its own test.

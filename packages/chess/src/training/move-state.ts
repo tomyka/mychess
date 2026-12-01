@@ -13,7 +13,8 @@ export type MoveState = 'notStarted' | 'skipped' | 'due' | 'learned';
 export interface TrackedReview {
   readonly review: ReviewState;
   /**
-   * Entered training by "I know this" rather than a learn pass. Not the
+   * Entered training by "I know this" rather than a learn pass: the choice
+   * is gone (R-274), but a move skipped before then keeps this. Not the
    * 'skipped' MoveState: that also needs the Review never graded since.
    */
   readonly knownWithoutLearning: boolean;
@@ -21,8 +22,8 @@ export interface TrackedReview {
 
 /**
  * R-151: due once the Review is due (a skipped move's first Review
- * included); skipped while "I know this" was never graded since; else
- * learned.
+ * included); skipped while a move skipped by "I know this" (before
+ * R-274) was never graded since; else learned.
  */
 export function moveState(
   tracked: TrackedReview | undefined,

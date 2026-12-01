@@ -6,14 +6,10 @@
  * repertoire may start, and starting one uses a chapter of the day's
  * Allowance. The one place these rules live.
  */
-import {
-  isPlayerMove,
-  moveKey,
-  type RepertoireGraph,
-} from '../repertoire/graph';
+import type { RepertoireGraph } from '../repertoire/graph';
 import { chapterWalks } from '../repertoire/walk';
 import { ok, refuse, type Result } from '../result';
-import { scopeKeys } from './scope';
+import { chapterKeysOf, scopeKeys } from './scope';
 
 /** Why a chapter cannot be learned now: message-catalogue keys. */
 export const CHAPTER_REFUSALS = {
@@ -91,11 +87,8 @@ function countAll(
   const walks = chapterWalks(graph);
   const counts = new Map(
     graph.chapters.map((c) => {
-      const own = walks(c.id)
-        .moves()
-        .filter((m) => isPlayerMove(graph, m))
-        .map((m) => moveKey(m.from, m.san));
-      return [c.id, new Set(own.filter((key) => !tracked.has(key))).size];
+      const own = chapterKeysOf(graph, walks(c.id));
+      return [c.id, own.filter((key) => !tracked.has(key)).length];
     }),
   );
   return (chapterId) => counts.get(chapterId) ?? 0;

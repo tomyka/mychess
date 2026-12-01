@@ -158,8 +158,6 @@ export {
   inProgress,
   isChapterComplete,
   isUnstarted,
-  knowThis,
-  learnAgainKeys,
   learnChapterOf,
   learnLines,
   learnPlan,

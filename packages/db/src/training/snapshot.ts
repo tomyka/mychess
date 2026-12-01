@@ -60,8 +60,8 @@ export interface TrainingSnapshot {
   /** Tracked keys among them, a Review exists (for learnPlan, R-181). */
   readonly tracked: ReadonlySet<string>;
   /**
-   * Held keys whose Review entered by "I know this" (skippedAt set), for the
-   * skipped state of R-151; a subset of `tracked`.
+   * Held keys whose Review entered by "I know this" before R-274
+   * (skippedAt set), for the skipped state of R-151; a subset of `tracked`.
    */
   readonly knownWithoutLearning: ReadonlySet<string>;
   /**
@@ -135,7 +135,10 @@ function heldReviews(
   );
 }
 
-/** The keys of `held` whose stored Review entered by "I know this". */
+/**
+ * The keys of `held` whose stored Review entered by "I know this" (before
+ * R-274).
+ */
 const knownWithoutLearningKeys = (
   stored: ReadonlyMap<string, StoredReview>,
   held: ReadonlySet<string>,

@@ -1,10 +1,9 @@
 /**
- * How a move enters review: the learn pass (R-55) or "I know this" (R-58).
- * Both start the move's Review here, so a caller cannot schedule a move that
- * was never learned or skip the next-day first review.
+ * How a move enters review: the learn pass (R-55). It starts the move's
+ * Review here, so a caller cannot schedule a move that was never learned or
+ * skip the next-day first review.
  */
 import { startReview, type ReviewState } from './schedule';
-import { scopeKeys, type Scope } from './scope';
 
 export type LearnEvent = 'seen' | 'correct' | 'wrong';
 
@@ -45,21 +44,4 @@ export function learnStep(
   return event === 'correct'
     ? { key, step: 'learned', review: startReview(key, now) }
     : { key, step: 'shown' };
-}
-
-/**
- * "I know this" (R-58): the scope's moves skip the learn pass and start their
- * Reviews at `now`, in line order. A move already in review keeps its state,
- * so it is not among the Reviews returned. The Reviews look like learned
- * ones: the caller must record that they came from "I know this", since the
- * coach sees skipped moves (R-58).
- */
-export function knowThis(
-  scope: Scope,
-  reviews: ReadonlyMap<string, unknown>,
-  now: Date,
-): ReviewState[] {
-  return scopeKeys(scope)
-    .filter((key) => !reviews.has(key))
-    .map((key) => startReview(key, now));
 }

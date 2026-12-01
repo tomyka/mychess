@@ -196,8 +196,8 @@ export async function typeMove(
 /**
  * The chapter line ("Ch 2/6 · <title>"), the disclosure of the chapter
  * list. It is the one disclosure titled with its own text: the account
- * menu (#381) carries an aria-label, and Train here's "I know this" and
- * the comment strip's More carry no title.
+ * menu (#381) carries an aria-label, and the comment strip's More carries
+ * no title.
  */
 export const disclosure = (page: Page): Locator =>
   page.locator('button[aria-controls][aria-expanded][title]').first();
@@ -284,40 +284,6 @@ export async function chooseChapterAt(
 /** Train here (spec, "Train here (browse)"), under the move list. */
 export const trainHere = (page: Page, messages: Messages): Locator =>
   page.getByRole('region', { name: messages.training.know.section });
-
-/**
- * "I know this" where the width shows it: in Train here under the move
- * list on a phone, at the end of the bar under the board on a desktop
- * (R-253). The other copy is `display: none`, so out of the role tree.
- */
-export const knowThisButton = (page: Page, messages: Messages): Locator =>
-  page.getByRole('button', {
-    name: messages.training.know.iKnowThis,
-    exact: true,
-  });
-
-/**
- * Opens "I know this" (knowThisButton); its choice named `subject` ("This
- * move, 5... Qc7", or a pattern such as `anyCount(know.chapter)` for
- * "This chapter, 12 moves"), once it has counted. The choices open inline
- * on a phone and in a popover over the board on a desktop.
- */
-export async function knowChoice(
-  page: Page,
-  messages: Messages,
-  subject: string | RegExp,
-): Promise<Locator> {
-  const t = messages.training.know;
-  const toggle = knowThisButton(page, messages);
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true')
-    await toggle.click();
-  const choice = page.getByRole('group', {
-    name: subject,
-    exact: true,
-  });
-  await expect(choice.getByText(t.loading)).toHaveCount(0);
-  return choice;
-}
 
 /**
  * Uploads `file` (as `side`, unless the side is fixed) and asks for the

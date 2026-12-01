@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { importPgn } from '../pgn/import-pgn';
 import { moveKey, type RepertoireGraph, type Side } from '../repertoire/graph';
+import { chapterWalks } from '../repertoire/walk';
+import { chapterKeysOf, scopeKeys } from './scope';
 import { trackedIn } from './training';
 
 function graph(pgn: string, side: Side): RepertoireGraph {
@@ -45,5 +47,64 @@ describe('trackedIn', () => {
   it('is empty with nothing tracked, or nothing of the graph', () => {
     expect(trackedIn(white, [])).toEqual([]);
     expect(trackedIn(white, [keyOf(other, 'd4')])).toEqual([]);
+  });
+});
+
+describe('chapterKeysOf', () => {
+  const twoLines = graph(
+    '1. e4 e5 2. Nf3 Nc6 (2... d6 3. d4) 3. Bc4 *',
+    'white',
+  );
+  const twoLinesChapter = twoLines.chapters[0]?.id ?? '';
+  const sanOf = (keys: readonly string[]): (string | undefined)[] =>
+    keys.map((key) => key.split('|')[1]);
+
+  it("gives a chapter's own moves, in line order", () => {
+    const walk = chapterWalks(twoLines)(twoLinesChapter);
+    expect(sanOf(chapterKeysOf(twoLines, walk))).toEqual([
+      'e4',
+      'Nf3',
+      'Bc4',
+      'd4',
+    ]);
+  });
+  it('gives each move once across a transposition', () => {
+    const transposing = graph(
+      '1. d4 Nf6 (1... e6 2. c4 Nf6 3. Nc3) 2. c4 e6 3. Nc3 *',
+      'white',
+    );
+    const id = transposing.chapters[0]?.id ?? '';
+    const keys = chapterKeysOf(transposing, chapterWalks(transposing)(id));
+    expect(sanOf(keys)).toEqual(['d4', 'c4', 'Nc3', 'c4']);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+  it('gives nothing for a chapter the graph does not hold', () => {
+    expect(chapterKeysOf(twoLines, chapterWalks(twoLines)('nope'))).toEqual([]);
+  });
+  it("is what scopeKeys gives for the chapter's scope", () => {
+    expect(
+      scopeKeys({
+        kind: 'chapter',
+        graph: twoLines,
+        chapterId: twoLinesChapter,
+      }),
+    ).toEqual(chapterKeysOf(twoLines, chapterWalks(twoLines)(twoLinesChapter)));
+  });
+});
+
+describe('scopeKeys', () => {
+  it('gives the given keys once each', () => {
+    expect(scopeKeys({ kind: 'moves', keys: ['a', 'b', 'a'] })).toEqual([
+      'a',
+      'b',
+    ]);
+  });
+  it("gives a line's own moves, in line order", () => {
+    expect(
+      scopeKeys({ kind: 'line', graph: white, line: white.moves }),
+    ).toEqual([keyOf(white, 'e4'), keyOf(white, 'Nf3')]);
+  });
+  it('gives nothing for an empty line', () => {
+    expect(scopeKeys({ kind: 'line', graph: white, line: [] })).toEqual([]);
   });
 });

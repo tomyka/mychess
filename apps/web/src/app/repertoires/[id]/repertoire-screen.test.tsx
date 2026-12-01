@@ -774,7 +774,6 @@ describe('RepertoireScreen: the first move of an empty repertoire (R-111)', () =
     ).toBe('Start building');
     const know = MESSAGES.training.know;
     expect(screen.queryByRole('region', { name: know.section })).toBeNull();
-    expect(screen.queryByText(know.iKnowThis)).toBeNull();
     expect(
       screen.queryByRole('button', { name: /^(Review|Learn) / }),
     ).toBeNull();

@@ -201,8 +201,6 @@ export const TRAINING_REFUSALS = {
   notHeld: 'training.notHeld',
   paused: 'training.paused',
   notLearned: 'training.notLearned',
-  /** Not a move, line or chapter of a repertoire the player trains now. */
-  notTrained: 'training.notTrained',
   /** A result batch that can never be recorded (training-results.ts). */
   badBatch: 'training.badBatch',
 } as const;

@@ -1,8 +1,8 @@
 /**
  * A Review as it is stored and sent to the browser: its FSRS card with
  * dates as Date or ISO text, parsed back into a ReviewState (parse at the
- * edges). `unreviewed` tells "Learn again" (R-147) which skipped moves were
- * never drilled.
+ * edges). `unreviewed` tells which skipped moves were never drilled since,
+ * so they still read as skipped (R-274).
  */
 import { State } from 'ts-fsrs';
 import { z } from 'zod';

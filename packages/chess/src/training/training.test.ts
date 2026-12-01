@@ -8,13 +8,14 @@ import {
 } from '../repertoire/graph';
 import { lines } from '../repertoire/walk';
 import { DAY_MS } from './schedule';
+import { scopeKeys } from './scope';
 import {
   buildQueue,
   grade,
-  knowThis,
   learnStep,
   mastered,
   startLearn,
+  startReview,
   type ReviewState,
   type Scope,
   type TrackedReview,
@@ -78,72 +79,6 @@ describe('learn pass (R-55)', () => {
       now,
     );
     expect(learnStep(done, 'wrong', later(DAY_MS))).toBe(done);
-  });
-});
-
-describe('I know this (R-58)', () => {
-  const italianMain = lineOf(must(italian), 0);
-
-  it('puts a single move straight into review, due the next day', () => {
-    const [review, ...rest] = knowThis(
-      { kind: 'moves', keys: ['k'] },
-      new Map(),
-      now,
-    );
-    expect(rest).toEqual([]);
-    expect(must(review).key).toBe('k');
-    expect(must(review).fsrs.due).toEqual(later(DAY_MS));
-    expect(must(review).lapses).toEqual([]);
-  });
-
-  it("puts a line's player moves into review, in line order", () => {
-    const reviews = knowThis(
-      { kind: 'line', graph: white, line: italianMain },
-      new Map(),
-      now,
-    );
-    expect(reviews.map((r) => r.key)).toEqual(
-      ['e4', 'Nf3', 'Bc4'].map((san) => keyOfSan(italianMain, san)),
-    );
-  });
-
-  it("puts a chapter's player moves into review, once each", () => {
-    const reviews = knowThis(
-      { kind: 'chapter', graph: white, chapterId: must(italian) },
-      new Map(),
-      now,
-    );
-    expect(reviews.map((r) => r.key.split('|')[1])).toEqual([
-      'e4',
-      'Nf3',
-      'Bc4',
-      'd4',
-    ]);
-  });
-
-  it('leaves a move already in review with its state', () => {
-    const e4 = keyOfSan(italianMain, 'e4');
-    const existing = learned([e4], now);
-    const reviews = knowThis(
-      { kind: 'line', graph: white, line: italianMain },
-      existing,
-      later(DAY_MS),
-    );
-    expect(reviews.map((r) => r.key)).not.toContain(e4);
-    expect(reviews).toHaveLength(2);
-  });
-
-  it('marks nothing for an unknown chapter or an empty line', () => {
-    expect(
-      knowThis(
-        { kind: 'chapter', graph: white, chapterId: 'nope' },
-        new Map(),
-        now,
-      ),
-    ).toEqual([]);
-    expect(
-      knowThis({ kind: 'line', graph: white, line: [] }, new Map(), now),
-    ).toEqual([]);
   });
 });
 
@@ -245,13 +180,8 @@ describe('mastery of a line and a chapter (R-56, R-178)', () => {
     );
     const chapterId = must(transposing.chapters[0]).id;
     const scope: Scope = { kind: 'chapter', graph: transposing, chapterId };
-    const reviews = knowThis(scope, new Map(), now);
-    expect(reviews.map((r) => r.key.split('|')[1])).toEqual([
-      'd4',
-      'c4',
-      'Nc3',
-      'c4',
-    ]);
+    const reviews = scopeKeys(scope).map((key) => startReview(key, now));
+    expect(reviews).toHaveLength(4);
     const known = (states: readonly ReviewState[]) =>
       new Map(
         states.map((review) => [

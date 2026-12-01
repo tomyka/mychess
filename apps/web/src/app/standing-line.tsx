@@ -45,8 +45,9 @@ function StandingText({
 /**
  * A repertoire's, chapter's or player's progress (R-225, R-177): the bar,
  * then Mastered as Today's success pill (R-178), or one muted line: New
- * with the size while no own move is started (an "I know this" move is
- * started, R-151), or the share learned and the due count when above zero.
+ * with the size while no own move is started (a move skipped by "I know
+ * this" before R-274 is started, R-151), or the share learned and the
+ * due count when above zero.
  * Nothing for a set without own moves. `bar={false}` drops the bar;
  * `bar="lg"` draws it on a desktop only, for the repertoire page's summary
  * row, which says the words alone on a phone (R-256): there the bar takes

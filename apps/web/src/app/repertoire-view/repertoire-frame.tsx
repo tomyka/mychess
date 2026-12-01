@@ -149,8 +149,8 @@ export interface RepertoireFrameProps {
   /** The typed-move field and the step buttons, first under the board. */
   readonly boardRow: ReactNode;
   /**
-   * The bar's action, at the board row's end on a desktop ("I know this"
-   * while browsing, R-253); never shown on a phone. Null or absent: none.
+   * The bar's action, at the board row's end on a desktop (R-253); never
+   * shown on a phone. Null or absent: none.
    */
   readonly barAction?: ReactNode;
   /** The builder's row under the board row (Edit mode); null or absent: none. */

@@ -18,7 +18,7 @@ export interface TrainingExport {
     readonly due: string;
     /** When a learn pass started it (R-55), or null. */
     readonly learnedAt: string | null;
-    /** When "I know this" started it (R-58), or null. */
+    /** When "I know this" started it (R-58, before R-274), or null. */
     readonly skippedAt: string | null;
     /** The lapse history (R-56), oldest first. */
     readonly lapseTimes: readonly string[];

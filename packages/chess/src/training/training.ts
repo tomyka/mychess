@@ -12,10 +12,9 @@
  *    repertoire's chapters a day (`allowance.ts`).
  * 2. `startLearn` and `learnStep` run its learn pass (R-55): arrow shown, then
  *    asked blind; a wrong answer shows the arrow again. The `learned` state
- *    carries the move's first Review, due the next day. `knowThis` (R-58)
- *    skips the pass for a move, a line or a chapter, with the same first
- *    Review. `startReview` is exported for the server, which records a learn
- *    pass the browser finished (S6 decision 1).
+ *    carries the move's first Review, due the next day. `startReview` is
+ *    exported for the server, which records a learn pass the browser
+ *    finished (S6 decision 1).
  * 3. `buildQueue` offers it again when its Review is Due; `grade` records the
  *    drill: a pass, or a Lapse (a wrong move, or a hint, R-61). A Lapse brings
  *    the move back within minutes the same day (R-78); "continue" offers it
@@ -44,12 +43,11 @@
  * chapters, what is due, when the next Review is, the progress and the
  * screen training starts on, and catches a day up with moves learned in
  * the browser (`withLearned`), opening their chapters. `twoAnswers` names the
- * other answers the player's repertoires give (R-54); `learnAgainKeys` the
- * skipped moves "Learn again" returns (R-147).
+ * other answers the player's repertoires give (R-54).
  *
  * The ts-fsrs scheduler stays behind this interface (`schedule.ts`).
  */
-export { askLearn, knowThis, learnStep, startLearn } from './learn';
+export { askLearn, learnStep, startLearn } from './learn';
 export type { LearnEvent, LearnState } from './learn';
 export { allTracked, mastered, reconcile, weakSpots } from './progress';
 export type { Reconciliation, WeakSpot } from './progress';
@@ -186,5 +184,5 @@ export type {
 } from './training-day';
 export { todayAction, todayRows, trackedReviews } from './today-rows';
 export type { TodayAction, TodayRow } from './today-rows';
-export { learnAgainKeys, twoAnswers } from './answers';
+export { twoAnswers } from './answers';
 export type { OtherAnswer } from './answers';

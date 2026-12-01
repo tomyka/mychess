@@ -2,7 +2,6 @@ import { grade, startReview, type ReviewState } from '@mychess/chess';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   assign,
-  learnedByRepertoireBetween,
   trackedKeys,
   pauseAssignment,
   reviewsOf,
@@ -92,58 +91,6 @@ describe('trackedKeys (R-129, R-181)', () => {
   it('reads nothing for no players', async () => {
     await writeReview(db, 'p', startReview('a', NOW), { learnedAt: NOW });
     expect(await trackedKeys(db, [])).toEqual(new Map());
-  });
-});
-
-describe('learnedByRepertoireBetween (R-147, R-238)', () => {
-  const at = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
-  const PGN = graphOf('1. d4 d5 *');
-  let a = '';
-  let b = '';
-  let theirs = '';
-
-  /** p learned `key` at `hours` after NOW, taught by `repertoireId`. */
-  const learnedIn = (repertoireId: string, key: string, hours: number) =>
-    writeReview(db, 'p', startReview(key, NOW), {
-      learnedAt: at(hours),
-      learnedFromRepertoireId: repertoireId,
-    });
-
-  beforeEach(async () => {
-    await seedPlayer(db, 'p', 'p@example.lt');
-    await seedPlayer(db, 'q', 'q@example.lt');
-    const mine = { ownerId: 'p', side: 'white', graph: PGN, now: NOW } as const;
-    a = await newRepertoire(db, { ...mine, name: 'A' });
-    b = await newRepertoire(db, { ...mine, name: 'B' });
-    theirs = await newRepertoire(db, { ...mine, ownerId: 'q', name: 'Q' });
-  });
-
-  it('counts moves learned in [from, to) by the repertoire that taught them', async () => {
-    await learnedIn(a, 'start', 0);
-    await learnedIn(a, 'inside', 5);
-    await learnedIn(b, 'other', 5);
-    await learnedIn(a, 'before', -1);
-    await learnedIn(a, 'end', 24);
-    await writeReview(db, 'p', startReview('skipped', NOW), {
-      skippedAt: at(5),
-    });
-    await writeReview(db, 'q', startReview('theirs', NOW), {
-      learnedAt: at(5),
-      learnedFromRepertoireId: theirs,
-    });
-    expect(await learnedByRepertoireBetween(db, 'p', at(0), at(24))).toEqual(
-      new Map([
-        [a, 2],
-        [b, 1],
-      ]),
-    );
-  });
-
-  it('counts a move learned in no repertoire (before #405) against none', async () => {
-    await writeReview(db, 'p', startReview('old', NOW), { learnedAt: at(1) });
-    expect(await learnedByRepertoireBetween(db, 'p', at(0), at(24))).toEqual(
-      new Map(),
-    );
   });
 });
 

@@ -162,7 +162,7 @@ describe('flush', () => {
             {
               resultId: result(2).resultId,
               status: 'refused',
-              reason: 'training.notTrained',
+              reason: 'training.paused',
             },
           ],
         }),
@@ -170,7 +170,7 @@ describe('flush', () => {
     expect(await flush(store, post)).toEqual({ sent: 3, left: 0 });
     expect(warnings.mock.calls).toEqual([
       ['training: result refused', 'training.notHeld'],
-      ['training: result refused', 'training.notTrained'],
+      ['training: result refused', 'training.paused'],
     ]);
     expect(errors).not.toHaveBeenCalled();
   });

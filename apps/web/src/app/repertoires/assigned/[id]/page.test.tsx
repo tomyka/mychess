@@ -36,12 +36,6 @@ vi.mock('../../../../server/training', () => ({
   repertoireTraining: loader.training,
 }));
 
-vi.mock('../../know-actions', () => ({
-  knowCountAction: vi.fn(),
-  markKnownAction: vi.fn(),
-  learnAgainAction: vi.fn(),
-}));
-
 // The loader's access check (404 unless assigned to the session player
 // now, live) is covered by its own test and the feature suite.
 vi.mock('../../../../server/assignment-pages', () => ({
@@ -128,7 +122,7 @@ describe('the assigned repertoire page', () => {
     expect(screen.getByRole('link', { name: 'Learn 5 today' })).toBeDefined();
   });
 
-  it('hides Review, Learn and "I know this" while paused, and says it is paused (R-46)', async () => {
+  it('hides Review and Learn while paused, and says it is paused (R-46)', async () => {
     loader.data.mockResolvedValue(london(true));
     // The loader decides a paused assignment trains nothing (its own test).
     loader.training.mockResolvedValue(standingsOnly(NEW_STANDING));
@@ -137,9 +131,6 @@ describe('the assigned repertoire page', () => {
     );
     expect(screen.queryByRole('link', { name: /Review/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /Learn/ })).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: /I know this or learn again/ }),
-    ).toBeNull();
     expect(screen.getByText(MESSAGES.assignment.badge.paused)).toBeDefined();
   });
 });
