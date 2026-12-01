@@ -1,0 +1,175 @@
+/**
+ * A Lichess user's own games (#435), from
+ * `GET https://lichess.org/api/games/user/{username}`, an ndjson stream with
+ * one game per line, the PGN inside. Every line is parsed with zod; a line
+ * that does not parse is counted and dropped, never trusted. Like the FIDE
+ * client, no refusal or error text holds the username or the URL (R-191).
+ */
+import { ok, refuse, type Result } from '@mychess/chess';
+import { z } from 'zod';
+import { cappedLines } from './capped-lines';
+import {
+  discard,
+  get,
+  jsonOrUndefined,
+  readBody,
+  utf8Text,
+  type Fetch,
+} from './http';
+
+export interface LichessGame {
+  /** The Lichess game id, 8 characters. */
+  readonly id: string;
+  /** When the game was created, in ms since the epoch. */
+  readonly createdAt: number;
+  readonly pgn: string;
+  /** The lower-case Lichess user id; null for an AI or anonymous side. */
+  readonly whiteId: string | null;
+  readonly blackId: string | null;
+  /** `standard` for standard chess. */
+  readonly variant: string;
+  /** `blitz`, `rapid`, ... */
+  readonly perf: string;
+  readonly rated: boolean;
+}
+
+export interface LichessGamesRefusal {
+  readonly reason: 'lichess.unavailable' | 'lichess.userNotFound';
+}
+
+export interface LichessGamesResult {
+  /** The games as Lichess gave them, newest first. */
+  readonly games: readonly LichessGame[];
+  /** The lines that were no game, as bad JSON, a wrong shape or too long. */
+  readonly dropped: number;
+}
+
+export interface LichessGamesRequest {
+  readonly fetch: Fetch;
+  /** The Lichess user id Lichess issued: lower case, 1 to 30 characters. */
+  readonly id: string;
+  /** Only games created at or after this many ms since the epoch. */
+  readonly since: number | null;
+  /** The most games asked for. */
+  readonly max: number;
+  readonly signal: AbortSignal;
+}
+
+/** The most bytes of the stream read. */
+const GAMES_MAX_BYTES = 10 * 1024 * 1024;
+
+/** The longest line read; a longer one is dropped, never held in memory. */
+const LINE_MAX_CHARS = 256 * 1024;
+
+const USER_ID = /^[a-z0-9][a-z0-9_-]{0,29}$/;
+
+const UNAVAILABLE = 'lichess.unavailable';
+
+/** What the errors call the stream, without the username. */
+const STREAM = 'the Lichess games stream';
+
+/**
+ * Bullet and ultra-bullet are never asked for (owner, 2026-12-01); the
+ * remaining query is fixed.
+ */
+const QUERY_BEFORE_MAX =
+  'rated=true&perfType=blitz,rapid,classical,correspondence';
+const QUERY_AFTER_MAX =
+  'sort=dateDesc&pgnInJson=true&opening=true&tags=true&clocks=false&evals=false';
+
+const side = z.object({ user: z.object({ id: z.string() }).optional() });
+
+const gameSchema = z.object({
+  id: z.string().regex(/^[A-Za-z0-9]{8}$/),
+  createdAt: z.number().int().nonnegative(),
+  rated: z.boolean(),
+  variant: z.string().min(1),
+  perf: z.string().min(1),
+  pgn: z.string().min(1),
+  players: z.object({ white: side, black: side }),
+});
+
+/**
+ * The games of Lichess user `id`, or a refusal: `lichess.userNotFound` for a
+ * 404, `lichess.unavailable` for another status, a network error, a redirect,
+ * a stream past 10 MB or an aborted `signal`. Throws RangeError for an `id`
+ * that is no Lichess user id: callers pass one Lichess issued.
+ */
+export async function lichessUserGames(
+  request: LichessGamesRequest,
+): Promise<Result<LichessGamesResult, LichessGamesRefusal>> {
+  const { id, signal } = request;
+  if (!USER_ID.test(id)) {
+    throw new RangeError('the Lichess user id is invalid');
+  }
+  const response = await answer(request);
+  if (response === undefined) return refuse(UNAVAILABLE);
+  if (response.status === 404) {
+    discard(response);
+    return refuse('lichess.userNotFound');
+  }
+  if (!response.ok) {
+    discard(response);
+    return refuse(UNAVAILABLE);
+  }
+  try {
+    return ok(await readGames(response, signal));
+  } catch {
+    return refuse(UNAVAILABLE);
+  }
+}
+
+/**
+ * The endpoint's response, or undefined when the request failed: fetch
+ * errors may name the URL, which holds the username, so they are not kept.
+ */
+async function answer(
+  request: LichessGamesRequest,
+): Promise<Response | undefined> {
+  const { fetch, id, since, max, signal } = request;
+  const from = since === null ? '' : `&since=${String(since)}`;
+  const query = `${QUERY_BEFORE_MAX}&max=${String(max)}&${QUERY_AFTER_MAX}${from}`;
+  const url = `https://lichess.org/api/games/user/${id}?${query}`;
+  try {
+    return await get(fetch, url, signal, { Accept: 'application/x-ndjson' });
+  } catch {
+    return undefined;
+  }
+}
+
+async function readGames(
+  response: Response,
+  signal: AbortSignal,
+): Promise<LichessGamesResult> {
+  const body = readBody(response, GAMES_MAX_BYTES, signal, STREAM);
+  const games: LichessGame[] = [];
+  let dropped = 0;
+  for await (const line of cappedLines(utf8Text(body.chunks), LINE_MAX_CHARS)) {
+    if (!line.truncated && line.text.trim() === '') continue;
+    const game = line.truncated ? undefined : parseGame(line.text);
+    if (game === undefined) dropped += 1;
+    else games.push(game);
+  }
+  return { games, dropped };
+}
+
+function parseGame(line: string): LichessGame | undefined {
+  const parsed = gameSchema.safeParse(jsonOrUndefined(line));
+  if (!parsed.success) return undefined;
+  const { id, createdAt, rated, variant, perf, pgn, players } = parsed.data;
+  return {
+    id,
+    createdAt,
+    pgn,
+    whiteId: userId(players.white),
+    blackId: userId(players.black),
+    variant,
+    perf,
+    rated,
+  };
+}
+
+/** The lower-case user id of a side; null for an AI or anonymous player. */
+function userId(player: z.infer<typeof side>): string | null {
+  return player.user?.id.toLowerCase() ?? null;
+}

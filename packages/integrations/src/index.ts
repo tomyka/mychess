@@ -37,6 +37,12 @@ export {
   type LichessListedTour,
 } from './lichess-broadcast-tours';
 export {
+  lichessUserGames,
+  type LichessGame,
+  type LichessGamesRefusal,
+  type LichessGamesResult,
+} from './lichess-user-games';
+export {
   FIDE_PLAYER_REFUSALS,
   lichessFidePlayer,
   type FidePlayer,

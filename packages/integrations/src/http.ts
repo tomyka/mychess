@@ -179,6 +179,17 @@ async function* bodyChunks(
   }
 }
 
+/** `bytes` decoded as UTF-8, a character split between chunks kept whole. */
+export async function* utf8Text(
+  bytes: AsyncIterable<Uint8Array>,
+): AsyncGenerator<string> {
+  const decoder = new TextDecoder();
+  for await (const chunk of bytes) {
+    yield decoder.decode(chunk, { stream: true });
+  }
+  yield decoder.decode();
+}
+
 /** `text` parsed as JSON; undefined, which a schema refuses, when it is not. */
 export function jsonOrUndefined(text: string): unknown {
   try {

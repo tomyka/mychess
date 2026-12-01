@@ -7,7 +7,7 @@
  */
 import { ok } from '@mychess/chess';
 import { broadcastGames, type BroadcastGameRecord } from './broadcast-games';
-import { readBody } from './http';
+import { readBody, utf8Text } from './http';
 import {
   checkBroadcastId,
   lichessGet,
@@ -72,15 +72,4 @@ function pgnOf(response: Response, signal: AbortSignal): LichessBroadcastPgn {
       return Promise.resolve();
     },
   };
-}
-
-/** `bytes` decoded as UTF-8, a character split between chunks kept whole. */
-async function* utf8Text(
-  bytes: AsyncIterable<Uint8Array>,
-): AsyncGenerator<string> {
-  const decoder = new TextDecoder();
-  for await (const chunk of bytes) {
-    yield decoder.decode(chunk, { stream: true });
-  }
-  yield decoder.decode();
 }
