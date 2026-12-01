@@ -14,10 +14,11 @@ import { TEXT_LINK } from '../settings/styles';
 import type { TrainNow } from '../../server/training';
 
 /**
- * "Learn this line (n)" or "Learn this chapter (n)" (R-206): the new moves
- * learning it would teach today, within the daily limit; nothing when that
- * is 0. A text link, under the move list: Review or Learn today in the
- * summary is the page's one filled button (R-264).
+ * "Learn this chapter (n)" (R-272): the new moves learning the chapter
+ * would teach now, its whole untracked moves when it may start or continue
+ * (R-269, R-270); nothing when it may not. A text link, under the move
+ * list: Review or Learn today in the summary is the page's one filled
+ * button (R-264).
  */
 export function LearnLink({
   training,
@@ -26,32 +27,26 @@ export function LearnLink({
 }: {
   readonly training: TrainNow;
   readonly graph: RepertoireGraph;
-  /** A line of the chapter, or the whole chapter without `lineIndex`. */
+  /** The chapter to learn. */
   readonly focus: Omit<LearnFocus, 'repertoireId'>;
 }): JSX.Element | null {
   const t = useTranslations('training.repertoire');
   const { repertoireId, learn } = training;
-  const { chapterId, lineIndex } = focus;
+  const { chapterId } = focus;
   const count = useMemo(
     () =>
       // The page's repertoire alone, as its narrowed learning decodes: a
-      // trainable one is active, so its chapter or line is planned.
+      // trainable one is active, so its chapter is planned.
       toLearnCount({
         ...decodeLearnDay(learn, [{ id: repertoireId, graph, active: true }]),
-        focus: {
-          repertoireId,
-          chapterId,
-          ...(lineIndex === undefined ? {} : { lineIndex }),
-        },
+        focus: { repertoireId, chapterId },
       }),
-    [repertoireId, graph, learn, chapterId, lineIndex],
+    [repertoireId, graph, learn, chapterId],
   );
   if (count === 0) return null;
   return (
     <Link href={learnPath(repertoireId, focus)} className={TEXT_LINK}>
-      {lineIndex === undefined
-        ? t('learnThisChapter', { count })
-        : t('learnThisLine', { count })}
+      {t('learnThisChapter', { count })}
     </Link>
   );
 }

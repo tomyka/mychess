@@ -32,7 +32,7 @@ export function TodayView({
   const t = useTranslations();
   const state = heroState({
     due: summary.due,
-    toLearn: summary.toLearn,
+    learnChapter: summary.learnChapterId,
     cards: cards.length,
   });
   return (

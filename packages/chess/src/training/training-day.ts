@@ -1,13 +1,14 @@
 /**
- * A player's training day (R-62, R-146, R-238): what their training
- * snapshot holds to drill now. Each repertoire's daily allowance of new
- * moves, the Reviews due among the moves the active repertoires hold, when
- * the next one comes due, where the repertoires stand, and the screen
- * training starts on. The server (home's
- * counts, the snapshot) and the browser (the drills, graded Reviews in hand)
- * read the same rules from here.
+ * A player's training day (R-62, R-146, R-269): what their training
+ * snapshot holds to drill now. Each repertoire's daily allowance of
+ * chapters and its open chapter, the Reviews due among the moves the
+ * active repertoires hold, when the next one comes due, where the
+ * repertoires stand, and the screen training starts on. The server (home's
+ * counts, the snapshot) and the browser (the drills, graded Reviews in
+ * hand) read the same rules from here.
  */
-import { withTaught } from './allowance';
+import { withStarted } from './allowance';
+import { inProgress, untrackedIn } from './chapter-learning';
 import {
   learnStart,
   toLearnCount,
@@ -50,7 +51,7 @@ export type StartState =
   | LearnStart
   /** No repertoire holds a move of the player's side: nothing to train. */
   | { readonly kind: 'noMoves' }
-  /** Review with nothing due; `toLearn` new moves today's allowance allows. */
+  /** Review with nothing due; `toLearn` new moves a learn session would teach now. */
   | { readonly kind: 'nothingDue'; readonly toLearn: number };
 
 /** What a page shows before training starts (U1-M1-3). */
@@ -143,10 +144,10 @@ type Narrowed<D extends Narrowable> = Omit<D, 'focus'> & Narrowable;
 /**
  * `day` narrowed to one repertoire: what training that repertoire alone
  * (its page, its row on Today) reads. Everything else the day holds (the
- * Reviews, tracked keys, the Allowance, limits) stays the day's, kept by
- * repertoire id, so moves shared with other repertoires count as they do
- * for the whole day and the
- * repertoire keeps its own allowance (R-238). The focus stays only when it
+ * Reviews, tracked keys, the Allowance, open chapters, limits) stays the
+ * day's, kept by repertoire id, so moves shared with other repertoires
+ * count as they do for the whole day and the repertoire keeps its own
+ * allowance and open chapter (R-269, R-270). The focus stays only when it
  * names this repertoire. An id the day does not hold narrows to no
  * repertoire: nothing due, nothing left to learn.
  */
@@ -210,8 +211,13 @@ export function dueReviews(
 /** A move learned in the browser whose result the snapshot may not hold yet. */
 export interface LearnedMove {
   readonly key: string;
-  /** The repertoire whose learn pass taught it: its allowance counts it (R-238). */
+  /** The repertoire whose learn pass taught it. */
   readonly repertoireId: string;
+  /**
+   * The chapter whose learn pass taught it: the first one learned opens it
+   * (R-270); undefined from a tab that names none, which opens nothing.
+   */
+  readonly chapterId: string | undefined;
   /** When it was learned: its Review starts then. */
   readonly at: Date;
 }
@@ -229,15 +235,41 @@ function untracked(
   return [...byKey.values()];
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * The chapter learning `move` opens, as recording it does on the server
+ * (`noteChapterLearned`): its chapter, when it names one that holds the
+ * move, is not already open, and no other chapter of its repertoire is in
+ * progress (R-270); else null. `tracked` already holds the move.
+ */
+function opened(
+  day: TrainingDay,
+  open: ReadonlyMap<string, string>,
+  tracked: ReadonlySet<string>,
+  move: LearnedMove,
+): string | null {
+  const { chapterId, repertoireId, key } = move;
+  if (chapterId === undefined || open.get(repertoireId) === chapterId)
+    return null;
+  const graph = day.repertoires.find((r) => r.id === repertoireId)?.graph;
+  if (graph === undefined) return null;
+  if (!untrackedIn(graph, chapterId, NONE).includes(key)) return null;
+  return inProgress(graph, repertoireId, open, tracked) === null
+    ? chapterId
+    : null;
+}
+
 /**
  * `day` caught up with moves learned since its snapshot was read (decision
- * 2): each is tracked, and it counts toward its repertoire's allowance
- * today (R-238) when learned at or after `dayStart` (R-146), so an `at` in
- * the future counts too. Its
- * Review is seeded as `startReview(key, at)` only, so the plan and counts
- * see it: callers must not read it as the move's real FSRS state, which is
- * the server's once the result is posted. A move the snapshot already
- * tracks changes nothing; with none left, `day` itself is returned.
+ * 2), in the order they were learned: each is tracked, and one that opens
+ * its chapter (`opened`, R-270) makes it the open chapter and, when
+ * learned at or after `dayStart` (R-146; an `at` in the future too), uses
+ * one of its repertoire's chapters today (R-269). Its Review is seeded as
+ * `startReview(key, at)` only, so the plan and counts see it: callers must
+ * not read it as the move's real FSRS state, which is the server's once
+ * the result is posted. A move the snapshot already tracks changes
+ * nothing; with none left, `day` itself is returned.
  */
 export function withLearned(
   day: TrainingDay,
@@ -247,19 +279,19 @@ export function withLearned(
   const fresh = untracked(learned, day.tracked);
   if (fresh.length === 0) return day;
   const reviews = new Map(day.reviews);
-  for (const { key, at } of fresh) reviews.set(key, startReview(key, at));
-  const allowance = fresh
-    .filter(({ at }) => at.getTime() >= dayStart.getTime())
-    .reduce(
-      (a, { repertoireId }) => withTaught(a, repertoireId),
-      day.allowance,
-    );
-  return {
-    ...day,
-    reviews,
-    tracked: new Set([...day.tracked, ...fresh.map((m) => m.key)]),
-    allowance,
-  };
+  const tracked = new Set(day.tracked);
+  const openChapters = new Map(day.openChapters);
+  let { allowance } = day;
+  for (const move of fresh) {
+    reviews.set(move.key, startReview(move.key, move.at));
+    tracked.add(move.key);
+    const chapterId = opened(day, openChapters, tracked, move);
+    if (chapterId === null) continue;
+    openChapters.set(move.repertoireId, chapterId);
+    if (move.at.getTime() >= dayStart.getTime())
+      allowance = withStarted(allowance, move.repertoireId);
+  }
+  return { ...day, reviews, tracked, openChapters, allowance };
 }
 
 /** The due and to-learn counts of `day` at `now`. */

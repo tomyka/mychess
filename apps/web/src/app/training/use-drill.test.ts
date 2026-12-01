@@ -27,7 +27,8 @@ const data: TrainingData = {
   knownWithoutLearning: [],
   coachNotes: [],
   limits: { reviews: 20 },
-  allowance: { newPerDay: 10, ownNewPerDay: [], taughtToday: [] },
+  allowance: { chaptersPerDay: 1, ownChaptersPerDay: [], startedToday: [] },
+  openChapters: [],
   learnArrows: true,
   now: NOW,
 };

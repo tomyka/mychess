@@ -17,24 +17,31 @@ type ChapterStandings = RepertoireTraining['chapters'];
 
 /**
  * A repertoire page's learning of `repertoireId`, as the codec narrows it:
- * nothing tracked, the default `newPerDay`, its own number `own` if any,
- * and `learnedToday` moves it taught today.
+ * nothing tracked, the default `chaptersPerDay`, its own number `own` if
+ * any, the chapters it `started` today, and its open chapter `open` if any.
  */
 export function learning(
   repertoireId: string,
   {
-    newPerDay,
+    chaptersPerDay,
     own,
-    learnedToday = 0,
-  }: { newPerDay: number; own?: number; learnedToday?: number },
+    started = 0,
+    open,
+  }: {
+    chaptersPerDay: number;
+    own?: number;
+    started?: number;
+    open?: string;
+  },
 ): LearnDayData {
   return {
     tracked: [],
     allowance: {
-      newPerDay,
-      ownNewPerDay: own === undefined ? [] : [[repertoireId, own]],
-      taughtToday: [[repertoireId, learnedToday]],
+      chaptersPerDay,
+      ownChaptersPerDay: own === undefined ? [] : [[repertoireId, own]],
+      startedToday: [[repertoireId, started]],
     },
+    openChapters: open === undefined ? [] : [[repertoireId, open]],
   };
 }
 
@@ -43,7 +50,7 @@ export function trainNow(overrides: Partial<TrainNow>): TrainNow {
   return {
     repertoireId: REPERTOIRE,
     counts: { due: 0, toLearn: 0 },
-    learn: learning(REPERTOIRE, { newPerDay: 10 }),
+    learn: learning(REPERTOIRE, { chaptersPerDay: 1 }),
     limitReached: false,
     ...overrides,
   };

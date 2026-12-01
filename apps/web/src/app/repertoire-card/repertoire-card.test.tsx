@@ -26,6 +26,7 @@ const standing = (
 const IDLE: CardTraining = {
   standing: standing(82, 0, 18),
   due: 0,
+  toLearn: 0,
   action: null,
 };
 
@@ -135,9 +136,14 @@ describe('RepertoireCard', () => {
     expect(descriptionOf(review)).toEqual(['Sicilian, Taimanov']);
   });
 
-  it('offers Learn N new when new moves are left today (R-243)', () => {
+  it('offers Learn N new when a chapter may be learned today (R-243, R-273)', () => {
     show(
-      card({ training: training({ action: { kind: 'learn', count: 10 } }) }),
+      card({
+        training: training({
+          toLearn: 10,
+          action: { kind: 'learn', chapterId: 'c1' },
+        }),
+      }),
     );
     expect(
       screen.getByRole('link', { name: 'Learn 10 new' }).getAttribute('href'),

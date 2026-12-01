@@ -1,4 +1,9 @@
-import { playerKeys, startReview, type ReviewState } from '@mychess/chess';
+import {
+  playerKeys,
+  startReview,
+  untrackedIn,
+  type ReviewState,
+} from '@mychess/chess';
 import type { TrainingScope, TrainingSnapshot } from '@mychess/db';
 import type { Account } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -80,6 +85,14 @@ const ROKAS: Account = {
 
 const LONDON_GRAPH = graphOf(LONDON);
 const TAIMANOV_GRAPH = graphOf(TAIMANOV, 'black');
+const LONDON_FIRST = LONDON_GRAPH.chapters[0]?.id ?? '';
+const TAIMANOV_FIRST = TAIMANOV_GRAPH.chapters[0]?.id ?? '';
+/** The new moves of a chapter with `tracked` tracked. */
+const untrackedCount = (
+  graph: typeof LONDON_GRAPH,
+  chapterId: string,
+  tracked: readonly string[] = [],
+): number => untrackedIn(graph, chapterId, new Set(tracked)).length;
 
 const review = (key: string): ReviewState => startReview(key, NOW);
 
@@ -111,7 +124,8 @@ const SNAPSHOT: TrainingSnapshot = {
   ]),
   tracked: new Set(['k1|d4', 'k2|Bf4']),
   knownWithoutLearning: new Set(['k2|Bf4']),
-  learnedToday: new Map([[ID, 3]]),
+  startedToday: new Map([[ID, 1]]),
+  openChapters: new Map([[ID, LONDON_FIRST]]),
   newPerDayOf: new Map([[OTHER, 7]]),
   settings: { sessionSize: 20, newPerDay: 5, learnArrows: false },
 };
@@ -124,7 +138,8 @@ const NOTHING: TrainingSnapshot = {
   reviews: new Map(),
   tracked: new Set(),
   knownWithoutLearning: new Set(),
-  learnedToday: new Map(),
+  startedToday: new Map(),
+  openChapters: new Map(),
   newPerDayOf: new Map(),
 };
 
@@ -186,12 +201,15 @@ describe('loadTraining', () => {
       tracked: ['k1|d4', 'k2|Bf4'],
       // The player's own "I know this" keys reach the browser (#383).
       knownWithoutLearning: ['k2|Bf4'],
-      // The default, each repertoire's own number and learned today, as pairs (R-238).
+      // One chapter a day and the chapters started today, as pairs
+      // (R-269); the old new-moves numbers are not read as chapters.
       allowance: {
-        newPerDay: 5,
-        ownNewPerDay: [[OTHER, 7]],
-        taughtToday: [[ID, 3]],
+        chaptersPerDay: 1,
+        ownChaptersPerDay: [],
+        startedToday: [[ID, 1]],
       },
+      // The open chapters, as pairs (R-270).
+      openChapters: [[ID, LONDON_FIRST]],
       // The session size as the day's limits (R-62).
       limits: { reviews: 20 },
       // The arrows setting reaches the page as stored (R-205).
@@ -201,9 +219,9 @@ describe('loadTraining', () => {
     });
   });
 
-  it('hands the page the focus to learn, when the URL names one (R-206)', async () => {
+  it('hands the page the focus to learn, when the URL names one (R-272)', async () => {
     const scope: TrainingScope = { kind: 'repertoire', repertoireId: ID };
-    const focus = { repertoireId: ID, chapterId: 'c1', lineIndex: 1 };
+    const focus = { repertoireId: ID, chapterId: 'c1' };
     const data = await loadTraining(ROKAS, 'learn', scope, focus);
     expect(data?.focus).toEqual(focus);
     const whole = await loadTraining(ROKAS, 'learn', scope);
@@ -313,6 +331,7 @@ describe('todaySummary (U1-M1-3)', () => {
       minutes: 2,
       nextDue: null,
       learnRepertoireId: null,
+      learnChapterId: null,
     });
     everySnapshot(londonDue(LONDON_KEYS.slice(0, 1)));
     expect(await todaySummary(ROKAS)).toMatchObject({ due: 1, minutes: 1 });
@@ -326,6 +345,7 @@ describe('todaySummary (U1-M1-3)', () => {
       minutes: 0,
       nextDue: new Date('2026-10-22T08:00:00Z'),
       learnRepertoireId: null,
+      learnChapterId: null,
     });
   });
 
@@ -337,11 +357,13 @@ describe('todaySummary (U1-M1-3)', () => {
       minutes: 0,
       nextDue: null,
       learnRepertoireId: null,
+      learnChapterId: null,
     });
   });
 
-  it('names the next repertoire with moves left for the hero’s Learn (R-239)', async () => {
+  it('names the next repertoire and its chapter for the hero’s Learn (R-239, R-273)', async () => {
     // Both trained and active, nothing tracked; the Taimanovas comes first.
+    // The London started its first chapter today and it is open.
     const [taimanov, london] = SNAPSHOT.entries;
     const untouched: TrainingSnapshot = {
       ...SNAPSHOT,
@@ -354,47 +376,54 @@ describe('todaySummary (U1-M1-3)', () => {
       tracked: new Set<string>(),
       knownWithoutLearning: new Set<string>(),
     };
-    // The Taimanovas set to 0 a day is passed over; the London has 2 of its 5 left.
-    everySnapshot({
-      ...untouched,
-      newPerDayOf: new Map([[OTHER, 0]]),
-    });
-    expect(await todaySummary(ROKAS)).toMatchObject({
-      toLearn: 2,
-      learnRepertoireId: ID,
-    });
-    // With its own 7 a day, the Taimanovas is next, with all 7.
+    // The Taimanovas may start its first chapter, whole.
     everySnapshot(untouched);
     expect(await todaySummary(ROKAS)).toMatchObject({
-      toLearn: 7,
+      toLearn: untrackedCount(TAIMANOV_GRAPH, TAIMANOV_FIRST),
       learnRepertoireId: OTHER,
+      learnChapterId: TAIMANOV_FIRST,
     });
-    // Neither has a move left today: no repertoire to learn.
+    // Its chapter of the day used, the London continues its open chapter.
     everySnapshot({
       ...untouched,
-      newPerDayOf: new Map([
-        [OTHER, 0],
-        [ID, 3],
+      startedToday: new Map([
+        [OTHER, 1],
+        [ID, 1],
       ]),
+    });
+    expect(await todaySummary(ROKAS)).toMatchObject({
+      toLearn: untrackedCount(LONDON_GRAPH, LONDON_FIRST),
+      learnRepertoireId: ID,
+      learnChapterId: LONDON_FIRST,
+    });
+    // Neither may start and nothing is open: no repertoire to learn.
+    everySnapshot({
+      ...untouched,
+      startedToday: new Map([
+        [OTHER, 1],
+        [ID, 1],
+      ]),
+      openChapters: new Map(),
     });
     expect(await todaySummary(ROKAS)).toMatchObject({
       toLearn: 0,
       learnRepertoireId: null,
+      learnChapterId: null,
     });
   });
 
-  it('counts the new moves today’s allowance leaves', async () => {
-    // Nothing learned yet: 5 a day, 3 learned today.
+  it('reads no old new-moves number as chapters a day (Task 6 stores them)', async () => {
     everySnapshot({
       ...londonDue([]),
       reviews: new Map(),
       tracked: new Set(),
+      startedToday: new Map(),
+      openChapters: new Map(),
+      newPerDayOf: new Map([[ID, 0]]),
     });
     expect(await todaySummary(ROKAS)).toMatchObject({
-      due: 0,
-      toLearn: 2,
-      minutes: 0,
-      nextDue: null,
+      toLearn: untrackedCount(LONDON_GRAPH, LONDON_FIRST),
+      learnRepertoireId: ID,
     });
   });
 });
@@ -512,8 +541,13 @@ describe('repertoireTraining', () => {
         counts: { due: 3, toLearn: 0 },
         learn: {
           tracked: LONDON_KEYS,
-          // No own number: the default (R-238).
-          allowance: { newPerDay: 5, ownNewPerDay: [], taughtToday: [[ID, 3]] },
+          // One chapter a day; the one it started today and its open chapter.
+          allowance: {
+            chaptersPerDay: 1,
+            ownChaptersPerDay: [],
+            startedToday: [[ID, 1]],
+          },
+          openChapters: [[ID, LONDON_FIRST]],
         },
         // Every move is learned: nothing is left, which is no limit.
         limitReached: false,
@@ -569,65 +603,80 @@ describe('repertoireTraining', () => {
   });
 
   /**
-   * The London with one move tracked, another repertoire's key, and
-   * `learnedToday` in it; another repertoire learned 9 today.
+   * The London with one move tracked, another repertoire's key, `started`
+   * chapters started in it today and `open` its open chapter, if any;
+   * another repertoire started 9 and has its own open chapter.
    */
   const fresh = (
-    learnedToday: number,
+    started: number,
+    open?: string,
     newPerDayOf: ReadonlyMap<string, number> = new Map(),
   ): TrainingSnapshot => ({
     ...londonDue([]),
     reviews: new Map(),
     tracked: new Set([LONDON_KEYS[0] ?? '', 'x|y']),
-    learnedToday: new Map([
-      [ID, learnedToday],
+    startedToday: new Map([
+      [ID, started],
       [OTHER, 9],
+    ]),
+    openChapters: new Map([
+      ...(open === undefined ? [] : [[ID, open] as const]),
+      [OTHER, 'c1'],
     ]),
     newPerDayOf,
     settings: { sessionSize: 20, newPerDay: 3, learnArrows: true },
   });
 
-  it('sends only this repertoire’s tracked moves in its learn budget (R-206)', async () => {
+  /** The London's first chapter's new moves, its first move tracked. */
+  const firstChapterLeft = (): number =>
+    untrackedCount(LONDON_GRAPH, LONDON_FIRST, LONDON_KEYS.slice(0, 1));
+
+  it('sends only this repertoire’s tracked moves, counts and open chapter (R-269, R-270)', async () => {
     server.snapshot.mockResolvedValue(fresh(0));
     const training = await repertoireTraining(ROKAS, ID);
-    // Not the other repertoire's key, nor what it learned today.
+    // Not the other repertoire's key, starts nor open chapter.
     expect(training?.trainable?.learn).toEqual({
       tracked: [LONDON_KEYS[0]],
-      allowance: { newPerDay: 3, ownNewPerDay: [], taughtToday: [[ID, 0]] },
+      allowance: {
+        chaptersPerDay: 1,
+        ownChaptersPerDay: [],
+        startedToday: [[ID, 0]],
+      },
+      openChapters: [],
     });
-    expect(training?.trainable?.counts.toLearn).toBe(3);
+    expect(training?.trainable?.counts.toLearn).toBe(firstChapterLeft());
     expect(training?.trainable?.limitReached).toBe(false);
   });
 
-  it('learns within the repertoire’s own number, not the default (R-238)', async () => {
-    server.snapshot.mockResolvedValue(fresh(1, new Map([[ID, 5]])));
+  it('reads no old new-moves number as chapters a day (Task 6 stores them)', async () => {
+    server.snapshot.mockResolvedValue(fresh(0, undefined, new Map([[ID, 0]])));
     const training = await repertoireTraining(ROKAS, ID);
-    expect(training?.trainable?.learn.allowance).toEqual({
-      newPerDay: 3,
-      ownNewPerDay: [[ID, 5]],
-      taughtToday: [[ID, 1]],
-    });
-    expect(training?.trainable?.counts.toLearn).toBe(4);
+    expect(training?.trainable?.learn.allowance.ownChaptersPerDay).toEqual([]);
+    expect(training?.trainable?.counts.toLearn).toBe(firstChapterLeft());
   });
 
-  it('says when today’s new moves are used while moves are left (decision 11)', async () => {
-    server.snapshot.mockResolvedValue(fresh(3));
+  it('says when today’s chapters are used while moves are left (decision 11)', async () => {
+    server.snapshot.mockResolvedValue(fresh(1));
     expect(await repertoireTraining(ROKAS, ID)).toMatchObject({
       trainable: {
         counts: { due: 0, toLearn: 0 },
         learn: {
           tracked: [LONDON_KEYS[0]],
-          allowance: { newPerDay: 3, ownNewPerDay: [], taughtToday: [[ID, 3]] },
+          allowance: {
+            chaptersPerDay: 1,
+            ownChaptersPerDay: [],
+            startedToday: [[ID, 1]],
+          },
         },
         limitReached: true,
       },
     });
   });
 
-  it('leaves what today’s allowance has left to learn, with no limit yet (R-146)', async () => {
-    server.snapshot.mockResolvedValue(fresh(2));
+  it('continues the open chapter with today’s chapter used, with no limit (R-270)', async () => {
+    server.snapshot.mockResolvedValue(fresh(1, LONDON_FIRST));
     const training = await repertoireTraining(ROKAS, ID);
-    expect(training?.trainable?.counts.toLearn).toBe(1);
+    expect(training?.trainable?.counts.toLearn).toBe(firstChapterLeft());
     expect(training?.trainable?.limitReached).toBe(false);
   });
 

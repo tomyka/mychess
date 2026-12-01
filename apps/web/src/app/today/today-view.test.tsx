@@ -31,6 +31,7 @@ const CARD: RepertoireCardData = {
       mastered: false,
     },
     due: 3,
+    toLearn: 0,
     action: { kind: 'review', count: 3 },
   },
 };
@@ -51,6 +52,7 @@ const page = (over: Partial<TodayPage> = {}): TodayPage => ({
     minutes: 1,
     nextDue: null,
     learnRepertoireId: null,
+    learnChapterId: null,
   },
   cards: [CARD],
   offers: [],
@@ -132,6 +134,7 @@ describe('TodayView (#381 part 2)', () => {
           minutes: 0,
           nextDue: null,
           learnRepertoireId: null,
+          learnChapterId: null,
         },
         cards: [],
       }),
@@ -151,6 +154,7 @@ describe('TodayView (#381 part 2)', () => {
           minutes: 0,
           nextDue: null,
           learnRepertoireId: null,
+          learnChapterId: null,
         },
       }),
     );

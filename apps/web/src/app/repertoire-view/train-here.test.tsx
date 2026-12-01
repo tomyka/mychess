@@ -51,14 +51,14 @@ const counts = (k: number, again: number): KnowCounts => ({
 
 function renderHere(
   path: readonly RepertoireMove[],
-  { learnedToday = 0 }: { learnedToday?: number } = {},
+  { started = 0 }: { started?: number } = {},
 ): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <TrainHere
         training={trainNow({
           repertoireId: ID,
-          learn: learning(ID, { newPerDay: 20, learnedToday }),
+          learn: learning(ID, { chaptersPerDay: 1, started }),
         })}
         graph={taimanov}
         chapterId={CHAPTER}
@@ -97,32 +97,29 @@ beforeEach(() => {
   server.again.mockReset().mockResolvedValue({ ok: true, changed: 2 });
 });
 
-describe('TrainHere: Learn this line and this chapter (R-206)', () => {
-  it('links to learning the current line and the chapter, each with its new moves', () => {
+describe('TrainHere: Learn this chapter (R-272)', () => {
+  it('links to learning the chapter with its new moves, and no line (R-272)', () => {
     renderHere(AT_QC7);
-    // The main line's own moves: c5 e6 cxd4 Nc6 Qc7 a6 Nf6.
-    const line = screen.getByRole('link', { name: 'Learn this line (7)' });
-    expect(line.getAttribute('href')).toBe(
-      `/training?mode=learn&r=${ID}&chapter=${CHAPTER}&line=0`,
-    );
-    // And those of the variations: a6 after 6. Be2, Nf6 after 7. O-O and
-    // after 7. Be3 there, a6 after 6. g3.
+    // The main line's own moves (c5 e6 cxd4 Nc6 Qc7 a6 Nf6) and those of
+    // the variations: a6 after 6. Be2, Nf6 after 7. O-O and after 7. Be3
+    // there, a6 after 6. g3.
     const chapter = screen.getByRole('link', {
       name: 'Learn this chapter (11)',
     });
     expect(chapter.getAttribute('href')).toBe(
       `/training?mode=learn&r=${ID}&chapter=${CHAPTER}`,
     );
+    expect(screen.getAllByRole('link')).toEqual([chapter]);
   });
 
   it('has no Learn link where learning would teach nothing today', () => {
-    renderHere(AT_QC7, { learnedToday: 20 });
+    renderHere(AT_QC7, { started: 1 });
     expect(screen.queryAllByRole('link')).toEqual([]);
     expect(iKnowThis()).toBeDefined();
   });
 
   it('is hidden on a desktop unless it holds a Learn link, so an empty one adds no gap (R-253)', () => {
-    renderHere(AT_QC7, { learnedToday: 20 });
+    renderHere(AT_QC7, { started: 1 });
     const section = screen.getByRole('region', { name: know.section });
     expect(section.className.split(/\s+/u)).toEqual(
       expect.arrayContaining([
@@ -138,7 +135,6 @@ describe('TrainHere: Learn this line and this chapter (R-206)', () => {
     renderHere(AT_QC7);
     const links = screen.getAllByRole('link');
     expect(links.map((link) => link.parentElement?.tagName)).toEqual([
-      'SECTION',
       'SECTION',
     ]);
   });
@@ -205,7 +201,7 @@ describe('TrainHere: one “I know this” (R-227)', () => {
     expect(body?.className.split(/\s+/u)).toEqual(
       expect.arrayContaining(['lg:hidden', 'basis-full', 'border-l']),
     );
-    // Learn this line and chapter stay at every width.
+    // Learn this chapter stays at every width.
     for (const link of screen.getAllByRole('link'))
       expect(link.className).not.toMatch(/(^|\s)lg:hidden/u);
   });

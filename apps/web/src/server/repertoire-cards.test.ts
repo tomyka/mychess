@@ -179,16 +179,17 @@ describe('cardsOf', () => {
     });
   });
 
-  it('carries a row’s standing, due and action as the card’s training', () => {
+  it('carries a row’s standing, due, new moves and action as the card’s training', () => {
     const learn = row('a', {
       toLearn: 4,
-      action: { kind: 'learn', count: 4 },
+      action: { kind: 'learn', chapterId: 'c1' },
     });
     const [card] = cardsOf([own('a', 'Alpha')], [learn]);
     expect(card?.training).toMatchObject({
       standing: STANDING,
       due: 0,
-      action: { kind: 'learn', count: 4 },
+      toLearn: 4,
+      action: { kind: 'learn', chapterId: 'c1' },
     });
   });
 });

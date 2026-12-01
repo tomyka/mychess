@@ -42,7 +42,7 @@ function renderBar(path: readonly RepertoireMove[] = AT_QC7): void {
       <KnowThisInBar
         training={trainNow({
           repertoireId: ID,
-          learn: learning(ID, { newPerDay: 20 }),
+          learn: learning(ID, { chaptersPerDay: 1 }),
         })}
         graph={taimanov}
         chapterId={CHAPTER}

@@ -6,19 +6,23 @@
  * percentage (R-177) and Mastered (R-178).
  */
 import { repertoireStanding, type Standing } from './coach-progress';
-import { repertoireToLearn } from './learn-outlook';
+import {
+  learnChapterOf,
+  repertoireLearn,
+  repertoireToLearn,
+} from './learn-outlook';
 import type { TrackedReview } from './move-state';
 import type { TrainingRepertoire } from './scope';
 import { dueByRepertoire, type TrainingDay } from './training-day';
 
 /**
- * What a button starts, with the count it shows (R-243): Review N when
- * moves are due, else Learn N new when new moves are left today, else
+ * What a button starts (R-243, R-273): Review N when moves are due, else
+ * Learn 1 chapter, naming the chapter, when one may be learned today, else
  * nothing.
  */
 export type TodayAction =
   | { readonly kind: 'review'; readonly count: number }
-  | { readonly kind: 'learn'; readonly count: number }
+  | { readonly kind: 'learn'; readonly chapterId: string }
   | null;
 
 /** One repertoire as Today lists it. */
@@ -28,10 +32,11 @@ export interface TodayRow {
   readonly due: number;
   /**
    * The new moves a learn session of it alone teaches now
-   * (`repertoireToLearn`); 0 when paused or the allowance is used.
+   * (`repertoireToLearn`): its chapter's, 0 when paused or no chapter may
+   * be learned today.
    */
   readonly toLearn: number;
-  /** Its button: `todayAction` of its due and new moves. */
+  /** Its button: `todayAction` of its due moves and the chapter it may learn. */
   readonly action: TodayAction;
   /** Its moves' R-151 states and whether it is mastered. */
   readonly standing: Standing;
@@ -49,14 +54,28 @@ export const trackedReviews = (
   );
 
 /**
- * The one rule for what to start (R-243): review `due` moves before
- * learning `toLearn` new ones, else nothing. A row's button and Today's
- * hero both take it.
+ * The one rule for what to start (R-243, R-273): review `due` moves before
+ * learning `learnChapter`, the chapter that may be learned now, else
+ * nothing. A row's button and Today's hero both take it.
  */
-export function todayAction(due: number, toLearn: number): TodayAction {
+export function todayAction(
+  due: number,
+  learnChapter: string | null,
+): TodayAction {
   if (due > 0) return { kind: 'review', count: due };
-  return toLearn > 0 ? { kind: 'learn', count: toLearn } : null;
+  return learnChapter === null
+    ? null
+    : { kind: 'learn', chapterId: learnChapter };
 }
+
+/** The chapter a learn session of `repertoireId` alone teaches now; null when it may not learn. */
+const chapterToStart = (
+  day: TrainingDay,
+  repertoireId: string,
+): string | null =>
+  repertoireLearn(day, repertoireId).kind === 'drill'
+    ? learnChapterOf(day, repertoireId)
+    : null;
 
 /** A row of `repertoire` with `due` Reviews due now. */
 function rowOf(
@@ -72,7 +91,7 @@ function rowOf(
     repertoireId: repertoire.id,
     due,
     toLearn,
-    action: todayAction(due, toLearn),
+    action: todayAction(due, chapterToStart(day, repertoire.id)),
     standing,
   };
 }

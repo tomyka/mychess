@@ -22,11 +22,19 @@ const italian = graph(
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 *',
 );
 const now = new Date('2026-10-25T10:00:00Z');
-const plan = learnPlan(
-  [{ id: 'r', graph: italian, active: true }],
-  new Set(),
-  () => 10,
-);
+const italianRepertoire = { id: 'r', graph: italian, active: true };
+const [chapterOne = '', chapterTwo = ''] = italian.chapters.map((c) => c.id);
+// Chapter one whole, then chapter two once chapter one is learned: its
+// shared moves known, 4. d3 new.
+const firstChapter = learnPlan(italianRepertoire, new Set(), chapterOne);
+const plan = [
+  ...firstChapter,
+  ...learnPlan(
+    italianRepertoire,
+    new Set(firstChapter.flatMap((l) => l.steps.map((s) => s.key))),
+    chapterTwo,
+  ),
+];
 function lineAt(i: number): LearnLine {
   const line = plan[i];
   if (line === undefined) throw new Error(`no line ${String(i)}`);

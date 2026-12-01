@@ -9,10 +9,11 @@ import {
   playerKeys,
   START_KEY,
   startReview,
+  startedTodayIn,
   startState,
-  taughtTodayIn,
   todayRows,
   trainingCounts,
+  untrackedIn,
 } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import { graphOf, LONDON, TAIMANOV } from '../../test/fixtures/repertoires';
@@ -27,6 +28,7 @@ const taimanov = graphOf(TAIMANOV, 'black');
 /** The London's first move, 1. d4: a White repertoire's own move. */
 const D4 = moveKey(START_KEY, 'd4');
 const LONDON_KEYS = [...new Set(playerKeys(london))];
+const LONDON_CHAPTER = london.chapters[0]?.id ?? '';
 const ALL_KEYS = [...LONDON_KEYS, ...new Set(playerKeys(taimanov))];
 
 function data(overrides: Partial<TrainingData> = {}): TrainingData {
@@ -59,18 +61,19 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     knownWithoutLearning: [],
     coachNotes: [],
     limits: { reviews: 20 },
-    allowance: { newPerDay: 10, ownNewPerDay: [], taughtToday: [] },
+    allowance: { chaptersPerDay: 1, ownChaptersPerDay: [], startedToday: [] },
+    openChapters: [],
     learnArrows: true,
     now: NOW,
     ...overrides,
   };
 }
 
-/** The default Allowance, 10 new moves a day, with `overrides`. */
+/** The default Allowance, one chapter a day, with `overrides`. */
 const allowance = (overrides: Partial<AllowanceData>): AllowanceData => ({
-  newPerDay: 10,
-  ownNewPerDay: [],
-  taughtToday: [],
+  chaptersPerDay: 1,
+  ownChaptersPerDay: [],
+  startedToday: [],
   ...overrides,
 });
 
@@ -115,18 +118,23 @@ describe('a training snapshot as a training day', () => {
     expect(trainingCounts(day, NOW).due).toBe(ALL_KEYS.length);
   });
 
-  it('allows the new moves a day less those learned today', () => {
+  it('continues the open chapter with today’s chapters started, and starts none else (R-269, R-270)', () => {
     const day = dayOf(
       data({
-        allowance: allowance({ newPerDay: 3, taughtToday: [['r1', 1]] }),
+        allowance: allowance({ startedToday: [['r1', 1]] }),
+        openChapters: [['r1', LONDON_CHAPTER]],
+        tracked: [D4],
       }),
     );
-    expect(trainingCounts(day, NOW).toLearn).toBe(2);
+    expect(day.openChapters).toEqual(new Map([['r1', LONDON_CHAPTER]]));
+    expect(trainingCounts(day, NOW).toLearn).toBe(
+      untrackedIn(london, LONDON_CHAPTER, new Set([D4])).length,
+    );
     const spent = data({
       allowance: allowance({
-        taughtToday: [
-          ['r1', 10],
-          ['r2', 10],
+        startedToday: [
+          ['r1', 1],
+          ['r2', 1],
         ],
       }),
     });
@@ -135,32 +143,34 @@ describe('a training snapshot as a training day', () => {
     });
   });
 
-  it('gives each repertoire its own number less those learned in it (R-238)', () => {
+  it('gives each repertoire its own number less the chapters started in it (R-269)', () => {
     const day = dayOf(
       data({
         allowance: allowance({
-          taughtToday: [['r1', 2]],
-          ownNewPerDay: [['r1', 5]],
+          startedToday: [['r1', 1]],
+          ownChaptersPerDay: [['r1', 3]],
         }),
       }),
     );
-    expect(allowanceLeft(day.allowance, 'r1')).toBe(3);
-    expect(allowanceLeft(day.allowance, 'r2')).toBe(10);
+    expect(allowanceLeft(day.allowance, 'r1')).toBe(2);
+    expect(allowanceLeft(day.allowance, 'r2')).toBe(1);
   });
 
   it('plans no learned or skipped move again', () => {
     const keys = newKeys(learnLines(dayOf(data({ tracked: [D4] }))));
     expect(keys).not.toContain(D4);
-    expect(keys).toHaveLength(LONDON_KEYS.length - 1);
+    expect(new Set(keys)).toEqual(
+      new Set(untrackedIn(london, LONDON_CHAPTER, new Set([D4]))),
+    );
   });
 
-  it('learns only the next repertoire with moves left, unscoped (R-239)', () => {
+  it('learns only the next repertoire that may learn a chapter, unscoped (R-239, R-273)', () => {
     const fresh = learnLines(dayOf(data({ mode: 'learn' })));
     expect(new Set(fresh.map((l) => l.repertoireId))).toEqual(new Set(['r1']));
     const londonDone = dayOf(
       data({
         mode: 'learn',
-        allowance: allowance({ taughtToday: [['r1', 10]] }),
+        allowance: allowance({ startedToday: [['r1', 1]] }),
       }),
     );
     expect(new Set(learnLines(londonDone).map((l) => l.repertoireId))).toEqual(
@@ -169,7 +179,7 @@ describe('a training snapshot as a training day', () => {
   });
 });
 
-describe('a snapshot with a focus (R-206)', () => {
+describe('a snapshot with a focus (R-272)', () => {
   it('learns only the chapter the page names', () => {
     const chapterId = london.chapters[0]?.id ?? '';
     const day = dayOf(
@@ -223,19 +233,31 @@ describe('a snapshot caught up with the browser’s queue (#330 decision 2)', ()
     expect(newKeys(learnLines(dayOf(fresh)))).toContain(D4);
     const caught = dayOf({
       ...fresh,
-      queued: [{ key: D4, repertoireId: 'r1', at: NOW }],
+      queued: [
+        { key: D4, repertoireId: 'r1', chapterId: LONDON_CHAPTER, at: NOW },
+      ],
     });
     expect(caught.tracked.has(D4)).toBe(true);
     expect(newKeys(learnLines(caught))).not.toContain(D4);
-    expect(caught.allowance.taughtToday).toEqual(new Map([['r1', 1]]));
+    expect(caught.allowance.startedToday).toEqual(new Map([['r1', 1]]));
+    expect(caught.openChapters).toEqual(new Map([['r1', LONDON_CHAPTER]]));
   });
 
   it('counts toward today only a queued move learned since the day began', () => {
     const yesterday = new Date(NOW.getTime() - 24 * 60 * 60 * 1000);
     const caught = dayOf(
-      data({ queued: [{ key: D4, repertoireId: 'r1', at: yesterday }] }),
+      data({
+        queued: [
+          {
+            key: D4,
+            repertoireId: 'r1',
+            chapterId: LONDON_CHAPTER,
+            at: yesterday,
+          },
+        ],
+      }),
     );
     expect(caught.tracked.has(D4)).toBe(true);
-    expect(taughtTodayIn(caught.allowance, 'r1')).toBe(0);
+    expect(startedTodayIn(caught.allowance, 'r1')).toBe(0);
   });
 });

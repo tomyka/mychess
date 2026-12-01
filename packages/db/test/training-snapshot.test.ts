@@ -95,7 +95,8 @@ describe('trainingSnapshot', () => {
     expect(snapshot).toMatchObject({
       entries: [{ kind: 'own', name: 'Mano', repertoire: { id: own } }],
       tracked: new Set([D4, BF4]),
-      learnedToday: new Map(),
+      startedToday: new Map(),
+      openChapters: new Map(),
       newPerDayOf: new Map(),
       settings,
     });
@@ -317,49 +318,49 @@ describe('trainingSnapshot', () => {
     });
   });
 
-  describe('learnedToday (R-147, R-238)', () => {
-    it("counts the player's Vilnius day: 21:30Z the evening before is today, 20:59Z is not", async () => {
+  describe('startedToday and openChapters (R-269, R-270)', () => {
+    /** A chapter_learning row of `player`, started at `startedAt`, completed at `completedAt`. */
+    const chapterRow = (
+      player: string,
+      repertoireId: string,
+      startedAt: Date,
+      completedAt: Date | null = null,
+    ) =>
+      client.query(
+        `insert into chapter_learning (player_id, repertoire_id, chapter_id, started_at, completed_at)
+         values ($1, $2, 'c1', $3, $4)`,
+        [player, repertoireId, startedAt, completedAt],
+      );
+
+    it("counts the chapters started in the player's Vilnius day: 21:30Z the evening before is today, 20:59Z is not", async () => {
       const own = await repertoireOf('p', 'Mano');
-      await writeReview(db, 'p', startReview(D4, NOW), {
-        learnedAt: new Date('2026-10-22T21:30:00Z'),
-        learnedFromRepertoireId: own,
-      });
-      await writeReview(db, 'p', startReview(BF4, NOW), {
-        learnedAt: new Date('2026-10-22T20:59:00Z'),
-        learnedFromRepertoireId: own,
-      });
+      await chapterRow(
+        'p',
+        own,
+        new Date('2026-10-22T20:59:00Z'),
+        new Date('2026-10-22T21:00:00Z'),
+      );
+      await chapterRow('p', own, new Date('2026-10-22T21:30:00Z'));
       const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);
-      expect(snapshot?.learnedToday).toEqual(new Map([[own, 1]]));
+      expect(snapshot?.startedToday).toEqual(new Map([[own, 1]]));
     });
 
-    it('counts each move against the repertoire that taught it, in a scoped snapshot too', async () => {
+    it("carries the player's open chapters of every repertoire, in a scoped snapshot too", async () => {
+      await seedPlayer(db, 'q', 'q@example.lt');
       const own = await repertoireOf('p', 'Mano');
       const kings = await repertoireOf('c', 'Trenerio', KINGS);
       await assignToP(kings);
-      await writeReview(db, 'p', startReview(D4, NOW), {
-        learnedAt: hoursAgo(1),
-        learnedFromRepertoireId: own,
-      });
-      await writeReview(db, 'p', startReview(E4, NOW), {
-        learnedAt: hoursAgo(1),
-        learnedFromRepertoireId: kings,
-      });
-      await writeReview(db, 'p', startReview(NF3, NOW), {
-        learnedAt: hoursAgo(1),
-        learnedFromRepertoireId: kings,
-      });
+      await chapterRow('p', own, hoursAgo(30), hoursAgo(29));
+      await chapterRow('p', kings, hoursAgo(1));
+      await chapterRow('q', own, hoursAgo(1));
       const snapshot = await trainingSnapshot(
         db,
         'p',
         { kind: 'repertoire', repertoireId: own },
         NOW,
       );
-      expect(snapshot?.learnedToday).toEqual(
-        new Map([
-          [own, 1],
-          [kings, 2],
-        ]),
-      );
+      expect(snapshot?.openChapters).toEqual(new Map([[kings, 'c1']]));
+      expect(snapshot?.startedToday).toEqual(new Map([[kings, 1]]));
     });
   });
 

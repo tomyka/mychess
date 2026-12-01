@@ -1,28 +1,32 @@
 /**
- * A training day's learn outlook (R-144, R-145, R-206, R-238, R-239): each
- * active repertoire's learning, worked out once per day. Each repertoire is
- * planned alone, in learn order: whether it has moves left to learn, and
- * the lines it would teach within its Allowance left today. A focus (R-206)
- * plans its own repertoire's chapter or line only; the others are planned
- * as their own page would plan them.
+ * A training day's learn outlook (R-269 to R-273, R-145): each active
+ * repertoire's learning, worked out once per day. Each repertoire learns
+ * one chapter at a time: the day's focus when it names the repertoire,
+ * else its chapter in progress, else its next chapter in chapter order
+ * with untracked moves; whether it may be learned now is `canLearn`'s
+ * (`chapter-learning.ts`), and a session of it teaches the whole chapter.
+ * Each repertoire's chapters are answered from one walk of its graph.
  *
  * What a learn session teaches, where learning starts, the next repertoire
- * (R-239) and whether one repertoire can learn are all reads of the one
- * outlook, so the hero, Today's rows and the training screen agree.
+ * (R-239, R-273), the chapter one repertoire would learn and each of its
+ * chapters' answers are all reads of the one outlook, so the hero, Today's
+ * rows, the repertoire page and the training screen agree.
  */
+import { refuse } from '../result';
 import { allowanceLeft, type Allowance } from './allowance';
 import {
-  learnPlan,
-  type LearnFocus,
-  type LearnLine,
-  type LearnPlanStep,
-} from './learn-plan';
+  CHAPTER_REFUSALS,
+  chapterStates,
+  type ChapterLearnState,
+} from './chapter-learning';
+import { learnPlan, type LearnFocus, type LearnLine } from './learn-plan';
 import type { TrainingRepertoire } from './scope';
 
 /**
- * What learning reads of a training day: the repertoires, the tracked keys
- * and the Allowance, never how a key entered, the Reviews nor the session
- * size. A day is plain, unchanging data: its outlook is kept by identity.
+ * What learning reads of a training day: the repertoires, the tracked keys,
+ * the Allowance and the open chapters, never how a key entered, the
+ * Reviews nor the session size. A day is plain, unchanging data: its
+ * outlook is kept by identity.
  */
 export interface LearnDay {
   /** The repertoires in scope, in learn order (R-145), paused ones included. */
@@ -31,29 +35,38 @@ export interface LearnDay {
   readonly tracked: ReadonlySet<string>;
   /**
    * The day's Allowance: the player's default and each repertoire's own
-   * new moves a day, and the moves each repertoire taught so far today
-   * (R-146, R-147, R-238).
+   * chapters a day, and the chapters each started so far today (R-269).
    */
   readonly allowance: Allowance;
-  /** One chapter or line to learn instead of the learn order (R-206). */
+  /** The open chapter by repertoire id (R-270), as stored. */
+  readonly openChapters: ReadonlyMap<string, string>;
+  /** One chapter to learn instead of the next in order (R-272). */
   readonly focus?: LearnFocus;
 }
 
 /** Where learning stands: the learn mode's start states (decision 11). */
 export type LearnStart =
-  /** Moves left and allowed: something to drill. */
+  /** A chapter may be learned now: something to drill. */
   | { readonly kind: 'drill' }
-  /** Moves left but none allowed today (R-146, R-238). */
+  /** Moves left but no chapter may start today (R-269). */
   | { readonly kind: 'limitReached' }
+  /** The chapter asked for waits: another chapter is in progress (R-270). */
+  | { readonly kind: 'chapterInProgress'; readonly chapterId: string }
   /** Every move in scope learned, or nothing in scope. */
   | { readonly kind: 'nothingLeft' };
 
-/** One repertoire's learning today, planned alone. */
+/** One repertoire's learning today, answered alone. */
 interface RepertoireOutlook {
   readonly repertoireId: string;
-  /** Moves left to learn, whatever the Allowance: its plan without a limit is not empty. */
+  /** Some chapter has untracked moves, whatever the Allowance; false when paused. */
   readonly movesLeft: boolean;
-  /** The lines it would teach now, within its Allowance left (R-238). */
+  /** The chapter a session of it teaches (focus, else chapterToLearn); null when none. */
+  readonly chapterId: string | null;
+  /** `canLearn` on that chapter; null without one. */
+  readonly decision: ChapterLearnState | null;
+  /** `canLearn` of each of its chapters, by id; none when paused. */
+  readonly states: ReadonlyMap<string, ChapterLearnState>;
+  /** The lines it would teach now: the chapter's, when it may be learned. */
   readonly lines: readonly LearnLine[];
 }
 
@@ -63,21 +76,19 @@ interface LearnOutlook {
   readonly repertoires: readonly RepertoireOutlook[];
   /**
    * The repertoire a learn session teaches: the focus's, else the first in
-   * learn order with moves allowed (R-239); null when it teaches nothing.
+   * learn order with a chapter it may learn (R-239, R-273); null when it
+   * teaches nothing.
    */
   readonly next: string | null;
-  /** The lines a learn session teaches: the `next` repertoire's. */
+  /** The lines a learn session teaches: the `next` repertoire's chapter. */
   readonly lines: readonly LearnLine[];
   /** Where a learn session starts. */
   readonly start: LearnStart;
 }
 
 const NOTHING_LEFT: LearnStart = { kind: 'nothingLeft' };
-
-function startOf(movesLeft: boolean, allowed: boolean): LearnStart {
-  if (!movesLeft) return NOTHING_LEFT;
-  return allowed ? { kind: 'drill' } : { kind: 'limitReached' };
-}
+const LIMIT_REACHED: LearnStart = { kind: 'limitReached' };
+const NOTHING_NEW: ChapterLearnState = refuse(CHAPTER_REFUSALS.nothingNew);
 
 /** The new moves in `lines`. */
 export const newKeys = (lines: readonly LearnLine[]): string[] =>
@@ -85,54 +96,66 @@ export const newKeys = (lines: readonly LearnLine[]): string[] =>
     line.steps.filter((step) => step.kind === 'new').map((step) => step.key),
   );
 
-/** `line` teaching its first `left` new moves only, up to the last of them. */
-function cutLine(line: LearnLine, left: number): LearnLine {
-  let taught = 0;
-  const steps = line.steps.map((step): LearnPlanStep => {
-    if (step.kind !== 'new') return step;
-    taught += 1;
-    return taught <= left ? step : { ...step, kind: 'known' };
-  });
-  const last = steps.findLastIndex((step) => step.kind === 'new');
-  return { ...line, steps: steps.slice(0, last + 1) };
-}
-
-/**
- * A plan of one repertoire without a limit, cut at `limit` new moves: what
- * `learnPlan` gives with that limit, without walking its chapters again.
- */
-function withinLimit(plan: readonly LearnLine[], limit: number): LearnLine[] {
-  const cut: LearnLine[] = [];
-  let left = limit;
-  for (const line of plan) {
-    if (left <= 0) break;
-    cut.push(cutLine(line, left));
-    left -= newKeys([line]).length;
-  }
-  return cut;
-}
+/** A paused repertoire: it learns nothing (R-46). */
+const pausedOutlook = (repertoireId: string): RepertoireOutlook => ({
+  repertoireId,
+  movesLeft: false,
+  chapterId: null,
+  decision: null,
+  states: new Map(),
+  lines: [],
+});
 
 /** `repertoire`'s outlook on `day`, under the day's focus when it names it. */
 function repertoireOutlook(
   day: LearnDay,
   repertoire: TrainingRepertoire,
 ): RepertoireOutlook {
-  const focus =
-    day.focus?.repertoireId === repertoire.id ? day.focus : undefined;
-  const plan = learnPlan(
-    [repertoire],
-    day.tracked,
-    () => Number.POSITIVE_INFINITY,
-    focus,
-  );
-  return {
+  if (!repertoire.active) return pausedOutlook(repertoire.id);
+  const { states, toLearn } = chapterStates({
+    graph: repertoire.graph,
     repertoireId: repertoire.id,
-    movesLeft: plan.length > 0,
-    lines: withinLimit(plan, allowanceLeft(day.allowance, repertoire.id)),
+    tracked: day.tracked,
+    open: day.openChapters,
+    startsLeft: allowanceLeft(day.allowance, repertoire.id),
+  });
+  const chapterId = focusIn(day, repertoire.id) ?? toLearn;
+  const base = { repertoireId: repertoire.id, movesLeft: toLearn !== null };
+  if (chapterId === null)
+    return { ...base, chapterId, decision: null, states, lines: [] };
+  const decision = states.get(chapterId) ?? NOTHING_NEW;
+  return {
+    ...base,
+    chapterId,
+    decision,
+    states,
+    lines: decision.ok ? learnPlan(repertoire, day.tracked, chapterId) : [],
   };
 }
 
-/** The repertoire a session plans: the focus's, else the first allowed. */
+/** The chapter the day's focus names in `repertoireId`, if it names it. */
+const focusIn = (day: LearnDay, repertoireId: string): string | undefined =>
+  day.focus?.repertoireId === repertoireId ? day.focus.chapterId : undefined;
+
+/** Where a learn session of one repertoire alone starts. */
+function startOf(own: RepertoireOutlook): LearnStart {
+  const { decision } = own;
+  if (!own.movesLeft || decision === null) return NOTHING_LEFT;
+  if (decision.ok) return { kind: 'drill' };
+  switch (decision.refusal.reason) {
+    case CHAPTER_REFUSALS.inProgress:
+      return {
+        kind: 'chapterInProgress',
+        chapterId: decision.refusal.chapterId,
+      };
+    case CHAPTER_REFUSALS.noneLeftToday:
+      return LIMIT_REACHED;
+    case CHAPTER_REFUSALS.nothingNew:
+      return NOTHING_LEFT;
+  }
+}
+
+/** The repertoire a session plans: the focus's, else the first that may learn. */
 const sessionOf = (
   day: LearnDay,
   repertoires: readonly RepertoireOutlook[],
@@ -141,19 +164,33 @@ const sessionOf = (
     ? repertoires.find((r) => r.lines.length > 0)
     : repertoires.find((r) => r.repertoireId === day.focus?.repertoireId);
 
+/**
+ * Where a session starts: its repertoire's start. Unfocused without one,
+ * limit reached when some repertoire has moves left but no chapter to
+ * start today, else nothing left; a focus on a repertoire the day does not
+ * hold has nothing left.
+ */
+function sessionStart(
+  day: LearnDay,
+  session: RepertoireOutlook | undefined,
+  repertoires: readonly RepertoireOutlook[],
+): LearnStart {
+  if (session !== undefined) return startOf(session);
+  if (day.focus !== undefined) return NOTHING_LEFT;
+  return repertoires.some((r) => startOf(r).kind === 'limitReached')
+    ? LIMIT_REACHED
+    : NOTHING_LEFT;
+}
+
 function outlookOf(day: LearnDay): LearnOutlook {
   const repertoires = day.repertoires.map((r) => repertoireOutlook(day, r));
   const session = sessionOf(day, repertoires);
   const lines = session?.lines ?? [];
-  const movesLeft =
-    day.focus === undefined
-      ? repertoires.some((r) => r.movesLeft)
-      : session?.movesLeft === true;
   return {
     repertoires,
     next: lines.length > 0 ? (session?.repertoireId ?? null) : null,
     lines,
-    start: startOf(movesLeft, lines.length > 0),
+    start: sessionStart(day, session, repertoires),
   };
 }
 
@@ -169,30 +206,31 @@ export function learnOutlook(day: LearnDay): LearnOutlook {
 }
 
 /**
- * The first active repertoire, in learn order (R-145), with moves left to
- * learn and allowed today; null when none is. An unscoped learn session
- * teaches it alone (R-239). With a focus, the focus's repertoire when it
- * has moves allowed.
+ * The first active repertoire, in learn order (R-145), with a chapter it
+ * may learn now (R-273); null when none has. An unscoped learn session
+ * teaches it alone (R-239). With a focus, the focus's repertoire when its
+ * chapter may be learned.
  */
 export const nextLearnRepertoire = (day: LearnDay): string | null =>
   learnOutlook(day).next;
 
 /**
- * The lines a learn session teaches (R-144, R-145): the next repertoire's
- * in learn order (R-239), or only the day's focus (R-206), within its
- * repertoire's allowance left today (R-238).
+ * The lines a learn session teaches (R-269): the whole chapter the next
+ * repertoire in learn order learns (R-239, R-273), or the day's focus
+ * (R-272) when it may be learned.
  */
 export const learnLines = (day: LearnDay): readonly LearnLine[] =>
   learnOutlook(day).lines;
 
-/** The new moves a learn session would teach now: none once the allowance is used. */
+/** The new moves a learn session would teach now: none when no chapter may be learned. */
 export const toLearnCount = (day: LearnDay): number =>
   newKeys(learnLines(day)).length;
 
 /**
- * Where learning stands (decision 11): moves left and allowed in some
- * repertoire, moves left but each such repertoire's allowance used today
- * (R-238), or nothing left; in the focus only, when the day has one (R-206).
+ * Where learning stands (decision 11): a chapter to drill, no chapter left
+ * to start today (R-269), the chapter asked for waiting on another in
+ * progress (R-270), or nothing left; in the focus only, when the day has
+ * one (R-272).
  */
 export const learnStart = (day: LearnDay): LearnStart =>
   learnOutlook(day).start;
@@ -205,27 +243,47 @@ const ownOutlook = (
   learnOutlook(day).repertoires.find((r) => r.repertoireId === repertoireId);
 
 /**
- * Where learning one repertoire alone stands today: moves left and
- * allowed, the allowance used, or nothing left; in the day's focus when it
- * names this repertoire. A paused repertoire, or one the day does not hold,
- * has nothing left.
+ * Where learning one repertoire alone stands today, in the day's focus
+ * when it names this repertoire. A paused repertoire, or one the day does
+ * not hold, has nothing left.
  */
 export function repertoireLearn(
   day: LearnDay,
   repertoireId: string,
 ): LearnStart {
   const own = ownOutlook(day, repertoireId);
-  return own === undefined
-    ? NOTHING_LEFT
-    : startOf(own.movesLeft, own.lines.length > 0);
+  return own === undefined ? NOTHING_LEFT : startOf(own);
 }
 
 /**
  * The new moves a learn session of `repertoireId` alone teaches now: its
- * lines within its allowance left today (R-238); 0 for a paused or unknown
- * repertoire. The count Learn N new shows (R-243).
+ * chapter's untracked moves when it may be learned; 0 for a paused or
+ * unknown repertoire.
  */
 export function repertoireToLearn(day: LearnDay, repertoireId: string): number {
   const own = ownOutlook(day, repertoireId);
   return own === undefined ? 0 : newKeys(own.lines).length;
+}
+
+/**
+ * The chapter a learn session of `repertoireId` alone teaches (R-273): the
+ * day's focus when it names it, else its chapter in progress, else its
+ * next with untracked moves; null when none, paused or unknown.
+ */
+export const learnChapterOf = (
+  day: LearnDay,
+  repertoireId: string,
+): string | null => ownOutlook(day, repertoireId)?.chapterId ?? null;
+
+/**
+ * Each chapter of `repertoireId` with whether it may be learned now
+ * (R-270, R-275): what the repertoire page shows on its rows and its Learn
+ * chapter button. Empty for a paused repertoire or one the day does not hold.
+ */
+export function chapterLearnStates(
+  day: LearnDay,
+  repertoireId: string,
+): Readonly<Record<string, ChapterLearnState>> {
+  const own = ownOutlook(day, repertoireId);
+  return Object.fromEntries(own?.states ?? []);
 }

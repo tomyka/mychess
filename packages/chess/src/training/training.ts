@@ -5,10 +5,11 @@
  *
  * The lifecycle of a player move, in the only order these functions allow:
  *
- * 1. `learnPlan` (through `learnLines`) offers it as a new move: active
- *    repertoires only (R-46), one Review per key (R-53), within the
- *    Allowance of the repertoire whose learn pass teaches it (`allowance.ts`,
- *    R-62, R-238).
+ * 1. `learnPlan` (through `learnLines`) offers it as a new move of the one
+ *    chapter a learn session teaches: active repertoires only (R-46), one
+ *    Review per key (R-53), the whole chapter once `canLearn` lets it start
+ *    or continue (`chapter-learning.ts`, R-269, R-270) within the
+ *    repertoire's chapters a day (`allowance.ts`).
  * 2. `startLearn` and `learnStep` run its learn pass (R-55): arrow shown, then
  *    asked blind; a wrong answer shows the arrow again. The `learned` state
  *    carries the move's first Review, due the next day. `knowThis` (R-58)
@@ -36,11 +37,13 @@
  * R-54), emits one outcome per ask (R-59, R-61) and asks a Lapse again once
  * its relearning step runs out (R-78). The learn outlook
  * (`learn-outlook.ts`) works out a day's learning once: each repertoire's
- * moves left and allowed lines, the next repertoire (R-239), what a learn
- * session teaches and where it starts. The training day (`training-day.ts`) reads a
- * player's snapshot: the allowance, what is due, when the next Review is,
- * the progress and the screen training starts on, and catches a day up with
- * moves learned in the browser (`withLearned`). `twoAnswers` names the
+ * chapter to learn and each chapter's answer (`chapterLearnStates`,
+ * `learnChapterOf`), the next repertoire (R-239, R-273), what a learn
+ * session teaches and where it starts. The training day
+ * (`training-day.ts`) reads a player's snapshot: the allowance and open
+ * chapters, what is due, when the next Review is, the progress and the
+ * screen training starts on, and catches a day up with moves learned in
+ * the browser (`withLearned`), opening their chapters. `twoAnswers` names the
  * other answers the player's repertoires give (R-54); `learnAgainKeys` the
  * skipped moves "Learn again" returns (R-147).
  *
@@ -71,10 +74,12 @@ export {
   allowanceLeft,
   allowanceOf,
   dailyLimit,
+  CHAPTERS_PER_DAY,
+  DEFAULT_CHAPTERS_PER_DAY,
   DEFAULT_NEW_PER_DAY,
   NEW_PER_DAY,
-  taughtTodayIn,
-  withTaught,
+  startedTodayIn,
+  withStarted,
 } from './allowance';
 export type { Allowance } from './allowance';
 export {
@@ -147,6 +152,8 @@ export type {
   Repeat,
 } from './review-session';
 export {
+  chapterLearnStates,
+  learnChapterOf,
   learnLines,
   learnStart,
   newKeys,
@@ -155,7 +162,7 @@ export {
   repertoireToLearn,
   toLearnCount,
 } from './learn-outlook';
-export type { LearnDay } from './learn-outlook';
+export type { LearnDay, LearnStart } from './learn-outlook';
 export {
   dueByRepertoire,
   dueCount,

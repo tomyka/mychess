@@ -105,7 +105,8 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     knownWithoutLearning: [],
     coachNotes: [],
     limits: { reviews: 20 },
-    allowance: { newPerDay: 10, ownNewPerDay: [], taughtToday: [] },
+    allowance: { chaptersPerDay: 1, ownChaptersPerDay: [], startedToday: [] },
+    openChapters: [],
     learnArrows: true,
     now: NOW,
     ...overrides,
@@ -375,6 +376,7 @@ describe('the learn drill, blind round', () => {
         kind: 'learned',
         moveKey: D4,
         repertoireId: REP_ID,
+        chapterId: SHORT.chapters[0]?.id,
         answeredAt: NOW,
       },
     ]);
@@ -410,9 +412,11 @@ describe('the learn drill, blind round', () => {
 
 describe('the learn drill’s done summary', () => {
   it('shows the moves learned and the progress, with no way to learn more today', () => {
+    // 2. Bf4 is learned already, due tomorrow: the chapter teaches 1. d4.
     renderDrill(
       data({
-        allowance: { newPerDay: 1, ownNewPerDay: [], taughtToday: [] },
+        reviews: [startReview(BF4, NOW)],
+        tracked: [BF4],
       }),
     );
     expect(counter()).toBe('0 / 1');
@@ -424,7 +428,7 @@ describe('the learn drill’s done summary', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'no item' }),
     ).toBeDefined();
-    expect(screen.getByText(/^1 learned · 0 due · 1 to learn/)).toBeDefined();
+    expect(screen.getByText(/^2 learned · 0 due · 0 to learn/)).toBeDefined();
     expect(screen.queryByRole('button', { name: T.done.continue })).toBeNull();
     expect(screen.queryByRole('link', { name: T.done.learn })).toBeNull();
     const done = screen.getByRole('link', { name: T.done.done });
@@ -438,7 +442,6 @@ describe('the learn drill’s done summary', () => {
   it('leads on to review when moves are due (R-62)', () => {
     renderDrill(
       data({
-        allowance: { newPerDay: 1, ownNewPerDay: [], taughtToday: [] },
         reviews: [startReview(BF4, new Date(NOW.getTime() - DAY))],
         tracked: [BF4],
       }),

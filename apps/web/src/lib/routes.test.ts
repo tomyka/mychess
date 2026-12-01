@@ -202,19 +202,10 @@ describe('trainingPath', () => {
   });
 });
 
-describe('learnPath (R-206)', () => {
+describe('learnPath (R-272)', () => {
   it('learns one chapter of a repertoire, the chapter id encoded', () => {
     expect(learnPath('r1', { chapterId: 'c 1' })).toBe(
       '/training?mode=learn&r=r1&chapter=c%201',
-    );
-  });
-
-  it('learns one line of the chapter, the first line too', () => {
-    expect(learnPath('r1', { chapterId: 'c1', lineIndex: 3 })).toBe(
-      '/training?mode=learn&r=r1&chapter=c1&line=3',
-    );
-    expect(learnPath('r1', { chapterId: 'c1', lineIndex: 0 })).toBe(
-      '/training?mode=learn&r=r1&chapter=c1&line=0',
     );
   });
 });
@@ -341,10 +332,8 @@ describe('query readers (#402)', () => {
         focus: null,
       });
       expect(
-        readTrainingQuery(
-          queryOf(learnPath(ID, { chapterId: 'c1', lineIndex: 2 })),
-        ).focus,
-      ).toEqual({ repertoireId: ID, chapterId: 'c1', lineIndex: 2 });
+        readTrainingQuery(queryOf(learnPath(ID, { chapterId: 'c1' }))).focus,
+      ).toEqual({ repertoireId: ID, chapterId: 'c1' });
     });
 
     it('is a review of every repertoire with nothing given', () => {
@@ -369,11 +358,7 @@ describe('query readers (#402)', () => {
         });
     });
 
-    it('reads a chapter, and a line of it, to learn with r=', () => {
-      expect(
-        readTrainingQuery({ mode: 'learn', r: ID, chapter: 'c1', line: '0' })
-          .focus,
-      ).toEqual({ repertoireId: ID, chapterId: 'c1', lineIndex: 0 });
+    it('reads a chapter to learn with r=', () => {
       expect(
         readTrainingQuery({ mode: 'learn', r: ID, chapter: 'c1' }).focus,
       ).toEqual({ repertoireId: ID, chapterId: 'c1' });
@@ -395,12 +380,11 @@ describe('query readers (#402)', () => {
         ).toBeNull();
     });
 
-    it('keeps the chapter but drops a malformed line', () => {
-      for (const line of ['-1', '1.5', 'two', '', ['1', '2']])
-        expect(
-          readTrainingQuery({ mode: 'learn', r: ID, chapter: 'c1', line })
-            .focus,
-        ).toEqual({ repertoireId: ID, chapterId: 'c1' });
+    it('ignores a line, as learning starts at chapter scope only (R-272)', () => {
+      expect(
+        readTrainingQuery({ mode: 'learn', r: ID, chapter: 'c1', line: '0' })
+          .focus,
+      ).toEqual({ repertoireId: ID, chapterId: 'c1' });
     });
   });
 

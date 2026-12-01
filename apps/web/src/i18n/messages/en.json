@@ -769,6 +769,10 @@
         "title": "Every move is learned",
         "body": "There are no new moves left to learn."
       },
+      "chapterInProgress": {
+        "title": "Finish the chapter in progress first",
+        "body": "One chapter of a repertoire is learned at a time."
+      },
       "noMoves": {
         "title": "Nothing to train",
         "body": "This repertoire has no moves for your side yet. Add some by editing the repertoire, or import a PGN.",

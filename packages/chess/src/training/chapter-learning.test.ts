@@ -11,6 +11,7 @@ import type { RepertoireGraph, Side } from '../repertoire/graph';
 import {
   canLearn,
   CHAPTER_REFUSALS,
+  chapterStates,
   chapterToLearn,
   inProgress,
   isChapterComplete,
@@ -413,5 +414,42 @@ describe('coach edits (R-271)', () => {
         expect(next.ok).toBe(fresh);
       }),
     );
+  });
+});
+
+describe('chapterStates: every chapter of a repertoire at once', () => {
+  it('answers each chapter as canLearn and picks chapterToLearn, for any day', () => {
+    fc.assert(
+      fc.property(
+        fc.subarray(ruyKeys),
+        openChapter,
+        fc.integer({ min: 0, max: 3 }),
+        (keys, chapterId, startsLeft) => {
+          const tracked = new Set(keys);
+          const open = openOf(chapterId);
+          const base = { graph: ruy, repertoireId: R, tracked, open };
+          const { states, toLearn } = chapterStates({ ...base, startsLeft });
+          expect([...states.keys()]).toEqual(ruyIds);
+          for (const id of ruyIds)
+            expect(states.get(id)).toEqual(
+              canLearn({ ...base, chapterId: id, startsLeft }),
+            );
+          expect(toLearn).toBe(chapterToLearn(ruy, R, open, tracked));
+        },
+      ),
+    );
+  });
+
+  it('holds no chapter for a graph without chapters', () => {
+    const empty: RepertoireGraph = { side: 'white', chapters: [], moves: [] };
+    expect(
+      chapterStates({
+        graph: empty,
+        repertoireId: R,
+        tracked: none,
+        open: new Map([[R, 'gone']]),
+        startsLeft: 1,
+      }),
+    ).toEqual({ states: new Map(), toLearn: null });
   });
 });

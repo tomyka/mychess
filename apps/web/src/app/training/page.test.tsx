@@ -93,7 +93,7 @@ describe('the training page', () => {
     expect(screen.getByText(`learn for a1 in ${ID}`)).toBeDefined();
   });
 
-  it('loads one chapter’s line to learn when the URL names it (R-206)', async () => {
+  it('loads the chapter to learn when the URL names it, never a line (R-272)', async () => {
     loader.load.mockResolvedValue({ mode: 'learn' });
     renderIn(
       await TrainingPage({
@@ -109,7 +109,7 @@ describe('the training page', () => {
       ACCOUNT,
       'learn',
       { kind: 'repertoire', repertoireId: ID },
-      { repertoireId: ID, chapterId: 'c1', lineIndex: 0 },
+      { repertoireId: ID, chapterId: 'c1' },
     );
   });
 

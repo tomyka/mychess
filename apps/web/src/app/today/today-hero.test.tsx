@@ -22,9 +22,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A summary whose Learn names no repertoire unless the test says which. */
-type HeroSummary = Omit<TodaySummary, 'learnRepertoireId'> & {
+/** A summary whose Learn names no repertoire nor chapter unless the test says which. */
+type HeroSummary = Omit<
+  TodaySummary,
+  'learnRepertoireId' | 'learnChapterId'
+> & {
   readonly learnRepertoireId?: string | null;
+  readonly learnChapterId?: string | null;
 };
 
 function renderHero(state: HeroState, summary: HeroSummary): void {
@@ -36,7 +40,7 @@ function renderHero(state: HeroState, summary: HeroSummary): void {
     >
       <TodayHero
         state={state}
-        summary={{ learnRepertoireId: null, ...summary }}
+        summary={{ learnRepertoireId: null, learnChapterId: null, ...summary }}
       />
     </NextIntlClientProvider>,
   );
@@ -61,6 +65,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
               minutes: 0,
               nextDue: null,
               learnRepertoireId: null,
+              learnChapterId: null,
             }}
           />
         </NextIntlClientProvider>,
@@ -150,6 +155,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
             minutes: 0,
             nextDue: NEXT,
             learnRepertoireId: null,
+            learnChapterId: null,
           }}
         />
       </NextIntlClientProvider>,

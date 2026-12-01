@@ -25,6 +25,13 @@ const black = graph('1. e4 c6 2. d4 d5 *', 'black');
 const empty: RepertoireGraph = { side: 'white', chapters: [], moves: [] };
 const [E4 = '', NF3 = '', BC4 = ''] = playerKeys(white);
 const [C6 = '', D5 = ''] = playerKeys(black);
+const WHITE_CHAPTER = white.chapters[0]?.id ?? '';
+const BLACK_CHAPTER = black.chapters[0]?.id ?? '';
+
+/** One chapter a day, with `started` chapters started today. */
+const startedToday = (...started: [string, number][]) => ({
+  allowance: allowanceOf({ chaptersPerDay: 1, started }),
+});
 
 const repertoire = (
   g: RepertoireGraph,
@@ -49,7 +56,8 @@ function day(
     reviews: new Map(reviews.map((r) => [r.key, r])),
     tracked: new Set(reviews.map((r) => r.key)),
     knownWithoutLearning: new Set(),
-    allowance: allowanceOf({ newPerDay: 10 }),
+    allowance: allowanceOf({ chaptersPerDay: 1 }),
+    openChapters: new Map(),
     limits: { reviews: 20 },
     ...overrides,
   };
@@ -97,43 +105,36 @@ describe('todayRows', () => {
     ]);
   });
 
-  it('cannot learn once today has learned the new moves a day', () => {
-    const rows = todayRows(
-      day([W], [], {
-        allowance: allowanceOf({ newPerDay: 10, taught: new Map([['w', 10]]) }),
-      }),
-      NOW,
-    );
-    expect(rows.map((r) => r.toLearn)).toEqual([0]);
+  it('cannot start a chapter once today’s chapters are started (R-269)', () => {
+    const rows = todayRows(day([W], [], startedToday(['w', 1])), NOW);
+    expect(rows.map((r) => [r.toLearn, r.action])).toEqual([[0, null]]);
   });
 
-  it('can learn with one new move of the day left', () => {
+  it('continues the chapter in progress with no chapter left today (R-270)', () => {
     const rows = todayRows(
-      day([W], [], {
-        allowance: allowanceOf({ newPerDay: 10, taught: new Map([['w', 9]]) }),
+      day([W], [fresh(E4)], {
+        ...startedToday(['w', 1]),
+        openChapters: new Map([['w', WHITE_CHAPTER]]),
       }),
       NOW,
     );
-    expect(rows.map((r) => r.toLearn)).toEqual([1]);
+    expect(rows.map((r) => [r.toLearn, r.action])).toEqual([
+      [2, { kind: 'learn', chapterId: WHITE_CHAPTER }],
+    ]);
   });
 
-  it('can learn in a repertoire while another has used its allowance (R-238)', () => {
-    const rows = todayRows(
-      day([W, B], [], {
-        allowance: allowanceOf({ newPerDay: 10, taught: new Map([['w', 10]]) }),
-      }),
-      NOW,
-    );
+  it('can learn in a repertoire while another has used its chapters (R-269)', () => {
+    const rows = todayRows(day([W, B], [], startedToday(['w', 1])), NOW);
     expect(rows.map((r) => [r.repertoireId, r.toLearn])).toEqual([
       ['w', 0],
       ['b', 2],
     ]);
   });
 
-  it('cannot learn in a repertoire set to 0, whatever the default (R-238)', () => {
+  it('cannot learn in a repertoire set to 0, whatever the default (R-269)', () => {
     const rows = todayRows(
       day([W, B], [], {
-        allowance: allowanceOf({ newPerDay: 10, own: new Map([['b', 0]]) }),
+        allowance: allowanceOf({ chaptersPerDay: 1, own: new Map([['b', 0]]) }),
       }),
       NOW,
     );
@@ -148,7 +149,7 @@ describe('todayRows', () => {
     const rows = todayRows(day([W, B], [dueNow(E4)]), NOW);
     expect(rows.map((r) => [r.repertoireId, r.toLearn, r.action])).toEqual([
       ['w', 2, { kind: 'review', count: 1 }],
-      ['b', 2, { kind: 'learn', count: 2 }],
+      ['b', 2, { kind: 'learn', chapterId: BLACK_CHAPTER }],
     ]);
   });
 
@@ -159,17 +160,9 @@ describe('todayRows', () => {
     ]);
   });
 
-  it('reviews due moves even with the day allowance used', () => {
+  it('reviews due moves even with the day’s chapters used', () => {
     const rows = todayRows(
-      day([W, B], [dueNow(E4)], {
-        allowance: allowanceOf({
-          newPerDay: 10,
-          taught: [
-            ['w', 10],
-            ['b', 10],
-          ],
-        }),
-      }),
+      day([W, B], [dueNow(E4)], startedToday(['w', 1], ['b', 1])),
       NOW,
     );
     expect(rows.map((r) => [r.repertoireId, r.toLearn, r.action])).toEqual([
@@ -302,10 +295,10 @@ describe('Learn N new (R-243)', () => {
 });
 
 describe('a row’s action (R-243, R-246)', () => {
-  it('is Learn N new for a repertoire with new moves, none without', () => {
+  it('is Learn 1 chapter for a repertoire with new moves, none without (R-273)', () => {
     const rows = todayRows(day([W, B], [fresh(C6), fresh(D5)]), NOW);
     expect(rows.map((r) => [r.repertoireId, r.action])).toEqual([
-      ['w', { kind: 'learn', count: 3 }],
+      ['w', { kind: 'learn', chapterId: WHITE_CHAPTER }],
       ['b', null],
     ]);
   });
@@ -315,28 +308,23 @@ describe('a row’s action (R-243, R-246)', () => {
     expect(rows.map((r) => r.action)).toEqual([{ kind: 'review', count: 1 }]);
   });
 
-  it('is none for a repertoire whose allowance is used, moves left (R-246)', () => {
-    const rows = todayRows(
-      day([W], [], {
-        allowance: allowanceOf({ newPerDay: 10, taught: new Map([['w', 10]]) }),
-      }),
-      NOW,
-    );
+  it('is none for a repertoire whose chapters are used, moves left (R-246)', () => {
+    const rows = todayRows(day([W], [], startedToday(['w', 1])), NOW);
     expect(rows.map((r) => r.action)).toEqual([null]);
   });
 });
 
-describe('todayAction (R-243, the hero)', () => {
-  it('reviews the due moves first, whatever is left to learn', () => {
-    expect(todayAction(3, 5)).toEqual({ kind: 'review', count: 3 });
-    expect(todayAction(1, 0)).toEqual({ kind: 'review', count: 1 });
+describe('todayAction (R-243, R-273, the hero)', () => {
+  it('reviews the due moves first, whatever may be learned', () => {
+    expect(todayAction(3, 'c1')).toEqual({ kind: 'review', count: 3 });
+    expect(todayAction(1, null)).toEqual({ kind: 'review', count: 1 });
   });
 
-  it('learns the new moves when nothing is due', () => {
-    expect(todayAction(0, 4)).toEqual({ kind: 'learn', count: 4 });
+  it('learns the chapter when nothing is due', () => {
+    expect(todayAction(0, 'c1')).toEqual({ kind: 'learn', chapterId: 'c1' });
   });
 
-  it('starts nothing when nothing is due or left to learn', () => {
-    expect(todayAction(0, 0)).toBeNull();
+  it('starts nothing when nothing is due or may be learned', () => {
+    expect(todayAction(0, null)).toBeNull();
   });
 });

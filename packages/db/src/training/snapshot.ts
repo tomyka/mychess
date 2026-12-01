@@ -1,7 +1,8 @@
 /**
  * What the training page starts from (S6 decision 1): the repertoires the
- * player trains, their held Reviews, today's learned counts by repertoire
- * and the player's limits, read in one snapshot. The browser builds the queue and
+ * player trains, their held Reviews, the chapters started today and the
+ * open chapter by repertoire, and the player's limits, read in one
+ * snapshot. The browser builds the queue and
  * the learn plan from it with chess's pure functions.
  */
 import {
@@ -23,12 +24,8 @@ import {
   trainingEntries,
   type TrainingRepertoireEntry,
 } from './entries';
-import {
-  knownWithoutLearning,
-  learnedByRepertoireBetween,
-  reviewsOf,
-  type StoredReview,
-} from './reviews';
+import { chaptersStartedBetween, openChapters } from './chapter-learning';
+import { knownWithoutLearning, reviewsOf, type StoredReview } from './reviews';
 import { accountSettings, ownNewPerDay } from './settings';
 
 /** Every repertoire the player trains, or one of them. */
@@ -68,11 +65,12 @@ export interface TrainingSnapshot {
    */
   readonly knownWithoutLearning: ReadonlySet<string>;
   /**
-   * Moves learned (not skipped) in the player's day so far, by the
-   * repertoire that taught them (R-147, R-238); every repertoire, whatever
-   * the scope.
+   * Chapters started in the player's day so far, by repertoire (R-269);
+   * every repertoire, whatever the scope.
    */
-  readonly learnedToday: ReadonlyMap<string, number>;
+  readonly startedToday: ReadonlyMap<string, number>;
+  /** The player's open chapter by repertoire id (R-270), as stored. */
+  readonly openChapters: ReadonlyMap<string, string>;
   /**
    * The player's own new moves a day by repertoire, for the repertoires they
    * train that have one (R-238); the others take `settings.newPerDay`.
@@ -174,12 +172,13 @@ export async function snapshotOf(
     reviews,
     tracked: new Set(reviews.keys()),
     knownWithoutLearning: knownWithoutLearningKeys(stored, held),
-    learnedToday: await learnedByRepertoireBetween(
+    startedToday: await chaptersStartedBetween(
       tx,
       playerId,
       dayStart(now),
       dayEnd(now),
     ),
+    openChapters: await openChapters(tx, playerId),
     newPerDayOf: await ownNewPerDay(
       tx,
       playerId,

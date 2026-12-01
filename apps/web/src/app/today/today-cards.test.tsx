@@ -20,6 +20,7 @@ const IDLE: CardTraining = {
     mastered: false,
   },
   due: 0,
+  toLearn: 0,
   action: null,
 };
 
@@ -134,7 +135,9 @@ describe('TodayCards (R-221, R-244, R-251)', () => {
   });
 
   it('offers Learn N new on a card with new moves left today (R-243)', () => {
-    renderRows([own({ action: { kind: 'learn', count: 3 } })]);
+    renderRows([
+      own({ toLearn: 3, action: { kind: 'learn', chapterId: 'c1' } }),
+    ]);
     expect(
       screen.getByRole('link', { name: 'Learn 3 new' }).getAttribute('href'),
     ).toBe(`/training?mode=learn&r=${OWN_ID}`);

@@ -1,4 +1,4 @@
-import { lines } from '@mychess/chess';
+import { untrackedIn } from '@mychess/chess';
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
@@ -10,64 +10,57 @@ import type { TrainNow } from '../../server/training';
 import { learning, trainNow } from './test-training';
 
 const london = graphOf(LONDON);
-const chapterId = london.chapters[0]?.id ?? '';
-const LINES = lines(london, chapterId).length;
+const [chapterId = '', otherChapter = ''] = london.chapters.map((c) => c.id);
+/** The first chapter's own moves: what learning it teaches, whole (R-269). */
+const COUNT = untrackedIn(london, chapterId, new Set()).length;
 
-const training = (learnedToday: number): TrainNow =>
+const training = (over: { started?: number; open?: string } = {}): TrainNow =>
   trainNow({
     repertoireId: 'r1',
-    counts: { due: 0, toLearn: 2 },
-    learn: learning('r1', { newPerDay: 2, learnedToday }),
+    counts: { due: 0, toLearn: COUNT },
+    learn: learning('r1', { chaptersPerDay: 1, ...over }),
   });
 
-function renderLink(
-  learnedToday: number,
-  focus: { chapterId: string; lineIndex?: number },
-) {
+function renderLink(train: TrainNow, chapter = chapterId) {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <LearnLink
-        training={training(learnedToday)}
+        training={train}
         graph={london}
-        focus={focus}
+        focus={{ chapterId: chapter }}
       />
     </NextIntlClientProvider>,
   );
 }
 
-describe('LearnLink (R-206)', () => {
+describe('LearnLink (R-272)', () => {
   it('links to learning the chapter, with its count, as a text link under the move list, not a button (R-264)', () => {
-    renderLink(0, { chapterId });
-    const link = screen.getByRole('link', { name: 'Learn this chapter (2)' });
+    renderLink(training());
+    const link = screen.getByRole('link', {
+      name: `Learn this chapter (${String(COUNT)})`,
+    });
     expect(link.getAttribute('href')).toBe(
       `/training?mode=learn&r=r1&chapter=${chapterId}`,
     );
     expect(link.className).toBe(TEXT_LINK);
   });
 
-  it('counts what is left of today’s new moves', () => {
-    renderLink(1, { chapterId });
+  it('continues the chapter in progress with today’s chapter used (R-270)', () => {
+    renderLink(training({ started: 1, open: chapterId }));
     expect(
-      screen.getByRole('link', { name: 'Learn this chapter (1)' }),
+      screen.getByRole('link', {
+        name: `Learn this chapter (${String(COUNT)})`,
+      }),
     ).toBeDefined();
   });
 
-  it('links to learning the current line, named as this line', () => {
-    expect(LINES).toBeGreaterThan(1);
-    renderLink(0, { chapterId, lineIndex: 1 });
-    const link = screen.getByRole('link', { name: 'Learn this line (2)' });
-    expect(link.getAttribute('href')).toBe(
-      `/training?mode=learn&r=r1&chapter=${chapterId}&line=1`,
-    );
-  });
-
-  it('is hidden when learning it would teach nothing today', () => {
-    renderLink(2, { chapterId });
+  it('is hidden when no chapter may start today (R-269)', () => {
+    renderLink(training({ started: 1 }));
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('is hidden for a line with no new move', () => {
-    renderLink(0, { chapterId, lineIndex: LINES + 5 });
+  it('is hidden for a chapter that waits on another in progress (R-270)', () => {
+    renderLink(training({ open: chapterId }), otherChapter);
     expect(screen.queryByRole('link')).toBeNull();
   });
 });

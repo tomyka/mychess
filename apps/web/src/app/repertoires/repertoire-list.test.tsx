@@ -18,6 +18,7 @@ const IDLE: CardTraining = {
     mastered: false,
   },
   due: 0,
+  toLearn: 0,
   action: null,
 };
 
@@ -26,7 +27,11 @@ const REVIEW: CardTraining = {
   due: 3,
   action: { kind: 'review', count: 3 },
 };
-const LEARN: CardTraining = { ...IDLE, action: { kind: 'learn', count: 5 } };
+const LEARN: CardTraining = {
+  ...IDLE,
+  toLearn: 5,
+  action: { kind: 'learn', chapterId: 'c1' },
+};
 
 /** An own card named `name`, its id the name, of `opening` (none by default). */
 const card = (

@@ -1,28 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { heroState } from './hero-state';
 
-const s = (due: number, toLearn: number, cards: number) => ({
+const s = (due: number, learnChapter: string | null, cards: number) => ({
   due,
-  toLearn,
+  learnChapter,
   cards,
 });
 
 describe('heroState', () => {
   it('is empty without a trained repertoire, whatever the counts', () => {
-    expect(heroState(s(0, 0, 0))).toBe('empty');
-    expect(heroState(s(3, 2, 0))).toBe('empty');
+    expect(heroState(s(0, null, 0))).toBe('empty');
+    expect(heroState(s(3, 'c1', 0))).toBe('empty');
   });
 
   it('is due when anything is due', () => {
-    expect(heroState(s(1, 5, 1))).toBe('due');
-    expect(heroState(s(1, 0, 1))).toBe('due');
+    expect(heroState(s(1, 'c1', 1))).toBe('due');
+    expect(heroState(s(1, null, 1))).toBe('due');
   });
 
-  it('is learn when nothing is due and new moves are allowed', () => {
-    expect(heroState(s(0, 1, 1))).toBe('learn');
+  it('is learn when nothing is due and a chapter may be learned (R-273)', () => {
+    expect(heroState(s(0, 'c1', 1))).toBe('learn');
   });
 
-  it('is done when nothing is due or allowed', () => {
-    expect(heroState(s(0, 0, 2))).toBe('done');
+  it('is done when nothing is due or may be learned', () => {
+    expect(heroState(s(0, null, 2))).toBe('done');
   });
 });

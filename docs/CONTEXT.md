@@ -205,7 +205,7 @@ How many Chapters the Player may still start learning today in one Repertoire: i
 _Avoid_: quota, budget
 
 **Training day**:
-Everything one day's training decides from: the Repertoires in scope (paused ones included), the Player's Reviews, the Moves learned or skipped, how many each Repertoire taught today, the session limit and each Repertoire's daily limit. Due counts, Next due, the Allowance and what the training screen starts with are all read from it.
+Everything one day's training decides from: the Repertoires in scope (paused ones included), the Player's Reviews, the Moves learned or skipped, the Chapters each Repertoire started today and its open Chapter, the session limit and each Repertoire's Chapters a day. Due counts, Next due, the Allowance and what the training screen starts with are all read from it.
 
 **Lapse**:
 A failed Review: the Player played a wrong Move in a drill, or a Player mistake in a real game was detected. A Lapse makes the Move Due now and shortens its schedule.

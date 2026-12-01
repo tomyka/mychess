@@ -402,6 +402,19 @@ describe('learnedIn (#330 decision 2)', () => {
     expect(learnedIn([elsewhere]).map((m) => m.repertoireId)).toEqual([other]);
   });
 
+  it('keeps the chapter each move was learned in, none when it names none (R-270)', () => {
+    const inChapter: TrainingResult = {
+      ...result(5),
+      kind: 'learned',
+      chapterId: 'c2',
+    };
+    const unnamed: TrainingResult = { ...result(6), kind: 'learned' };
+    expect(learnedIn([inChapter, unnamed]).map((m) => m.chapterId)).toEqual([
+      'c2',
+      undefined,
+    ]);
+  });
+
   it('gives none for an empty queue', () => {
     expect(learnedIn([])).toEqual([]);
   });

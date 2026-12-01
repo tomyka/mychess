@@ -20,17 +20,22 @@ import {
 /** Counts by repertoire id, as pairs. */
 type Counts = readonly (readonly [string, number])[];
 
+/** Chapter ids by repertoire id, as pairs. */
+type Chapters = readonly (readonly [string, string])[];
+
 /** An Allowance as plain data: its counts as pairs. */
 export interface AllowanceData {
-  readonly newPerDay: number;
-  readonly ownNewPerDay: Counts;
-  readonly taughtToday: Counts;
+  readonly chaptersPerDay: number;
+  readonly ownChaptersPerDay: Counts;
+  readonly startedToday: Counts;
 }
 
 /** What learning reads of a day (`LearnDay`), as plain data. */
 export interface LearnDayData {
   readonly tracked: readonly string[];
   readonly allowance: AllowanceData;
+  /** The open chapter by repertoire id (R-270). */
+  readonly openChapters: Chapters;
 }
 
 /** A training day as plain data: its Reviews by key become a list. */
@@ -41,23 +46,24 @@ export interface DayData extends LearnDayData {
 }
 
 const encodeAllowance = (allowance: Allowance): AllowanceData => ({
-  newPerDay: allowance.newPerDay,
-  ownNewPerDay: [...allowance.ownNewPerDay],
-  taughtToday: [...allowance.taughtToday],
+  chaptersPerDay: allowance.chaptersPerDay,
+  ownChaptersPerDay: [...allowance.ownChaptersPerDay],
+  startedToday: [...allowance.startedToday],
 });
 
 /** The Allowance `data` holds, as a page reads a limit from it. */
 export const decodeAllowance = (data: AllowanceData): Allowance =>
   allowanceOf({
-    newPerDay: data.newPerDay,
-    own: data.ownNewPerDay,
-    taught: data.taughtToday,
+    chaptersPerDay: data.chaptersPerDay,
+    own: data.ownChaptersPerDay,
+    started: data.startedToday,
   });
 
 /** What learning reads of `day`, as plain data. */
 export const encodeLearnDay = (day: LearnDay): LearnDayData => ({
   tracked: [...day.tracked],
   allowance: encodeAllowance(day.allowance),
+  openChapters: [...day.openChapters],
 });
 
 /** The learn day `data` holds over `repertoires`, without a focus. */
@@ -68,6 +74,7 @@ export const decodeLearnDay = (
   repertoires: [...repertoires],
   tracked: new Set(data.tracked),
   allowance: decodeAllowance(data.allowance),
+  openChapters: new Map(data.openChapters),
 });
 
 /** `day` as plain data, without its repertoires and focus. */
@@ -89,18 +96,19 @@ export const decodeDay = (
   limits: { ...data.limits },
 });
 
-/** The pairs of `counts` that are `repertoireId`'s. */
-const countsOf = (
-  counts: ReadonlyMap<string, number>,
+/** The pairs of `byRepertoire` that are `repertoireId`'s. */
+const pairsOf = <V>(
+  byRepertoire: ReadonlyMap<string, V>,
   repertoireId: string,
-): Counts => [...counts].filter(([id]) => id === repertoireId);
+): (readonly [string, V])[] =>
+  [...byRepertoire].filter(([id]) => id === repertoireId);
 
 /**
  * What learning reads of `day` for `repertoire` alone, as its page needs
- * it: only its own tracked moves and its own Allowance counts, not the
- * whole day's. Decoded over that repertoire, it learns as the whole day
- * learns it (R-206, R-238): a learn plan reads no other repertoire's moves
- * nor counts.
+ * it: only its own tracked moves, its own Allowance counts and its own
+ * open chapter, not the whole day's. Decoded over that repertoire, it
+ * learns as the whole day learns it (R-269, R-270, R-272): chapter
+ * learning reads no other repertoire's moves, counts nor chapters.
  */
 export const encodeRepertoireLearn = (
   day: LearnDay,
@@ -110,8 +118,9 @@ export const encodeRepertoireLearn = (
     repertoires: [repertoire],
     tracked: new Set(trackedIn(repertoire.graph, day.tracked)),
     allowance: allowanceOf({
-      newPerDay: day.allowance.newPerDay,
-      own: countsOf(day.allowance.ownNewPerDay, repertoire.id),
-      taught: countsOf(day.allowance.taughtToday, repertoire.id),
+      chaptersPerDay: day.allowance.chaptersPerDay,
+      own: pairsOf(day.allowance.ownChaptersPerDay, repertoire.id),
+      started: pairsOf(day.allowance.startedToday, repertoire.id),
     }),
+    openChapters: new Map(pairsOf(day.openChapters, repertoire.id)),
   });

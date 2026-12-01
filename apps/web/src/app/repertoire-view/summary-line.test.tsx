@@ -170,7 +170,8 @@ describe('SummaryLine (spec, Summary row)', () => {
     renderLine({ training: trained(2, 0, true) });
     expect(screen.queryByRole('link', { name: /Learn/u })).toBeNull();
     expect(
-      screen.getByText(/Daily limit reached: 10 new moves a day\./u),
+      // The day's one chapter; its words are Task 8's (R-269).
+      screen.getByText(/Daily limit reached: 1 new move a day\./u),
     ).toBeDefined();
     expect(href(MESSAGES.training.repertoire.limitSettings)).toBe(
       '/settings#training',
@@ -180,7 +181,7 @@ describe('SummaryLine (spec, Summary row)', () => {
 
   it('says the daily limit in one short line with a Change link on a desktop, the full sentence on a phone (R-256)', () => {
     renderLine({ training: trained(2, 0, true) });
-    const short = screen.getByText(/^Today's 10 new moves are done\./u);
+    const short = screen.getByText(/^Today's 1 new move is done\./u);
     expect(short.className.split(/\s+/u)).toEqual(
       expect.arrayContaining(['hidden', 'lg:block']),
     );
@@ -199,7 +200,7 @@ describe('SummaryLine (spec, Summary row)', () => {
         {
           repertoireId: ID,
           counts: { due: 0, toLearn: 0 },
-          learn: learning(ID, { newPerDay: 10, own: 1, learnedToday: 1 }),
+          learn: learning(ID, { chaptersPerDay: 1, own: 1, started: 1 }),
           limitReached: true,
         },
         STANDING,
@@ -212,7 +213,7 @@ describe('SummaryLine (spec, Summary row)', () => {
         {
           repertoireId: ID,
           counts: { due: 0, toLearn: 0 },
-          learn: learning(ID, { newPerDay: 10, own: 0 }),
+          learn: learning(ID, { chaptersPerDay: 1, own: 0 }),
           limitReached: true,
         },
         STANDING,
@@ -228,7 +229,7 @@ describe('SummaryLine (spec, Summary row)', () => {
           repertoireId: ID,
           counts: { due: 0, toLearn: 0 },
           // Its own number, not the default (R-238).
-          learn: learning(ID, { newPerDay: 10, own: 3, learnedToday: 3 }),
+          learn: learning(ID, { chaptersPerDay: 1, own: 3, started: 3 }),
           limitReached: true,
         },
         STANDING,
@@ -245,7 +246,7 @@ describe('SummaryLine (spec, Summary row)', () => {
         {
           repertoireId: ID,
           counts: { due: 0, toLearn: 0 },
-          learn: learning(ID, { newPerDay: 10, own: 0 }),
+          learn: learning(ID, { chaptersPerDay: 1, own: 0 }),
           limitReached: true,
         },
         STANDING,

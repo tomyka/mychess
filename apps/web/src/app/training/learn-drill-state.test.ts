@@ -26,7 +26,8 @@ function drill(): LearnDrillState {
       { id: 'london', graph: graphOf('1. d4 d5 2. Bf4 *'), active: true },
     ],
     tracked: new Set(),
-    allowance: allowanceOf({ newPerDay: 10 }),
+    allowance: allowanceOf({ chaptersPerDay: 1 }),
+    openChapters: new Map(),
   });
   return startLearnDrill(lines, new Map(), { arrows: true });
 }

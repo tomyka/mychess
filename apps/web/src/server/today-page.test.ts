@@ -47,7 +47,8 @@ const card = (id: string, teaching = false): RepertoireCardData => ({
           mastered: false,
         },
         due: 0,
-        action: { kind: 'learn', count: 1 },
+        toLearn: 1,
+        action: { kind: 'learn', chapterId: 'c1' },
       },
 });
 
@@ -71,6 +72,7 @@ describe('todayPage', () => {
     minutes: 0,
     nextDue: null,
     learnRepertoireId: 'r-1',
+    learnChapterId: 'c1',
   };
   const OFFER = { id: 'f1', name: 'Kita', coachName: 'Rimantas', daysLeft: 3 };
 

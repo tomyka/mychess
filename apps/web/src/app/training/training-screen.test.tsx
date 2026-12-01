@@ -91,7 +91,8 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     knownWithoutLearning: [],
     coachNotes: [],
     limits: { reviews: 20 },
-    allowance: { newPerDay: 10, ownNewPerDay: [], taughtToday: [] },
+    allowance: { chaptersPerDay: 1, ownChaptersPerDay: [], startedToday: [] },
+    openChapters: [],
     learnArrows: true,
     now: NOW,
     ...overrides,
@@ -131,22 +132,26 @@ describe('the training screen with nothing due', () => {
       data({
         reviews: [{ ...due, fsrs: { ...due.fsrs, due: NEXT } }],
         tracked: [D4],
-        allowance: { newPerDay: 3, ownNewPerDay: [], taughtToday: [] },
       }),
     );
     expect(heading(T.empty.nothingDue.title)).toBeDefined();
     expect(screen.getByText('Next review: tomorrow at 10:00')).toBeDefined();
-    expect(href('Learn 3 new moves')).toBe(`/training?mode=learn&r=${ID}`);
+    // The first chapter's own moves but 1. d4: the whole chapter (R-269).
+    expect(href('Learn 4 new moves')).toBe(`/training?mode=learn&r=${ID}`);
     expect(
       screen.getByRole('heading', { level: 1, name: 'Londono sistema' }),
     ).toBeDefined();
     expect(href(T.back)).toBe(`/repertoires/${ID}`);
   });
 
-  it('offers no new moves when today’s allowance is used', () => {
+  it('offers no new moves when today’s chapters are started', () => {
     renderScreen(
       data({
-        allowance: { newPerDay: 2, ownNewPerDay: [], taughtToday: [[ID, 2]] },
+        allowance: {
+          chaptersPerDay: 1,
+          ownChaptersPerDay: [],
+          startedToday: [[ID, 1]],
+        },
       }),
     );
     expect(heading(T.empty.nothingDue.title)).toBeDefined();
@@ -161,11 +166,7 @@ describe('the training screen with nothing due', () => {
   });
 
   it('shows nothing due as an accent card with the learn button inverted', () => {
-    renderScreen(
-      data({
-        allowance: { newPerDay: 3, ownNewPerDay: [], taughtToday: [] },
-      }),
-    );
+    renderScreen(data());
     const card = heading(T.empty.nothingDue.title).closest('section');
     expect(card?.className).toContain('bg-accent');
     expect(card?.className).toContain('text-accent-fg');
@@ -206,24 +207,33 @@ describe('the training screen with nothing due', () => {
 });
 
 describe('the training screen with nothing to learn', () => {
+  const NO_CHAPTERS = {
+    chaptersPerDay: 0,
+    ownChaptersPerDay: [],
+    startedToday: [],
+  } as const;
+
   it('says today’s limit is reached', () => {
-    renderScreen(
-      data({
-        mode: 'learn',
-        allowance: { newPerDay: 0, ownNewPerDay: [], taughtToday: [] },
-      }),
-    );
+    renderScreen(data({ mode: 'learn', allowance: NO_CHAPTERS }));
     expect(heading(T.empty.limitReached.title)).toBeDefined();
     expect(screen.getByText(T.empty.limitReached.body)).toBeDefined();
   });
 
-  it('shows the notice on a plain surface card', () => {
+  it('says another chapter is in progress for a focus on a chapter that waits (R-270)', () => {
+    const [first = '', second = ''] = graphOf(LONDON).chapters.map((c) => c.id);
     renderScreen(
       data({
         mode: 'learn',
-        allowance: { newPerDay: 0, ownNewPerDay: [], taughtToday: [] },
+        openChapters: [[ID, first]],
+        focus: { repertoireId: ID, chapterId: second },
       }),
     );
+    expect(heading(T.empty.chapterInProgress.title)).toBeDefined();
+    expect(screen.getByText(T.empty.chapterInProgress.body)).toBeDefined();
+  });
+
+  it('shows the notice on a plain surface card', () => {
+    renderScreen(data({ mode: 'learn', allowance: NO_CHAPTERS }));
     const card = heading(T.empty.limitReached.title).closest('section');
     expect(card?.className).toContain('bg-surface');
     expect(card?.className).not.toContain('bg-accent');

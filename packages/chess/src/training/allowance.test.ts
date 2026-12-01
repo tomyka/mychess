@@ -1,124 +1,92 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
-  allowanceOf,
-  dailyLimit,
-  DEFAULT_NEW_PER_DAY,
   allowanceLeft,
+  allowanceOf,
+  CHAPTERS_PER_DAY,
+  dailyLimit,
+  DEFAULT_CHAPTERS_PER_DAY,
+  DEFAULT_NEW_PER_DAY,
   NEW_PER_DAY,
-  taughtTodayIn,
-  withTaught,
+  startedTodayIn,
+  withStarted,
 } from './allowance';
 
-describe('the new-moves-a-day setting (R-62, R-146)', () => {
-  it('ranges from 0 to 50, and defaults to 10', () => {
+describe('the chapters-a-day setting (R-269)', () => {
+  it('defaults to one chapter a day, 0 to 5', () => {
+    expect(DEFAULT_CHAPTERS_PER_DAY).toBe(1);
+    expect(CHAPTERS_PER_DAY).toEqual({ min: 0, max: 5 });
+  });
+
+  it('keeps the old new-moves range for the settings columns still reading it', () => {
     expect(NEW_PER_DAY).toEqual({ min: 0, max: 50 });
     expect(DEFAULT_NEW_PER_DAY).toBe(10);
   });
 });
 
-describe('a repertoire’s daily limit (R-238)', () => {
-  it('is the player’s default when the repertoire has no number of its own', () => {
-    const a = allowanceOf({ newPerDay: 7 });
-    expect(dailyLimit(a, 'a')).toBe(7);
+describe('Allowance (R-269)', () => {
+  const a = allowanceOf({
+    chaptersPerDay: 1,
+    own: [
+      ['b', 3],
+      ['z', 0],
+    ],
+    started: [['a', 1]],
   });
 
-  it('is the repertoire’s own number, 0 included', () => {
-    const a = allowanceOf({
-      newPerDay: 10,
-      own: [
-        ['a', 3],
-        ['b', 0],
-      ],
-    });
-    expect(dailyLimit(a, 'a')).toBe(3);
-    expect(dailyLimit(a, 'b')).toBe(0);
-    expect(dailyLimit(a, 'c')).toBe(10);
-  });
-});
-
-describe('the allowance left in a repertoire (R-62, R-146, R-238)', () => {
-  it('is the daily limit when nothing was taught today', () => {
-    expect(allowanceLeft(allowanceOf({ newPerDay: 10 }), 'a')).toBe(10);
-    expect(taughtTodayIn(allowanceOf({ newPerDay: 10 }), 'a')).toBe(0);
+  it('takes a repertoire own number over the default, 0 included', () => {
+    expect(dailyLimit(a, 'a')).toBe(1);
+    expect(dailyLimit(a, 'b')).toBe(3);
+    expect(dailyLimit(a, 'z')).toBe(0);
   });
 
-  it('subtracts the moves the repertoire taught today, from its own number too', () => {
-    const a = allowanceOf({
-      newPerDay: 10,
-      own: [['a', 5]],
-      taught: [
-        ['a', 2],
-        ['b', 3],
-      ],
-    });
-    expect(allowanceLeft(a, 'a')).toBe(3);
-    expect(allowanceLeft(a, 'b')).toBe(7);
-    expect(taughtTodayIn(a, 'b')).toBe(3);
+  it('counts chapters started today and never goes below zero', () => {
+    expect(startedTodayIn(a, 'a')).toBe(1);
+    expect(startedTodayIn(a, 'b')).toBe(0);
+    expect(allowanceLeft(a, 'a')).toBe(0);
+    expect(allowanceLeft(a, 'b')).toBe(3);
+    expect(allowanceLeft(withStarted(a, 'a'), 'a')).toBe(0);
+    expect(allowanceLeft(withStarted(a, 'b'), 'b')).toBe(2);
   });
 
-  it('never goes below zero', () => {
-    expect(
-      allowanceLeft(allowanceOf({ newPerDay: 10, taught: [['a', 14]] }), 'a'),
-    ).toBe(0);
-    expect(allowanceLeft(allowanceOf({ newPerDay: 0 }), 'a')).toBe(0);
+  it('counts a start against its repertoire only, leaving the original as it was', () => {
+    const next = withStarted(a, 'b');
+    expect(next.startedToday).toEqual(
+      new Map([
+        ['a', 1],
+        ['b', 1],
+      ]),
+    );
+    expect(a.startedToday).toEqual(new Map([['a', 1]]));
+    expect(next.ownChaptersPerDay).toBe(a.ownChaptersPerDay);
+    expect(next.chaptersPerDay).toBe(1);
   });
 
-  it('is the daily limit less the taught moves, floored at zero', () => {
+  it('is empty of own numbers and starts when given none', () => {
+    const plain = allowanceOf({ chaptersPerDay: 2 });
+    expect(plain.ownChaptersPerDay).toEqual(new Map());
+    expect(plain.startedToday).toEqual(new Map());
+    expect(allowanceLeft(plain, 'a')).toBe(2);
+  });
+
+  it('is the limit less the starts, floored at zero, for any counts', () => {
     fc.assert(
       fc.property(
-        fc.nat(50),
-        fc.option(fc.nat(50)),
-        fc.nat(80),
-        (newPerDay, own, taught) => {
-          const a = allowanceOf({
-            newPerDay,
-            own: own === null ? [] : [['x', own]],
-            taught: [['x', taught]],
+        fc.nat(5),
+        fc.option(fc.nat(5)),
+        fc.nat(8),
+        (chaptersPerDay, own, started) => {
+          const allowance = allowanceOf({
+            chaptersPerDay,
+            own: own === null ? [] : [['r', own]],
+            started: [['r', started]],
           });
-          expect(allowanceLeft(a, 'x')).toBe(
-            Math.max(0, (own ?? newPerDay) - taught),
+          const limit = own ?? chaptersPerDay;
+          expect(allowanceLeft(allowance, 'r')).toBe(
+            Math.max(0, limit - started),
           );
         },
       ),
     );
-  });
-});
-
-describe('a move taught in a repertoire (R-238)', () => {
-  it('counts against that repertoire alone', () => {
-    const before = allowanceOf({ newPerDay: 10, taught: [['a', 1]] });
-    const after = withTaught(before, 'b');
-    expect(allowanceLeft(after, 'b')).toBe(9);
-    expect(allowanceLeft(after, 'a')).toBe(9);
-    expect(taughtTodayIn(after, 'b')).toBe(1);
-  });
-
-  it('leaves the value it was given unchanged', () => {
-    const before = allowanceOf({ newPerDay: 10 });
-    const after = withTaught(before, 'a');
-    expect(allowanceLeft(before, 'a')).toBe(10);
-    expect(after.newPerDay).toBe(10);
-    expect(after.ownNewPerDay).toBe(before.ownNewPerDay);
-  });
-
-  it('takes one from the allowance left per move until it is used', () => {
-    fc.assert(
-      fc.property(fc.nat(20), fc.nat(30), (limit, moves) => {
-        let a = allowanceOf({ newPerDay: limit });
-        for (let i = 0; i < moves; i++) a = withTaught(a, 'a');
-        expect(taughtTodayIn(a, 'a')).toBe(moves);
-        expect(allowanceLeft(a, 'a')).toBe(Math.max(0, limit - moves));
-      }),
-    );
-  });
-});
-
-describe('allowanceOf', () => {
-  it('copies its parts, so later changes to them do not leak in', () => {
-    const own = new Map([['a', 4]]);
-    const a = allowanceOf({ newPerDay: 10, own });
-    own.set('a', 1);
-    expect(dailyLimit(a, 'a')).toBe(4);
   });
 });

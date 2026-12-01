@@ -253,33 +253,18 @@ export const trainingPath = (
 ): string =>
   `${ROUTES.training}?mode=${mode}${repertoireId === undefined ? '' : `&r=${encodeURIComponent(repertoireId)}`}`;
 
-/** The query parameter the training page learns one line of a chapter by. */
-const LINE_PARAM = 'line';
-
-/** The learn pass over one chapter of a repertoire, or one line of it (R-206). */
+/** The learn pass over one chapter of a repertoire (R-272). */
 export const learnPath = (
   repertoireId: string,
   focus: Omit<LearnFocus, 'repertoireId'>,
-): string => {
-  const line =
-    focus.lineIndex === undefined
-      ? ''
-      : `&${LINE_PARAM}=${String(focus.lineIndex)}`;
-  return `${trainingPath('learn', repertoireId)}&${CHAPTER_PARAM}=${encodeURIComponent(focus.chapterId)}${line}`;
-};
+): string =>
+  `${trainingPath('learn', repertoireId)}&${CHAPTER_PARAM}=${encodeURIComponent(focus.chapterId)}`;
 
 const trainingQuerySchema = z.object({
   mode: z.enum(['review', 'learn']).catch('review'),
   r: z.uuid().optional().catch(undefined),
   /** A chapter id, as the repertoire page's `?chapter=` takes one. */
   [CHAPTER_PARAM]: chapterIdSchema.optional().catch(undefined),
-  /** A line's index in its chapter: digits only. */
-  [LINE_PARAM]: z
-    .string()
-    .regex(/^\d{1,4}$/)
-    .transform(Number)
-    .optional()
-    .catch(undefined),
 });
 
 /**
@@ -296,21 +281,16 @@ function focusOf(
   mode: TrainingMode,
   repertoireId: string | undefined,
   chapterId: string | undefined,
-  lineIndex: number | undefined,
 ): LearnFocus | null {
   if (mode !== 'learn' || repertoireId === undefined || chapterId === undefined)
     return null;
-  return {
-    repertoireId,
-    chapterId,
-    ...(lineIndex === undefined ? {} : { lineIndex }),
-  };
+  return { repertoireId, chapterId };
 }
 
 /**
  * The training page's query, as trainingPath and learnPath write it
- * (R-142, R-206): an unknown mode is a review; a bad `r`, chapter or line
- * is dropped. The loader still checks the repertoire is one the player
+ * (R-142, R-272): an unknown mode is a review; a bad `r` or chapter is
+ * dropped. The loader still checks the repertoire is one the player
  * trains.
  */
 export function readTrainingQuery(params: SearchParams): {
@@ -318,14 +298,14 @@ export function readTrainingQuery(params: SearchParams): {
   readonly scope: TrainingQueryScope;
   readonly focus: LearnFocus | null;
 } {
-  const { mode, r, chapter, line } = trainingQuerySchema.parse(params);
+  const { mode, r, chapter } = trainingQuerySchema.parse(params);
   return {
     mode,
     scope:
       r === undefined
         ? { kind: 'all' }
         : { kind: 'repertoire', repertoireId: r },
-    focus: focusOf(mode, r, chapter, line),
+    focus: focusOf(mode, r, chapter),
   };
 }
 

@@ -6,6 +6,8 @@ import 'server-only';
 // scope, and the snapshot query checks it is a repertoire the player trains.
 import {
   allowanceOf,
+  DEFAULT_CHAPTERS_PER_DAY,
+  learnChapterOf,
   nextDue,
   nextLearnRepertoire,
   progressOf,
@@ -101,9 +103,9 @@ async function readSnapshot(
  * The training day a snapshot holds, without a focus: the one place the
  * server reads a snapshot into a day. The page gets it through the codec
  * (lib/day-codec.ts), so the browser decodes this same day. Its limits are
- * the player's session size (R-62); its Allowance the player's default new
- * moves a day (R-146), each repertoire's own number and the moves each
- * learned today (R-238).
+ * the player's session size (R-62); its Allowance the chapters a day and
+ * the chapters each repertoire started today (R-269); its open chapters
+ * the stored ones (R-270).
  */
 const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
   repertoires: snapshot.entries.map(({ repertoire }) => ({
@@ -114,11 +116,13 @@ const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
   reviews: snapshot.reviews,
   tracked: snapshot.tracked,
   knownWithoutLearning: snapshot.knownWithoutLearning,
+  // Task 6 reads chapters_per_day: until then the default, and no own
+  // numbers, so the old new-moves numbers are never read as chapters.
   allowance: allowanceOf({
-    newPerDay: snapshot.settings.newPerDay,
-    own: snapshot.newPerDayOf,
-    taught: snapshot.learnedToday,
+    chaptersPerDay: DEFAULT_CHAPTERS_PER_DAY,
+    started: snapshot.startedToday,
   }),
+  openChapters: snapshot.openChapters,
   limits: { reviews: snapshot.settings.sessionSize },
 });
 
@@ -221,25 +225,32 @@ export interface TodaySummary extends TrainingCounts {
   readonly minutes: number;
   /** The earliest Review due after now, or null. */
   readonly nextDue: Date | null;
-  /** The repertoire the hero's Learn teaches (R-239), or null when none has moves allowed. */
+  /** The repertoire the hero's Learn teaches (R-239, R-273), or null when none may learn. */
   readonly learnRepertoireId: string | null;
+  /** The chapter of it the hero's Learn teaches (R-273), or null with no repertoire. */
+  readonly learnChapterId: string | null;
 }
 
 /**
  * The session account's Today summary over every repertoire they train
- * (R-142): every due move, not a session's worth, and the new moves the
- * next repertoire with any left may teach today, with that repertoire
- * (R-238, R-239). Cheap enough for the shell's badge on every page: it
- * computes no rows.
+ * (R-142): every due move, not a session's worth, and the chapter the next
+ * repertoire that may learn one teaches today, with its new moves and that
+ * repertoire (R-239, R-273). Cheap enough for the shell's badge on every
+ * page: it computes no rows.
  */
 async function loadTodaySummary(account: Account): Promise<TodaySummary> {
   const { day, now } = await trainingDay(account);
   const counts = trainingCounts(day, now);
+  const learnRepertoireId = nextLearnRepertoire(day);
   return {
     ...counts,
     minutes: Math.ceil((counts.due * SECONDS_PER_REVIEW) / 60),
     nextDue: nextDue(day, now),
-    learnRepertoireId: nextLearnRepertoire(day),
+    learnRepertoireId,
+    learnChapterId:
+      learnRepertoireId === null
+        ? null
+        : learnChapterOf(day, learnRepertoireId),
   };
 }
 
