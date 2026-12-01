@@ -18,12 +18,14 @@ button; it adds no background sync, no coach visibility and no Deviation.
    excluded, see 3). Later
    presses: every game newer than the last import, up to 1,000 per press;
    when the limit is hit the summary says only the newest were imported.
-3. Games: rated, standard chess, perf types blitz, rapid, classical and
-   correspondence. Bullet games are ignored (owner, 2026-12-01); ultraBullet
-   counts as bullet and is ignored too. Casual games and variants
-   (including Chess960) are not asked for; a game that still arrives as a
-   bullet or ultraBullet game, a variant or from a custom position is
-   skipped (not stored, not listed: they were never asked for).
+3. Games: rated, standard chess, perf types blitz, rapid and classical only
+   (owner, 2026-12-01). Bullet and ultraBullet are not imported, and neither
+   is correspondence: a game's start time is the cursor, so a long game that
+   ends after a later press would be missed. Casual games and variants
+   (including Chess960) are not asked for. The request asks for the three
+   perfs (`perfType`), and the domain keeps an allow-list of the same three:
+   a game that still arrives with another perf, a variant or from a custom
+   position is skipped (not stored, not listed: they were never asked for).
 4. The account is the one linked through Lichess OAuth (R-26, R-68): its
    Lichess id is the stored provider account id (the username in lower
    case). Nobody else's account is ever fetched (R-191).
@@ -43,7 +45,7 @@ first, each as `{ id, createdAt (ms), pgn, whiteId, blackId, variant }`, or a
 refusal (`lichess.unavailable` for a network error, a timeout, a 429 or a
 5xx; `lichess.userNotFound` for a 404).
 - Request: `Accept: application/x-ndjson`, query `rated=true`,
-  `perfType=blitz,rapid,classical,correspondence`,
+  `perfType=blitz,rapid,classical`,
   `max`, `since` (ms, when given), `sort=dateDesc`, `pgnInJson=true`,
   `opening=true`, `tags=true`, `clocks=false`, `evals=false`.
 - Every line is parsed with zod; a line that does not parse is dropped and
@@ -65,8 +67,15 @@ refusal (`lichess.unavailable` for a network error, a timeout, a 429 or a
   summary are shared. The shared parts of `intakeGames` (field validation,
   fingerprint, opening) are one function both use.
 - `lichessImportWindow(cursor)`: the rule for a press: no cursor means
-  `{ max: 200 }`; a cursor means `{ since: cursor + 1, max: 1000 }`.
-- A game is "at the limit" when the number fetched equals `max`.
+  `{ max: 200 }`; a cursor means `{ since: cursor + 1 ms, max: 1000 }`.
+- `lichessCursorAfter(games)`: the newest creation time of all the games
+  fetched, the ignored included; none when nothing was fetched, which
+  changes nothing. `lichessCursorMayAdvance(leftOut)`: the cursor moves only
+  when no game ready to store was left out for lack of room.
+- `lichessGameAddress(id)`: `https://lichess.org/{id}`, only when it matches
+  `LICHESS_GAME_URL`.
+- A game is "at the limit" when the number of lines Lichess sent (games
+  parsed plus lines dropped) reaches `max`.
 
 ## DB package
 
@@ -78,7 +87,10 @@ refusal (`lichess.unavailable` for a network error, a timeout, a 429 or a
 - `readGameSync(db, playerId, source)` and `advanceGameSync(db, playerId,
   source, lastGameAt, now)` (upsert, never moves the cursor back), both
   scoped to the player. The cursor moves in the same transaction as the
-  games are stored.
+  games are stored, and does not move when the 5,000 cap left a fetched game
+  out (the cursor does not pass games the cap left out), so those games are
+  fetched again on a later press, after the player made room; games already
+  stored then show as already stored.
 - Added to the account export and removed with the account.
 
 ## Web

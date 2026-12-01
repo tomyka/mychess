@@ -4,6 +4,9 @@ import { intakeGames } from './game-intake';
 import { GAME_PGN_MAX_BYTES } from './imported-game';
 import {
   intakeLichessGames,
+  lichessCursorAfter,
+  lichessCursorMayAdvance,
+  lichessGameAddress,
   lichessGamesToImport,
   lichessImportWindow,
   lichessLimitHit,
@@ -163,7 +166,6 @@ describe('lichessGamesToImport', () => {
     ['blitz', game({ perf: 'blitz' })],
     ['rapid', game({ perf: 'rapid' })],
     ['classical', game({ perf: 'classical' })],
-    ['correspondence', game({ perf: 'correspondence' })],
   ])('keeps a %s game', (_case, input) => {
     expect(lichessGamesToImport([input])).toEqual({
       keep: [input],
@@ -176,6 +178,8 @@ describe('lichessGamesToImport', () => {
     ['an unrated game', game({ rated: false })],
     ['a bullet game', game({ perf: 'bullet' })],
     ['an ultraBullet game', game({ perf: 'ultraBullet' })],
+    ['a correspondence game', game({ perf: 'correspondence' })],
+    ['a game of a perf not known', game({ perf: 'crazyhouse' })],
   ])('ignores and counts %s', (_case, input) => {
     expect(lichessGamesToImport([input])).toEqual({ keep: [], ignored: 1 });
   });
@@ -199,12 +203,55 @@ describe('lichessImportWindow', () => {
   });
 
   it('takes up to a thousand games after the cursor later', () => {
-    expect(lichessImportWindow(1_710_500_000_000)).toEqual({
+    expect(lichessImportWindow(new Date(1_710_500_000_000))).toEqual({
       since: 1_710_500_000_001,
       max: 1000,
     });
-    expect(lichessImportWindow(0)).toEqual({ since: 1, max: 1000 });
+    expect(lichessImportWindow(new Date(0))).toEqual({ since: 1, max: 1000 });
   });
+});
+
+describe('lichessCursorAfter', () => {
+  it('is the newest creation time of the games, whatever their order', () => {
+    expect(
+      lichessCursorAfter([
+        game({ createdAt: 3000 }),
+        game({ createdAt: 9000, perf: 'bullet' }),
+        game({ createdAt: 1000 }),
+      ]),
+    ).toEqual(new Date(9000));
+  });
+
+  it('is the one game time for one game', () => {
+    expect(lichessCursorAfter([game({ createdAt: 0 })])).toEqual(new Date(0));
+  });
+
+  it('is none when no game was fetched', () => {
+    expect(lichessCursorAfter([])).toBeNull();
+  });
+});
+
+describe('lichessCursorMayAdvance', () => {
+  it('may when no game was left out for lack of room', () => {
+    expect(lichessCursorMayAdvance([])).toBe(true);
+  });
+
+  it.each([[[1]], [[2, 3]]])('may not when games %j were left out', (left) => {
+    expect(lichessCursorMayAdvance(left)).toBe(false);
+  });
+});
+
+describe('lichessGameAddress', () => {
+  it('is the Lichess address of a game id', () => {
+    expect(lichessGameAddress('abcd1234')).toBe('https://lichess.org/abcd1234');
+  });
+
+  it.each(['', 'a b', 'a?x=1', 'a#b', 'a.b', "a'b", '../x', 'a\nb'])(
+    'is none for the id %j, which no link may carry',
+    (id) => {
+      expect(lichessGameAddress(id)).toBeNull();
+    },
+  );
 });
 
 describe('lichessLimitHit', () => {

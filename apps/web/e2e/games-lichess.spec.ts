@@ -89,7 +89,7 @@ test(
   },
 );
 
-/** The first press: nothing since, 200 games, no bullet; three stored. */
+/** The first press: nothing since, 200 games, no bullet or correspondence; three stored. */
 async function firstImport(page: Page, email: string): Promise<void> {
   await serve(FIRST_SET);
   await openTab(page, en, 'games');
@@ -99,7 +99,7 @@ async function firstImport(page: Page, email: string): Promise<void> {
   expect(query['since']).toBeUndefined();
   expect(query['max']).toBe('200');
   expect(query['rated']).toBe('true');
-  expect(query['perfType']).toBe('blitz,rapid,classical,correspondence');
+  expect(query['perfType']).toBe('blitz,rapid,classical');
   expect((await requestsSeen())[0]?.userId).toBe(LINKED_ID);
 
   await expectCounts(page, { added: 3, duplicates: 0 });

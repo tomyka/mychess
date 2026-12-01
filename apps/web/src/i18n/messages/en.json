@@ -970,7 +970,7 @@
       "pending": "Importing",
       "connect": "Connect Lichess to import your games",
       "noteLimit": "Imported the newest {count} games. Older ones were not fetched.",
-      "noteIgnored": "{count, plural, one {# bullet, casual or variant game was left out.} other {# bullet, casual or variant games were left out.}}"
+      "noteIgnored": "{count, plural, one {# game of another kind (bullet, correspondence, casual or variant) was left out.} other {# games of another kind (bullet, correspondence, casual or variant) were left out.}}"
     },
     "import": {
       "title": "Add games",

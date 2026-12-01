@@ -4,19 +4,12 @@
  * the Lichess ids), and how many games one press fetches. The input is
  * structural: the domain does not import the integrations package.
  */
+import { ok, readSingleGame, type Result, type Side } from '@mychess/chess';
+import { LICHESS_GAME_URL } from './broadcast-game';
 import {
-  gameFingerprint,
-  ok,
-  readSingleGame,
-  refuse,
-  type ReadGame,
-  type Result,
-  type Side,
-} from '@mychess/chess';
-import {
+  decide,
   playersOf,
   skippedEntry,
-  valueOf,
   type GameIntake,
   type GameNotStored,
   type GameToStore,
@@ -39,17 +32,26 @@ export interface LichessGameInput {
 const LICHESS_FIRST_IMPORT = 200;
 const LICHESS_LATER_IMPORT = 1000;
 
-const IGNORED_PERFS: readonly string[] = ['bullet', 'ultraBullet'];
+/**
+ * The perfs the import takes (owner, 2026-12-01): blitz, rapid and classical.
+ * Bullet, ultraBullet and correspondence are not imported, as a game's start
+ * time is the cursor and a long game could end after a later press. An
+ * allow-list: a perf not named here is ignored. This is the guard of the
+ * client's `perfType` query, its transport form.
+ */
+const IMPORTED_PERFS: readonly string[] = ['blitz', 'rapid', 'classical'];
+
+const LICHESS_GAME = new RegExp(LICHESS_GAME_URL);
 
 const isWanted = (game: LichessGameInput): boolean =>
   game.rated &&
   game.variant === 'standard' &&
-  !IGNORED_PERFS.includes(game.perf);
+  IMPORTED_PERFS.includes(game.perf);
 
 /**
  * The games the import keeps, in their order, and how many it ignored: those
- * not rated, not standard chess or bullet (owner decision). The ignored are
- * only counted, never listed as not stored.
+ * not rated, not standard chess or not of an imported perf (owner decision).
+ * The ignored are only counted, never listed as not stored.
  */
 export function lichessGamesToImport(games: readonly LichessGameInput[]): {
   readonly keep: readonly LichessGameInput[];
@@ -61,21 +63,50 @@ export function lichessGamesToImport(games: readonly LichessGameInput[]): {
 
 /**
  * What one press fetches: the last 200 games the first time (no cursor), up
- * to 1000 games after the cursor (epoch milliseconds of the newest game
- * stored) later.
+ * to 1000 games after the cursor (the creation time of the newest game
+ * fetched) later; `since` is in epoch milliseconds.
  */
-export function lichessImportWindow(cursor: number | null): {
+export function lichessImportWindow(cursor: Date | null): {
   readonly since: number | null;
   readonly max: number;
 } {
   return cursor === null
     ? { since: null, max: LICHESS_FIRST_IMPORT }
-    : { since: cursor + 1, max: LICHESS_LATER_IMPORT };
+    : { since: cursor.getTime() + 1, max: LICHESS_LATER_IMPORT };
 }
 
 /** Whether a fetch came back full, so older or newer games may remain. */
 export const lichessLimitHit = (fetched: number, max: number): boolean =>
   fetched >= max;
+
+/**
+ * The cursor after a fetch: the newest creation time of ALL the games, the
+ * ignored ones included, so an ignored or a later deleted game never returns;
+ * null when nothing was fetched, which changes nothing.
+ */
+export function lichessCursorAfter(
+  games: readonly Pick<LichessGameInput, 'createdAt'>[],
+): Date | null {
+  if (games.length === 0) return null;
+  return new Date(Math.max(...games.map((game) => game.createdAt)));
+}
+
+/**
+ * Whether the cursor may move past a fetch: only when no game ready to store
+ * was left out for lack of room (`leftOut`, their numbers), so the left-out
+ * games are fetched again on a later press, after the player made room.
+ */
+export const lichessCursorMayAdvance = (leftOut: readonly number[]): boolean =>
+  leftOut.length === 0;
+
+/**
+ * The address of a Lichess game by its id, or null when the id would make no
+ * address safe as a link target (LICHESS_GAME_URL).
+ */
+export function lichessGameAddress(id: string): string | null {
+  const address = `https://lichess.org/${id}`;
+  return LICHESS_GAME.test(address) ? address : null;
+}
 
 /** The side whose Lichess id is `username`; null when neither or both are. */
 function sideById(game: LichessGameInput, username: string): Side | null {
@@ -83,25 +114,6 @@ function sideById(game: LichessGameInput, username: string): Side | null {
   const black = game.blackId === username;
   if (white === black) return null;
   return white ? 'white' : 'black';
-}
-
-/** One read game: its stored fields with its fingerprint, or the refusal. */
-function take(
-  read: ReadGame,
-  input: LichessGameInput,
-  username: string,
-): Result<
-  Pick<GameToStore, 'value' | 'fingerprint'>,
-  Pick<GameNotStored, 'reason'>
-> {
-  const side = sideById(input, username);
-  if (side === null) return refuse('game.sideUnknown');
-  const value = valueOf(read, side, {
-    source: 'lichess',
-    sourceGameId: input.id,
-  });
-  if (!value.ok) return value;
-  return ok({ value: value.value, fingerprint: gameFingerprint(read) });
 }
 
 /** One fetched game as ready to store or as not stored, by its number. */
@@ -113,7 +125,10 @@ function intakeOne(
   const read = readSingleGame(input.pgn, game);
   if (!read.ok) return { ok: false, refusal: skippedEntry(read.refusal) };
   const players = playersOf(read.value);
-  const taken = take(read.value, input, username);
+  const taken = decide(read.value, sideById(input, username), {
+    source: 'lichess',
+    sourceGameId: input.id,
+  });
   return taken.ok
     ? ok({ game, players, ...taken.value })
     : { ok: false, refusal: { game, players, reason: taken.refusal.reason } };

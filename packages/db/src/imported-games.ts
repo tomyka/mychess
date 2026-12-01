@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { SIDES, type Side } from '@mychess/chess';
 import {
   GAME_RESULTS,
+  lichessCursorMayAdvance,
   outcomeFor,
   roomLeft,
   type GameResult,
@@ -166,8 +167,9 @@ export function addImportedGames(
 /**
  * As `addImportedGames`, and moves the import cursor (#435) in the same
  * transaction, after the lock, whether or not any game was new: a press that
- * finds only games already stored still moves it. A failed insert rolls both
- * back.
+ * finds only games already stored still moves it. The cursor does not move
+ * when the cap left a game out (`lichessCursorMayAdvance`), so that game is
+ * fetched again on a later press. A failed insert rolls both back.
  */
 export function addImportedGamesWithCursor(
   db: Executor,
@@ -178,7 +180,9 @@ export function addImportedGamesWithCursor(
   return db.transaction(async (tx) => {
     await lockPlayer(tx, playerId);
     const result = await storeGames(tx, playerId, games, now);
-    await advanceGameSync(tx, playerId, cursor, now);
+    if (lichessCursorMayAdvance(result.notStored)) {
+      await advanceGameSync(tx, playerId, cursor, now);
+    }
     return result;
   });
 }

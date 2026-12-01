@@ -45,6 +45,8 @@ const db = vi.hoisted(() => ({
 }));
 const client = vi.hoisted(() => ({
   games: vi.fn<(request: GamesRequest) => Promise<Fetched>>(),
+  // As the real client's: a RangeError of its own for an invalid user id.
+  IdError: class LichessUserIdError extends RangeError {},
 }));
 const links = vi.hoisted(() => ({
   username: vi.fn<() => Promise<string | null>>(),
@@ -56,7 +58,10 @@ vi.mock('@mychess/db', () => ({
   countRateLimited: db.rate,
   readGameSync: db.cursor,
 }));
-vi.mock('@mychess/integrations', () => ({ lichessUserGames: client.games }));
+vi.mock('@mychess/integrations', () => ({
+  lichessUserGames: client.games,
+  LichessUserIdError: client.IdError,
+}));
 vi.mock('./db', () => ({ getDb: () => DB }));
 vi.mock('./env', () => ({
   readWebEnv: () => ({ LICHESS_API_URL: BASE_URL }),
@@ -95,9 +100,9 @@ const game = (
   ...extra,
 });
 
-const found = (games: readonly LichessGame[]): Fetched => ({
+const found = (games: readonly LichessGame[], dropped = 0): Fetched => ({
   ok: true,
-  value: { games, dropped: 0 },
+  value: { games, dropped },
 });
 
 const ADDED: Added = { added: 0, duplicates: 0, notStored: [] };
@@ -162,12 +167,25 @@ describe('importFromLichess', () => {
   });
 
   it('treats a stored id Lichess would not issue as not linked', async () => {
-    client.games.mockRejectedValue(new RangeError('the id is invalid'));
+    client.games.mockRejectedValue(new client.IdError('the id is invalid'));
     expect(await importFromLichess(ACCOUNT, NOW)).toEqual({
       ok: false,
       refusal: { reason: 'lichess.notLinked' },
     });
     expect(db.add).not.toHaveBeenCalled();
+  });
+
+  it('lets an invalid base URL through as a configuration error, not as not linked', async () => {
+    client.games.mockRejectedValue(new RangeError('the base URL is invalid'));
+    await expect(importFromLichess(ACCOUNT, NOW)).rejects.toThrow(RangeError);
+    expect(db.add).not.toHaveBeenCalled();
+  });
+
+  it('asks with the linked id in lower case, and matches the side by it', async () => {
+    links.username.mockResolvedValue('RokasP');
+    await importFromLichess(ACCOUNT, NOW);
+    expect(asked()?.id).toBe('rokasp');
+    expect(storedCall().games.map((g) => g.value.side)).toEqual(['white']);
   });
 
   it('lets any other error through', async () => {
@@ -255,11 +273,12 @@ describe('importFromLichess', () => {
         game('aaaaaaaa', 4000, { perf: 'bullet' }),
         game('bbbbbbbb', 3000, { variant: 'chess960' }),
         game('cccccccc', 2000, { rated: false }),
+        game('eeeeeeee', 1500, { perf: 'correspondence' }),
         game('dddddddd', 1000),
       ]),
     );
     const summary = summaryOf(await importFromLichess(ACCOUNT, NOW));
-    expect(summary).toMatchObject({ fetched: 4, ignored: 3, notStored: [] });
+    expect(summary).toMatchObject({ fetched: 5, ignored: 4, notStored: [] });
   });
 
   it('lists a game it cannot place the player in as not stored', async () => {
@@ -312,6 +331,17 @@ describe('importFromLichess', () => {
     db.add.mockResolvedValue({ ...ADDED, added: 200 });
     expect(summaryOf(await importFromLichess(ACCOUNT, NOW))).toMatchObject({
       fetched: 200,
+      atLimit: true,
+    });
+  });
+
+  it('counts a line that did not parse as one Lichess sent, for the limit', async () => {
+    const games = Array.from({ length: 199 }, (_, i) =>
+      game(`g${String(i).padStart(7, '0')}`, 1000 + i),
+    );
+    client.games.mockResolvedValue(found(games, 1));
+    expect(summaryOf(await importFromLichess(ACCOUNT, NOW))).toMatchObject({
+      fetched: 199,
       atLimit: true,
     });
   });

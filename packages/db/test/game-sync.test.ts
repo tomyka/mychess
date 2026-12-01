@@ -1,4 +1,8 @@
-import type { GameToStore, ImportedGameValue } from '@mychess/domain';
+import {
+  GAMES_PER_PLAYER_MAX,
+  type GameToStore,
+  type ImportedGameValue,
+} from '@mychess/domain';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { exportAccount } from '../src';
@@ -7,7 +11,10 @@ import {
   readGameSync,
   type GameSyncCursor,
 } from '../src/game-sync';
-import { addImportedGamesWithCursor } from '../src/imported-games';
+import {
+  addImportedGamesWithCursor,
+  countImportedGames,
+} from '../src/imported-games';
 import { accounts, gameSync, importedGames } from '../src/schema';
 import { signedUpAccount, useTestDatabase } from '../src/testing';
 
@@ -47,6 +54,25 @@ const advance = (
   source: GameSyncCursor['source'],
   lastGameAt: Date,
 ): Promise<void> => advanceGameSync(db, playerId, { source, lastGameAt }, NOW);
+
+/** Fills a player's games up to `count` with throwaway rows, in one insert. */
+async function seedGames(playerId: string, count: number): Promise<void> {
+  const existing = await countImportedGames(db, playerId);
+  await db.insert(importedGames).values(
+    Array.from({ length: count }, (_, i) => ({
+      playerAccountId: playerId,
+      source: 'pgn' as const,
+      contentHash: `seed-${playerId}-${String(existing + i)}`,
+      pgn: '1. e4 *',
+      white: 'W',
+      black: 'B',
+      result: '*' as const,
+      event: 'E',
+      side: 'white' as const,
+      createdAt: NOW,
+    })),
+  );
+}
 
 beforeEach(async () => {
   for (const id of ['p1', 'p2']) {
@@ -106,6 +132,55 @@ describe('the game sync cursor', () => {
       now: NOW,
       cursor: { source: 'lichess', lastGameAt: T1 },
     });
+    const again = await addImportedGamesWithCursor(db, 'p1', [game(1)], {
+      now: NOW,
+      cursor,
+    });
+    expect(again).toEqual({ added: 0, duplicates: 1, notStored: [] });
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T2);
+  });
+
+  it('does not move the cursor when the cap left a game out, and keeps it null on a first press', async () => {
+    await seedGames('p1', GAMES_PER_PLAYER_MAX - 1);
+    const result = await addImportedGamesWithCursor(
+      db,
+      'p1',
+      [game(1), game(2)],
+      { now: NOW, cursor },
+    );
+    expect(result).toEqual({ added: 1, duplicates: 0, notStored: [2] });
+    expect(await readGameSync(db, 'p1', 'lichess')).toBeNull();
+  });
+
+  it('keeps the cursor where it was when the cap left a game out', async () => {
+    await advance('p1', 'lichess', T1);
+    await seedGames('p1', GAMES_PER_PLAYER_MAX);
+    const result = await addImportedGamesWithCursor(db, 'p1', [game(1)], {
+      now: NOW,
+      cursor,
+    });
+    expect(result.notStored).toEqual([1]);
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T1);
+  });
+
+  it('moves the cursor when the room is exactly enough', async () => {
+    await seedGames('p1', GAMES_PER_PLAYER_MAX - 2);
+    const result = await addImportedGamesWithCursor(
+      db,
+      'p1',
+      [game(1), game(2)],
+      { now: NOW, cursor },
+    );
+    expect(result).toEqual({ added: 2, duplicates: 0, notStored: [] });
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T2);
+  });
+
+  it('moves the cursor when a full account is offered only games it already has', async () => {
+    await addImportedGamesWithCursor(db, 'p1', [game(1)], {
+      now: NOW,
+      cursor: { source: 'lichess', lastGameAt: T1 },
+    });
+    await seedGames('p1', GAMES_PER_PLAYER_MAX - 1);
     const again = await addImportedGamesWithCursor(db, 'p1', [game(1)], {
       now: NOW,
       cursor,

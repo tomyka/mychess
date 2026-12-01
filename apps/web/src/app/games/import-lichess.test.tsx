@@ -125,7 +125,9 @@ describe('ImportLichess (#435)', () => {
     show(true);
     press();
     expect(
-      await screen.findByText('1 bullet, casual or variant game was left out.'),
+      await screen.findByText(
+        '1 game of another kind (bullet, correspondence, casual or variant) was left out.',
+      ),
     ).toBeDefined();
   });
 
@@ -135,7 +137,7 @@ describe('ImportLichess (#435)', () => {
     press();
     expect(
       await screen.findByText(
-        '7 bullet, casual or variant games were left out.',
+        '7 games of another kind (bullet, correspondence, casual or variant) were left out.',
       ),
     ).toBeDefined();
   });

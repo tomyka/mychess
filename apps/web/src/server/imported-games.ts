@@ -11,6 +11,7 @@ import {
   readGames,
   storedMainLine,
   type GamePosition,
+  type GameSkipped,
   type ImportRefusal,
   type LimitRefusal,
   type Side,
@@ -23,6 +24,7 @@ import {
   getImportedGame,
   listImportedGames,
   setImportedGameSide,
+  type AddedGames,
   type StoredGame,
 } from '@mychess/db';
 import {
@@ -34,6 +36,7 @@ import {
   roomLeft,
   type Account,
   type GameNotStored,
+  type GameToStore,
   type PlayerOutcome,
 } from '@mychess/domain';
 import { z } from 'zod';
@@ -123,20 +126,53 @@ export async function addGames(
     names,
   });
   const added = await addImportedGames(getDb(), account.id, ready, now);
+  const summary = await addGamesSummary(account, {
+    added,
+    skipped,
+    refused,
+    ready,
+  });
+  return { ok: true, summary };
+}
+
+/** What the db stored when nothing was offered to it. */
+export const NOTHING_ADDED: AddedGames = {
+  added: 0,
+  duplicates: 0,
+  notStored: [],
+};
+
+/** What went into an add-games summary: the db's answer and the games lost before it. */
+interface SummaryParts {
+  readonly added: AddedGames;
+  /** The games `readGames` skipped; none for an import. */
+  readonly skipped: readonly GameSkipped[];
+  readonly refused: readonly GameNotStored[];
+  /** The games offered to the db. */
+  readonly ready: readonly GameToStore[];
+}
+
+/**
+ * The summary of an add: the counts, every game not stored with its reason
+ * and the room left, read after the add. Shared by an upload and a Lichess
+ * import.
+ */
+export async function addGamesSummary(
+  account: Account,
+  parts: SummaryParts,
+): Promise<AddGamesSummary> {
+  const { added, skipped, refused, ready } = parts;
   const stored = await countImportedGames(getDb(), account.id);
   return {
-    ok: true,
-    summary: {
-      added: added.added,
-      duplicates: added.duplicates,
-      notStored: notStoredGames({
-        skipped,
-        refused,
-        ready,
-        leftOut: added.notStored,
-      }),
-      slotsLeft: roomLeft(stored),
-    },
+    added: added.added,
+    duplicates: added.duplicates,
+    notStored: notStoredGames({
+      skipped,
+      refused,
+      ready,
+      leftOut: added.notStored,
+    }),
+    slotsLeft: roomLeft(stored),
   };
 }
 

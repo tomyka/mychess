@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { USER_AGENT } from './http';
-import { lichessUserGames } from './lichess-user-games';
+import { LichessUserIdError, lichessUserGames } from './lichess-user-games';
 import {
   fakeFetch,
   never,
@@ -17,7 +17,7 @@ const FIXTURE = readFileSync(
 
 const ID = 'testas';
 const QUERY =
-  'rated=true&perfType=blitz,rapid,classical,correspondence&max=50&sort=dateDesc&pgnInJson=true&opening=true&tags=true&clocks=false&evals=false';
+  'rated=true&perfType=blitz,rapid,classical&max=50&sort=dateDesc&pgnInJson=true&opening=true&tags=true&clocks=false&evals=false';
 const GAMES_URL = `https://lichess.org/api/games/user/${ID}?${QUERY}`;
 
 function ndjson(text: string, status = 200): Response {
@@ -45,7 +45,7 @@ function failing(error: Error): FakeFetch {
 }
 
 describe('lichessUserGames', () => {
-  it('asks for the rated games without bullet, newest first, as ndjson', async () => {
+  it('asks for the rated blitz, rapid and classical games, newest first, as ndjson', async () => {
     const fetch = fakeFetch({ [GAMES_URL]: ndjson(FIXTURE) });
     await request(fetch);
     expect(fetch.calls).toHaveLength(1);
@@ -279,6 +279,7 @@ describe('lichessUserGames', () => {
   ])('throws RangeError for the id %j, without naming it', async (id) => {
     const fetch = fakeFetch({});
     const pending = request(fetch, { id });
+    await expect(pending).rejects.toThrow(LichessUserIdError);
     await expect(pending).rejects.toThrow(RangeError);
     await expect(pending).rejects.toThrow(/^the Lichess user id is invalid$/);
     expect(fetch.calls).toHaveLength(0);
@@ -331,6 +332,7 @@ describe('lichessUserGames', () => {
         baseUrl,
       });
       await expect(pending).rejects.toThrow(RangeError);
+      await expect(pending).rejects.not.toThrow(LichessUserIdError);
       await expect(pending).rejects.toThrow(
         /^the Lichess base URL is invalid$/,
       );

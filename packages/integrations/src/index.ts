@@ -37,6 +37,7 @@ export {
   type LichessListedTour,
 } from './lichess-broadcast-tours';
 export {
+  LichessUserIdError,
   lichessOriginSchema,
   lichessUserGames,
   type LichessGame,

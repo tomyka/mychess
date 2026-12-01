@@ -106,7 +106,10 @@ const CHESS960: Spec = {
   moves: '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6',
 };
 
-/** A bullet game, which the app never asks for: the fake's filter drops it. */
+/**
+ * A bullet game, which the app never asks for (it asks for blitz, rapid and
+ * classical only, as the real API filters): the fake's filter drops it.
+ */
 const BULLET: Spec = {
   id: 'Bu1l2e3t',
   day: '2026-11-29',

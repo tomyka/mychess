@@ -238,6 +238,9 @@ export {
 } from './game-intake';
 export {
   intakeLichessGames,
+  lichessCursorAfter,
+  lichessCursorMayAdvance,
+  lichessGameAddress,
   lichessGamesToImport,
   lichessImportWindow,
   lichessLimitHit,

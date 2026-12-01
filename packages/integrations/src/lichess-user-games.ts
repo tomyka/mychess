@@ -86,17 +86,31 @@ const LINE_MAX_CHARS = 256 * 1024;
 
 const USER_ID = /^[a-z0-9][a-z0-9_-]{0,29}$/;
 
+/**
+ * The id is no Lichess user id. A RangeError, so existing callers keep
+ * working, but a class of its own: a bad base URL is a RangeError too and
+ * must not read as a bad id. The message names no id (R-191).
+ */
+export class LichessUserIdError extends RangeError {
+  constructor() {
+    super('the Lichess user id is invalid');
+    this.name = 'LichessUserIdError';
+  }
+}
+
 const UNAVAILABLE = 'lichess.unavailable';
 
 /** What the errors call the stream, without the username. */
 const STREAM = 'the Lichess games stream';
 
 /**
- * Bullet and ultra-bullet are never asked for (owner, 2026-12-01); the
- * remaining query is fixed.
+ * Only rated blitz, rapid and classical games are asked for (owner,
+ * 2026-12-01): bullet, ultraBullet and correspondence are not imported, as a
+ * game's start time is the cursor and a long game could end after a later
+ * press. This is the transport form of that decision; the domain's
+ * `lichessGamesToImport` allow-list is its guard. The remaining query is fixed.
  */
-const QUERY_BEFORE_MAX =
-  'rated=true&perfType=blitz,rapid,classical,correspondence';
+const QUERY_BEFORE_MAX = 'rated=true&perfType=blitz,rapid,classical';
 const QUERY_AFTER_MAX =
   'sort=dateDesc&pgnInJson=true&opening=true&tags=true&clocks=false&evals=false';
 
@@ -115,16 +129,15 @@ const gameSchema = z.object({
 /**
  * The games of Lichess user `id`, or a refusal: `lichess.userNotFound` for a
  * 404, `lichess.unavailable` for another status, a network error, a redirect,
- * a stream past 10 MB or an aborted `signal`. Throws RangeError for an `id`
- * that is no Lichess user id: callers pass one Lichess issued.
+ * a stream past 10 MB or an aborted `signal`. Throws LichessUserIdError for
+ * an `id` that is no Lichess user id (callers pass one Lichess issued) and
+ * RangeError for an invalid `baseUrl`, a configuration error.
  */
 export async function lichessUserGames(
   request: LichessGamesRequest,
 ): Promise<Result<LichessGamesResult, LichessGamesRefusal>> {
   const { id, signal } = request;
-  if (!USER_ID.test(id)) {
-    throw new RangeError('the Lichess user id is invalid');
-  }
+  if (!USER_ID.test(id)) throw new LichessUserIdError();
   if (
     !lichessOriginSchema.safeParse(request.baseUrl ?? DEFAULT_ORIGIN).success
   ) {

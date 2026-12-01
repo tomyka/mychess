@@ -132,7 +132,7 @@ const UPLOAD: GameOrigin = { source: 'pgn', sourceGameId: null };
  * The stored fields of a read game from `origin`, as played from `side`;
  * refused if invalid.
  */
-export function valueOf(
+function valueOf(
   game: ReadGame,
   side: Side,
   origin: GameOrigin,
@@ -154,17 +154,28 @@ export function valueOf(
   return refuse(tooLong ? 'game.tooLong' : GAME_ISSUE);
 }
 
-/** One game: its stored fields with its fingerprint, or the refusal. */
-function take(
+/**
+ * One read game as played from `side` (null: not known, `game.sideUnknown`):
+ * its stored fields with its fingerprint, or the refusal. Shared by the
+ * upload and the Lichess import, so both decide a game the same way.
+ */
+export function decide(
   game: ReadGame,
-  request: IntakeRequest,
+  side: Side | null,
+  origin: GameOrigin,
 ): Result<Pick<GameToStore, 'value' | 'fingerprint'>, GameRefusal> {
-  const side = sideOf(game.headers, request.side, request.names);
   if (side === null) return refuse('game.sideUnknown');
-  const value = valueOf(game, side, UPLOAD);
+  const value = valueOf(game, side, origin);
   if (!value.ok) return value;
   return ok({ value: value.value, fingerprint: gameFingerprint(game) });
 }
+
+/** One game of an upload: decided from the side the request names. */
+const take = (
+  game: ReadGame,
+  request: IntakeRequest,
+): Result<Pick<GameToStore, 'value' | 'fingerprint'>, GameRefusal> =>
+  decide(game, sideOf(game.headers, request.side, request.names), UPLOAD);
 
 /** The players from the game's tags, `?` for a missing one. */
 export function playersOf(game: ReadGame): GamePlayers {
