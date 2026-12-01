@@ -5,8 +5,8 @@
 // ends each answer's flash in time, takes moves from the board (a refused
 // piece put back), records each step's result with the clock's id and
 // time (R-60), holds a right answer for its flash or, while its Coach notes or the other answers wait
-// to be read, until Next (R-174, #330 decision 4), lets the opponent's move
-// slide in, reads where the player's day stands, and once the session is
+// to be read, until Next (R-174, #330 decision 4), lets the opponent's move (or a
+// lead-in move, R-282) slide in, reads where the player's day stands, and once the session is
 // over offers its next steps, Continue starting it again. A drill supplies
 // only its rules: how it starts, what it asks, how a move is answered, what
 // comes next and what it offers when done.
@@ -67,7 +67,7 @@ export interface DrillRules<S extends DrillCore> {
   readonly answeredRight: (s: S) => boolean;
   /** What comes after a right answer, at `now`. */
   readonly onward: (s: S, day: TrainingDay, now: Date) => S;
-  /** The opponent's move slides in; the board waits for it. */
+  /** A move played for the player (the opponent's, or a lead-in's) slides in; the board waits for it. */
   readonly sliding: (s: S) => boolean;
   /**
    * Tells one slide from the next when moves slide in one after another
@@ -151,7 +151,7 @@ function useUnflash<S extends DrillCore>(
 
 /**
  * The timed steps: a right answer goes on after its flash unless `held`,
- * and the opponent's move slides in. Returns the step on, for Next.
+ * and a move played for the player slides in. Returns the step on, for Next.
  */
 function useDrillTimers<S extends DrillCore>(
   rules: DrillRules<S>,

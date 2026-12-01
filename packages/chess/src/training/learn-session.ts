@@ -75,29 +75,28 @@ export const currentLearnStep = (
 ): LearnPlanStep | undefined => s.line.steps[s.index];
 
 /** Is the step at `index` played for the player: the opponent's, or in the lead-in? */
-function autoplayed(
-  line: LearnLine,
-  lead: LearnLead | null,
-  index: number,
-): boolean {
-  const inLead = lead !== null && index < lead.to;
-  return inLead || line.steps[index]?.kind === 'opponent';
+function autoplayed(s: LearnSessionState, index: number): boolean {
+  return inLeadAt(s, index) || s.line.steps[index]?.kind === 'opponent';
 }
+
+/** Is the step at `index` one of the lead-in's (R-282)? */
+const inLeadAt = (s: LearnSessionState, index: number): boolean =>
+  s.lead !== null && index < s.lead.to;
 
 /** Is the session's current step played for the player, not asked of them? */
 export const autoplaying = (s: LearnSessionState): boolean =>
-  !s.done && autoplayed(s.line, s.lead, s.index);
+  !s.done && autoplayed(s, s.index);
 
 /** Is the session playing its lead-in now (R-282), not an opponent's reply? */
 export const inLeadIn = (s: LearnSessionState): boolean =>
-  !s.done && s.lead !== null && s.index < s.lead.to;
+  !s.done && inLeadAt(s, s.index);
 
 /**
  * Did the player's own right answer come just before the current step: it
  * is the reply (or the next ask) that follows it, not the round's start?
  */
 export const followsAnswer = (s: LearnSessionState): boolean =>
-  s.index > 0 && !autoplayed(s.line, s.lead, s.index - 1);
+  s.index > 0 && !autoplayed(s, s.index - 1);
 
 /** R-144: up front, only a new step in the arrows round shows its arrow. */
 const arrowAt = (line: LearnLine, round: LearnRound, index: number): boolean =>

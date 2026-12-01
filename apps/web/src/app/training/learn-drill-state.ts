@@ -2,13 +2,15 @@
 // after another, each in chess's learn session (its arrows round, then its
 // blind round, R-144), the moves learned here with the Reviews they start
 // (so the done summary shows them before the server has every result), and
-// what the board shows meanwhile (a flash, a right move held, the opponent's
-// move sliding in). Every rule is chess's; this only keeps their answers and
+// what the board shows meanwhile (a flash, a right move held, a move played
+// for the player sliding in). Every rule is chess's; this only keeps their answers and
 // draws them.
 import {
   advanceLearn,
   autoplaying,
   currentLearnStep,
+  followsAnswer,
+  inLeadIn,
   newKeys,
   startLearnSession,
   startReview,
@@ -93,6 +95,18 @@ export const isDone = (s: LearnDrillState): boolean =>
  */
 export const moveSliding = (s: LearnDrillState): boolean =>
   s.session !== null && waitingOn(s) !== undefined && autoplaying(s.session);
+
+/** A move of the line's lead-in is sliding in (R-282): nothing is asked. */
+export const leadingIn = (s: LearnDrillState): boolean =>
+  s.session !== null && moveSliding(s) && inLeadIn(s.session);
+
+/**
+ * After a right move, the opponent's reply slides in: the answer still
+ * stands until the next move is asked (UX sign-off). At a line's start, and
+ * through its lead-in, nothing was answered yet.
+ */
+export const answeredAwaitingReply = (s: LearnDrillState): boolean =>
+  s.session !== null && moveSliding(s) && followsAnswer(s.session);
 
 /** Is the player asked a move, no move sliding in? */
 function asking(s: LearnDrillState): boolean {
@@ -198,7 +212,7 @@ export function released(s: LearnDrillState): LearnDrillState {
   };
 }
 
-/** After the opponent's move slid in: the player's step. */
+/** After a move played for the player slid in: the next step. */
 export const advanced = (s: LearnDrillState): LearnDrillState =>
   s.session === null ? s : { ...s, session: advanceLearn(s.session) };
 
@@ -217,8 +231,8 @@ export function learnCounts(s: LearnDrillState): {
 
 /**
  * What the drill asks: the arrow of the move asked, while the session
- * shows it (R-144, R-55). The board waits while the opponent's move slides
- * in.
+ * shows it (R-144, R-55). The board waits while a move played for the
+ * player slides in.
  */
 function askedOf(s: LearnDrillState): Asked {
   const asked = askedStep(s)?.move.uci;
