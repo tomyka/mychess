@@ -1,5 +1,5 @@
 import { openingVariation } from '@mychess/chess';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX } from 'react';
 import {
@@ -11,6 +11,7 @@ import {
 import type { GameRow } from '../../server/imported-games';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../buttons';
 import { CARD } from '../surfaces';
+import { useGameDate } from './game-date';
 import { OutcomeBadge } from './outcome-badge';
 
 /** A side's swatch, in the piece colours (tokens.css). */
@@ -20,14 +21,6 @@ const SIDE_SWATCH: Record<GameRow['side'], string> = {
   black:
     'size-4 shrink-0 rounded-pill border border-piece-outline bg-piece-black',
 };
-
-/** A game's date (`YYYY-MM-DD`, a calendar day) as the page's language writes it. */
-const DATE_FORMAT = {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-} as const;
 
 const OPPONENT_OF: Record<GameRow['side'], 'black' | 'white'> = {
   white: 'black',
@@ -108,11 +101,7 @@ function NoGames({ filtered }: { readonly filtered: boolean }): JSX.Element {
  */
 function GameItem({ game }: { readonly game: GameRow }): JSX.Element {
   const t = useTranslations('games');
-  const format = useFormatter();
-  const date =
-    game.playedOn === null
-      ? t('row.unknownDate')
-      : format.dateTime(new Date(`${game.playedOn}T00:00:00Z`), DATE_FORMAT);
+  const date = useGameDate(game.playedOn);
   return (
     <li>
       <Link
@@ -144,7 +133,7 @@ function GameItem({ game }: { readonly game: GameRow }): JSX.Element {
 }
 
 /** A game's opening: the ECO code and the name, as the Opponents list writes it. */
-function Opening({
+export function Opening({
   eco,
   opening,
 }: {

@@ -940,6 +940,22 @@
       "loss": "Lost",
       "unknown": "Unfinished"
     },
+    "game": {
+      "title": "{white} vs {black}",
+      "start": "Start",
+      "previous": "Previous move",
+      "next": "Next move",
+      "end": "End",
+      "boardLabel": "Game board",
+      "moves": "Moves",
+      "startPosition": "Start position",
+      "side": "I played {side}",
+      "flipTo": "Switch to {side}",
+      "delete": "Delete game",
+      "confirmDelete": "Delete this game? This cannot be undone.",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    },
     "more": "Show more",
     "shown": "{shown} of {total} games",
     "noneMatch": "No games match these filters.",
