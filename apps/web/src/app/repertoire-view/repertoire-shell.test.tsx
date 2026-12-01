@@ -19,7 +19,7 @@ import {
 } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { JSX, ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   allChapters,
   chapterRows,
@@ -65,6 +65,8 @@ interface ViewOptions {
   readonly training?: RepertoireTraining;
   readonly underComment?: ReactNode;
   readonly panelBasis?: PanelBasis;
+  /** The chapter the page opens on (a `?chapter=` link). */
+  readonly chapterId?: string;
 }
 
 /** A read-only view built on the module, as a third view would build it. */
@@ -77,8 +79,9 @@ function View({
   training,
   underComment,
   panelBasis,
+  chapterId,
 }: ViewOptions): JSX.Element {
-  const view = useBrowseView(graph, 'white');
+  const view = useBrowseView(graph, 'white', undefined, chapterId);
   return (
     <RepertoireShell
       topBar={<h1>Londono sistema</h1>}
@@ -488,6 +491,224 @@ describe('the panel on the chapter list (R-275)', () => {
   it('leaves focus alone when the page opens', () => {
     renderView({}, { onList: true });
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe('Back and Forward (R-277)', () => {
+  const OPENED = { chapterOpened: true };
+
+  /** The browser moving to `url` in this page's history, as Back or Forward does. */
+  function traverse(url: string, state: unknown = null): void {
+    window.history.replaceState(state, '', url);
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state }));
+    });
+  }
+
+  const here = () => `${window.location.pathname}${window.location.search}`;
+
+  let back = vi.fn<() => void>();
+
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/repertoires/r1');
+    back = vi.fn<() => void>();
+    vi.spyOn(window.history, 'back').mockImplementation(back);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('opening a chapter from the list adds a history entry naming it', () => {
+    const push = vi.spyOn(window.history, 'pushState');
+    renderView({}, { onList: true });
+    expect(push).not.toHaveBeenCalled();
+    openChapter(1);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith(OPENED, '', '/repertoires/r1?chapter=c2');
+    expect(here()).toBe('/repertoires/r1?chapter=c2');
+  });
+
+  it('Back returns to the list as All chapters does: path cleared, focus on the row left', () => {
+    renderView({}, { onList: true });
+    openChapter(1);
+    forward();
+    traverse('/repertoires/r1');
+    expect(document.querySelector('[data-moves]')).toBeNull();
+    expect(document.activeElement).toBe(chapterRows()[1]);
+    expect(chapterRows()[1]?.getAttribute('aria-current')).toBe('true');
+    // Forward reopens the chapter, at its root.
+    traverse('/repertoires/r1?chapter=c2', OPENED);
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(
+      /^Ch 2\/2 · /u,
+    );
+    expect(screen.getByRole('button', { name: r.nav.back })).toHaveProperty(
+      'disabled',
+      true,
+    );
+  });
+
+  it('Forward adds no entry of its own', () => {
+    renderView({}, { onList: true });
+    openChapter(0);
+    traverse('/repertoires/r1');
+    const push = vi.spyOn(window.history, 'pushState');
+    const replace = vi.spyOn(window.history, 'replaceState');
+    traverse('/repertoires/r1?chapter=c1', OPENED);
+    expect(push).not.toHaveBeenCalled();
+    // Only the test's own move of the URL.
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('All chapters after opening one goes back in history, and shows the list at once', () => {
+    renderView({}, { onList: true });
+    openChapter(1);
+    const replace = vi.spyOn(window.history, 'replaceState');
+    allChapters();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-moves]')).toBeNull();
+    expect(document.activeElement).toBe(chapterRows()[1]);
+    // The browser's Back landing on the list changes nothing more.
+    traverse('/repertoires/r1');
+    expect(document.activeElement).toBe(chapterRows()[1]);
+  });
+
+  it('a chapter opened by a link sits on a list entry too: All chapters goes back to it', () => {
+    // A page this document never pushed a chapter's entry for.
+    window.history.replaceState(null, '', '/repertoires/r9?chapter=c2');
+    const replace = vi.spyOn(window.history, 'replaceState');
+    const push = vi.spyOn(window.history, 'pushState');
+    renderView({ chapterId: 'c2' }, { onList: true });
+    expect(replace).toHaveBeenCalledWith({}, '', '/repertoires/r9');
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith(OPENED, '', '/repertoires/r9?chapter=c2');
+    expect(here()).toBe('/repertoires/r9?chapter=c2');
+    allChapters();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-moves]')).toBeNull();
+  });
+
+  it('mounting afresh on its chapter’s entry after Next’s refresh adds no entry, and marks it again', () => {
+    renderView({}, { onList: true });
+    openChapter(1);
+    // The refresh rewrites the entry with Next's state only; the page,
+    // keyed by version, mounts afresh on the chapter.
+    window.history.replaceState(
+      { __NA: true },
+      '',
+      '/repertoires/r1?chapter=c2',
+    );
+    cleanup();
+    const push = vi.spyOn(window.history, 'pushState');
+    renderView({ chapterId: 'c2' }, { onList: true });
+    expect(push).not.toHaveBeenCalled();
+    expect(window.history.state).toEqual(OPENED);
+    allChapters();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('All chapters goes back even once Next’s refresh has rewritten the chapter’s entry without its mark', () => {
+    renderView({}, { onList: true });
+    openChapter(1);
+    window.history.replaceState(
+      { __NA: true },
+      '',
+      '/repertoires/r1?chapter=c2',
+    );
+    allChapters();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks the chapter’s entry again on the next render after a refresh dropped it', () => {
+    renderView({}, { onList: true });
+    openChapter(1);
+    window.history.replaceState(
+      { __NA: true },
+      '',
+      '/repertoires/r1?chapter=c2',
+    );
+    forward();
+    // Next's patched replaceState copies its own keys back; jsdom has none.
+    expect(window.history.state).toEqual(OPENED);
+    expect(here()).toBe('/repertoires/r1?chapter=c2');
+  });
+
+  it('goes back once only, however often All chapters is pressed before the Back lands', () => {
+    renderView({}, { onList: true });
+    openChapter(0);
+    allChapters();
+    openChapter(1);
+    allChapters();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-moves]')).toBeNull();
+    traverse('/repertoires/r1');
+    expect(here()).toBe('/repertoires/r1');
+  });
+
+  it('a reload of a chapter’s own entry adds none', () => {
+    window.history.replaceState(OPENED, '', '/repertoires/r1?chapter=c2');
+    const push = vi.spyOn(window.history, 'pushState');
+    renderView({ chapterId: 'c2' }, { onList: true });
+    expect(push).not.toHaveBeenCalled();
+    expect(here()).toBe('/repertoires/r1?chapter=c2');
+  });
+
+  it('marks each entry afresh, as Next writes its own state onto the one it is given', () => {
+    const original = window.history.pushState.bind(window.history);
+    const given: unknown[] = [];
+    vi.spyOn(window.history, 'pushState').mockImplementation(
+      (data: unknown, unused: string, url?: string | URL | null) => {
+        given.push(structuredClone(data));
+        if (typeof data === 'object' && data !== null)
+          Object.assign(data, { __NA: true });
+        original(data, unused, url);
+      },
+    );
+    renderView({}, { onList: true });
+    openChapter(0);
+    allChapters();
+    traverse('/repertoires/r1');
+    openChapter(1);
+    expect(given).toEqual([OPENED, OPENED]);
+  });
+
+  it('a chapter opened before All chapters’ Back lands is pushed over the list entry, not lost to it', () => {
+    renderView({}, { onList: true });
+    openChapter(0);
+    allChapters();
+    const push = vi.spyOn(window.history, 'pushState');
+    openChapter(1);
+    // The URL waits for the browser's Back.
+    expect(push).not.toHaveBeenCalled();
+    // The Back lands on the chapter's own entry, still naming it.
+    traverse('/repertoires/r1');
+    expect(push).toHaveBeenCalledWith(OPENED, '', '/repertoires/r1?chapter=c2');
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(
+      /^Ch 2\/2 · /u,
+    );
+    expect(here()).toBe('/repertoires/r1?chapter=c2');
+  });
+
+  it('drops a ?chapter= the view does not open, so Back never lands on it', () => {
+    window.history.replaceState(null, '', '/repertoires/r1?chapter=c9');
+    renderView({}, { onList: true });
+    expect(here()).toBe('/repertoires/r1');
+  });
+
+  it('a Back to a chapter gone since lands on the list', () => {
+    renderView({}, { onList: true });
+    openChapter(0);
+    traverse('/repertoires/r1?chapter=c9', OPENED);
+    expect(document.querySelector('[data-moves]')).toBeNull();
+    expect(here()).toBe('/repertoires/r1');
+  });
+
+  it('ignores the history of another page', () => {
+    renderView({}, { onList: true });
+    openChapter(0);
+    traverse('/repertoires');
+    expect(document.querySelector('[data-moves]')).not.toBeNull();
   });
 });
 

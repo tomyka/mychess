@@ -23,6 +23,8 @@ import {
   readAssignedManageQuery,
   readImportQuery,
   readLinkedQuery,
+  chapterInUrl,
+  chapterUrl,
   readRepertoireQuery,
   readRepertoiresQuery,
   readSettingsQuery,
@@ -334,6 +336,26 @@ describe('query readers (#402)', () => {
       chapterId: null,
     });
     expect(readRepertoireQuery({})).toEqual({ chapterId: null });
+  });
+
+  it('sets or drops the chapter in a page URL, keeping the rest (R-277)', () => {
+    const page = 'https://mychess.test/repertoires/r1';
+    expect(chapterUrl(page, 'c2')).toBe('/repertoires/r1?chapter=c2');
+    expect(chapterUrl(`${page}?chapter=c2&x=1#top`, 'c3')).toBe(
+      '/repertoires/r1?chapter=c3&x=1#top',
+    );
+    expect(chapterUrl(`${page}?x=1&chapter=c2`, null)).toBe(
+      '/repertoires/r1?x=1',
+    );
+    expect(chapterUrl(`${page}?chapter=c2`, null)).toBe('/repertoires/r1');
+  });
+
+  it('reads the chapter a page URL names, as the page reads its query', () => {
+    expect(chapterInUrl('?chapter=c12')).toBe('c12');
+    expect(chapterInUrl('?x=1&chapter=c3')).toBe('c3');
+    expect(chapterInUrl('?chapter=main')).toBeNull();
+    expect(chapterInUrl('?chapter=c2&chapter=c3')).toBeNull();
+    expect(chapterInUrl('')).toBeNull();
   });
 
   describe('readTrainingQuery (R-142, R-206)', () => {

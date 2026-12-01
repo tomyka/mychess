@@ -1,7 +1,8 @@
 // #381 (plan Task 14, steps 3 and 4) and #415 (R-253 to R-256): the
 // repertoire page's layout as a player meets it. The page opens on the
 // chapter list with no moves, and a chapter opened from it is headed
-// "Ch 1/8 · <title>" (R-275); the comment strip stays pinned while
+// "Ch 1/8 · <title>" (R-275); the browser's Back returns from it to the
+// list and Forward reopens it (R-277); the comment strip stays pinned while
 // the board row steps; there is no "I know this" (R-274); the steps sit
 // in the bar under the board on a desktop (R-253); choosing a move there
 // scrolls only the move list's box, never the page (finding 8), and the
@@ -97,8 +98,113 @@ async function stepToCommentedMove(page: Page): Promise<void> {
   await expect(strip.getByText(BC4_COMMENT)).toBeInViewport();
 }
 
+/**
+ * The browser's Back returns from the open chapter to the list, the row
+ * of the chapter left focused, and Forward reopens it at its root (R-277).
+ */
+async function backAndForward(page: Page): Promise<void> {
+  const t = en.repertoires.chapters;
+  const list = page.getByRole('list', { name: t.title, exact: true });
+  await page.goBack();
+  await expect(list).toBeVisible();
+  await expect(chapterHeading(page)).toHaveCount(0);
+  await expect(page).not.toHaveURL(/[?&]chapter=/u);
+  await expect(
+    list.getByRole('listitem').first().getByRole('button').first(),
+  ).toBeFocused();
+  await page.goForward();
+  await expect(chapterHeading(page)).toContainText(
+    chapterLine(en, 1, italian.graph.chapters.length),
+  );
+  await expect(page).toHaveURL(/[?&]chapter=/u);
+  await expect(chip(page, '1... e5')).toBeVisible();
+  await expect(list).toHaveCount(0);
+}
+
+/** Saves `text` as the comment on the open chapter's first move, in Edit. */
+async function saveFirstMoveComment(page: Page, text: string): Promise<void> {
+  const t = en.repertoires;
+  const edit = page.getByRole('switch', { name: t.mode.build, exact: true });
+  // A click before the page hydrates is lost.
+  await expect(async () => {
+    if ((await edit.getAttribute('aria-checked')) !== 'true')
+      await edit.click();
+    await expect(edit).toHaveAttribute('aria-checked', 'true', {
+      timeout: 1_000,
+    });
+  }).toPass();
+  await page.locator('[data-moves] button').first().click();
+  await page
+    .getByRole('textbox', { name: t.builder.commentLabel, exact: true })
+    .fill(text);
+  await page.getByRole('button', { name: t.builder.commentSave }).click();
+}
+
+/**
+ * Next's refresh with a chapter open (the repertoire's rename is on its
+ * Repertoire screen, another page): another window saves first, this
+ * one's save is refused as stale, and Reload refreshes the page, which,
+ * keyed by version, mounts afresh on the chapter at `url` (R-277).
+ */
+async function refreshOnStale(page: Page, url: string): Promise<void> {
+  const other = await page.context().newPage();
+  await other.goto(url);
+  await saveFirstMoveComment(other, 'Kita pastaba');
+  await expect(
+    other.getByText(en.repertoires.builder.commentSaved),
+  ).toBeVisible();
+  await other.close();
+  await saveFirstMoveComment(page, 'Trečia pastaba');
+  // The status line is in the panel and, on a phone, over the board too.
+  const stale = page.getByText(en.repertoire.stale);
+  await expect(stale.filter({ visible: true }).first()).toBeVisible();
+  await page
+    .getByRole('button', { name: en.repertoires.stale.reload, exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(stale).toHaveCount(0);
+  await expect(chapterHeading(page)).toBeVisible();
+  await expect(page).toHaveURL(url);
+}
+
+/**
+ * After All chapters, a second chapter gets its own entry over the list:
+ * Back shows the list, Forward that chapter with its URL (R-277). A save
+ * in Edit mode keeps the URL on the chapter, and so does Next's refresh;
+ * All chapters then returns to the list, the only entry under the
+ * chapter's.
+ */
+async function secondChapterHistory(page: Page): Promise<void> {
+  const t = en.repertoires;
+  const count = italian.graph.chapters.length;
+  const list = page.getByRole('list', { name: t.chapters.title, exact: true });
+  await chooseChapterAt(page, 1);
+  await expect(chapterHeading(page)).toContainText(chapterLine(en, 2, count));
+  await expect(page).toHaveURL(/[?&]chapter=/u);
+  const second = page.url();
+  await page.goBack();
+  await expect(list).toBeVisible();
+  await expect(chapterHeading(page)).toHaveCount(0);
+  await page.goForward();
+  await expect(chapterHeading(page)).toContainText(chapterLine(en, 2, count));
+  await expect(page).toHaveURL(second);
+  await saveFirstMoveComment(page, BC4_COMMENT);
+  await expect(page.getByText(t.builder.commentSaved)).toBeVisible();
+  await expect(page).toHaveURL(second);
+  await refreshOnStale(page, second);
+  // All chapters goes back over the chapter's entry, even after Next's
+  // refresh: the list's is the only one, so one more Back leaves it.
+  await page.getByRole('button', { name: t.chapters.all, exact: true }).click();
+  await expect(list).toBeVisible();
+  await expect(page).not.toHaveURL(/[?&]chapter=/u);
+  const listUrl = page.url();
+  await page.goBack();
+  await expect(page).not.toHaveURL(listUrl);
+}
+
 test(
-  '#381, R-275: the page opens on the chapter list; in a chapter, stepping with the board row keeps the comment strip in view; no I know this (R-274)',
+  '#381, R-275, R-277: the page opens on the chapter list; Back returns from a chapter to it, Forward reopens it; in a chapter, stepping with the board row keeps the comment strip in view; no I know this (R-274)',
   { tag: '@mobile' },
   async ({ page, request }) => {
     test.setTimeout(180_000);
@@ -112,9 +218,11 @@ test(
     await page.goto(page.url().replace(/\?.*$/, ''));
     await openFirstFromList(page);
     await stepToCommentedMove(page);
+    await backAndForward(page);
     await expect(
       page.getByRole('button', { name: 'I know this', exact: true }),
     ).toHaveCount(0);
+    await secondChapterHistory(page);
   },
 );
 

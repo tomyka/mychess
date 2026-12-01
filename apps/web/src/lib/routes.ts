@@ -227,6 +227,29 @@ export const readRepertoireQuery = (
   return { chapterId: chapter.success ? chapter.data : null };
 };
 
+/**
+ * A repertoire page's URL (`href`, absolute) as a path, its `?chapter=`
+ * set to `chapterId` or dropped for null, the rest kept: what the page
+ * writes to the browser's history as a chapter opens and closes (R-277).
+ */
+export const chapterUrl = (href: string, chapterId: string | null): string => {
+  const url = new URL(href);
+  if (chapterId === null) url.searchParams.delete(CHAPTER_PARAM);
+  else url.searchParams.set(CHAPTER_PARAM, chapterId);
+  return `${url.pathname}${url.search}${url.hash}`;
+};
+
+/**
+ * The chapter a repertoire page's URL search names, read as the page reads
+ * its query: a repeated `chapter` is a list, which names none.
+ */
+export const chapterInUrl = (search: string): string | null => {
+  const given = new URLSearchParams(search).getAll(CHAPTER_PARAM);
+  return readRepertoireQuery({
+    [CHAPTER_PARAM]: given.length > 1 ? given : given[0],
+  }).chapterId;
+};
+
 /** One repertoire's PGN download. */
 export const repertoireExportRoute = (id: string): string =>
   `/api/repertoires/${encodeURIComponent(id)}/export`;

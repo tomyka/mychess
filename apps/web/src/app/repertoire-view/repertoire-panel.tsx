@@ -16,6 +16,7 @@ import {
 } from 'react';
 import type { ChapterNames } from '../../lib/chapter-label';
 import { ChapterHeading } from './chapter-heading';
+import { useChapterHistory } from './chapter-history';
 import { ChapterList, type ChapterBuilder } from './chapter-list';
 import type { CommentEditor } from './comment';
 import { MoveList, type MoveListProps } from './move-list';
@@ -213,6 +214,7 @@ export function RepertoirePanel({
   const { state, dispatch } = view;
   const focus = useViewFocus(state.view);
   const opened = useChapterOpened(state.view);
+  const allChapters = useChapterHistory(view);
   return (
     <>
       {content.summary?.line}
@@ -235,6 +237,7 @@ export function RepertoirePanel({
           view={view}
           names={names}
           content={content}
+          onAll={allChapters}
           headingRef={focus.heading}
           emptyRef={focus.empty}
         />
@@ -251,17 +254,20 @@ function OpenChapter({
   view,
   names,
   content,
+  onAll,
   headingRef,
   emptyRef,
 }: {
   readonly view: RepertoireView;
   readonly names: ChapterNames;
   readonly content: PanelContent;
+  /** "All chapters": back to the list (R-275, R-277). */
+  readonly onAll: () => void;
   readonly headingRef: Ref<HTMLHeadingElement>;
   /** Where focus lands once the last chapter went. */
   readonly emptyRef: Ref<HTMLDivElement>;
 }): ReactNode {
-  const { state, dispatch } = view;
+  const { state } = view;
   const chapter =
     state.chapterId === null
       ? undefined
@@ -279,9 +285,7 @@ function OpenChapter({
         chapter={chapter}
         names={names}
         standing={standingsOf(state, content)?.[chapter.id]}
-        onAll={() => {
-          dispatch({ type: 'chapters' });
-        }}
+        onAll={onAll}
         headingRef={headingRef}
       />
       <ChapterBody
