@@ -44,8 +44,23 @@ const ratio = (a: string, b: string): number => {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 };
 
+/** A colour's hue in degrees (HSL hue), 0 to 360. */
+const hue = (hex: string): number => {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (max === r) return (60 * (((g - b) / d) % 6) + 360) % 360;
+  if (max === g) return 60 * ((b - r) / d + 2);
+  return 60 * ((r - g) / d + 4);
+};
+
 const TEXT = 4.5;
 const UI = 3;
+/** Success must sit this many degrees of hue away from the accent (R-280). */
+const MIN_HUE_GAP = 30;
 
 const PAIRS: readonly (readonly [fg: string, bg: string, min: number])[] = [
   ['fg', 'bg', TEXT],
@@ -115,20 +130,13 @@ describe('the logo mark (R-280)', () => {
   it('keeps success a different hue from the accent', () => {
     // Success and accent were both greens; success is now a yellow-green so
     // a saved change is never mistaken for a link or a primary button.
-    const hue = (hex: string): number => {
-      const n = Number.parseInt(hex.slice(1), 16);
-      const r = ((n >> 16) & 255) / 255;
-      const g = ((n >> 8) & 255) / 255;
-      const b = (n & 255) / 255;
-      const max = Math.max(r, g, b);
-      const d = max - Math.min(r, g, b);
-      if (max === r) return (60 * (((g - b) / d) % 6) + 360) % 360;
-      if (max === g) return 60 * ((b - r) / d + 2);
-      return 60 * ((r - g) / d + 4);
-    };
     const [accentLight, accentDark] = token('accent');
     const [successLight, successDark] = token('success');
-    expect(Math.abs(hue(accentLight) - hue(successLight))).toBeGreaterThan(30);
-    expect(Math.abs(hue(accentDark) - hue(successDark))).toBeGreaterThan(30);
+    expect(Math.abs(hue(accentLight) - hue(successLight))).toBeGreaterThan(
+      MIN_HUE_GAP,
+    );
+    expect(Math.abs(hue(accentDark) - hue(successDark))).toBeGreaterThan(
+      MIN_HUE_GAP,
+    );
   });
 });
