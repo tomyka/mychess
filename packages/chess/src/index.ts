@@ -11,7 +11,12 @@ export {
   type Skipped,
   type SkipReason,
 } from './pgn/import-pgn';
-export { readGames, type ReadGame, type ReadGames } from './pgn/read-games';
+export {
+  readGames,
+  type GameSkipped,
+  type ReadGame,
+  type ReadGames,
+} from './pgn/read-games';
 export { gameFingerprint } from './pgn/game-fingerprint';
 export { gamePositions, type GamePosition } from './pgn/game-positions';
 export { suggestedRepertoireName } from './pgn/suggested-name';

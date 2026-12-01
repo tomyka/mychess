@@ -25,12 +25,21 @@ export interface ReadGame {
   readonly moves: readonly string[];
 }
 
+/**
+ * A game left out: for one of the repertoire import's reasons for a game, or
+ * because it starts from a custom position (the viewer assumes the standard
+ * start). Each reason is a message-catalogue key.
+ */
+export type GameSkipped =
+  | Exclude<Skipped, { readonly reason: 'pgn.secondAnswer' }>
+  | { readonly game: number; readonly reason: 'game.customStart' };
+
 export interface ReadGames {
   readonly games: readonly ReadGame[];
-  readonly skipped: readonly Skipped[];
+  readonly skipped: readonly GameSkipped[];
 }
 
-type Read = Result<ReadGame, Skipped>;
+type Read = Result<ReadGame, GameSkipped>;
 
 const skip = (
   game: number,
