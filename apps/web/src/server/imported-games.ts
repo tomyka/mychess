@@ -5,17 +5,13 @@ import 'server-only';
 // (which side, what a game may hold, the room left) live in the domain; this
 // file reads the text, asks the domain game by game, stores, and reports.
 import {
-  gameFingerprint,
   gamePositions,
   PGN_LIMITS,
   otherSide,
   readGames,
   storedMainLine,
   type GamePosition,
-  type GameSkipped,
   type ImportRefusal,
-  type ReadGame,
-  type ReadGames,
   type Side,
 } from '@mychess/chess';
 import {
@@ -26,21 +22,18 @@ import {
   getImportedGame,
   listImportedGames,
   setImportedGameSide,
-  type GameToStore,
   type StoredGame,
 } from '@mychess/db';
 import {
   GAMES_ADD_RATE_LIMIT,
   gamesAddRateKey,
-  GAMES_PER_PLAYER_MAX,
-  importedGameFromRead,
+  intakeGames,
+  notStoredGames,
   outcomeFor,
-  resolveSide,
   roomLeft,
   type Account,
-  type GameRefusal,
+  type GameNotStored,
   type PlayerOutcome,
-  type SideChoice,
 } from '@mychess/domain';
 import { z } from 'zod';
 import { getDb } from './db';
@@ -49,18 +42,7 @@ import { refusalOf } from './parse-refusal';
 const PGN_UNREADABLE = 'pgn.unreadable';
 const PGN_TOO_LARGE = 'pgn.tooLarge';
 
-/** Why one game of an upload was not stored: a message-catalogue key. */
-type GameNotStoredReason =
-  GameSkipped['reason'] | GameRefusal['reason'] | 'games.limitReached';
-
-/** A game the upload did not store: its number, its label and why. */
-export interface GameNotStored {
-  readonly game: number;
-  readonly label: string;
-  readonly reason: GameNotStoredReason;
-  /** The limit broken, when the reason is a limit. */
-  readonly limit?: number;
-}
+export type { GameNotStored };
 
 /** What an upload came to, shown after it. */
 export interface AddGamesSummary {
@@ -105,112 +87,6 @@ const refuse = (refusal: AddGamesRefusal): AddGamesOutcome => ({
   refusal,
 });
 
-/** "White vs Black" from the game's tags, `?` for a missing one. */
-function labelOf(game: ReadGame): string {
-  const { White, Black } = game.headers;
-  return `${White ?? '?'} vs ${Black ?? '?'}`;
-}
-
-/** A game ready to store, with the number and label the summary names it by. */
-interface Ready {
-  readonly game: number;
-  readonly label: string;
-  readonly store: GameToStore;
-}
-
-interface Prepared {
-  readonly ready: readonly Ready[];
-  readonly refused: readonly GameNotStored[];
-}
-
-type Preparation =
-  | { readonly ok: true; readonly ready: Ready }
-  | { readonly ok: false; readonly refused: GameNotStored };
-
-/** One read game for `choice`: ready to store, or the domain's refusal. */
-function prepareOne(
-  game: ReadGame,
-  choice: SideChoice,
-  names: readonly string[],
-): Preparation {
-  const label = labelOf(game);
-  const side = resolveSide(game.headers, choice, names);
-  const value = side.ok ? importedGameFromRead(game, side.value, 'pgn') : side;
-  if (!value.ok) {
-    const { reason } = value.refusal;
-    return { ok: false, refused: { game: game.game, label, reason } };
-  }
-  const store = { value: value.value, fingerprint: gameFingerprint(game) };
-  return { ok: true, ready: { game: game.game, label, store } };
-}
-
-function prepare(
-  games: readonly ReadGame[],
-  choice: SideChoice,
-  names: readonly string[],
-): Prepared {
-  const prepared = games.map((game) => prepareOne(game, choice, names));
-  return {
-    ready: prepared.flatMap((p) => (p.ok ? [p.ready] : [])),
-    refused: prepared.flatMap((p) => (p.ok ? [] : [p.refused])),
-  };
-}
-
-/** The ready games the cap left out, named by their indexes among `ready`. */
-const overTheCap = (
-  ready: readonly Ready[],
-  indexes: readonly number[],
-): GameNotStored[] =>
-  indexes.flatMap((index) => {
-    const entry = ready[index];
-    if (entry === undefined) return [];
-    const { game, label } = entry;
-    return [
-      {
-        game,
-        label,
-        reason: 'games.limitReached',
-        limit: GAMES_PER_PLAYER_MAX,
-      },
-    ];
-  });
-
-const byGame = (a: GameNotStored, b: GameNotStored): number => a.game - b.game;
-
-/** A game `readGames` left out, named by its number: its tags are not read. */
-const skippedEntry = (skip: GameSkipped): GameNotStored => ({
-  game: skip.game,
-  label: `#${String(skip.game)}`,
-  reason: skip.reason,
-});
-
-/** Stores the ready games and tells what happened to every game of the text. */
-async function storeAndSummarize(
-  account: Account,
-  read: ReadGames,
-  prepared: Prepared,
-  now: Date,
-): Promise<AddGamesSummary> {
-  const { ready, refused } = prepared;
-  const added = await addImportedGames(
-    getDb(),
-    account.id,
-    ready.map((r) => r.store),
-    now,
-  );
-  const stored = await countImportedGames(getDb(), account.id);
-  return {
-    added: added.added,
-    duplicates: added.duplicates,
-    notStored: [
-      ...read.skipped.map(skippedEntry),
-      ...refused,
-      ...overTheCap(ready, added.notStored),
-    ].sort(byGame),
-    slotsLeft: roomLeft(stored),
-  };
-}
-
 /**
  * Adds the games of an uploaded text to the account's My games. Counted on
  * the account's own upload counter before the text is read; the text is
@@ -239,9 +115,28 @@ export async function addGames(
   if (!counted.ok) return refuse(counted.refusal);
   const read = readGames(request.data.text);
   if (!read.ok) return refuse(read.refusal);
-  const prepared = prepare(read.value.games, request.data.side, names);
-  const summary = await storeAndSummarize(account, read.value, prepared, now);
-  return { ok: true, summary };
+  const { skipped, games } = read.value;
+  const { ready, refused } = intakeGames({
+    games,
+    side: request.data.side,
+    names,
+  });
+  const added = await addImportedGames(getDb(), account.id, ready, now);
+  const stored = await countImportedGames(getDb(), account.id);
+  return {
+    ok: true,
+    summary: {
+      added: added.added,
+      duplicates: added.duplicates,
+      notStored: notStoredGames({
+        skipped,
+        refused,
+        ready,
+        leftOut: added.notStored,
+      }),
+      slotsLeft: roomLeft(stored),
+    },
+  };
 }
 
 /** A stored game in the list, with how it went for the player. */

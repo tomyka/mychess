@@ -223,16 +223,19 @@ export {
   GAME_SOURCES,
   GAME_TEXT_MAX,
   GAMES_PER_PLAYER_MAX,
-  importedGameFromRead,
   importedGameSchema,
   ownGameNames,
-  resolveSide,
   roomLeft,
-  type GameRefusal,
   type GameSource,
   type ImportedGameValue,
-  type SideChoice,
 } from './imported-game';
+export {
+  intakeGames,
+  notStoredGames,
+  type GameNotStored,
+  type GameToStore,
+  type SideChoice,
+} from './game-intake';
 export {
   outcomeFor,
   GAME_RESULTS,

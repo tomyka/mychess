@@ -2,6 +2,7 @@ import {
   GAME_RESULTS,
   GAMES_PER_PLAYER_MAX,
   outcomeFor,
+  type GameToStore,
   type ImportedGameValue,
   type PlayerOutcome,
 } from '@mychess/domain';
@@ -14,7 +15,6 @@ import {
   getImportedGame,
   listImportedGames,
   setImportedGameSide,
-  type GameToStore,
 } from '../src/imported-games';
 import { accounts, importedGames } from '../src/schema';
 import { signedUpAccount, useTestDatabase } from '../src/testing';
@@ -27,6 +27,8 @@ const game = (
   n: number,
   over: Partial<ImportedGameValue> = {},
 ): GameToStore => ({
+  game: n,
+  label: `Rokas vs Opp ${String(n)}`,
   value: {
     source: 'pgn',
     sourceGameId: null,
@@ -101,7 +103,7 @@ describe('imported games repository', () => {
     expect(await addImportedGames(db, 'p1', five, NOW)).toEqual({
       added: 2,
       duplicates: 0,
-      notStored: [2, 3, 4],
+      notStored: [3, 4, 5],
     });
     expect(await countImportedGames(db, 'p1')).toBe(GAMES_PER_PLAYER_MAX);
     const stored = await listImportedGames(db, 'p1', ALL, {
@@ -118,7 +120,7 @@ describe('imported games repository', () => {
     await addImportedGames(db, 'p1', [game(1)], NOW);
     expect(
       await addImportedGames(db, 'p1', [game(1), game(2), game(3)], NOW),
-    ).toEqual({ added: 1, duplicates: 1, notStored: [2] });
+    ).toEqual({ added: 1, duplicates: 1, notStored: [3] });
   });
 
   it('reports a repeat at the cap as duplicates, not as left out', async () => {
@@ -131,7 +133,7 @@ describe('imported games repository', () => {
     });
   });
 
-  it('at the cap, stored games are duplicates and new ones are left out by index', async () => {
+  it('at the cap, stored games are duplicates and new ones are left out by game number', async () => {
     await seed('p1', GAMES_PER_PLAYER_MAX - 2);
     await addImportedGames(db, 'p1', [game(1), game(2)], NOW);
     expect(
@@ -141,7 +143,7 @@ describe('imported games repository', () => {
         [game(3), game(1), game(4), game(2)],
         NOW,
       ),
-    ).toEqual({ added: 0, duplicates: 2, notStored: [0, 2] });
+    ).toEqual({ added: 0, duplicates: 2, notStored: [3, 4] });
     expect(await countImportedGames(db, 'p1')).toBe(GAMES_PER_PLAYER_MAX);
   });
 
@@ -150,7 +152,7 @@ describe('imported games repository', () => {
     await addImportedGames(db, 'p1', [game(2)], NOW);
     expect(
       await addImportedGames(db, 'p1', [game(1), game(2), game(3)], NOW),
-    ).toEqual({ added: 1, duplicates: 1, notStored: [2] });
+    ).toEqual({ added: 1, duplicates: 1, notStored: [3] });
   });
 
   it.each(['white', 'black'] as const)(

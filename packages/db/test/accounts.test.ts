@@ -7,6 +7,7 @@ import {
   startReview,
   type RepertoireGraph,
 } from '@mychess/chess';
+import type { GameToStore } from '@mychess/domain';
 import { describe, expect, it } from 'vitest';
 import {
   acceptInvite,
@@ -22,7 +23,7 @@ import {
   revokeInvite,
   updateProfile,
 } from '../src';
-import { addImportedGames, type GameToStore } from '../src/imported-games';
+import { addImportedGames } from '../src/imported-games';
 import { inviteTokenHash } from '../src/invite-token';
 import { providerAccounts, sessions } from '../src/schema';
 import { useTestDatabase } from '../src/testing';
@@ -42,6 +43,8 @@ const T0 = new Date('2026-10-16T08:00:00Z');
 const NOW = new Date('2026-10-16T09:00:00Z');
 
 const storedGame = (n: number): GameToStore => ({
+  game: n,
+  label: `Rokas vs Opp ${String(n)}`,
   value: {
     source: 'pgn',
     sourceGameId: null,

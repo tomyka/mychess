@@ -11,7 +11,7 @@ import {
   roomLeft,
   type GameResult,
   type GameSource,
-  type ImportedGameValue,
+  type GameToStore,
   type PlayerOutcome,
 } from '@mychess/domain';
 import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
@@ -42,14 +42,8 @@ export interface GameFilter {
 export interface AddedGames {
   readonly added: number;
   readonly duplicates: number;
-  /** 0-based indexes, in the input, of the new games the cap left out. */
+  /** The numbers (`game`) of the new games the cap left out. */
   readonly notStored: readonly number[];
-}
-
-/** A game to store, with the fingerprint its content hash is made from. */
-export interface GameToStore {
-  readonly value: ImportedGameValue;
-  readonly fingerprint: string;
 }
 
 const sha256 = (text: string): string =>
@@ -147,7 +141,7 @@ async function place(
 /**
  * Stores the games in order. A game already stored (same content hash) is a
  * duplicate whether or not room is left and takes none; a new game is stored
- * while room remains, else its index in `games` is in `notStored`. The count
+ * while room remains, else its `game` number is in `notStored`. The count
  * and the inserts run under one lock on the account row, so parallel uploads
  * cannot pass the cap together.
  */
@@ -163,7 +157,7 @@ export function addImportedGames(
     let added = 0;
     let duplicates = 0;
     const notStored: number[] = [];
-    for (const [index, game] of games.entries()) {
+    for (const game of games) {
       const placed = await place(tx, playerId, game, { room, now });
       if (placed === 'added') {
         added += 1;
@@ -171,7 +165,7 @@ export function addImportedGames(
       } else if (placed === 'duplicate') {
         duplicates += 1;
       } else {
-        notStored.push(index);
+        notStored.push(game.game);
       }
     }
     return { added, duplicates, notStored };

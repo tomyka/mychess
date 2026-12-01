@@ -152,7 +152,6 @@ export {
   setImportedGameSide,
   type AddedGames,
   type GameFilter,
-  type GameToStore,
   type StoredGame,
 } from './imported-games';
 export {

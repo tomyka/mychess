@@ -1,6 +1,5 @@
 import { PGN_LIMITS } from '@mychess/chess';
-import type { GameToStore } from '@mychess/db';
-import type { Account } from '@mychess/domain';
+import type { Account, GameToStore } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addGames,
@@ -165,11 +164,6 @@ describe('addGames reading', () => {
     expect(summary.added).toBe(1);
   });
 
-  it('stores every game for a chosen side', async () => {
-    await summaryOf({ text: `${MINE}\n\n${OTHERS}`, side: 'black' });
-    expect(stored(0).map((g) => g.value.side)).toEqual(['black', 'black']);
-  });
-
   it('passes a no valid games refusal through', async () => {
     expect(await refusalOf({ text: 'nonsense', side: 'white' })).toEqual({
       reason: 'pgn.noValidGames',
@@ -197,23 +191,6 @@ describe('addGames reading', () => {
     ]);
     expect(stored(0)).toHaveLength(1);
   });
-
-  it('refuses a game over the 64 KiB cap as too long', async () => {
-    const huge = `[White "Rokas"]\n[Black "Opponent"]\n[Result "1-0"]\n\n1. e4 e5 {${'c'.repeat(70 * 1024)}} 1-0`;
-    const summary = await summaryOf({ text: huge, side: 'white' });
-    expect(summary.notStored).toEqual([
-      { game: 1, label: 'Rokas vs Opponent', reason: 'game.tooLong' },
-    ]);
-    expect(db.add).toHaveBeenCalledWith(DB, 'rokas', [], NOW);
-  });
-
-  it('keeps the not-stored entries in game order', async () => {
-    const summary = await summaryOf({
-      text: `${OTHERS}\n\n${ILLEGAL}\n\n${OTHERS}`,
-      side: 'auto',
-    });
-    expect(summary.notStored.map((n) => n.game)).toEqual([1, 2, 3]);
-  });
 });
 
 describe('addGames storing', () => {
@@ -232,16 +209,17 @@ describe('addGames storing', () => {
     });
   });
 
-  it('lists the games the db left out, by their place among the stored ones', async () => {
+  it('offers the db the ready games and lists the ones it left out by number', async () => {
     const texts = [
       mine('Rokas', 'Opponent', '1. e4 e5'),
       mine('Nobody', 'Stranger', '1. d4 d5'),
       mine('Rokas', 'Second', '1. c4 c5'),
       mine('Rokas', 'Third', '1. Nf3 Nf6'),
     ];
-    db.add.mockResolvedValue({ added: 1, duplicates: 1, notStored: [0, 2] });
+    db.add.mockResolvedValue({ added: 1, duplicates: 1, notStored: [1, 4] });
     db.count.mockResolvedValue(5_000);
     const summary = await summaryOf({ text: texts.join('\n\n'), side: 'auto' });
+    expect(stored(0).map((g) => g.game)).toEqual([1, 3, 4]);
     expect(summary.notStored).toEqual([
       {
         game: 1,
