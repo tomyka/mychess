@@ -4,6 +4,10 @@ import {
   E2E_CRON_SECRET,
   E2E_LICHESS_TOKEN,
 } from './e2e/support/community-env';
+import {
+  FAKE_LICHESS_PORT,
+  FAKE_LICHESS_URL,
+} from './e2e/support/fake-lichess-env';
 import { MAILPIT_URL } from './e2e/support/mailpit-url';
 
 // apps/web's E2E suite (test:e2e): a production build served by `next start`
@@ -64,6 +68,9 @@ const APP_ENV = {
   // (e2e/support/community-env.ts: neither value is a secret).
   LICHESS_TOKEN: E2E_LICHESS_TOKEN,
   CRON_SECRET: E2E_CRON_SECRET,
+  // The Lichess games import (#435) asks a fake on this machine, started
+  // below, never lichess.org (e2e/support/fake-lichess-server.ts).
+  LICHESS_API_URL: FAKE_LICHESS_URL,
 };
 
 const WEB_SERVER = {
@@ -76,6 +83,18 @@ const WEB_SERVER = {
   // `next start`); CI always builds and starts its own.
   reuseExistingServer: !CI,
   timeout: 300_000,
+};
+
+// The fake Lichess games server the import journeys read (#435). Node 24
+// strips the file's types. Not started when an external app is driven: that
+// app's own LICHESS_API_URL decides, and the Lichess journey skips itself
+// when no fake answers.
+const FAKE_LICHESS_SERVER = {
+  command: 'node e2e/support/fake-lichess-server.ts',
+  url: `${FAKE_LICHESS_URL}/__requests`,
+  env: { FAKE_LICHESS_PORT: String(FAKE_LICHESS_PORT) },
+  reuseExistingServer: !CI,
+  timeout: 30_000,
 };
 
 export default defineConfig({
@@ -100,5 +119,7 @@ export default defineConfig({
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'pixel-7', use: { ...devices['Pixel 7'] }, grep: /@mobile/ },
   ],
-  ...(EXTERNAL_URL === undefined ? { webServer: WEB_SERVER } : {}),
+  ...(EXTERNAL_URL === undefined
+    ? { webServer: [WEB_SERVER, FAKE_LICHESS_SERVER] }
+    : {}),
 });
