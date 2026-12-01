@@ -13,7 +13,7 @@ export {
 } from './pgn/import-pgn';
 export { suggestedRepertoireName } from './pgn/suggested-name';
 export { checkLimits, PGN_LIMITS, type LimitRefusal } from './pgn/limits';
-export { playerSide } from './pgn/player-side';
+export { playerSide, sideFromNames } from './pgn/player-side';
 export { suggestedSide } from './pgn/side-check';
 export { fenOf, positionKey, sideToMove, START_KEY } from './position-key';
 export { boardPieces, type PlacedPiece, type PieceRole } from './board-pieces';

@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { playerSide } from './player-side';
+import { playerSide, sideFromNames } from './player-side';
 
 const game = (white: string, black: string, moves = '1. e4 c5 *') =>
   `[White "${white}"]\n[Black "${black}"]\n\n${moves}\n`;
@@ -66,5 +66,21 @@ describe('playerSide (decision 8)', () => {
         },
       ),
     );
+  });
+});
+
+describe('sideFromNames', () => {
+  it('finds the side by a name, ignoring case and spaces', () => {
+    expect(sideFromNames({ White: ' Rokas ', Black: 'Ana' }, ['rokas'])).toBe(
+      'white',
+    );
+    expect(sideFromNames({ White: 'Ana', Black: 'ROKAS' }, ['rokas'])).toBe(
+      'black',
+    );
+  });
+  it('is null for no name, both sides, or no names given', () => {
+    expect(sideFromNames({ White: 'A', Black: 'B' }, ['rokas'])).toBeNull();
+    expect(sideFromNames({ White: 'R', Black: 'r' }, ['r'])).toBeNull();
+    expect(sideFromNames({ White: 'R', Black: 'B' }, [])).toBeNull();
   });
 });

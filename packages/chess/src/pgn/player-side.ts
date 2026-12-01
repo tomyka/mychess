@@ -23,6 +23,14 @@ function sideIn(headers: PgnHeaders, names: ReadonlySet<string>): Side | null {
   return white ? 'white' : 'black';
 }
 
+/** The colour one game names the player in; null for neither or both. */
+export function sideFromNames(
+  headers: PgnHeaders,
+  names: readonly string[],
+): Side | null {
+  return sideIn(headers, new Set(names.map(fold).filter((n) => n !== '')));
+}
+
 /**
  * The colour every game of `text` names one of `names` in, compared without
  * case or surrounding spaces; null when a game names none of them or both
