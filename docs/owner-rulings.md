@@ -309,6 +309,8 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-273** (#425, 2026-12-01): Today's hero, Today's rows and the repertoire cards keep a Learn button, "Learn 1 chapter": it starts the repertoire's chapter in progress, else its next chapter in chapter order with untracked new moves, when the day's limit allows; R-145 still picks the hero's repertoire. The learn session's header names the chapter. Refines R-221, R-239, R-243.
 - **R-274** (#425, 2026-12-01): "I know this" is removed everywhere (move, line and chapter choices, the confirmation, "Learn again"). Supersedes R-58, R-147, R-227. Moves already skipped keep their Reviews and count as skipped for the coach until first graded (R-151, R-178).
 - **R-275** (#425, 2026-12-01): The repertoire page opens on the chapter list (summary, then chapter rows with progress) with no move list; opening a chapter shows "All chapters", its title and progress, then its moves. Review N for the whole repertoire stays the panel's one filled button (R-264). On a desktop the bar under the board holds the step buttons and "Learn chapter (N)" only. Below `lg` the layout is unchanged but for these rules; Learn chapter sits under the move list. Build mode navigates the same way. Amends R-253, supersedes R-263.
+- **R-276** (#426, 2026-12-01): The account data export (R-40) includes the player's chapter learning: each chapter they started, with its repertoire, when it started and when it was completed.
+- **R-277** (#426, 2026-12-01): On the repertoire page the browser's Back button returns from an open chapter to the chapter list, as "All chapters" does.
 
 ## Open questions
 
