@@ -9,7 +9,6 @@ const ACCOUNT = { id: 'rokas', displayName: 'Rokas' };
 const server = vi.hoisted(() => ({
   account: vi.fn<() => Promise<unknown>>(),
   lichess: vi.fn<() => Promise<string | null>>(),
-  names: vi.fn<(account: unknown, lichess: string | null) => string[]>(),
   add: vi.fn<
     (
       account: unknown,
@@ -28,7 +27,6 @@ vi.mock('../../../server/provider-links', () => ({
 }));
 vi.mock('../../../server/imported-games', () => ({
   addGames: server.add,
-  ownGameNames: server.names,
 }));
 
 const OUTCOME: AddGamesOutcome = {
@@ -40,12 +38,6 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
   server.account.mockReset().mockResolvedValue(ACCOUNT);
   server.lichess.mockReset().mockResolvedValue('rokasp');
-  server.names
-    .mockReset()
-    .mockImplementation((_account, lichess) => [
-      'Rokas',
-      ...(lichess === null ? [] : [lichess]),
-    ]);
   server.add.mockReset().mockResolvedValue(OUTCOME);
   return () => {
     vi.useRealTimers();
@@ -56,7 +48,6 @@ describe('addGamesAction', () => {
   it('adds the games for the session account with its names and returns the outcome', async () => {
     const input = { text: '1. e4 *', side: 'auto' };
     expect(await addGamesAction(input)).toBe(OUTCOME);
-    expect(server.names).toHaveBeenCalledExactlyOnceWith(ACCOUNT, 'rokasp');
     expect(server.add).toHaveBeenCalledExactlyOnceWith(ACCOUNT, input, NOW, [
       'Rokas',
       'rokasp',
@@ -66,7 +57,6 @@ describe('addGamesAction', () => {
   it('goes by the display name alone without a linked Lichess account', async () => {
     server.lichess.mockResolvedValue(null);
     await addGamesAction({ text: 'x', side: 'black' });
-    expect(server.names).toHaveBeenCalledExactlyOnceWith(ACCOUNT, null);
     expect(server.add).toHaveBeenCalledExactlyOnceWith(
       ACCOUNT,
       { text: 'x', side: 'black' },

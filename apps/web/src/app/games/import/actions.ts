@@ -1,10 +1,7 @@
 'use server';
 
-import {
-  addGames,
-  ownGameNames,
-  type AddGamesOutcome,
-} from '../../../server/imported-games';
+import { ownGameNames } from '@mychess/domain';
+import { addGames, type AddGamesOutcome } from '../../../server/imported-games';
 import { lichessUsername } from '../../../server/provider-links';
 import { requireOnboarded } from '../../../server/session';
 

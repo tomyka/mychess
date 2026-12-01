@@ -1,4 +1,4 @@
-import { openingVariation } from '@mychess/chess';
+import { openingVariation, otherSide } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX } from 'react';
@@ -20,11 +20,6 @@ const SIDE_SWATCH: Record<GameRow['side'], string> = {
     'size-4 shrink-0 rounded-pill border border-piece-outline bg-piece-white',
   black:
     'size-4 shrink-0 rounded-pill border border-piece-outline bg-piece-black',
-};
-
-const OPPONENT_OF: Record<GameRow['side'], 'black' | 'white'> = {
-  white: 'black',
-  black: 'white',
 };
 
 /**
@@ -113,7 +108,7 @@ function GameItem({ game }: { readonly game: GameRow }): JSX.Element {
         </span>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-semibold">
-            {t('row.vs', { name: game[OPPONENT_OF[game.side]] })}
+            {t('row.vs', { name: game[otherSide(game.side)] })}
           </span>
           <OutcomeBadge
             outcome={game.outcome}

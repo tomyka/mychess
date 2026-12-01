@@ -5,6 +5,7 @@ import {
   isPlayerMove,
   moveKey,
   moveNags,
+  otherSide,
   parseMoveKey,
   playerKeys,
   splitMoveKey,
@@ -116,6 +117,13 @@ describe('repertoire graph', () => {
 
   it("lists the review keys of the player's moves only", () => {
     expect(playerKeys(graph)).toEqual([moveKey(START, 'e4')]);
+  });
+});
+
+describe('otherSide', () => {
+  it('is the opposite side', () => {
+    expect(otherSide('white')).toBe('black');
+    expect(otherSide('black')).toBe('white');
   });
 });
 

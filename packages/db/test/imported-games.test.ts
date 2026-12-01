@@ -1,4 +1,10 @@
-import { GAMES_PER_PLAYER_MAX, type ImportedGameValue } from '@mychess/domain';
+import {
+  GAME_RESULTS,
+  GAMES_PER_PLAYER_MAX,
+  outcomeFor,
+  type ImportedGameValue,
+  type PlayerOutcome,
+} from '@mychess/domain';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -57,6 +63,7 @@ async function seed(playerId: string, count: number): Promise<void> {
 }
 
 const ALL = { side: null, outcome: null } as const;
+const OUTCOMES: readonly PlayerOutcome[] = ['win', 'draw', 'loss', 'unknown'];
 
 beforeEach(async () => {
   for (const id of ['p1', 'p2']) {
@@ -71,12 +78,12 @@ describe('imported games repository', () => {
     expect(await addImportedGames(db, 'p1', [game(1), game(2)], NOW)).toEqual({
       added: 2,
       duplicates: 0,
-      notStored: 0,
+      notStored: [],
     });
     expect(await addImportedGames(db, 'p1', [game(2), game(3)], NOW)).toEqual({
       added: 1,
       duplicates: 1,
-      notStored: 0,
+      notStored: [],
     });
     expect(await countImportedGames(db, 'p1')).toBe(3);
   });
@@ -94,7 +101,7 @@ describe('imported games repository', () => {
     expect(await addImportedGames(db, 'p1', five, NOW)).toEqual({
       added: 2,
       duplicates: 0,
-      notStored: 3,
+      notStored: [2, 3, 4],
     });
     expect(await countImportedGames(db, 'p1')).toBe(GAMES_PER_PLAYER_MAX);
     const stored = await listImportedGames(db, 'p1', ALL, {
@@ -111,8 +118,67 @@ describe('imported games repository', () => {
     await addImportedGames(db, 'p1', [game(1)], NOW);
     expect(
       await addImportedGames(db, 'p1', [game(1), game(2), game(3)], NOW),
-    ).toEqual({ added: 1, duplicates: 1, notStored: 1 });
+    ).toEqual({ added: 1, duplicates: 1, notStored: [2] });
   });
+
+  it('reports a repeat at the cap as duplicates, not as left out', async () => {
+    await seed('p1', GAMES_PER_PLAYER_MAX - 2);
+    await addImportedGames(db, 'p1', [game(1), game(2)], NOW);
+    expect(await addImportedGames(db, 'p1', [game(1), game(2)], NOW)).toEqual({
+      added: 0,
+      duplicates: 2,
+      notStored: [],
+    });
+  });
+
+  it('at the cap, stored games are duplicates and new ones are left out by index', async () => {
+    await seed('p1', GAMES_PER_PLAYER_MAX - 2);
+    await addImportedGames(db, 'p1', [game(1), game(2)], NOW);
+    expect(
+      await addImportedGames(
+        db,
+        'p1',
+        [game(3), game(1), game(4), game(2)],
+        NOW,
+      ),
+    ).toEqual({ added: 0, duplicates: 2, notStored: [0, 2] });
+    expect(await countImportedGames(db, 'p1')).toBe(GAMES_PER_PLAYER_MAX);
+  });
+
+  it('with room for one, stores the first new game and leaves out the later one', async () => {
+    await seed('p1', GAMES_PER_PLAYER_MAX - 2);
+    await addImportedGames(db, 'p1', [game(2)], NOW);
+    expect(
+      await addImportedGames(db, 'p1', [game(1), game(2), game(3)], NOW),
+    ).toEqual({ added: 1, duplicates: 1, notStored: [2] });
+  });
+
+  it.each(['white', 'black'] as const)(
+    'filters by outcome as the domain reads it, for the %s side',
+    async (side) => {
+      const pairs = GAME_RESULTS.map((result, i) => ({ result, n: i + 1 }));
+      await addImportedGames(
+        db,
+        'p1',
+        pairs.map(({ result, n }) => game(n, { side, result })),
+        NOW,
+      );
+      for (const outcome of OUTCOMES) {
+        const found = await listImportedGames(
+          db,
+          'p1',
+          { side: null, outcome },
+          { offset: 0, limit: 10 },
+        );
+        const expected = pairs
+          .filter(({ result }) => outcomeFor(result, side) === outcome)
+          .map(({ result }) => result);
+        expect(found.games.map((g) => g.result).toSorted()).toEqual(
+          expected.toSorted(),
+        );
+      }
+    },
+  );
 
   it('never exceeds the cap when two uploads race', async () => {
     await seed('p1', GAMES_PER_PLAYER_MAX - 1);
@@ -138,7 +204,7 @@ describe('imported games repository', () => {
       await new Promise((resolve) => setTimeout(resolve, 300));
       expect(settled).toBe(false);
       await held.query('commit');
-      expect(await pending).toEqual({ added: 1, duplicates: 0, notStored: 0 });
+      expect(await pending).toEqual({ added: 1, duplicates: 0, notStored: [] });
     } finally {
       await held.query('rollback');
       held.release();

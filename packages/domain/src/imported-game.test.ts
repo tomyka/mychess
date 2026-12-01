@@ -3,6 +3,7 @@ import {
   GAMES_PER_PLAYER_MAX,
   GAME_PGN_MAX_BYTES,
   importedGameFromRead,
+  ownGameNames,
   resolveSide,
   importedGameSchema,
   roomLeft,
@@ -39,6 +40,18 @@ describe('resolveSide', () => {
       ok: false,
       refusal: { reason: 'game.sideUnknown' },
     });
+  });
+});
+
+describe('ownGameNames', () => {
+  it('is the display name alone without a Lichess name', () => {
+    expect(ownGameNames({ displayName: 'Rokas' }, null)).toEqual(['Rokas']);
+  });
+  it('adds the Lichess name', () => {
+    expect(ownGameNames({ displayName: 'Rokas' }, 'rokas_li')).toEqual([
+      'Rokas',
+      'rokas_li',
+    ]);
   });
 });
 
@@ -90,6 +103,22 @@ describe('importedGameFromRead', () => {
     expect(game.value.event).toBe('?');
     expect(game.value.opening).toBe("King's Pawn Game");
     expect(game.value.eco).toBe('C20');
+  });
+
+  it.each([
+    ['2024.02.30', null],
+    ['2024.00.00', null],
+    ['2024.??.??', null],
+    ['2023.02.29', null],
+    ['2024.02.29', '2024-02-29'],
+  ])('reads the date %s as %s and still stores the game', (date, expected) => {
+    const game = importedGameFromRead(
+      { ...read, headers: { ...read.headers, Date: date } },
+      'white',
+      'pgn',
+    );
+    expect(game.ok).toBe(true);
+    expect(game.ok && game.value.playedOn).toBe(expected);
   });
 
   it('refuses a game over the size cap and text with control characters', () => {

@@ -48,7 +48,7 @@ export const singleLineText = (max: number, issue: string): z.ZodType<string> =>
     .refine((text) => !CONTROL_CHARACTER.test(text), issue);
 
 /** Whether `text` (`YYYY-MM-DD`) names a day of the calendar. */
-function isCalendarDate(text: string): boolean {
+export function isCalendarDay(text: string): boolean {
   const day = new Date(`${text}T00:00:00Z`);
   return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text);
 }
@@ -58,4 +58,4 @@ export const calendarDate = (issue: string): z.ZodType<string> =>
   z
     .string()
     .regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/, issue)
-    .refine(isCalendarDate, issue);
+    .refine(isCalendarDay, issue);

@@ -8,7 +8,6 @@ import {
   GAMES_PAGE_SIZE,
   myGame,
   myGames,
-  ownGameNames,
   removeGame,
   type AddGamesOutcome,
   type AddGamesSummary,
@@ -26,7 +25,11 @@ const db = vi.hoisted(() => ({
       playerId: string,
       games: readonly GameToStore[],
       now: Date,
-    ) => Promise<{ added: number; duplicates: number; notStored: number }>
+    ) => Promise<{
+      added: number;
+      duplicates: number;
+      notStored: readonly number[];
+    }>
   >(),
   count: vi.fn<(...args: unknown[]) => Promise<number>>(),
   list: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
@@ -96,7 +99,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   db.rate.mockResolvedValue({ ok: true });
   db.add.mockImplementation((_db, _player, games) =>
-    Promise.resolve({ added: games.length, duplicates: 0, notStored: 0 }),
+    Promise.resolve({ added: games.length, duplicates: 0, notStored: [] }),
   );
   db.count.mockResolvedValue(10);
 });
@@ -215,7 +218,7 @@ describe('addGames reading', () => {
 
 describe('addGames storing', () => {
   it('reports what the db added and found duplicate', async () => {
-    db.add.mockResolvedValue({ added: 1, duplicates: 1, notStored: 0 });
+    db.add.mockResolvedValue({ added: 1, duplicates: 1, notStored: [] });
     db.count.mockResolvedValue(4_990);
     const summary = await summaryOf({
       text: `${MINE}\n\n${mine('Rokas', 'Other', '1. c4 c5')}`,
@@ -229,38 +232,36 @@ describe('addGames storing', () => {
     });
   });
 
-  it('lists the last games not tried as over the cap', async () => {
-    const texts = ['1. e4 e5', '1. d4 d5', '1. c4 c5', '1. Nf3 Nf6'].map((m) =>
-      mine('Rokas', 'Opponent', m),
-    );
-    db.add.mockResolvedValue({ added: 2, duplicates: 0, notStored: 2 });
+  it('lists the games the db left out, by their place among the stored ones', async () => {
+    const texts = [
+      mine('Rokas', 'Opponent', '1. e4 e5'),
+      mine('Nobody', 'Stranger', '1. d4 d5'),
+      mine('Rokas', 'Second', '1. c4 c5'),
+      mine('Rokas', 'Third', '1. Nf3 Nf6'),
+    ];
+    db.add.mockResolvedValue({ added: 1, duplicates: 1, notStored: [0, 2] });
     db.count.mockResolvedValue(5_000);
     const summary = await summaryOf({ text: texts.join('\n\n'), side: 'auto' });
     expect(summary.notStored).toEqual([
       {
-        game: 3,
+        game: 1,
         label: 'Rokas vs Opponent',
         reason: 'games.limitReached',
         limit: 5_000,
       },
       {
+        game: 2,
+        label: 'Nobody vs Stranger',
+        reason: 'game.sideUnknown',
+      },
+      {
         game: 4,
-        label: 'Rokas vs Opponent',
+        label: 'Rokas vs Third',
         reason: 'games.limitReached',
         limit: 5_000,
       },
     ]);
     expect(summary.slotsLeft).toBe(0);
-  });
-});
-
-describe('ownGameNames', () => {
-  it('is the display name alone without a Lichess name', () => {
-    expect(ownGameNames(ACCOUNT, null)).toEqual(['Rokas']);
-  });
-
-  it('adds the Lichess name', () => {
-    expect(ownGameNames(ACCOUNT, 'rokas_li')).toEqual(['Rokas', 'rokas_li']);
   });
 });
 

@@ -4,8 +4,10 @@
  * (CLAUDE.md, Q26). A malformed id names nothing (isUuid).
  */
 import { createHash } from 'node:crypto';
-import type { Side } from '@mychess/chess';
+import { SIDES, type Side } from '@mychess/chess';
 import {
+  GAME_RESULTS,
+  outcomeFor,
   roomLeft,
   type GameResult,
   type GameSource,
@@ -40,8 +42,8 @@ export interface GameFilter {
 export interface AddedGames {
   readonly added: number;
   readonly duplicates: number;
-  /** Games the cap left out. */
-  readonly notStored: number;
+  /** 0-based indexes, in the input, of the new games the cap left out. */
+  readonly notStored: readonly number[];
 }
 
 /** A game to store, with the fingerprint its content hash is made from. */
@@ -108,11 +110,46 @@ async function insertOne(
   return rows.length > 0;
 }
 
+/** Whether the player already has a game with this content hash. */
+async function isStored(
+  tx: Executor,
+  playerId: string,
+  { fingerprint }: GameToStore,
+): Promise<boolean> {
+  const rows = await tx
+    .select({ id: importedGames.id })
+    .from(importedGames)
+    .where(
+      and(
+        ownedBy(playerId),
+        eq(importedGames.contentHash, sha256(fingerprint)),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+type Placed = 'added' | 'duplicate' | 'notStored';
+
+/** What becomes of one game, given the room left (a duplicate takes none). */
+async function place(
+  tx: Executor,
+  playerId: string,
+  game: GameToStore,
+  { room, now }: { readonly room: number; readonly now: Date },
+): Promise<Placed> {
+  if (room > 0) {
+    return (await insertOne(tx, playerId, game, now)) ? 'added' : 'duplicate';
+  }
+  return (await isStored(tx, playerId, game)) ? 'duplicate' : 'notStored';
+}
+
 /**
- * Stores the games in order, skipping those already stored (same content
- * hash; a duplicate takes no room), until the cap is reached; the games not
- * yet tried then are `notStored`. The count and the inserts run under one
- * lock on the account row, so parallel uploads cannot pass the cap together.
+ * Stores the games in order. A game already stored (same content hash) is a
+ * duplicate whether or not room is left and takes none; a new game is stored
+ * while room remains, else its index in `games` is in `notStored`. The count
+ * and the inserts run under one lock on the account row, so parallel uploads
+ * cannot pass the cap together.
  */
 export function addImportedGames(
   db: Executor,
@@ -125,32 +162,35 @@ export function addImportedGames(
     let room = roomLeft(await countImportedGames(tx, playerId));
     let added = 0;
     let duplicates = 0;
-    for (const game of games) {
-      if (room === 0) break;
-      if (await insertOne(tx, playerId, game, now)) {
+    const notStored: number[] = [];
+    for (const [index, game] of games.entries()) {
+      const placed = await place(tx, playerId, game, { room, now });
+      if (placed === 'added') {
         added += 1;
         room -= 1;
-      } else {
+      } else if (placed === 'duplicate') {
         duplicates += 1;
+      } else {
+        notStored.push(index);
       }
     }
-    return { added, duplicates, notStored: games.length - added - duplicates };
+    return { added, duplicates, notStored };
   });
 }
 
-/** The outcome filter as SQL over the stored result and side. */
+/**
+ * The outcome filter as SQL over the stored result and side, derived from
+ * the domain's `outcomeFor` so the two cannot drift: the (side, result)
+ * pairs that give the outcome.
+ */
 function outcomeIs(outcome: PlayerOutcome): SQL {
-  const winResults = { white: '1-0', black: '0-1' } as const;
-  switch (outcome) {
-    case 'win':
-      return sql`(${importedGames.side} = 'white' and ${importedGames.result} = ${winResults.white}) or (${importedGames.side} = 'black' and ${importedGames.result} = ${winResults.black})`;
-    case 'loss':
-      return sql`(${importedGames.side} = 'white' and ${importedGames.result} = ${winResults.black}) or (${importedGames.side} = 'black' and ${importedGames.result} = ${winResults.white})`;
-    case 'draw':
-      return sql`${importedGames.result} = '1/2-1/2'`;
-    case 'unknown':
-      return sql`${importedGames.result} = '*'`;
-  }
+  const pairs = SIDES.flatMap((side) =>
+    GAME_RESULTS.filter((result) => outcomeFor(result, side) === outcome).map(
+      (result) =>
+        sql`(${importedGames.side} = ${side} and ${importedGames.result} = ${result})`,
+    ),
+  );
+  return sql`(${sql.join(pairs, sql` or `)})`;
 }
 
 const filtered = (playerId: string, f: GameFilter): SQL | undefined =>

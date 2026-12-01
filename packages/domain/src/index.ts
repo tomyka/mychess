@@ -225,6 +225,7 @@ export {
   GAMES_PER_PLAYER_MAX,
   importedGameFromRead,
   importedGameSchema,
+  ownGameNames,
   resolveSide,
   roomLeft,
   type GameRefusal,

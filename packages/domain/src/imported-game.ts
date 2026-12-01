@@ -15,9 +15,11 @@ import {
   type Side,
 } from '@mychess/chess';
 import { z } from 'zod';
+import type { Account } from './account';
 import {
   calendarDate,
   GAME_RESULTS,
+  isCalendarDay,
   singleLineText,
   type GameResult,
 } from './game-fields';
@@ -90,12 +92,22 @@ export function resolveSide(
 export const roomLeft = (stored: number): number =>
   Math.max(0, GAMES_PER_PLAYER_MAX - stored);
 
-/** A PGN `Date` tag (`2024.03.15`) as `YYYY-MM-DD`; null when partial or absent. */
+/**
+ * A PGN `Date` tag (`2024.03.15`) as `YYYY-MM-DD`; null when absent, partial
+ * (`2024.??.??`, `2024.00.00`) or not a day of the calendar (`2024.02.30`).
+ */
 function dayOf(date: string | undefined): string | null {
   const match = /^(\d{4})\.(\d{2})\.(\d{2})$/.exec(date?.trim() ?? '');
   if (match === null) return null;
-  return `${match[1] ?? ''}-${match[2] ?? ''}-${match[3] ?? ''}`;
+  const day = `${match[1] ?? ''}-${match[2] ?? ''}-${match[3] ?? ''}`;
+  return isCalendarDay(day) ? day : null;
 }
+
+/** The names the player goes by in a game: the display name and Lichess's. */
+export const ownGameNames = (
+  account: Pick<Account, 'displayName'>,
+  lichess: string | null,
+): string[] => [account.displayName, ...(lichess === null ? [] : [lichess])];
 
 const resultOf = (tag: string | undefined): GameResult =>
   GAME_RESULTS.find((r) => r === tag?.trim()) ?? '*';

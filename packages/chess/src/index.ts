@@ -32,6 +32,7 @@ export {
   isPlayerMove,
   moveKey,
   moveNags,
+  otherSide,
   parseMoveKey,
   playerKeys,
   splitMoveKey,

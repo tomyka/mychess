@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   calendarDate,
   GAME_RESULTS,
+  isCalendarDay,
   outcomeFor,
   singleLineText,
 } from './game-fields';
@@ -33,6 +34,19 @@ describe('singleLineText', () => {
       (bad) => text.safeParse(bad).error?.issues[0]?.message,
     );
     expect(messages).toEqual(bads.map(() => 'bad'));
+  });
+});
+
+describe('isCalendarDay', () => {
+  it.each([
+    ['2024-02-29', true],
+    ['2023-02-29', false],
+    ['2024-02-30', false],
+    ['2024-00-00', false],
+    ['2024-13-01', false],
+    ['2024-12-31', true],
+  ])('%s is %s', (text, expected) => {
+    expect(isCalendarDay(text)).toBe(expected);
   });
 });
 

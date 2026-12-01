@@ -8,6 +8,7 @@ import {
   gameFingerprint,
   gamePositions,
   PGN_LIMITS,
+  otherSide,
   readGames,
   type GamePosition,
   type GameSkipped,
@@ -43,6 +44,9 @@ import {
 import { z } from 'zod';
 import { getDb } from './db';
 import { refusalOf } from './parse-refusal';
+
+const PGN_UNREADABLE = 'pgn.unreadable';
+const PGN_TOO_LARGE = 'pgn.tooLarge';
 
 /** Why one game of an upload was not stored: a message-catalogue key. */
 type GameNotStoredReason =
@@ -83,11 +87,15 @@ export type AddGamesOutcome =
   | { readonly ok: true; readonly summary: AddGamesSummary }
   | { readonly ok: false; readonly refusal: AddGamesRefusal };
 
-const PGN_UNREADABLE = 'pgn.unreadable';
-const PGN_TOO_LARGE = 'pgn.tooLarge';
+/**
+ * The longest text the form field may carry, in characters: twice the byte
+ * limit, since the text arrives as a form field; the action re-checks the real
+ * byte limit through `readGames`.
+ */
+const FORM_TEXT_MAX = PGN_LIMITS.bytes * 2;
 
 const addInputSchema = z.object({
-  text: z.string(PGN_UNREADABLE).max(PGN_LIMITS.bytes * 2, PGN_TOO_LARGE),
+  text: z.string(PGN_UNREADABLE).max(FORM_TEXT_MAX, PGN_TOO_LARGE),
   side: z.enum(['auto', 'white', 'black'], PGN_UNREADABLE),
 });
 
@@ -95,12 +103,6 @@ const refuse = (refusal: AddGamesRefusal): AddGamesOutcome => ({
   ok: false,
   refusal,
 });
-
-/** The names the player goes by in a game: the display name and Lichess's. */
-export const ownGameNames = (
-  account: Account,
-  lichess: string | null,
-): string[] => [account.displayName, ...(lichess === null ? [] : [lichess])];
 
 /** "White vs Black" from the game's tags, `?` for a missing one. */
 function labelOf(game: ReadGame): string {
@@ -153,14 +155,24 @@ function prepare(
   };
 }
 
-/** The ready games the cap left out: the last `over`, which were not tried. */
-const overTheCap = (ready: readonly Ready[], over: number): GameNotStored[] =>
-  ready.slice(ready.length - over).map(({ game, label }) => ({
-    game,
-    label,
-    reason: 'games.limitReached',
-    limit: GAMES_PER_PLAYER_MAX,
-  }));
+/** The ready games the cap left out, named by their indexes among `ready`. */
+const overTheCap = (
+  ready: readonly Ready[],
+  indexes: readonly number[],
+): GameNotStored[] =>
+  indexes.flatMap((index) => {
+    const entry = ready[index];
+    if (entry === undefined) return [];
+    const { game, label } = entry;
+    return [
+      {
+        game,
+        label,
+        reason: 'games.limitReached',
+        limit: GAMES_PER_PLAYER_MAX,
+      },
+    ];
+  });
 
 const byGame = (a: GameNotStored, b: GameNotStored): number => a.game - b.game;
 
@@ -292,8 +304,7 @@ export async function flipGameSide(
 ): Promise<boolean> {
   const row = await getImportedGame(getDb(), account.id, id);
   if (row === undefined) return false;
-  const flipped: Side = row.side === 'white' ? 'black' : 'white';
-  return setImportedGameSide(getDb(), account.id, id, flipped);
+  return setImportedGameSide(getDb(), account.id, id, otherSide(row.side));
 }
 
 export const removeGame = (account: Account, id: string): Promise<boolean> =>

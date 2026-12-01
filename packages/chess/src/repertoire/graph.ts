@@ -7,6 +7,10 @@
 import { sideToMove } from '../position-key';
 
 export type Side = 'white' | 'black';
+
+/** The other side of the board. */
+export const otherSide = (side: Side): Side =>
+  side === 'white' ? 'black' : 'white';
 export type MarkColor = 'G' | 'R' | 'Y' | 'B';
 export interface Arrow {
   readonly from: string;

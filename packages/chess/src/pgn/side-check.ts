@@ -3,10 +3,8 @@
  * Black repertoire imported as White keeps White's first move and leaves
  * every other one out as a second answer, so most of its games lose moves.
  */
-import type { Side } from '../repertoire/graph';
+import { otherSide, type Side } from '../repertoire/graph';
 import { importPgn, type ImportedRepertoire, type Skipped } from './import-pgn';
-
-const OTHER: Readonly<Record<Side, Side>> = { white: 'black', black: 'white' };
 
 /** The file's games that lost at least one second answer, by number. */
 function gamesLosingAnswers(skipped: readonly Skipped[]): Set<number> {
@@ -38,7 +36,7 @@ export function suggestedSide(
 ): Side | null {
   const losing = gamesLosingAnswers(imported.skipped);
   if (losing.size * 2 <= gamesRead(imported, losing)) return null;
-  const other = OTHER[side];
+  const other = otherSide(side);
   const asOther = importPgn(text, other);
   return asOther.ok &&
     gamesLosingAnswers(asOther.value.skipped).size < losing.size
