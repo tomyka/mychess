@@ -63,8 +63,8 @@ type CoachNotes = ReturnType<typeof useNotesByMove>;
 
 /**
  * The coach's own note on the current move, under its comment: a card
- * from `lg`, a one-line strip below it. None at a chapter root or out of
- * a chapter: a coach note belongs to a move.
+ * from `lg`, a one-line strip below it. None at a variation root or out of
+ * a variation: a coach note belongs to a move.
  */
 function MoveCoachNote({
   data,
@@ -77,7 +77,7 @@ function MoveCoachNote({
 }): JSX.Element | null {
   const { state } = view;
   const move = state.path.at(-1);
-  if (state.chapterId === null || move === undefined) return null;
+  if (state.variationId === null || move === undefined) return null;
   const key = moveKey(move.from, move.san);
   const props = {
     target: {
@@ -89,7 +89,7 @@ function MoveCoachNote({
     onChange: (text: string) => {
       notes.set(key, text);
     },
-    move: pathMoveText(state.graph, state.chapterId, state.path, move),
+    move: pathMoveText(state.graph, state.variationId, state.path, move),
     playerName: data.player.displayName,
   };
   // Keyed by move: stepping drops an edit in progress.
@@ -102,7 +102,7 @@ function MoveCoachNote({
 }
 
 /**
- * What the coach sees in the panel: the chapters and the moves, the pen
+ * What the coach sees in the panel: the variations and the moves, the pen
  * on the moves carrying the coach's own note. The note itself sits under
  * the comment strip (MoveCoachNote), not here.
  */
@@ -118,7 +118,7 @@ function useSharedPanel(notes: CoachNotes): PanelContent {
 
 /**
  * A player's repertoire as the coach it is shared with sees it (R-42):
- * the board, chapters, moves, comments (R-102) and the coach's own notes
+ * the board, variations, moves, comments (R-102) and the coach's own notes
  * (R-125), with nothing that changes the repertoire. Laid out as the
  * owner's repertoire page (docs/design/repertoire-screen.md), with room
  * under the comment for the note.
@@ -128,11 +128,11 @@ export function SharedRepertoireView({
 }: {
   readonly data: SharedRepertoirePage;
 }): JSX.Element {
-  // A move the chapter lacks: the repertoire is the player's (R-42).
+  // A move the variation lacks: the repertoire is the player's (R-42).
   const view = useBrowseView(
     data.graph,
     data.repertoire.side,
-    'coach.shared.notInChapter',
+    'coach.shared.notInVariation',
   );
   const notes = useNotesByMove(data.notes);
   const panel = useSharedPanel(notes);

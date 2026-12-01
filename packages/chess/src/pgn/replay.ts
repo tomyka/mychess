@@ -40,14 +40,14 @@ export interface ReplayedMovetext {
 /** Why a game's movetext cannot be replayed. */
 export type ReplayRefusal =
   | { reason: 'pgn.illegalMove'; san: string }
-  | { reason: 'pgn.unbalancedVariation' }
-  | { reason: 'pgn.variationWithoutMove' };
+  | { reason: 'pgn.unbalancedSideline' }
+  | { reason: 'pgn.sidelineWithoutMove' };
 
 /**
- * A branch of the movetext being read (the main line or a variation): its
- * board, the position before its last move (where a nested variation
+ * A branch of the movetext being read (the main line or a sideline): its
+ * board, the position before its last move (where a nested sideline
  * branches from), that move's index in the replayed moves and the index of
- * the move it follows (where a nested variation's moves hang from), the
+ * the move it follows (where a nested sideline's moves hang from), the
  * index the branch's first move follows (`base`), and the comment
  * waiting for the branch's first move.
  */
@@ -97,7 +97,7 @@ function tryMove(board: Chess, san: string): Move | null {
 }
 
 /**
- * Replays movetext, following every variation: `(` opens a branch from the
+ * Replays movetext, following every sideline: `(` opens a branch from the
  * position before the current branch's last move, `)` resumes the
  * enclosing branch. The marks and prose of a comment attach to the move it
  * follows, or to the branch's first move when it comes before it. Comments
@@ -135,7 +135,7 @@ class Replay {
 
   finish(): ReplayRefusal | null {
     return this.enclosing.length > 0
-      ? { reason: 'pgn.unbalancedVariation' }
+      ? { reason: 'pgn.unbalancedSideline' }
       : null;
   }
 
@@ -195,7 +195,7 @@ class Replay {
 
   private open(): ReplayRefusal | null {
     const { fenBeforeLast: from, lastParent } = this.branch;
-    if (from === null) return { reason: 'pgn.variationWithoutMove' };
+    if (from === null) return { reason: 'pgn.sidelineWithoutMove' };
     this.enclosing.push(this.branch);
     this.branch = newBranch(from, lastParent);
     return null;
@@ -203,7 +203,7 @@ class Replay {
 
   private close(): ReplayRefusal | null {
     const outer = this.enclosing.pop();
-    if (outer === undefined) return { reason: 'pgn.unbalancedVariation' };
+    if (outer === undefined) return { reason: 'pgn.unbalancedSideline' };
     this.branch = outer;
     return null;
   }

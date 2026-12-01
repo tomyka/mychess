@@ -153,7 +153,7 @@ async function lineSans(d: Drill): Promise<string[]> {
  * The repertoire of the item asked (R-224): the title of a scoped session,
  * else the context line under the session's name (the whole line kept for
  * screen readers, the one `p` after the title), without its side and
- * chapter.
+ * variation.
  */
 export async function itemRepertoire(
   page: Page,
@@ -337,7 +337,7 @@ export async function setTrainingLimits(
   messages: Messages,
   limits: {
     sessionSize?: number;
-    chaptersPerDay?: number;
+    variationsPerDay?: number;
     learnArrows?: boolean;
   },
 ): Promise<void> {
@@ -348,10 +348,10 @@ export async function setTrainingLimits(
     await section
       .getByLabel(t.sessionSizeLabel, { exact: true })
       .fill(String(limits.sessionSize));
-  if (limits.chaptersPerDay !== undefined)
+  if (limits.variationsPerDay !== undefined)
     await section
-      .getByLabel(t.chaptersPerDayLabel, { exact: true })
-      .fill(String(limits.chaptersPerDay));
+      .getByLabel(t.variationsPerDayLabel, { exact: true })
+      .fill(String(limits.variationsPerDay));
   if (limits.learnArrows !== undefined)
     await section
       .getByRole('checkbox', { name: t.learnArrowsLabel })

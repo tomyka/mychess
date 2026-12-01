@@ -27,8 +27,8 @@ import {
 import { markSeenAction, setPersonalNoteAction } from './actions';
 import { ChangesSummary } from './changes-summary';
 
-/** What the board says for a move the chapter lacks: the coach's to change. */
-const NOT_IN_CHAPTER: MessageKey = 'assignment.notInChapter';
+/** What the board says for a move the variation lacks: the coach's to change. */
+const NOT_IN_VARIATION: MessageKey = 'assignment.notInVariation';
 
 /**
  * Beside "this is your coach's repertoire" (#320): the way to a Fork, a
@@ -74,8 +74,8 @@ interface AssignedViewProps {
    * R-228).
    */
   readonly training?: RepertoireTraining | null;
-  /** The chapter it opens on (`?chapter=`); none, or one it lacks, opens the list. */
-  readonly chapterId?: string | null;
+  /** The variation it opens on (`?variation=`); none, or one it lacks, opens the list. */
+  readonly variationId?: string | null;
 }
 
 /**
@@ -147,7 +147,7 @@ function useAssignedPanel(
 
 /**
  * A repertoire the player has from their coach (R-15, R-21): the board,
- * chapters and moves read-only, the coach's comments and the player's own
+ * variations and moves read-only, the coach's comments and the player's own
  * notes. Pause, Download PGN and "make my own copy" are on its Repertoire
  * screen (R-226). Opening it marks the version shown seen, so "Updated"
  * and the summary show once (R-133).
@@ -158,8 +158,8 @@ export function AssignedView(props: AssignedViewProps): JSX.Element {
   const view = useBrowseView(
     data.graph,
     data.repertoire.side,
-    NOT_IN_CHAPTER,
-    props.chapterId ?? null,
+    NOT_IN_VARIATION,
+    props.variationId ?? null,
   );
   const notes = useNotes(data.notes, (moveKey, text) =>
     setPersonalNoteAction({ repertoireId: id, moveKey, text }),
@@ -178,7 +178,7 @@ export function AssignedView(props: AssignedViewProps): JSX.Element {
       view={view}
       panel={panel}
       statusAction={(message: ScreenMessage) =>
-        message.key === NOT_IN_CHAPTER ? <ForkLink id={id} /> : null
+        message.key === NOT_IN_VARIATION ? <ForkLink id={id} /> : null
       }
     />
   );

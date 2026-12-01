@@ -1,9 +1,9 @@
 'use client';
 
 import {
-  chapterOf,
-  type Chapter,
-  type ChapterLearnState,
+  variationOf,
+  type Variation,
+  type VariationLearnState,
   type Standing,
 } from '@mychess/chess';
 import {
@@ -14,16 +14,16 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import type { ChapterNames } from '../../lib/chapter-label';
-import { ChapterHeading } from './chapter-heading';
-import { useChapterHistory } from './chapter-history';
-import { ChapterList, type ChapterBuilder } from './chapter-list';
+import type { VariationNames } from '../../lib/variation-label';
+import { VariationHeading } from './variation-heading';
+import { useVariationHistory } from './variation-history';
+import { VariationList, type VariationBuilder } from './variation-list';
 import type { CommentEditor } from './comment';
 import { MoveList, type MoveListProps } from './move-list';
 import type { RepertoireTraining } from '../../lib/repertoire-training';
 import { PositionBody, PositionEdit } from './position-body';
 import type { ScreenView } from './screen-state';
-import { learnTarget, OpenChapterLearn } from './learn-chapter-button';
+import { learnTarget, OpenVariationLearn } from './learn-variation-button';
 import type { RepertoireView } from './view';
 
 /**
@@ -36,7 +36,7 @@ interface PanelSummary {
    * status strip, or the coach's line with the player's name.
    */
   readonly line?: ReactNode;
-  /** Under it, over the chapters: an assignment's changes since the last visit. */
+  /** Under it, over the variations: an assignment's changes since the last visit. */
   readonly changes?: ReactNode;
 }
 
@@ -75,16 +75,16 @@ export interface PanelContent {
   readonly summary?: PanelSummary;
   readonly notes: PanelNotes;
   readonly comment?: PanelComment | undefined;
-  /** Builder mode: add, rename and delete chapters. */
-  readonly chapterBuilder?: ChapterBuilder | undefined;
-  /** What shows in place of the position in a repertoire without chapters. */
+  /** Builder mode: add, rename and delete variations. */
+  readonly variationBuilder?: VariationBuilder | undefined;
+  /** What shows in place of the position in a repertoire without variations. */
   readonly empty: ReactNode;
   /**
    * The player's training of it, as its loader gave it: while browsing,
-   * each chapter's standing (R-225, kept while paused, R-228) and, when
-   * they may train it now, each chapter's Learn chapter (R-272, R-275):
-   * the list's chapter in progress and refused rows, and the open
-   * chapter's button. Absent or null
+   * each variation's standing (R-225, kept while paused, R-228) and, when
+   * they may train it now, each variation's Learn variation (R-272, R-275):
+   * the list's variation in progress and refused rows, and the open
+   * variation's button. Absent or null
    * where the viewer does not train it.
    */
   readonly training?: RepertoireTraining | null | undefined;
@@ -92,13 +92,13 @@ export interface PanelContent {
 
 interface RepertoirePanelProps {
   readonly view: RepertoireView;
-  /** What titles the chapters (decision 17, R-158). */
-  readonly names: ChapterNames;
+  /** What titles the variations (decision 17, R-158). */
+  readonly names: VariationNames;
   readonly content: PanelContent;
 }
 
 /**
- * Under the move list: below `lg` the open chapter's Learn chapter while a
+ * Under the move list: below `lg` the open variation's Learn variation while a
  * player who may train it browses (R-275; on a desktop it ends the bar),
  * then the move's notes.
  */
@@ -108,7 +108,7 @@ function UnderMoves({
   content,
 }: {
   readonly state: RepertoireView['state'];
-  readonly names: ChapterNames;
+  readonly names: VariationNames;
   readonly content: PanelContent;
 }): JSX.Element {
   const move = state.path.at(-1);
@@ -117,9 +117,9 @@ function UnderMoves({
     <>
       {target === null ? null : (
         <div className="lg:hidden">
-          <OpenChapterLearn
+          <OpenVariationLearn
             target={target}
-            chapters={state.graph.chapters}
+            variations={state.graph.variations}
             names={names}
           />
         </div>
@@ -143,8 +143,8 @@ const MOVES_BOX =
 
 /**
  * Where focus goes when the panel changes view (WCAG 2.4.3): opening a
- * chapter lands on its heading, or on the empty state once the last
- * chapter went (R-111); "All chapters" on the row of the chapter just
+ * variation lands on its heading, or on the empty state once the last
+ * variation went (R-111); "All variations" on the row of the variation just
  * left. Not on the page's first render, which keeps focus where the
  * browser put it.
  */
@@ -156,7 +156,7 @@ function useViewFocus(view: ScreenView) {
   useEffect(() => {
     if (shown.current === view) return;
     shown.current = view;
-    if (view === 'chapter') (heading.current ?? empty.current)?.focus();
+    if (view === 'variation') (heading.current ?? empty.current)?.focus();
     else
       list.current
         ?.querySelector<HTMLElement>('button[aria-current="true"]')
@@ -166,42 +166,42 @@ function useViewFocus(view: ScreenView) {
 }
 
 /**
- * Whether a chapter has been open on this page: until then the list marks
- * no row current (the first load names none), after it the chapter left.
+ * Whether a variation has been open on this page: until then the list marks
+ * no row current (the first load names none), after it the variation left.
  */
-function useChapterOpened(view: ScreenView): boolean {
-  const [opened, setOpened] = useState(view === 'chapter');
-  // Set while rendering, so the list's first render after a chapter has it.
-  if (view === 'chapter' && !opened) setOpened(true);
+function useVariationOpened(view: ScreenView): boolean {
+  const [opened, setOpened] = useState(view === 'variation');
+  // Set while rendering, so the list's first render after a variation has it.
+  if (view === 'variation' && !opened) setOpened(true);
   return opened;
 }
 
-/** Each chapter's standing while a player who trains it browses (R-225). */
+/** Each variation's standing while a player who trains it browses (R-225). */
 const standingsOf = (
   state: RepertoireView['state'],
   content: PanelContent,
 ): Readonly<Record<string, Standing>> | undefined =>
-  state.mode === 'browse' ? content.training?.chapters : undefined;
+  state.mode === 'browse' ? content.training?.variations : undefined;
 
 /**
- * Each chapter's Learn chapter state while a player who may train it now
- * browses (R-270, R-275), for the list's chapter in progress and the
- * chapter to finish first on a refused row.
+ * Each variation's Learn variation state while a player who may train it now
+ * browses (R-270, R-275), for the list's variation in progress and the
+ * variation to finish first on a refused row.
  */
 const learnStatesOf = (
   state: RepertoireView['state'],
   content: PanelContent,
-): Readonly<Record<string, ChapterLearnState>> | undefined =>
+): Readonly<Record<string, VariationLearnState>> | undefined =>
   state.mode === 'browse'
     ? content.training?.trainable?.learnStates
     : undefined;
 
 /**
  * What scrolls in the panel (the frame's scroller): the view's summary
- * line and any changes since the last visit, then the chapter list
- * (R-275), or the open chapter: "All chapters", its title and progress, in
+ * line and any changes since the last visit, then the variation list
+ * (R-275), or the open variation: "All variations", its title and progress, in
  * builder mode the intro or the comment field, the moves, then below `lg`
- * Learn chapter and the move's notes. While browsing a chapter the comment strip
+ * Learn variation and the move's notes. While browsing a variation the comment strip
  * shows the intro and the comment just above this scroller, at every
  * width. The DOM order is the visual order, so Tab follows what the eye
  * sees (WCAG 2.4.3).
@@ -213,31 +213,31 @@ export function RepertoirePanel({
 }: RepertoirePanelProps): JSX.Element {
   const { state, dispatch } = view;
   const focus = useViewFocus(state.view);
-  const opened = useChapterOpened(state.view);
-  const allChapters = useChapterHistory(view);
+  const opened = useVariationOpened(state.view);
+  const allVariations = useVariationHistory(view);
   return (
     <>
       {content.summary?.line}
       {content.summary?.changes}
       {state.view === 'list' ? (
-        <ChapterList
-          chapters={state.graph.chapters}
-          chapterId={opened ? state.chapterId : null}
+        <VariationList
+          variations={state.graph.variations}
+          variationId={opened ? state.variationId : null}
           names={names}
-          onSelect={(chapterId) => {
-            dispatch({ type: 'chapter', chapterId });
+          onSelect={(variationId) => {
+            dispatch({ type: 'variation', variationId });
           }}
-          builder={content.chapterBuilder}
+          builder={content.variationBuilder}
           standings={standingsOf(state, content)}
           learnStates={learnStatesOf(state, content)}
           listRef={focus.list}
         />
       ) : (
-        <OpenChapter
+        <OpenVariation
           view={view}
           names={names}
           content={content}
-          onAll={allChapters}
+          onAll={allVariations}
           headingRef={focus.heading}
           emptyRef={focus.empty}
         />
@@ -247,10 +247,10 @@ export function RepertoirePanel({
 }
 
 /**
- * The chapter view: its heading over its body, or the view's empty state
- * in a repertoire without chapters (R-111).
+ * The variation view: its heading over its body, or the view's empty state
+ * in a repertoire without variations (R-111).
  */
-function OpenChapter({
+function OpenVariation({
   view,
   names,
   content,
@@ -259,20 +259,20 @@ function OpenChapter({
   emptyRef,
 }: {
   readonly view: RepertoireView;
-  readonly names: ChapterNames;
+  readonly names: VariationNames;
   readonly content: PanelContent;
-  /** "All chapters": back to the list (R-275, R-277). */
+  /** "All variations": back to the list (R-275, R-277). */
   readonly onAll: () => void;
   readonly headingRef: Ref<HTMLHeadingElement>;
-  /** Where focus lands once the last chapter went. */
+  /** Where focus lands once the last variation went. */
   readonly emptyRef: Ref<HTMLDivElement>;
 }): ReactNode {
   const { state } = view;
-  const chapter =
-    state.chapterId === null
+  const variation =
+    state.variationId === null
       ? undefined
-      : chapterOf(state.graph, state.chapterId);
-  if (chapter === undefined)
+      : variationOf(state.graph, state.variationId);
+  if (variation === undefined)
     return (
       <div ref={emptyRef} tabIndex={-1} className="focus:outline-none">
         {content.empty}
@@ -280,16 +280,16 @@ function OpenChapter({
     );
   return (
     <>
-      <ChapterHeading
-        chapters={state.graph.chapters}
-        chapter={chapter}
+      <VariationHeading
+        variations={state.graph.variations}
+        variation={variation}
         names={names}
-        standing={standingsOf(state, content)?.[chapter.id]}
+        standing={standingsOf(state, content)?.[variation.id]}
         onAll={onAll}
         headingRef={headingRef}
       />
-      <ChapterBody
-        chapter={chapter}
+      <VariationBody
+        variation={variation}
         view={view}
         names={names}
         content={content}
@@ -299,25 +299,25 @@ function OpenChapter({
 }
 
 /**
- * The current chapter's part of the scroller: in builder mode the intro or
+ * The current variation's part of the scroller: in builder mode the intro or
  * the comment field, the moves, then what goes under them.
  */
-function ChapterBody({
-  chapter,
+function VariationBody({
+  variation,
   view,
   names,
   content,
 }: {
-  readonly chapter: Chapter;
+  readonly variation: Variation;
   readonly view: RepertoireView;
-  readonly names: ChapterNames;
+  readonly names: VariationNames;
   readonly content: PanelContent;
 }): JSX.Element {
   const { state, dispatch } = view;
   return (
     <>
       <PositionEdit
-        intro={chapter.intro}
+        intro={variation.intro}
         move={state.path.at(-1) ?? null}
         mode={state.mode}
         commentEditor={content.comment?.editor}
@@ -325,7 +325,7 @@ function ChapterBody({
       <div data-moves="" className={MOVES_BOX}>
         <MoveList
           graph={state.graph}
-          chapterId={state.chapterId}
+          variationId={state.variationId}
           path={state.path}
           notedMoves={content.notes.byMove}
           noteKind={content.notes.kind}

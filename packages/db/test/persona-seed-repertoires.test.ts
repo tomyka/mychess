@@ -38,12 +38,12 @@ async function keysOf(
 
 describe('seedPersonas', () => {
   it(
-    "gives Dovydas his fork with the coach's chapters and his own five",
+    "gives Dovydas his fork with the coach's variations and his own five",
     async () => {
       await seedPersonas(db, NOW);
       const dovydas = await persona(db, 'persona-2000plus@mychess.test');
       const owned = await listRepertoires(db, dovydas.id);
-      expect(owned.map((r) => [r.name, r.chapters]).sort()).toEqual([
+      expect(owned.map((r) => [r.name, r.variations]).sort()).toEqual([
         ['Katalonų pradžia', 5],
         ['Katalonų pradžia: 8.a4 sistema', 1],
         ['Naidorfo variantas', 8],
@@ -120,7 +120,7 @@ describe('seedPersonas', () => {
 
 describe('seedPersonas imports (#332)', () => {
   it(
-    "imports Gabija's Taimanov from her PGN file, with its comments and variations (G-M1-3)",
+    "imports Gabija's Taimanov from her PGN file, with its comments and sidelines (G-M1-3)",
     async () => {
       await seedPersonas(db, NOW);
       const gabija = await persona(db, 'persona-1400-2000@mychess.test');
@@ -136,7 +136,7 @@ describe('seedPersonas imports (#332)', () => {
       // persona-taimanov.pgn (packages/chess/src/pgn/fixtures) has 9 move comments and 2 intros.
       expect(comments).toHaveLength(9);
       expect(comments).toContainEqual(['Bb4', 'jei 9.Na4, tai Be7']);
-      expect(graph?.chapters.filter((c) => c.intro !== null)).toHaveLength(2);
+      expect(graph?.variations.filter((c) => c.intro !== null)).toHaveLength(2);
       // The 7.Qf3 sideline the doc's fence leaves out.
       expect(graph?.moves.map((m) => m.san)).toContain('Qf3');
     },

@@ -1,5 +1,5 @@
-// Repertoires: the position-keyed graph, its chapters and the player's notes.
-import type { Arrow, ChapterNameSource, Circle } from '@mychess/chess';
+// Repertoires: the position-keyed graph, its variations and the player's notes.
+import type { Arrow, VariationNameSource, Circle } from '@mychess/chess';
 import { SIDES } from '@mychess/chess';
 import { sql } from 'drizzle-orm';
 import {
@@ -59,21 +59,21 @@ export const repertoires = pgTable(
   ],
 );
 
-/** A repertoire's chapters; `chapter_id` is the graph's id, unique per repertoire. */
-export const chapters = pgTable(
-  'chapters',
+/** A repertoire's variations; `variation_id` is the graph's id, unique per repertoire. */
+export const variations = pgTable(
+  'variations',
   {
     repertoireId: uuid('repertoire_id')
       .notNull()
       .references(() => repertoires.id, { onDelete: 'cascade' }),
-    chapterId: text('chapter_id').notNull(),
+    variationId: text('variation_id').notNull(),
     rootKey: text('root_key').notNull(),
-    nameSource: jsonb('name_source').$type<ChapterNameSource>().notNull(),
+    nameSource: jsonb('name_source').$type<VariationNameSource>().notNull(),
     intro: text('intro'),
-    /** The chapter's place in the repertoire's chapter list. */
+    /** The variation's place in the repertoire's variation list. */
     ord: integer('ord').notNull(),
   },
-  (t) => [primaryKey({ columns: [t.repertoireId, t.chapterId] })],
+  (t) => [primaryKey({ columns: [t.repertoireId, t.variationId] })],
 );
 
 /**
@@ -105,35 +105,35 @@ export const repertoireMoves = pgTable(
       t.fromKey,
       t.san,
     ),
-    // The target of move_chapters_move_fk.
+    // The target of move_variations_move_fk.
     unique('repertoire_moves_id_repertoire_unique').on(t.id, t.repertoireId),
   ],
 );
 
 /**
- * Which chapters hold a move (a move may be in several). Both foreign keys
- * carry `repertoire_id`, so a link's move and chapter are of one repertoire.
+ * Which variations hold a move (a move may be in several). Both foreign keys
+ * carry `repertoire_id`, so a link's move and variation are of one repertoire.
  */
-export const moveChapters = pgTable(
-  'move_chapters',
+export const moveVariations = pgTable(
+  'move_variations',
   {
     moveId: uuid('move_id').notNull(),
     repertoireId: uuid('repertoire_id').notNull(),
-    chapterId: text('chapter_id').notNull(),
+    variationId: text('variation_id').notNull(),
   },
   (t) => [
-    primaryKey({ columns: [t.moveId, t.chapterId] }),
+    primaryKey({ columns: [t.moveId, t.variationId] }),
     foreignKey({
-      name: 'move_chapters_move_fk',
+      name: 'move_variations_move_fk',
       columns: [t.moveId, t.repertoireId],
       foreignColumns: [repertoireMoves.id, repertoireMoves.repertoireId],
     }).onDelete('cascade'),
     foreignKey({
-      name: 'move_chapters_chapter_fk',
-      columns: [t.repertoireId, t.chapterId],
-      foreignColumns: [chapters.repertoireId, chapters.chapterId],
+      name: 'move_variations_variation_fk',
+      columns: [t.repertoireId, t.variationId],
+      foreignColumns: [variations.repertoireId, variations.variationId],
     }).onDelete('cascade'),
-    index('move_chapters_repertoire_idx').on(t.repertoireId),
+    index('move_variations_repertoire_idx').on(t.repertoireId),
   ],
 );
 

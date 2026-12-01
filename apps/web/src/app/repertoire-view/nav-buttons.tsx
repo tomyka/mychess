@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
 
 export interface NavButtonsProps {
-  /** At the chapter root: start and back are disabled. */
+  /** At the variation root: start and back are disabled. */
   readonly atRoot: boolean;
   /** At the end of the line: forward is disabled. */
   readonly atEnd: boolean;

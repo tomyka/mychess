@@ -1,8 +1,8 @@
 'use client';
 
 import {
-  chapterNumbering,
-  chapterTree,
+  variationNumbering,
+  variationTree,
   type RepertoireGraph,
   type RepertoireMove,
 } from '@mychess/chess';
@@ -25,7 +25,7 @@ import { lineTokens, pathId, type Token } from './move-rows';
 
 export interface MoveListProps {
   readonly graph: RepertoireGraph;
-  readonly chapterId: string | null;
+  readonly variationId: string | null;
   /** The moves to the shown position; its last one is the current move. */
   readonly path: readonly RepertoireMove[];
   /** The viewer's own notes by move key: Personal notes, or a coach's own. */
@@ -42,13 +42,13 @@ export interface MoveListProps {
    */
   readonly keptNoteMoves?: ReadonlySet<string> | undefined;
   readonly onGoto: (path: readonly RepertoireMove[]) => void;
-  /** Builder mode: an empty chapter asks for its first move. */
+  /** Builder mode: an empty variation asks for its first move. */
   readonly building?: boolean;
 }
 
 const NO_KEPT_NOTES: ReadonlySet<string> = new Set();
 
-/** Variations indent up to three levels; deeper ones keep that indent. */
+/** Sidelines indent up to three levels; deeper ones keep that indent. */
 const MAX_INDENT = 3;
 
 /**
@@ -139,7 +139,7 @@ function OpenToggle({
   );
 }
 
-/** "... N more" (R-261): a click opens the rest of the variation. */
+/** "... N more" (R-261): a click opens the rest of the sideline. */
 function MoreControl({
   item,
   context,
@@ -178,7 +178,7 @@ function FoldControl({
 }
 
 /** An alternative as a full-width block with a guide line, its moves inline. */
-function VariationBlock({
+function SidelineBlock({
   block,
   context,
 }: {
@@ -187,18 +187,18 @@ function VariationBlock({
 }): JSX.Element {
   return (
     <div
-      data-variation=""
+      data-sideline=""
       className={`flex w-full flex-wrap items-center gap-x-1 border-l-2 border-border text-sm ${block.depth < MAX_INDENT ? 'pl-3' : ''}`}
     >
       <Items
         items={block.items}
-        context={{ ...context, inVariationBlock: true }}
+        context={{ ...context, inSidelineBlock: true }}
       />
     </div>
   );
 }
 
-/** A variation block's items: its moves inline, wrapping, its runs nested. */
+/** A sideline block's items: its moves inline, wrapping, its runs nested. */
 function Items({
   items,
   context,
@@ -220,7 +220,7 @@ function Items({
             );
           case 'block':
             return (
-              <VariationBlock key={item.key} block={item} context={context} />
+              <SidelineBlock key={item.key} block={item} context={context} />
             );
           case 'more':
             return (
@@ -237,7 +237,7 @@ function Items({
 }
 
 /**
- * The main line written inline, wrapping; each run of variations breaks it
+ * The main line written inline, wrapping; each run of sidelines breaks it
  * into blocks, after which it goes on in a new line (R-254).
  */
 function MainLine({
@@ -261,9 +261,9 @@ function MainLine({
             ))}
           </div>
         ) : (
-          <div key={item.key} data-variations="" className="flex flex-col">
+          <div key={item.key} data-sidelines="" className="flex flex-col">
             {item.blocks.map((block) => (
-              <VariationBlock key={block.key} block={block} context={context} />
+              <SidelineBlock key={block.key} block={block} context={context} />
             ))}
           </div>
         ),
@@ -290,50 +290,50 @@ function useOpenKeys(): {
 
 const NO_KEYS: ReadonlySet<string> = new Set();
 
-/** A chapter's moves, its runs folded as the viewer left them. */
-function ChapterMoves({
+/** A variation's moves, its runs folded as the viewer left them. */
+function VariationMoves({
   tokens,
   context,
 }: {
   readonly tokens: readonly Token[];
-  readonly context: Omit<ListContext, 'onToggleOpen' | 'inVariationBlock'>;
+  readonly context: Omit<ListContext, 'onToggleOpen' | 'inSidelineBlock'>;
 }): JSX.Element {
   const { openKeys, onToggleOpen } = useOpenKeys();
   return (
     <MainLine
       items={moveListLayout(tokens, context.path, openKeys)}
-      context={{ ...context, onToggleOpen, inVariationBlock: false }}
+      context={{ ...context, onToggleOpen, inSidelineBlock: false }}
     />
   );
 }
 
 /**
- * The chapter's moves (docs/design/repertoire-screen.md, "The move list"):
- * the main line written inline, each run of variations an indented block
+ * The variation's moves (docs/design/repertoire-screen.md, "The move list"):
+ * the main line written inline, each run of sidelines an indented block
  * written inline, after which the main line goes on in a new line; a run
- * nested inside a variation is folded. Every move is a button in reading
+ * nested inside a sideline is folded. Every move is a button in reading
  * order; the current one is marked and kept in view.
  */
 export function MoveList(props: MoveListProps): JSX.Element {
   const t = useTranslations('repertoires');
-  const { graph, chapterId, path, notedMoves, onGoto } = props;
-  const tree = chapterId === null ? [] : chapterTree(graph, chapterId);
+  const { graph, variationId, path, notedMoves, onGoto } = props;
+  const tree = variationId === null ? [] : variationTree(graph, variationId);
   return (
     <section aria-label={t('moves.title')} className="flex flex-col">
-      {chapterId === null || tree.length === 0 ? (
+      {variationId === null || tree.length === 0 ? (
         <p className="text-fg-muted">
           {props.building === true
             ? t('builder.playFirst')
             : t('panel.noMoves')}
         </p>
       ) : (
-        // A new chapter starts with its runs folded.
-        <ChapterMoves
-          key={chapterId}
+        // A new variation starts with its runs folded.
+        <VariationMoves
+          key={variationId}
           tokens={lineTokens(tree, 0, [])}
           context={{
             graph,
-            numbering: chapterNumbering(graph, chapterId),
+            numbering: variationNumbering(graph, variationId),
             path,
             marksOf: marksFrom({
               notedMoves,

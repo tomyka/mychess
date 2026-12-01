@@ -41,7 +41,7 @@ const { db, client } = useTestDatabase();
 
 const D4 = moveKey(START_KEY, 'd4');
 const BLACK_SICILIAN = '1. e4 c5 2. Nf3 d6 *';
-/** Two Black games the Sicilian does not have: chapters c2 and c3 when merged. */
+/** Two Black games the Sicilian does not have: variations c2 and c3 when merged. */
 const BLACK_NEW_GAMES = '1. d4 Nf6 2. c4 e6 *\n\n1. c4 e5 2. Nc3 Nf6 *';
 
 function must<T>(value: T | undefined): T {
@@ -113,8 +113,8 @@ async function ownerGraph(
 async function rowVersions(): Promise<Map<string, string>> {
   const { rows } = await client.query<{ row: string; v: string }>(`
     select 'move ' || from_key || '|' || san as row, xmin::text as v from repertoire_moves
-    union all select 'chapter ' || chapter_id, xmin::text from chapters
-    union all select 'link ' || move_id || ' ' || chapter_id, xmin::text from move_chapters`);
+    union all select 'variation ' || variation_id, xmin::text from variations
+    union all select 'link ' || move_id || ' ' || variation_id, xmin::text from move_variations`);
   return new Map(rows.map((r) => [r.row, r.v]));
 }
 
@@ -163,7 +163,7 @@ describe('editRepertoire saves an edit (#276)', () => {
     expect(rest).toEqual({
       version: 2,
       changes: { added: [], removed: [], commentsChanged: 1 },
-      firstChapterId: null,
+      firstVariationId: null,
     });
     expect(canonical(graph)).toEqual(canonical(stored));
     expect(must(graph.moves.find((m) => m.san === 'd4')).comment).toBe('Best');
@@ -194,17 +194,17 @@ describe('editRepertoire saves an edit (#276)', () => {
     const id = await rokasLondon();
     const start = await ownerGraph(id);
     const bf4 = must(
-      start.moves.find((m) => m.san === 'Bf4' && m.chapters.includes('c1')),
+      start.moves.find((m) => m.san === 'Bf4' && m.variations.includes('c1')),
     );
     const remove: EditOp = {
       kind: 'removeMove',
-      chapterId: 'c1',
+      variationId: 'c1',
       from: bf4.from,
       san: 'Bf4',
     };
     const add: EditOp = {
       kind: 'addMove',
-      chapterId: 'c1',
+      variationId: 'c1',
       from: bf4.from,
       san: 'c4',
     };
@@ -220,7 +220,7 @@ describe('editRepertoire saves an edit (#276)', () => {
     expect(canonical(await ownerGraph(id))).toEqual(canonical(expected));
   });
 
-  it('saves the first chapter with its first move in one edit (R-111)', async () => {
+  it('saves the first variation with its first move in one edit (R-111)', async () => {
     await seedAccount(db, 'rokas', 'rokas@example.lt');
     const empty = emptyGraph('white');
     const id = await newRepertoire(db, {
@@ -232,7 +232,7 @@ describe('editRepertoire saves an edit (#276)', () => {
     });
     const first: EditOp = {
       kind: 'addMove',
-      chapterId: null,
+      variationId: null,
       from: START_KEY,
       san: 'e4',
     };
@@ -242,11 +242,11 @@ describe('editRepertoire saves an edit (#276)', () => {
     );
     expect(version).toBe(2);
     expect(graph).toEqual(expected);
-    expect(expected.chapters.map((c) => c.id)).toEqual(['c1']);
+    expect(expected.variations.map((c) => c.id)).toEqual(['c1']);
     expect(await ownerGraph(id)).toEqual(expected);
   });
 
-  it('adds an imported file as chapters after the existing ones and returns the first one added (R-101)', async () => {
+  it('adds an imported file as variations after the existing ones and returns the first one added (R-101)', async () => {
     await seedAccount(db, 'rokas', 'rokas@example.lt');
     const id = await stored(BLACK_SICILIAN, 'black');
     const saved = await edit(
@@ -257,9 +257,9 @@ describe('editRepertoire saves an edit (#276)', () => {
     );
     expect(saved).toMatchObject({
       ok: true,
-      value: { version: 2, firstChapterId: 'c2' },
+      value: { version: 2, firstVariationId: 'c2' },
     });
-    expect((await ownerGraph(id)).chapters.map((c) => c.id)).toEqual([
+    expect((await ownerGraph(id)).variations.map((c) => c.id)).toEqual([
       'c1',
       'c2',
       'c3',
@@ -271,14 +271,19 @@ describe('editRepertoire saves an edit (#276)', () => {
     const start = await ownerGraph(id);
     // 4... Bd6 (the opponent's) and 5. Bd3 (the player's) after 4. Nf3.
     const nf3 = must(
-      start.moves.find((m) => m.san === 'Nf3' && m.chapters.includes('c1')),
+      start.moves.find((m) => m.san === 'Nf3' && m.variations.includes('c1')),
     );
     const reply = unwrap(
       await edit(
         id,
         'rokas',
         1,
-        builder({ kind: 'addMove', chapterId: 'c1', from: nf3.to, san: 'Bd6' }),
+        builder({
+          kind: 'addMove',
+          variationId: 'c1',
+          from: nf3.to,
+          san: 'Bd6',
+        }),
       ),
     );
     expect(nothingChanged(reply.changes)).toBe(true);
@@ -288,7 +293,12 @@ describe('editRepertoire saves an edit (#276)', () => {
         id,
         'rokas',
         2,
-        builder({ kind: 'addMove', chapterId: 'c1', from: bd6.to, san: 'Bd3' }),
+        builder({
+          kind: 'addMove',
+          variationId: 'c1',
+          from: bd6.to,
+          san: 'Bd3',
+        }),
       ),
     );
     const changes = playerMoveChanges(reply.graph, answer.graph);
@@ -299,14 +309,18 @@ describe('editRepertoire saves an edit (#276)', () => {
     ]);
   });
 
-  it('records nothing for a chapter rename, and still bumps the version', async () => {
+  it('records nothing for a variation rename, and still bumps the version', async () => {
     const id = await rokasLondon();
     const saved = unwrap(
       await edit(
         id,
         'rokas',
         1,
-        builder({ kind: 'renameChapter', chapterId: 'c1', name: 'Pagrindai' }),
+        builder({
+          kind: 'renameVariation',
+          variationId: 'c1',
+          name: 'Pagrindai',
+        }),
       ),
     );
     expect(saved.version).toBe(2);
@@ -321,7 +335,12 @@ describe('editRepertoire saves an edit (#276)', () => {
       id,
       'rokas',
       1,
-      builder({ kind: 'addMove', chapterId: 'c1', from: START_KEY, san: 'd4' }),
+      builder({
+        kind: 'addMove',
+        variationId: 'c1',
+        from: START_KEY,
+        san: 'd4',
+      }),
     );
     expect(saved).toMatchObject({ ok: true, value: { version: 2 } });
     expect(canonical(await ownerGraph(id))).toEqual(before);
@@ -413,7 +432,7 @@ describe('editRepertoire refuses and writes nothing (#276 decision 3)', () => {
         1,
         builder({
           kind: 'addMove',
-          chapterId: 'c1',
+          variationId: 'c1',
           from: START_KEY,
           san: 'e5',
         }),
@@ -444,7 +463,7 @@ describe('editRepertoire refuses and writes nothing (#276 decision 3)', () => {
     const id = await rokasLondon();
     const held = await ownerGraph(id);
     expect(held.moves.some((m) => moveKey(m.from, m.san) === D4)).toBe(true);
-    for (const [chapterId, version] of [
+    for (const [variationId, version] of [
       ['c1', 1],
       ['c2', 2],
     ] as const)
@@ -455,7 +474,7 @@ describe('editRepertoire refuses and writes nothing (#276 decision 3)', () => {
           version,
           builder({
             kind: 'removeMove',
-            chapterId,
+            variationId,
             from: START_KEY,
             san: 'd4',
           }),
@@ -532,7 +551,7 @@ describe('editRepertoire reads the graph once, and only when the row allows the 
     const id = await rokasLondon();
     const texts = await statementsOf(() => edit(id, 'rokas', 1, comment('x')));
     expect(matching(texts, /^begin/i)).toHaveLength(1);
-    expect(matching(texts, /from "move_chapters"/)).toHaveLength(1);
+    expect(matching(texts, /from "move_variations"/)).toHaveLength(1);
   });
 
   it('reads no moves for a stale or a not-found edit', async () => {
@@ -569,7 +588,7 @@ const annotationsOf = (graph: RepertoireGraph) =>
     .sort(([a], [b]) => a.localeCompare(b));
 
 describe('editRepertoire: re-importing a file adds its comments and NAGs (#325, R-176)', () => {
-  it('adds them to the same moves without any, adding no chapter, as one recorded change', async () => {
+  it('adds them to the same moves without any, adding no variation, as one recorded change', async () => {
     await seedAccount(db, 'dovydas', 'dovydas@example.lt');
     const id = await stored(bare(KATALONU), 'white', 'dovydas');
     const before = await ownerGraph(id, 'dovydas');
@@ -585,9 +604,13 @@ describe('editRepertoire: re-importing a file adds its comments and NAGs (#325, 
       removed: [],
       commentsChanged: annotated.length,
     };
-    expect(saved).toMatchObject({ version: 2, firstChapterId: null, changes });
+    expect(saved).toMatchObject({
+      version: 2,
+      firstVariationId: null,
+      changes,
+    });
     const after = await ownerGraph(id, 'dovydas');
-    expect(after.chapters).toEqual(before.chapters);
+    expect(after.variations).toEqual(before.variations);
     expect(annotationsOf(after)).toEqual(annotated);
     expect(canonical(after)).toEqual(canonical(saved.graph));
     expect(await changeRows()).toEqual([

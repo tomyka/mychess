@@ -1,7 +1,7 @@
 /** The repertoire rows as zod parses them (parse at the edge), and the graph they make. */
 import {
   arrowSchema,
-  chapterNameSourceSchema,
+  variationNameSourceSchema,
   circleSchema,
   nagSchema,
   type RepertoireGraph,
@@ -9,11 +9,11 @@ import {
 } from '@mychess/chess';
 import { z } from 'zod';
 
-export const chapterRowsSchema = z.array(
+export const variationRowsSchema = z.array(
   z.object({
-    chapterId: z.string().min(1),
+    variationId: z.string().min(1),
     rootKey: z.string().min(1),
-    nameSource: chapterNameSourceSchema,
+    nameSource: variationNameSourceSchema,
     intro: z.string().nullable(),
   }),
 );
@@ -34,36 +34,36 @@ export const moveRowsSchema = z.array(
 );
 
 export const linkRowsSchema = z.array(
-  z.object({ moveId: z.uuid(), chapterId: z.string().min(1) }),
+  z.object({ moveId: z.uuid(), variationId: z.string().min(1) }),
 );
 
-type ChapterRow = z.infer<typeof chapterRowsSchema>[number];
+type VariationRow = z.infer<typeof variationRowsSchema>[number];
 type MoveRow = z.infer<typeof moveRowsSchema>[number];
 type LinkRow = z.infer<typeof linkRowsSchema>[number];
 
-/** The chapter ids each move is linked to, by move id. */
-function chaptersByMove(links: readonly LinkRow[]): Map<string, string[]> {
+/** The variation ids each move is linked to, by move id. */
+function variationsByMove(links: readonly LinkRow[]): Map<string, string[]> {
   const held = new Map<string, string[]>();
   for (const link of links)
-    held.set(link.moveId, [...(held.get(link.moveId) ?? []), link.chapterId]);
+    held.set(link.moveId, [...(held.get(link.moveId) ?? []), link.variationId]);
   return held;
 }
 
-/** The graph the rows hold: chapters and moves in `ord` order; a move's chapters in chapter order. */
+/** The graph the rows hold: variations and moves in `ord` order; a move's variations in variation order. */
 export function graphOf(
   side: Side,
-  chapterRows: readonly ChapterRow[],
+  variationRows: readonly VariationRow[],
   moveRows: readonly MoveRow[],
   links: readonly LinkRow[],
 ): RepertoireGraph {
-  const place = new Map(chapterRows.map((c, i) => [c.chapterId, i]));
-  const held = chaptersByMove(links);
+  const place = new Map(variationRows.map((c, i) => [c.variationId, i]));
+  const held = variationsByMove(links);
   const inOrder = (ids: readonly string[]) =>
     ids.toSorted((a, b) => (place.get(a) ?? 0) - (place.get(b) ?? 0));
   return {
     side,
-    chapters: chapterRows.map((c) => ({
-      id: c.chapterId,
+    variations: variationRows.map((c) => ({
+      id: c.variationId,
       rootKey: c.rootKey,
       intro: c.intro,
       nameSource: c.nameSource,
@@ -77,7 +77,7 @@ export function graphOf(
       circles: m.circles,
       comment: m.comment,
       nags: m.nags,
-      chapters: inOrder(held.get(m.id) ?? []),
+      variations: inOrder(held.get(m.id) ?? []),
     })),
   };
 }

@@ -310,7 +310,7 @@ describe('the assignment status on each progress row (#381)', () => {
 });
 
 describe('coachRepertoireProgress', () => {
-  it('drills an assignment down to chapters and lines', async () => {
+  it('drills an assignment down to variations and lines', async () => {
     const own = await learnAll('p', karoKan);
     const view = await coachRepertoireProgress(
       db,
@@ -322,8 +322,8 @@ describe('coachRepertoireProgress', () => {
     expect(view?.graph).toEqual(await graphRows(db, karoKan, 'white'));
     expect(view?.status?.forked).toBe(false);
     expect(view?.progress.counts.due).toBe(own);
-    expect(view?.progress.chapters.length).toBeGreaterThan(0);
-    expect(view?.progress.chapters[0]?.lines.length).toBeGreaterThan(0);
+    expect(view?.progress.variations.length).toBeGreaterThan(0);
+    expect(view?.progress.variations[0]?.lines.length).toBeGreaterThan(0);
   });
 
   it('shows a shared repertoire without a status', async () => {

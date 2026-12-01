@@ -1,22 +1,25 @@
 /** The repertoire's shapes as zod schemas, for parsing at the edges (db rows, edit requests). */
 import { z } from 'zod';
 import type { MoveChanges } from './changes';
-import { CHAPTER_ID, type RepertoireGraph } from './graph';
+import { VARIATION_ID, type RepertoireGraph } from './graph';
 import { NAG_MAX } from './nags';
 
 export const SIDES = ['white', 'black'] as const;
 export const sideSchema = z.enum(SIDES);
 
-/** The longest chapter id a request may name: far past any real chapter number. */
-const CHAPTER_ID_MAX = 20;
+/** The longest variation id a request may name: far past any real variation number. */
+const VARIATION_ID_MAX = 20;
 
 /**
- * A chapter id from a request (an edit's, a page's `?chapter=`, a learned
- * result's): the shape `nextChapterId` gives one. Its issues carry zod's
+ * A variation id from a request (an edit's, a page's `?variation=`, a learned
+ * result's): the shape `nextVariationId` gives one. Its issues carry zod's
  * own messages: an edge that shows or answers them wraps it with its
  * catalogue key.
  */
-export const chapterIdSchema = z.string().max(CHAPTER_ID_MAX).regex(CHAPTER_ID);
+export const variationIdSchema = z
+  .string()
+  .max(VARIATION_ID_MAX)
+  .regex(VARIATION_ID);
 const markColorSchema = z.enum(['G', 'R', 'Y', 'B']);
 
 const square = z.string().regex(/^[a-h][1-8]$/);
@@ -39,18 +42,18 @@ export const marksInputSchema = z.object({
   circles: z.array(circleSchema).max(MARKS_MAX),
 });
 
-export const chapterNameSourceSchema = z.discriminatedUnion('kind', [
+export const variationNameSourceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('custom'), name: z.string() }),
   z.object({ kind: z.literal('eco'), eco: z.string() }),
   z.object({ kind: z.literal('header'), name: z.string() }),
   z.object({ kind: z.literal('index'), number: z.number().int().positive() }),
 ]);
 
-const chapterSchema = z.object({
+const variationSchema = z.object({
   id: z.string().min(1),
   rootKey: z.string().min(1),
   intro: z.string().nullable(),
-  nameSource: chapterNameSourceSchema,
+  nameSource: variationNameSourceSchema,
 });
 
 const moveSchema = z.object({
@@ -63,12 +66,12 @@ const moveSchema = z.object({
   comment: z.string().nullable(),
   // A graph stored before NAGs were kept (R-175) has none.
   nags: z.array(nagSchema).default([]),
-  chapters: z.array(z.string().min(1)),
+  variations: z.array(z.string().min(1)),
 });
 
 const moveLinkSchema = z.object({
   moveKey: z.string().min(1),
-  chapterId: z.string().min(1),
+  variationId: z.string().min(1),
 });
 
 /**
@@ -84,6 +87,6 @@ export const moveChangesSchema = z.object({
 /** A whole repertoire graph, for parsing one stored as JSON (a fork offer's snapshot). */
 export const repertoireGraphSchema = z.object({
   side: sideSchema,
-  chapters: z.array(chapterSchema),
+  variations: z.array(variationSchema),
   moves: z.array(moveSchema),
 }) satisfies z.ZodType<RepertoireGraph>;

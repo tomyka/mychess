@@ -208,12 +208,12 @@ export function coachPlayerProgress(
 }
 
 /**
- * One player's progress on one repertoire, chapters and lines included,
+ * One player's progress on one repertoire, variations and lines included,
  * with its Coach view.
  */
 export interface RepertoireProgressView extends CoachView {
   readonly player: AccountRef;
-  /** Its graph as loaded, so the page titles its chapters without a second read. */
+  /** Its graph as loaded, so the page titles its variations without a second read. */
   readonly graph: RepertoireGraph;
   readonly progress: RepertoireProgress;
 }

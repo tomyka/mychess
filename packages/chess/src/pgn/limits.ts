@@ -10,7 +10,7 @@ export const PGN_LIMITS = {
   bytes: 2 * 1024 * 1024,
   games: 200,
   depth: 64,
-  /** Half-moves in the whole file, variations included (R-119). */
+  /** Half-moves in the whole file, sidelines included (R-119). */
   plies: 50_000,
 } as const;
 
@@ -46,7 +46,7 @@ const TOKEN =
  */
 const MOVE_START = /^(?:[A-Za-z]|0-0)/;
 
-/** The deepest variation nesting and the half-moves. */
+/** The deepest sideline nesting and the half-moves. */
 interface Scan {
   depth: number;
   maxDepth: number;
@@ -60,7 +60,7 @@ function follow(scan: Scan, token: string): void {
   else if (MOVE_START.test(token)) scan.plies++;
 }
 
-/** The deepest variation nesting and the half-moves, in one pass. */
+/** The deepest sideline nesting and the half-moves, in one pass. */
 function scanText(text: string): Scan {
   const scan: Scan = { depth: 0, maxDepth: 0, plies: 0 };
   for (const [token] of text.matchAll(TOKEN)) follow(scan, token);

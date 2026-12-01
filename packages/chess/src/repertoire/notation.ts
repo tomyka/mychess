@@ -4,7 +4,7 @@
 // "6... a6!? ⩲".
 import { sideToMove, START_KEY } from '../position-key';
 import {
-  chapterOf,
+  variationOf,
   type RepertoireGraph,
   type RepertoireMove,
   type Side,
@@ -81,29 +81,31 @@ export function numbering(rootKey: string): Numbering {
 export const START_NUMBERING: Numbering = numbering(START_KEY);
 
 /**
- * The numbering of chapter `chapterId`'s moves, from its root; from the
- * start position for a chapter `graph` does not have (one just removed).
+ * The numbering of variation `variationId`'s moves, from its root; from the
+ * start position for a variation `graph` does not have (one just removed).
  */
-export const chapterNumbering = (
+export const variationNumbering = (
   graph: RepertoireGraph,
-  chapterId: string,
-): Numbering => numbering(chapterOf(graph, chapterId)?.rootKey ?? START_KEY);
+  variationId: string,
+): Numbering =>
+  numbering(variationOf(graph, variationId)?.rootKey ?? START_KEY);
 
-/** `move`, the last of `path` from chapter `chapterId`'s root, apart. */
+/** `move`, the last of `path` from variation `variationId`'s root, apart. */
 export const pathMoveParts = (
   graph: RepertoireGraph,
-  chapterId: string,
+  variationId: string,
   path: readonly RepertoireMove[],
   move: NumberedSan,
-): MoveParts => chapterNumbering(graph, chapterId).parts(path.length - 1, move);
+): MoveParts =>
+  variationNumbering(graph, variationId).parts(path.length - 1, move);
 
-/** `move`, the last of `path` from chapter `chapterId`'s root: "6... a6!?". */
+/** `move`, the last of `path` from variation `variationId`'s root: "6... a6!?". */
 export const pathMoveText = (
   graph: RepertoireGraph,
-  chapterId: string,
+  variationId: string,
   path: readonly RepertoireMove[],
   move: NumberedSan,
-): string => numberedMoveText(pathMoveParts(graph, chapterId, path, move));
+): string => numberedMoveText(pathMoveParts(graph, variationId, path, move));
 
 /**
  * `san`, `side`'s move at full move `fullMove`, as every numbered move is
@@ -124,7 +126,7 @@ export const numberedMove = (
 const FROM_LATER = '…';
 
 /**
- * "1. e4! c6 2. d4": a line's moves from a chapter's root as one string,
+ * "1. e4! c6 2. d4": a line's moves from a variation's root as one string,
  * each with its signs (R-268), a number before the first move written and
  * before every White move. From `fromPly` on, it starts with "…" and keeps
  * the root's numbering: "… 2. d4 d5".
@@ -157,7 +159,7 @@ function sharedLength(lines: readonly (readonly NumberedSan[])[]): number {
 }
 
 /**
- * A chapter's trunk: the moves all its lines share, less one so every line
+ * A variation's trunk: the moves all its lines share, less one so every line
  * keeps at least its last move; none for a lone line.
  */
 function trunkLength(lines: readonly (readonly NumberedSan[])[]): number {
@@ -167,8 +169,8 @@ function trunkLength(lines: readonly (readonly NumberedSan[])[]): number {
 }
 
 /**
- * Each of a chapter's lines (moves from the chapter root) written from where
- * it leaves the chapter's trunk, numbered from the root: "… 5. a4 Bf5"
+ * Each of a variation's lines (moves from the variation root) written from where
+ * it leaves the variation's trunk, numbered from the root: "… 5. a4 Bf5"
  * rather than the whole line from move 1. A lone line is written whole.
  */
 export function lineTextsFromTrunk(

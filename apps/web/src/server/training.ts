@@ -40,7 +40,7 @@ import {
 import { cache } from 'react';
 import type { RepertoireTraining, TrainNow } from '../lib/repertoire-training';
 import type { TrainingData } from '../lib/training-data';
-import { chapterTitlesOf } from './chapter-names';
+import { variationTitlesOf } from './variation-names';
 import { getDb } from './db';
 
 /** The training data the snapshot holds: all of it but the coach notes. */
@@ -99,7 +99,7 @@ async function readSnapshot(
  * server reads a snapshot into a day. The page gets it as chess's plain
  * day (dayToPlain), so the browser decodes this same day. Its limits are
  * the player's session size over every repertoire and none over one
- * (reviewLimits: R-62, R-278); its Allowance and open chapters the
+ * (reviewLimits: R-62, R-278); its Allowance and open variations the
  * snapshot's (R-269, R-270).
  */
 const snapshotDay = (
@@ -115,7 +115,7 @@ const snapshotDay = (
   tracked: snapshot.tracked,
   knownWithoutLearning: snapshot.knownWithoutLearning,
   allowance: snapshot.allowance,
-  openChapters: snapshot.openChapters,
+  openVariations: snapshot.openVariations,
   limits: reviewLimits(snapshot.settings.sessionSize, scope),
 });
 
@@ -134,7 +134,7 @@ function dataEntry(entry: SnapshotEntry): TrainingData['entries'][number] {
     side,
     active: repertoire.active,
     graph: repertoire.graph,
-    chapterTitles: chapterTitlesOf(repertoire.graph),
+    variationTitles: variationTitlesOf(repertoire.graph),
   };
   if (entry.kind === 'own') return { ...base, kind: 'own' };
   if (entry.coachName === null)
@@ -219,13 +219,13 @@ export interface TodaySummary extends TrainingCounts {
   readonly minutes: number;
   /** The earliest Review due after now, or null. */
   readonly nextDue: Date | null;
-  /** The repertoire and chapter the hero's Learn teaches (R-239, R-273), or null when none may learn. */
+  /** The repertoire and variation the hero's Learn teaches (R-239, R-273), or null when none may learn. */
   readonly learn: NextLearn | null;
 }
 
 /**
  * The session account's Today summary over every repertoire they train
- * (R-142): every due move, not a session's worth, and the chapter the next
+ * (R-142): every due move, not a session's worth, and the variation the next
  * repertoire that may learn one teaches today, with its new moves and that
  * repertoire (R-239, R-273). Cheap enough for the shell's badge on every
  * page: it computes no rows.
@@ -268,16 +268,16 @@ function trainNow(entry: SnapshotEntry, day: TrainingDay, now: Date): TrainNow {
   };
 }
 
-/** The standing of a repertoire's `progress` and of each of its chapters. */
+/** The standing of a repertoire's `progress` and of each of its variations. */
 function standingsOf(
   progress: RepertoireProgress,
-): Pick<RepertoireTraining, 'standing' | 'chapters'> {
+): Pick<RepertoireTraining, 'standing' | 'variations'> {
   return {
     standing: standingOf(progress),
-    chapters: Object.fromEntries(
-      progress.chapters.map((chapter) => [
-        chapter.chapter.id,
-        standingOf(chapter),
+    variations: Object.fromEntries(
+      progress.variations.map((variation) => [
+        variation.variation.id,
+        standingOf(variation),
       ]),
     ),
   };

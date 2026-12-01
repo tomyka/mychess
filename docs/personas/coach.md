@@ -58,7 +58,7 @@ He owns and assigns tier-fitting repertoires; full lines are in each player's pe
 | "Atmestas valdovės gambitas" (QGD) | Black | Rokas | Individual, deadline 2026-11-01, not started: overdue |
 | "Valdovės gambitas" (Queen's Gambit) | White | Gabija | Individual, deadline 2026-12-15 |
 | "Slavų gynyba" (Slav Defence) | Black | Gabija | Individual, deadline 2026-11-30 |
-| "Naidorfo variantas" (Najdorf: English Attack 6...e5, 6.Bg5 and 6.Be2 chapters) | Black | Dovydas | Individual; Dovydas has forked it |
+| "Naidorfo variantas" (Najdorf: English Attack 6...e5, 6.Bg5 and 6.Be2 variations) | Black | Dovydas | Individual; Dovydas has forked it |
 | "Naidorfo variantas: 6.Be3 e6" (Najdorf: English Attack 6...e6) | Black | Dovydas | Individual; a second answer to 6.Be3, kept in its own repertoire (R-54) |
 | "Karo-Kan gynyba: pagrindai" (Caro-Kann basics) | Black | Group "Šeštadienio grupė" | Group assignment, deadline 2026-12-20 |
 

@@ -1,15 +1,15 @@
 // #381 (plan Task 14, steps 3 and 4) and #415 (R-253 to R-256): the
 // repertoire page's layout as a player meets it. The page opens on the
-// chapter list with no moves, and a chapter opened from it is headed
+// variation list with no moves, and a variation opened from it is headed
 // "Ch 1/8 · <title>" (R-275); the browser's Back returns from it to the
 // list and Forward reopens it (R-277); the comment strip stays pinned while
 // the board row steps; there is no "I know this" (R-274); the steps sit
 // in the bar under the board on a desktop (R-253); choosing a move there
 // scrolls only the move list's box, never the page (finding 8), and the
 // page never scrolls at all; a
-// variation nested in a variation folds into a "+N" badge (R-255, R-262).
+// sideline nested in a sideline folds into a "+N" badge (R-255, R-262).
 // #419's move list and bar are in repertoire-clarity.spec.ts. Rokas's
-// Italian (docs/personas/u1400.md), Dovydas's long chapter
+// Italian (docs/personas/u1400.md), Dovydas's long variation
 // (docs/personas/2000plus.md) and Gabija's Taimanov
 // (docs/personas/1400-2000.md).
 import { ecoName } from '@mychess/chess';
@@ -24,21 +24,21 @@ import {
   type Box,
 } from './support/page-layout';
 import {
-  chapterLine,
+  variationLine,
   chip,
-  chooseChapter,
-  chooseChapterAt,
-  chapterHeading,
-  openChapters,
+  chooseVariation,
+  chooseVariationAt,
+  variationHeading,
+  openVariations,
   distinctTitle,
   plural,
 } from './support/repertoires';
 import {
   ITALIAN,
   ITALIAN_PGN,
-  dovydasWithLongChapter,
+  dovydasWithLongVariation,
   italian,
-  longChapter,
+  longVariation,
 } from './support/training-cast';
 
 /** Rokas's coach's comment on 3.Bc4 of the Pianissimo (fixtures/italiskoji.pgn). */
@@ -48,8 +48,8 @@ const BC4_COMMENT = 'Rikis taikosi į f7 langelį.';
 const TAIMANOV = 'Taimanovas';
 const TAIMANOV_PGN = fixture('taimanov.pgn');
 /**
- * Her English Attack chapter (its R-158 title), whose 7.Bd3 variation
- * holds a variation of its own, 8.Qe2 b5 for 8.O-O: one line, folded
+ * Her English Attack variation (its R-158 title), whose 7.Bd3 sideline
+ * holds a sideline of its own, 8.Qe2 b5 for 8.O-O: one line, folded
  * (R-255).
  */
 const ENGLISH_ATTACK = distinctTitle(en, {
@@ -59,19 +59,19 @@ const ENGLISH_ATTACK = distinctTitle(en, {
 });
 
 /**
- * The page opens on the chapter list, with no moves and no chapter
+ * The page opens on the variation list, with no moves and no variation
  * heading; the first row opens the Pianissimo, headed "Ch 1/8 ·" (R-275).
  */
 async function openFirstFromList(page: Page): Promise<void> {
-  const list = await openChapters(page);
+  const list = await openVariations(page);
   await expect(list.getByRole('listitem')).toHaveCount(
-    italian.graph.chapters.length,
+    italian.graph.variations.length,
   );
-  await expect(chapterHeading(page)).toHaveCount(0);
+  await expect(variationHeading(page)).toHaveCount(0);
   await expect(chip(page, '1... e5')).toHaveCount(0);
-  await chooseChapterAt(page, 0);
-  await expect(chapterHeading(page)).toContainText(
-    chapterLine(en, 1, italian.graph.chapters.length),
+  await chooseVariationAt(page, 0);
+  await expect(variationHeading(page)).toContainText(
+    variationLine(en, 1, italian.graph.variations.length),
   );
 }
 
@@ -99,29 +99,29 @@ async function stepToCommentedMove(page: Page): Promise<void> {
 }
 
 /**
- * The browser's Back returns from the open chapter to the list, the row
- * of the chapter left focused, and Forward reopens it at its root (R-277).
+ * The browser's Back returns from the open variation to the list, the row
+ * of the variation left focused, and Forward reopens it at its root (R-277).
  */
 async function backAndForward(page: Page): Promise<void> {
-  const t = en.repertoires.chapters;
+  const t = en.repertoires.variations;
   const list = page.getByRole('list', { name: t.title, exact: true });
   await page.goBack();
   await expect(list).toBeVisible();
-  await expect(chapterHeading(page)).toHaveCount(0);
-  await expect(page).not.toHaveURL(/[?&]chapter=/u);
+  await expect(variationHeading(page)).toHaveCount(0);
+  await expect(page).not.toHaveURL(/[?&]variation=/u);
   await expect(
     list.getByRole('listitem').first().getByRole('button').first(),
   ).toBeFocused();
   await page.goForward();
-  await expect(chapterHeading(page)).toContainText(
-    chapterLine(en, 1, italian.graph.chapters.length),
+  await expect(variationHeading(page)).toContainText(
+    variationLine(en, 1, italian.graph.variations.length),
   );
-  await expect(page).toHaveURL(/[?&]chapter=/u);
+  await expect(page).toHaveURL(/[?&]variation=/u);
   await expect(chip(page, '1... e5')).toBeVisible();
   await expect(list).toHaveCount(0);
 }
 
-/** Saves `text` as the comment on the open chapter's first move, in Edit. */
+/** Saves `text` as the comment on the open variation's first move, in Edit. */
 async function saveFirstMoveComment(page: Page, text: string): Promise<void> {
   const t = en.repertoires;
   const edit = page.getByRole('switch', { name: t.mode.build, exact: true });
@@ -141,10 +141,10 @@ async function saveFirstMoveComment(page: Page, text: string): Promise<void> {
 }
 
 /**
- * Next's refresh with a chapter open (the repertoire's rename is on its
+ * Next's refresh with a variation open (the repertoire's rename is on its
  * Repertoire screen, another page): another window saves first, this
  * one's save is refused as stale, and Reload refreshes the page, which,
- * keyed by version, mounts afresh on the chapter at `url` (R-277).
+ * keyed by version, mounts afresh on the variation at `url` (R-277).
  */
 async function refreshOnStale(page: Page, url: string): Promise<void> {
   const other = await page.context().newPage();
@@ -164,47 +164,56 @@ async function refreshOnStale(page: Page, url: string): Promise<void> {
     .first()
     .click();
   await expect(stale).toHaveCount(0);
-  await expect(chapterHeading(page)).toBeVisible();
+  await expect(variationHeading(page)).toBeVisible();
   await expect(page).toHaveURL(url);
 }
 
 /**
- * After All chapters, a second chapter gets its own entry over the list:
- * Back shows the list, Forward that chapter with its URL (R-277). A save
- * in Edit mode keeps the URL on the chapter, and so does Next's refresh;
- * All chapters then returns to the list, the only entry under the
- * chapter's.
+ * After All variations, a second variation gets its own entry over the list:
+ * Back shows the list, Forward that variation with its URL (R-277). A save
+ * in Edit mode keeps the URL on the variation, and so does Next's refresh;
+ * All variations then returns to the list, the only entry under the
+ * variation's.
  */
-async function secondChapterHistory(page: Page): Promise<void> {
+async function secondVariationHistory(page: Page): Promise<void> {
   const t = en.repertoires;
-  const count = italian.graph.chapters.length;
-  const list = page.getByRole('list', { name: t.chapters.title, exact: true });
-  await chooseChapterAt(page, 1);
-  await expect(chapterHeading(page)).toContainText(chapterLine(en, 2, count));
-  await expect(page).toHaveURL(/[?&]chapter=/u);
+  const count = italian.graph.variations.length;
+  const list = page.getByRole('list', {
+    name: t.variations.title,
+    exact: true,
+  });
+  await chooseVariationAt(page, 1);
+  await expect(variationHeading(page)).toContainText(
+    variationLine(en, 2, count),
+  );
+  await expect(page).toHaveURL(/[?&]variation=/u);
   const second = page.url();
   await page.goBack();
   await expect(list).toBeVisible();
-  await expect(chapterHeading(page)).toHaveCount(0);
+  await expect(variationHeading(page)).toHaveCount(0);
   await page.goForward();
-  await expect(chapterHeading(page)).toContainText(chapterLine(en, 2, count));
+  await expect(variationHeading(page)).toContainText(
+    variationLine(en, 2, count),
+  );
   await expect(page).toHaveURL(second);
   await saveFirstMoveComment(page, BC4_COMMENT);
   await expect(page.getByText(t.builder.commentSaved)).toBeVisible();
   await expect(page).toHaveURL(second);
   await refreshOnStale(page, second);
-  // All chapters goes back over the chapter's entry, even after Next's
+  // All variations goes back over the variation's entry, even after Next's
   // refresh: the list's is the only one, so one more Back leaves it.
-  await page.getByRole('button', { name: t.chapters.all, exact: true }).click();
+  await page
+    .getByRole('button', { name: t.variations.all, exact: true })
+    .click();
   await expect(list).toBeVisible();
-  await expect(page).not.toHaveURL(/[?&]chapter=/u);
+  await expect(page).not.toHaveURL(/[?&]variation=/u);
   const listUrl = page.url();
   await page.goBack();
   await expect(page).not.toHaveURL(listUrl);
 }
 
 test(
-  '#381, R-275, R-277: the page opens on the chapter list; Back returns from a chapter to it, Forward reopens it; in a chapter, stepping with the board row keeps the comment strip in view; no I know this (R-274)',
+  '#381, R-275, R-277: the page opens on the variation list; Back returns from a variation to it, Forward reopens it; in a variation, stepping with the board row keeps the comment strip in view; no I know this (R-274)',
   { tag: '@mobile' },
   async ({ page, request }) => {
     test.setTimeout(180_000);
@@ -214,7 +223,7 @@ test(
       side: 'white',
       name: ITALIAN,
     });
-    // Afresh, not on the chapter the import links to.
+    // Afresh, not on the variation the import links to.
     await page.goto(page.url().replace(/\?.*$/, ''));
     await openFirstFromList(page);
     await stepToCommentedMove(page);
@@ -222,18 +231,18 @@ test(
     await expect(
       page.getByRole('button', { name: 'I know this', exact: true }),
     ).toHaveCount(0);
-    await secondChapterHistory(page);
+    await secondVariationHistory(page);
   },
 );
 
-test('#381 finding 8: choosing the last move of a long chapter does not scroll the page', async ({
+test('#381 finding 8: choosing the last move of a long variation does not scroll the page', async ({
   page,
   request,
   isMobile,
 }) => {
   test.skip(isMobile, 'on a phone the panel, not the move list, scrolls');
   test.setTimeout(180_000);
-  await dovydasWithLongChapter(page, request);
+  await dovydasWithLongVariation(page, request);
   const moves = page.getByRole('region', {
     name: en.repertoires.moves.title,
     exact: true,
@@ -241,8 +250,8 @@ test('#381 finding 8: choosing the last move of a long chapter does not scroll t
   const box = page.locator('[data-moves]');
   const chips = moves.getByRole('button');
   // Every move is a chip: no run is nested, so none is folded (R-255).
-  await expect(chips).toHaveCount(longChapter.graph.moves.length);
-  // A chapter longer than its box, which scrolls on its own.
+  await expect(chips).toHaveCount(longVariation.graph.moves.length);
+  // A variation longer than its box, which scrolls on its own.
   expect(
     await box.evaluate((node) => node.scrollHeight > node.clientHeight),
   ).toBe(true);
@@ -285,7 +294,7 @@ test('#415 R-253: on a desktop the steps sit in the bar under the board, and the
   test.skip(isMobile, 'the bar under the board is the desktop layout');
   test.setTimeout(180_000);
   await page.setViewportSize(DESKTOPS[0]);
-  await dovydasWithLongChapter(page, request);
+  await dovydasWithLongVariation(page, request);
   const t = en.repertoires;
   const steps = [t.nav.start, t.nav.back, t.nav.forward].map((name) =>
     page.getByRole('button', { name, exact: true }),
@@ -293,7 +302,7 @@ test('#415 R-253: on a desktop the steps sit in the bar under the board, and the
   await chip(page, '1. b4').click();
   const board = await boxOf(page.locator('cg-board'));
   for (const control of steps) await expectUnderBoard(board, control);
-  // Browsing, then in Edit mode, with the long chapter in the panel.
+  // Browsing, then in Edit mode, with the long variation in the panel.
   for (const size of DESKTOPS) {
     await page.setViewportSize(size);
     await expectNoPageScroll(page);
@@ -306,7 +315,7 @@ test('#415 R-253: on a desktop the steps sit in the bar under the board, and the
 });
 
 test(
-  '#415 R-255, #419 R-262: a variation inside a variation folds into a +N badge named N more lines, opens and folds on a click, and stays open while the current move is in it',
+  '#415 R-255, #419 R-262: a sideline inside a sideline folds into a +N badge named N more lines, opens and folds on a click, and stays open while the current move is in it',
   { tag: '@mobile' },
   async ({ page, request }) => {
     test.setTimeout(180_000);
@@ -316,7 +325,7 @@ test(
       side: 'black',
       name: TAIMANOV,
     });
-    await chooseChapter(page, ENGLISH_ATTACK);
+    await chooseVariation(page, ENGLISH_ATTACK);
     const t = en.repertoires.moves;
     const moves = page.getByRole('region', { name: t.title, exact: true });
     const more = moves.getByRole('button', {
@@ -325,7 +334,7 @@ test(
     });
     const fold = moves.getByRole('button', { name: t.fold, exact: true });
     const nested = chip(page, '8. Qe2');
-    // The first-level variation shows; the one inside it is folded.
+    // The first-level sideline shows; the one inside it is folded.
     await expect(chip(page, '7. Bd3')).toBeVisible();
     await expect(chip(page, '8. O-O')).toBeVisible();
     await expect(more).toHaveAttribute('aria-expanded', 'false');

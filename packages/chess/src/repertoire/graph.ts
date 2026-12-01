@@ -24,17 +24,17 @@ export interface Marks {
   readonly circles: readonly Circle[];
 }
 
-export type ChapterNameSource =
+export type VariationNameSource =
   | { readonly kind: 'custom'; readonly name: string }
   | { readonly kind: 'eco'; readonly eco: string }
   | { readonly kind: 'header'; readonly name: string }
   | { readonly kind: 'index'; readonly number: number };
 
-export interface Chapter {
+export interface Variation {
   readonly id: string;
   readonly rootKey: string;
   readonly intro: string | null;
-  readonly nameSource: ChapterNameSource;
+  readonly nameSource: VariationNameSource;
 }
 
 export interface RepertoireMove {
@@ -51,19 +51,19 @@ export interface RepertoireMove {
    * duplicates; `nags.ts` gives the glyphs shown for them.
    */
   readonly nags: readonly number[];
-  readonly chapters: readonly string[];
+  readonly variations: readonly string[];
 }
 
 export interface RepertoireGraph {
   readonly side: Side;
-  readonly chapters: readonly Chapter[];
+  readonly variations: readonly Variation[];
   readonly moves: readonly RepertoireMove[];
 }
 
-/** A new repertoire of `side`: no chapters and no moves yet. */
+/** A new repertoire of `side`: no variations and no moves yet. */
 export const emptyGraph = (side: Side): RepertoireGraph => ({
   side,
-  chapters: [],
+  variations: [],
   moves: [],
 });
 
@@ -121,29 +121,29 @@ export function moveNags(
   return (key) => byKey.get(key)?.nags ?? [];
 }
 
-/** The chapter with this id, if the repertoire has one. */
-export function chapterOf(
+/** The variation with this id, if the repertoire has one. */
+export function variationOf(
   graph: RepertoireGraph,
-  chapterId: string,
-): Chapter | undefined {
-  return graph.chapters.find((c) => c.id === chapterId);
+  variationId: string,
+): Variation | undefined {
+  return graph.variations.find((c) => c.id === variationId);
 }
 
-/** A chapter id: `c` and its number (`nextChapterId`); `chapterIdSchema` reads one. */
-export const CHAPTER_ID = /^c([1-9]\d*)$/;
+/** A variation id: `c` and its number (`nextVariationId`); `variationIdSchema` reads one. */
+export const VARIATION_ID = /^c([1-9]\d*)$/;
 
-/** A chapter id no chapter of `chapters` has: `c` and the next number. */
-export function nextChapterId(
-  chapters: readonly Pick<Chapter, 'id'>[],
+/** A variation id no variation of `variations` has: `c` and the next number. */
+export function nextVariationId(
+  variations: readonly Pick<Variation, 'id'>[],
 ): string {
-  const used = chapters.map((c) => Number(CHAPTER_ID.exec(c.id)?.[1] ?? 0));
+  const used = variations.map((c) => Number(VARIATION_ID.exec(c.id)?.[1] ?? 0));
   return `c${String(Math.max(0, ...used) + 1)}`;
 }
 
-/** The number a new "Chapter N" takes: past every chapter and every number used. */
-export function nextChapterNumber(chapters: readonly Chapter[]): number {
-  const numbers = chapters.flatMap((c) =>
+/** The number a new "Variation N" takes: past every variation and every number used. */
+export function nextVariationNumber(variations: readonly Variation[]): number {
+  const numbers = variations.flatMap((c) =>
     c.nameSource.kind === 'index' ? [c.nameSource.number] : [],
   );
-  return Math.max(chapters.length, ...numbers) + 1;
+  return Math.max(variations.length, ...numbers) + 1;
 }

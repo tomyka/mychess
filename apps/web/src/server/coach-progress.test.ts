@@ -1,4 +1,8 @@
-import { importPgn, type Chapter, type RepertoireGraph } from '@mychess/chess';
+import {
+  importPgn,
+  type Variation,
+  type RepertoireGraph,
+} from '@mychess/chess';
 import type { RepertoireProgressView } from '@mychess/db';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { coachProgressData } from './coach-progress';
@@ -39,7 +43,7 @@ const STATUS = {
   forked: false,
 };
 
-const ADVANCE: Chapter = {
+const ADVANCE: Variation = {
   id: 'ch1',
   rootKey: 'k',
   intro: null,
@@ -49,7 +53,7 @@ const ADVANCE: Chapter = {
 const VIEW: RepertoireProgressView = {
   player: { id: PLAYER, displayName: 'Rokas' },
   repertoire: REF,
-  graph: { side: 'black', chapters: [ADVANCE], moves: [] },
+  graph: { side: 'black', variations: [ADVANCE], moves: [] },
   source: 'assigned',
   forkOf: null,
   status: STATUS,
@@ -57,9 +61,9 @@ const VIEW: RepertoireProgressView = {
   progress: {
     counts: COUNTS,
     mastered: false,
-    chapters: [
+    variations: [
       {
-        chapter: ADVANCE,
+        variation: ADVANCE,
         counts: COUNTS,
         mastered: true,
         lines: [{ text: '1. e4', counts: COUNTS, mastered: true }],
@@ -69,7 +73,7 @@ const VIEW: RepertoireProgressView = {
 };
 
 /**
- * Three Caro-Kann chapters, each named after the line its main line reaches
+ * Three Caro-Kann variations, each named after the line its main line reaches
  * (R-216), so no two share a title.
  */
 function caroKann(): RepertoireGraph {
@@ -85,14 +89,14 @@ function caroKann(): RepertoireGraph {
   return imported.value.graph;
 }
 
-/** `VIEW` over `graph`: each chapter with `VIEW`'s counts and no lines. */
+/** `VIEW` over `graph`: each variation with `VIEW`'s counts and no lines. */
 const viewOf = (graph: RepertoireGraph): RepertoireProgressView => ({
   ...VIEW,
   graph,
   progress: {
     ...VIEW.progress,
-    chapters: graph.chapters.map((chapter) => ({
-      chapter,
+    variations: graph.variations.map((variation) => ({
+      variation,
       counts: COUNTS,
       mastered: false,
       lines: [],
@@ -142,7 +146,7 @@ describe('coachProgressData', () => {
     );
   });
 
-  it('gives the tag, the status, today in Vilnius, the standing and each chapter named', async () => {
+  it('gives the tag, the status, today in Vilnius, the standing and each variation named', async () => {
     server.repertoire.mockResolvedValue(VIEW);
     expect(await coachProgressData(PLAYER, REPERTOIRE)).toEqual({
       player: { id: PLAYER, displayName: 'Rokas' },
@@ -151,7 +155,7 @@ describe('coachProgressData', () => {
       status: STATUS,
       today: '2026-10-20',
       standing: { counts: COUNTS, mastered: false },
-      chapters: [
+      variations: [
         {
           id: 'ch1',
           title: 'Advance',
@@ -195,7 +199,7 @@ describe('coachProgressData', () => {
     );
   });
 
-  it('tells apart chapters named after the same opening (R-158)', async () => {
+  it('tells apart variations named after the same opening (R-158)', async () => {
     // English calls both lines by the family's name, "Caro-Kann Defense",
     // by their codes B12 and B10: no named line follows them (R-216).
     const imported = importPgn(
@@ -209,7 +213,7 @@ describe('coachProgressData', () => {
     if (!imported.ok) throw new Error(imported.refusal.reason);
     server.repertoire.mockResolvedValue(viewOf(imported.value.graph));
     const page = await coachProgressData(PLAYER, REPERTOIRE);
-    expect(page.chapters.map((chapter) => chapter.title)).toEqual([
+    expect(page.variations.map((variation) => variation.title)).toEqual([
       'Caro-Kann Defense (B12, 3.\u00A0Bd3)',
       'Caro-Kann Defense: Classical Variation',
       'Caro-Kann Defense (B10, 2.\u00A0a3)',
@@ -219,7 +223,7 @@ describe('coachProgressData', () => {
   it('keeps titles plain where their names tell them apart', async () => {
     server.repertoire.mockResolvedValue(viewOf(caroKann()));
     const page = await coachProgressData(PLAYER, REPERTOIRE);
-    expect(page.chapters.map((chapter) => chapter.title)).toEqual([
+    expect(page.variations.map((variation) => variation.title)).toEqual([
       'Caro-Kann Defense: Advance Variation',
       'Caro-Kann Defense: Classical Variation',
       'Caro-Kann Defense: Two Knights Attack, Mindeno Variation',

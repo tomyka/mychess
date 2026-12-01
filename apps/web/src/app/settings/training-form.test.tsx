@@ -33,7 +33,7 @@ function renderForm(
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <TrainingForm
-        settings={{ sessionSize: 20, chaptersPerDay: 1, learnArrows }}
+        settings={{ sessionSize: 20, variationsPerDay: 1, learnArrows }}
         repertoires={repertoires}
       />
     </NextIntlClientProvider>,
@@ -47,14 +47,14 @@ const ROWS: readonly SettingsRepertoire[] = [
     name: 'Sicilian',
     side: 'black',
     paused: false,
-    chaptersPerDay: null,
+    variationsPerDay: null,
   },
   {
     id: 'r-2',
     name: 'London',
     side: 'white',
     paused: true,
-    chaptersPerDay: 3,
+    variationsPerDay: 3,
   },
 ];
 
@@ -65,8 +65,8 @@ const repertoireField = (name: RegExp) =>
 
 const sessionField = () =>
   screen.getByLabelText<HTMLInputElement>(t.sessionSizeLabel);
-const chaptersField = () =>
-  screen.getByLabelText<HTMLInputElement>(t.chaptersPerDayLabel);
+const variationsField = () =>
+  screen.getByLabelText<HTMLInputElement>(t.variationsPerDayLabel);
 const arrowsBox = () =>
   screen.getByRole<HTMLInputElement>('checkbox', {
     name: t.learnArrowsLabel,
@@ -85,9 +85,9 @@ const status = (): HTMLElement => {
 const saved = () =>
   within(saveButton().parentElement ?? document.body).getByRole('status');
 
-function save(sessionSize: string, chaptersPerDay: string): void {
+function save(sessionSize: string, variationsPerDay: string): void {
   fireEvent.change(sessionField(), { target: { value: sessionSize } });
-  fireEvent.change(chaptersField(), { target: { value: chaptersPerDay } });
+  fireEvent.change(variationsField(), { target: { value: variationsPerDay } });
   fireEvent.click(screen.getByRole('button', { name: t.submit }));
 }
 
@@ -108,16 +108,16 @@ describe('TrainingForm (R-62, R-269)', () => {
       screen.getByRole('heading', { level: 2, name: t.title }),
     ).toBeDefined();
     expect(sessionField().value).toBe('20');
-    expect(chaptersField().value).toBe('1');
-    expect(chaptersField().min).toBe('0');
-    expect(chaptersField().max).toBe('5');
+    expect(variationsField().value).toBe('1');
+    expect(variationsField().min).toBe('0');
+    expect(variationsField().max).toBe('5');
     expect(sessionField().getAttribute('aria-describedby')).toContain(
       screen.getByText(t.sessionSizeHint).id,
     );
-    expect(chaptersField().getAttribute('aria-describedby')).toContain(
-      screen.getByText(t.chaptersPerDayHint).id,
+    expect(variationsField().getAttribute('aria-describedby')).toContain(
+      screen.getByText(t.variationsPerDayHint).id,
     );
-    expect(t.chaptersPerDayHint).toBe('From 0 to 5; 0 means review only.');
+    expect(t.variationsPerDayHint).toBe('From 0 to 5; 0 means review only.');
     expect(status().textContent).toBe('');
   });
 
@@ -132,7 +132,7 @@ describe('TrainingForm (R-62, R-269)', () => {
     expect(saveButton().className).not.toContain('bg-accent');
     expect(submitted()).toEqual({
       sessionSize: '40',
-      chaptersPerDay: '0',
+      variationsPerDay: '0',
       learnArrows: 'on',
     });
     expect(sessionField().getAttribute('aria-invalid')).toBeNull();
@@ -163,7 +163,7 @@ describe('TrainingForm (R-62, R-269)', () => {
     await waitFor(() => {
       expect(saved().textContent).toBe('Saved');
     });
-    expect(submitted()).toEqual({ sessionSize: '20', chaptersPerDay: '1' });
+    expect(submitted()).toEqual({ sessionSize: '20', variationsPerDay: '1' });
   });
 
   it('refuses a session of 9, marks that field and keeps what was typed', async () => {
@@ -181,31 +181,31 @@ describe('TrainingForm (R-62, R-269)', () => {
     expect(sessionField().getAttribute('aria-describedby')).toContain(
       status().id,
     );
-    expect(chaptersField().getAttribute('aria-invalid')).toBeNull();
+    expect(variationsField().getAttribute('aria-invalid')).toBeNull();
   });
 
-  it('refuses 6 chapters a day, shows why and marks that field', async () => {
+  it('refuses 6 variations a day, shows why and marks that field', async () => {
     server.action.mockResolvedValue({
-      refusal: 'training.settings.chaptersPerDay',
+      refusal: 'training.settings.variationsPerDay',
     });
     renderForm();
     save('20', '6');
     await waitFor(() => {
       expect(status().textContent).toBe(
-        'Chapters a day must be a whole number from 0 to 5.',
+        'Variations a day must be a whole number from 0 to 5.',
       );
     });
-    expect(chaptersField().value).toBe('6');
-    expect(chaptersField().getAttribute('aria-invalid')).toBe('true');
+    expect(variationsField().value).toBe('6');
+    expect(variationsField().getAttribute('aria-invalid')).toBe('true');
     expect(sessionField().getAttribute('aria-invalid')).toBeNull();
   });
 });
 
-describe('TrainingForm, each repertoire’s chapters a day (R-238, R-269)', () => {
+describe('TrainingForm, each repertoire’s variations a day (R-238, R-269)', () => {
   it('names the default as such', () => {
     renderForm(true, ROWS);
-    expect(chaptersField().value).toBe('1');
-    expect(t.chaptersPerDayLabel).toBe('Chapters a day (default)');
+    expect(variationsField().value).toBe('1');
+    expect(t.variationsPerDayLabel).toBe('Variations a day (default)');
   });
 
   it('lists each repertoire with its side and own number, the default as placeholder', () => {
@@ -266,7 +266,7 @@ describe('TrainingForm, each repertoire’s chapters a day (R-238, R-269)', () =
 
   it('marks the refused repertoire’s field and keeps what was typed', async () => {
     server.action.mockResolvedValue({
-      refusal: 'training.settings.repertoireChaptersPerDay',
+      refusal: 'training.settings.repertoireVariationsPerDay',
       repertoireId: 'r-2',
     });
     renderForm(true, ROWS);
@@ -274,7 +274,7 @@ describe('TrainingForm, each repertoire’s chapters a day (R-238, R-269)', () =
     fireEvent.click(saveButton());
     await waitFor(() => {
       expect(status().textContent).toBe(
-        "A repertoire's chapters a day must be empty or a whole number from 0 to 5.",
+        "A repertoire's variations a day must be empty or a whole number from 0 to 5.",
       );
     });
     const london = repertoireField(/London/u);
@@ -284,6 +284,6 @@ describe('TrainingForm, each repertoire’s chapters a day (R-238, R-269)', () =
     expect(
       repertoireField(/Sicilian/u).getAttribute('aria-invalid'),
     ).toBeNull();
-    expect(chaptersField().getAttribute('aria-invalid')).toBeNull();
+    expect(variationsField().getAttribute('aria-invalid')).toBeNull();
   });
 });

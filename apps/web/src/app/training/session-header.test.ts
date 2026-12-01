@@ -22,7 +22,7 @@ const entries: TrainingData['entries'] = [
     side: 'black',
     kind: 'own',
     active: true,
-    chapterTitles: { main: 'Main line' },
+    variationTitles: { main: 'Main line' },
     graph: graphOf(LONDON),
   },
   {
@@ -32,7 +32,7 @@ const entries: TrainingData['entries'] = [
     kind: 'assigned',
     coachName: 'Coach',
     active: true,
-    chapterTitles: {},
+    variationTitles: {},
     graph: graphOf(LONDON),
   },
 ];
@@ -42,7 +42,7 @@ const scope = (
   scopedId: string | null = null,
 ): HeaderScope => ({ data: { mode, entries }, scopedId });
 
-const CARO_MAIN = { repertoireId: CARO_ID, chapterId: 'main' };
+const CARO_MAIN = { repertoireId: CARO_ID, variationId: 'main' };
 
 describe('sessionHeader (R-224)', () => {
   it('titles a session over every repertoire by its name, the item under it in parts', () => {
@@ -52,7 +52,7 @@ describe('sessionHeader (R-224)', () => {
         text: 'Caro-Kann (Black) · Main line',
         name: 'Caro-Kann',
         side: '(Black)',
-        chapter: 'Main line',
+        variation: 'Main line',
       },
     });
     expect(sessionHeader(scope('learn'), CARO_MAIN, t).title).toBe(
@@ -60,14 +60,14 @@ describe('sessionHeader (R-224)', () => {
     );
   });
 
-  it('titles a scoped session by its repertoire, the side and chapter under it', () => {
+  it('titles a scoped session by its repertoire, the side and variation under it', () => {
     expect(sessionHeader(scope('review', CARO_ID), CARO_MAIN, t)).toEqual({
       title: 'Caro-Kann',
       context: {
         text: 'Black · Main line',
         name: null,
         side: 'Black',
-        chapter: 'Main line',
+        variation: 'Main line',
       },
     });
   });
@@ -83,30 +83,32 @@ describe('sessionHeader (R-224)', () => {
       title: "Today's review",
       context: null,
     });
-    const unknown = { repertoireId: 'gone', chapterId: 'main' };
+    const unknown = { repertoireId: 'gone', variationId: 'main' };
     expect(sessionHeader(scope('review'), unknown, t).context).toBeNull();
-    const none = { repertoireId: undefined, chapterId: 'main' };
+    const none = { repertoireId: undefined, variationId: 'main' };
     expect(sessionHeader(scope('review'), none, t).context).toBeNull();
   });
 
-  it('leaves out a chapter the line has none of, or the entry has no title for', () => {
+  it('leaves out a variation the line has none of, or the entry has no title for', () => {
     const plain = {
       text: 'Caro-Kann (Black)',
       name: 'Caro-Kann',
       side: '(Black)',
-      chapter: null,
+      variation: null,
     };
-    const noChapter = { repertoireId: CARO_ID, chapterId: undefined };
-    expect(sessionHeader(scope('review'), noChapter, t).context).toEqual(plain);
-    const untitled = { repertoireId: CARO_ID, chapterId: 'c9' };
+    const noVariation = { repertoireId: CARO_ID, variationId: undefined };
+    expect(sessionHeader(scope('review'), noVariation, t).context).toEqual(
+      plain,
+    );
+    const untitled = { repertoireId: CARO_ID, variationId: 'c9' };
     expect(sessionHeader(scope('review'), untitled, t).context).toEqual(plain);
   });
 
   it('names the side in its own words for a white item', () => {
-    const london = { repertoireId: LONDON_ID, chapterId: undefined };
+    const london = { repertoireId: LONDON_ID, variationId: undefined };
     expect(sessionHeader(scope('learn', LONDON_ID), london, t)).toEqual({
       title: 'London',
-      context: { text: 'White', name: null, side: 'White', chapter: null },
+      context: { text: 'White', name: null, side: 'White', variation: null },
     });
   });
 });

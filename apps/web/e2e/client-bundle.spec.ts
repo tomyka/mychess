@@ -1,7 +1,7 @@
 // The browser never loads the ECO opening table (S3 decision 17, #280):
-// chapter names are resolved on the server, which passes the page only the
+// variation names are resolved on the server, which passes the page only the
 // names it shows. A client module that reaches the classifier (for example
-// through `removeMove`, which renames the chapter) puts the whole table in a
+// through `removeMove`, which renames the variation) puts the whole table in a
 // chunk. This reads the production build the suite runs against (in CI the
 // image's own chunks, copied out by ci.yml's e2e job). Locally the
 // suite reuses a running server (reuseExistingServer), so this reads whatever

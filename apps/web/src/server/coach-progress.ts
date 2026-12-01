@@ -8,7 +8,7 @@ import {
   type CoachStatus,
   type RepertoireRef,
 } from '@mychess/db';
-import type { ChapterProgress, Standing } from '@mychess/chess';
+import type { VariationProgress, Standing } from '@mychess/chess';
 import {
   coachViewTag,
   vilniusDay,
@@ -18,12 +18,12 @@ import {
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { accountIdSchema } from './account-id';
-import { chapterLabelOf } from './chapter-names';
+import { variationLabelOf } from './variation-names';
 import { requireCoach } from './coaching';
 import { getDb } from './db';
 
-/** A chapter of the progress page, with its title. */
-export interface ChapterRow extends Omit<ChapterProgress, 'chapter'> {
+/** A variation of the progress page, with its title. */
+export interface VariationRow extends Omit<VariationProgress, 'variation'> {
   readonly id: string;
   readonly title: string;
 }
@@ -39,7 +39,7 @@ export interface ProgressPage {
   /** Today in Vilnius, so the server and the browser word deadlines alike. */
   readonly today: string;
   readonly standing: Standing;
-  readonly chapters: readonly ChapterRow[];
+  readonly variations: readonly VariationRow[];
 }
 
 const idsSchema = z.object({
@@ -68,8 +68,8 @@ export async function coachProgressData(
       { coachId: coach.id, ...parsed.data },
       now,
     )) ?? notFound();
-  const title = chapterLabelOf(view.graph);
-  const { counts, mastered, chapters } = view.progress;
+  const title = variationLabelOf(view.graph);
+  const { counts, mastered, variations } = view.progress;
   return {
     player: view.player,
     repertoire: view.repertoire,
@@ -77,10 +77,10 @@ export async function coachProgressData(
     status: view.status,
     today: vilniusDay(now),
     standing: { counts, mastered },
-    chapters: chapters.map(({ chapter, ...rest }) => ({
+    variations: variations.map(({ variation, ...rest }) => ({
       ...rest,
-      id: chapter.id,
-      title: title(chapter),
+      id: variation.id,
+      title: title(variation),
     })),
   };
 }

@@ -52,12 +52,12 @@ export function useDrawing(
   const words = useMarkWords();
   const [said, setSaid] = useState('');
   const last = state.path.at(-1);
-  const { chapterId } = state;
+  const { variationId } = state;
   const save = (marks: Marks): void => {
-    if (last === undefined || chapterId === null) return;
+    if (last === undefined || variationId === null) return;
     const { from, san } = last;
     const copied = { arrows: [...marks.arrows], circles: [...marks.circles] };
-    void edit({ kind: 'setMarks', chapterId, from, san, marks: copied });
+    void edit({ kind: 'setMarks', variationId, from, san, marks: copied });
   };
   return {
     said,

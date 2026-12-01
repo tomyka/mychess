@@ -1,52 +1,52 @@
 'use client';
 
-import type { Chapter, Standing } from '@mychess/chess';
+import type { Variation, Standing } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import type { JSX, Ref } from 'react';
-import { chapterLabel, type ChapterNames } from '../../lib/chapter-label';
+import { variationLabel, type VariationNames } from '../../lib/variation-label';
 import { BACK_ICON, Icon } from '../line-icon';
 import { TEXT_LINK } from '../settings/styles';
 import { StandingLine } from '../standing-line';
 
 /**
- * The open chapter's head (R-275): "All chapters" back to the list, then
+ * The open variation's head (R-275): "All variations" back to the list, then
  * "Ch 2/6 · <title>" wrapped in full, then its standing for a player who
- * trains it. The heading takes focus when the chapter is opened from the
+ * trains it. The heading takes focus when the variation is opened from the
  * list (`headingRef`), so a keyboard or screen-reader user lands on it.
  */
-export function ChapterHeading({
-  chapters,
-  chapter,
+export function VariationHeading({
+  variations,
+  variation,
   names,
   standing,
   onAll,
   headingRef,
 }: {
-  readonly chapters: readonly Chapter[];
-  readonly chapter: Chapter;
-  /** What titles the chapters (decision 17, R-158). */
-  readonly names: ChapterNames;
+  readonly variations: readonly Variation[];
+  readonly variation: Variation;
+  /** What titles the variations (decision 17, R-158). */
+  readonly names: VariationNames;
   readonly standing: Standing | undefined;
   readonly onAll: () => void;
   readonly headingRef?: Ref<HTMLHeadingElement> | undefined;
 }): JSX.Element {
   const t = useTranslations();
-  const index = chapters.findIndex((c) => c.id === chapter.id);
+  const index = variations.findIndex((c) => c.id === variation.id);
   return (
     <div className="flex flex-col gap-1">
       <button type="button" onClick={onAll} className={`${TEXT_LINK} gap-1`}>
         <Icon path={BACK_ICON} />
-        {t('repertoires.chapters.all')}
+        {t('repertoires.variations.all')}
       </button>
       <h2
         ref={headingRef}
         tabIndex={-1}
         className="break-words font-semibold focus:outline-none"
       >
-        {t('repertoires.chapters.line', {
+        {t('repertoires.variations.line', {
           index: index + 1,
-          count: chapters.length,
-          title: chapterLabel(t, names, chapters)(chapter),
+          count: variations.length,
+          title: variationLabel(t, names, variations)(variation),
         })}
       </h2>
       {standing === undefined ? null : (

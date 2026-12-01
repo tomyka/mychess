@@ -1,59 +1,59 @@
 /**
- * Chapter learning as stored (R-269, R-270, R-271): the open chapter by
- * repertoire, the chapters started in a day, the writes learned moves make
+ * Variation learning as stored (R-269, R-270, R-271): the open variation by
+ * repertoire, the variations started in a day, the writes learned moves make
  * inside `recordResults`'s transaction, and the completion an edit makes
- * inside `editRepertoire`'s. Chess decides which chapter a learned move
- * opens (`chapterOpenedBy`) and which open chapters are complete
- * (`completedOpenChapters`, `isChapterComplete`); this module loads the
- * facts and writes. The day's chapter allowance is enforced where a learn
- * session is planned (`learnOutlook`, reading chess's `chapterStates`), not
- * here: a learned result opens its chapter whatever the day's count. Every read for a player filters by that player.
+ * inside `editRepertoire`'s. Chess decides which variation a learned move
+ * opens (`variationOpenedBy`) and which open variations are complete
+ * (`completedOpenVariations`, `isVariationComplete`); this module loads the
+ * facts and writes. The day's variation allowance is enforced where a learn
+ * session is planned (`learnOutlook`, reading chess's `variationStates`), not
+ * here: a learned result opens its variation whatever the day's count. Every read for a player filters by that player.
  */
 import {
-  chapterOpenedBy,
-  chapterOpeningKeys,
-  chapterOwnKeys,
-  completedOpenChapters,
-  isChapterComplete,
+  variationOpenedBy,
+  variationOpeningKeys,
+  variationOwnKeys,
+  completedOpenVariations,
+  isVariationComplete,
   type RepertoireGraph,
 } from '@mychess/chess';
 import { and, count, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor, Tx } from '../client';
-import { chapterLearning, reviews } from '../training-schema';
+import { variationLearning, reviews } from '../training-schema';
 
 const openRowsSchema = z.array(
-  z.object({ repertoireId: z.string(), chapterId: z.string() }),
+  z.object({ repertoireId: z.string(), variationId: z.string() }),
 );
 
-/** The player's open chapter by repertoire id. */
-export async function openChapters(
+/** The player's open variation by repertoire id. */
+export async function openVariations(
   db: Executor,
   playerId: string,
 ): Promise<Map<string, string>> {
   const rows = openRowsSchema.parse(
     await db
       .select({
-        repertoireId: chapterLearning.repertoireId,
-        chapterId: chapterLearning.chapterId,
+        repertoireId: variationLearning.repertoireId,
+        variationId: variationLearning.variationId,
       })
-      .from(chapterLearning)
+      .from(variationLearning)
       .where(
         and(
-          eq(chapterLearning.playerId, playerId),
-          isNull(chapterLearning.completedAt),
+          eq(variationLearning.playerId, playerId),
+          isNull(variationLearning.completedAt),
         ),
       ),
   );
-  return new Map(rows.map((r) => [r.repertoireId, r.chapterId]));
+  return new Map(rows.map((r) => [r.repertoireId, r.variationId]));
 }
 
 const startedRowsSchema = z.array(
   z.object({ repertoireId: z.string(), n: z.number().int() }),
 );
 
-/** Chapters the player started in [from, to), by repertoire (R-269). */
-export async function chaptersStartedBetween(
+/** Variations the player started in [from, to), by repertoire (R-269). */
+export async function variationsStartedBetween(
   db: Executor,
   playerId: string,
   from: Date,
@@ -61,16 +61,16 @@ export async function chaptersStartedBetween(
 ): Promise<Map<string, number>> {
   const rows = startedRowsSchema.parse(
     await db
-      .select({ repertoireId: chapterLearning.repertoireId, n: count() })
-      .from(chapterLearning)
+      .select({ repertoireId: variationLearning.repertoireId, n: count() })
+      .from(variationLearning)
       .where(
         and(
-          eq(chapterLearning.playerId, playerId),
-          gte(chapterLearning.startedAt, from),
-          lt(chapterLearning.startedAt, to),
+          eq(variationLearning.playerId, playerId),
+          gte(variationLearning.startedAt, from),
+          lt(variationLearning.startedAt, to),
         ),
       )
-      .groupBy(chapterLearning.repertoireId),
+      .groupBy(variationLearning.repertoireId),
   );
   return new Map(rows.map((r) => [r.repertoireId, r.n]));
 }
@@ -123,23 +123,23 @@ interface OpenRows {
 /** Completes, in one statement, the open rows `rows` names. */
 const closeOpen = (tx: Executor, rows: OpenRows, now: Date) =>
   tx
-    .update(chapterLearning)
+    .update(variationLearning)
     .set({ completedAt: now })
     .where(
       and(
-        inArray(chapterLearning.repertoireId, [...rows.repertoireIds]),
-        isNull(chapterLearning.completedAt),
-        inArray(chapterLearning.playerId, [...rows.playerIds]),
+        inArray(variationLearning.repertoireId, [...rows.repertoireIds]),
+        isNull(variationLearning.completedAt),
+        inArray(variationLearning.playerId, [...rows.playerIds]),
       ),
     );
 
-/** What one learned move tells chapter learning. */
-export interface ChapterLearned {
+/** What one learned move tells variation learning. */
+export interface VariationLearned {
   readonly playerId: string;
   readonly repertoireId: string;
   readonly graph: RepertoireGraph;
-  /** The chapter the result names; one not holding `moveKey` starts nothing. */
-  readonly chapterId: string;
+  /** The variation the result names; one not holding `moveKey` starts nothing. */
+  readonly variationId: string;
   readonly moveKey: string;
   /** When the move was learned: a new row starts then. */
   readonly at: Date;
@@ -150,28 +150,28 @@ const NONE: ReadonlySet<string> = new Set();
 
 /**
  * After a learned move was recorded (its Review exists): writes what
- * `chapterOpenedBy` decides, closing a complete open row first and then
- * opening the move's chapter. Reviews are looked up for exactly the keys
- * `chapterOpeningKeys` names. Run inside `recordResults`'s transaction.
+ * `variationOpenedBy` decides, closing a complete open row first and then
+ * opening the move's variation. Reviews are looked up for exactly the keys
+ * `variationOpeningKeys` names. Run inside `recordResults`'s transaction.
  */
-export async function noteChapterLearned(
+export async function noteVariationLearned(
   tx: Tx,
-  learned: ChapterLearned,
+  learned: VariationLearned,
 ): Promise<void> {
-  const { playerId, repertoireId, graph, chapterId, moveKey, at, now } =
+  const { playerId, repertoireId, graph, variationId, moveKey, at, now } =
     learned;
-  const open = await openChapters(tx, playerId);
+  const open = await openVariations(tx, playerId);
   const tracked = await trackedOf(
     tx,
     playerId,
-    chapterOpeningKeys(graph, repertoireId, open, chapterId),
+    variationOpeningKeys(graph, repertoireId, open, variationId),
   );
-  const { start, close } = chapterOpenedBy({
+  const { start, close } = variationOpenedBy({
     graph,
     repertoireId,
     open,
     tracked,
-    chapterId,
+    variationId,
     moveKey,
   });
   if (close !== null)
@@ -182,67 +182,67 @@ export async function noteChapterLearned(
     );
   if (start !== null)
     await tx
-      .insert(chapterLearning)
-      .values({ playerId, repertoireId, chapterId: start, startedAt: at });
+      .insert(variationLearning)
+      .values({ playerId, repertoireId, variationId: start, startedAt: at });
 }
 
-/** The own keys of the open chapters whose graph `graphOf` knows, each once. */
+/** The own keys of the open variations whose graph `graphOf` knows, each once. */
 const openOwnKeys = (
   open: ReadonlyMap<string, string>,
   graphOf: (repertoireId: string) => RepertoireGraph | undefined,
 ): string[] => [
   ...new Set(
-    [...open].flatMap(([repertoireId, chapterId]) => {
+    [...open].flatMap(([repertoireId, variationId]) => {
       const graph = graphOf(repertoireId);
-      return graph === undefined ? [] : chapterOwnKeys(graph, chapterId);
+      return graph === undefined ? [] : variationOwnKeys(graph, variationId);
     }),
   ),
 ];
 
 /**
  * After a batch recorded learned moves: completes, in one statement, every
- * open row of `playerId`, in any repertoire, whose chapter now has no
- * untracked own move (`completedOpenChapters`, R-270, R-271). Tracking is
+ * open row of `playerId`, in any repertoire, whose variation now has no
+ * untracked own move (`completedOpenVariations`, R-270, R-271). Tracking is
  * the player's, so a learn pass of one repertoire can complete another's
- * open chapter; left open, a later edit adding moves to it would read it
+ * open variation; left open, a later edit adding moves to it would read it
  * in progress again without a start. Reviews are looked up for the open
- * chapters' own keys only (a player has at most one open row per
+ * variations' own keys only (a player has at most one open row per
  * repertoire). Run inside `recordResults`'s transaction.
  */
-export async function completeLearnedChapters(
+export async function completeLearnedVariations(
   tx: Tx,
   playerId: string,
   graphOf: (repertoireId: string) => RepertoireGraph | undefined,
   now: Date,
 ): Promise<void> {
-  const open = await openChapters(tx, playerId);
+  const open = await openVariations(tx, playerId);
   if (open.size === 0) return;
   const tracked = await trackedOf(tx, playerId, openOwnKeys(open, graphOf));
-  const done = completedOpenChapters(open, graphOf, tracked);
+  const done = completedOpenVariations(open, graphOf, tracked);
   if (done.length > 0)
     await closeOpen(tx, { repertoireIds: done, playerIds: [playerId] }, now);
 }
 
 const openOfRepertoireSchema = z.array(
-  z.object({ playerId: z.string(), chapterId: z.string() }),
+  z.object({ playerId: z.string(), variationId: z.string() }),
 );
 
-/** The own keys of `chapterIds`, each once. */
+/** The own keys of `variationIds`, each once. */
 const ownKeysOf = (
   graph: RepertoireGraph,
-  chapterIds: Iterable<string>,
+  variationIds: Iterable<string>,
 ): string[] => [
-  ...new Set([...chapterIds].flatMap((id) => chapterOwnKeys(graph, id))),
+  ...new Set([...variationIds].flatMap((id) => variationOwnKeys(graph, id))),
 ];
 
 /**
  * After an edit of repertoire `repertoireId` was written (`graph` is the
  * graph as saved): completes, in one statement, every player's open row
- * whose chapter has no untracked own move left for that player (R-271), so
- * a later edit adding moves does not reopen it. A deleted chapter's rows
+ * whose variation has no untracked own move left for that player (R-271), so
+ * a later edit adding moves does not reopen it. A deleted variation's rows
  * went by cascade. Run inside `editRepertoire`'s transaction.
  */
-export async function completeEmptiedChapters(
+export async function completeEmptiedVariations(
   tx: Executor,
   repertoireId: string,
   graph: RepertoireGraph,
@@ -251,14 +251,14 @@ export async function completeEmptiedChapters(
   const open = openOfRepertoireSchema.parse(
     await tx
       .select({
-        playerId: chapterLearning.playerId,
-        chapterId: chapterLearning.chapterId,
+        playerId: variationLearning.playerId,
+        variationId: variationLearning.variationId,
       })
-      .from(chapterLearning)
+      .from(variationLearning)
       .where(
         and(
-          eq(chapterLearning.repertoireId, repertoireId),
-          isNull(chapterLearning.completedAt),
+          eq(variationLearning.repertoireId, repertoireId),
+          isNull(variationLearning.completedAt),
         ),
       ),
   );
@@ -266,11 +266,11 @@ export async function completeEmptiedChapters(
   const tracked = await trackedBy(
     tx,
     open.map((row) => row.playerId),
-    ownKeysOf(graph, new Set(open.map((row) => row.chapterId))),
+    ownKeysOf(graph, new Set(open.map((row) => row.variationId))),
   );
   const emptied = open
-    .filter(({ playerId, chapterId }) =>
-      isChapterComplete(graph, chapterId, tracked.get(playerId) ?? NONE),
+    .filter(({ playerId, variationId }) =>
+      isVariationComplete(graph, variationId, tracked.get(playerId) ?? NONE),
     )
     .map((row) => row.playerId);
   if (emptied.length > 0)

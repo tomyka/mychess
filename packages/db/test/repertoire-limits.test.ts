@@ -130,7 +130,7 @@ describe('mayAddRepertoire', () => {
 });
 
 describe('editRepertoire within the R-162 move limit', () => {
-  /** Rokas adds or removes `move` in the one chapter of `graph`, from version 1. */
+  /** Rokas adds or removes `move` in the one variation of `graph`, from version 1. */
   const edit = (
     id: string,
     graph: RepertoireGraph,
@@ -145,7 +145,7 @@ describe('editRepertoire within the R-162 move limit', () => {
         kind: 'edit',
         op: {
           kind,
-          chapterId: must(graph.chapters[0]).id,
+          variationId: must(graph.variations[0]).id,
           from: move.from,
           san: move.san,
         },

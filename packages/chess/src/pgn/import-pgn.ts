@@ -1,6 +1,6 @@
 /**
  * Lenient PGN import into a repertoire (R-64): every valid game becomes a
- * chapter of one position-keyed graph, and every game that cannot be used
+ * variation of one position-keyed graph, and every game that cannot be used
  * is listed with its reason instead of refusing the file.
  *
  * Games are isolated before tokenizing, so text one game's tokenizer cannot
@@ -14,14 +14,14 @@ import { DEFAULT_POSITION, validateFen } from 'chess.js';
 import { positionKey } from '../position-key';
 import type {
   Arrow,
-  Chapter,
+  Variation,
   Circle,
   RepertoireGraph,
   Side,
 } from '../repertoire/graph';
 import { RepertoireMoves, type DraftMove } from '../repertoire/moves';
 import { taxonomyNamed } from '../repertoire/naming';
-import { chapterWalks } from '../repertoire/walk';
+import { variationWalks } from '../repertoire/walk';
 import type { Result } from '../result';
 import { gameNames } from './game-names';
 import { checkLimits, PGN_LIMITS, type LimitRefusal } from './limits';
@@ -77,11 +77,11 @@ export type ImportRefusal = LimitRefusal | { reason: 'pgn.noValidGames' };
 export interface ImportedRepertoire {
   readonly graph: RepertoireGraph;
   readonly skipped: readonly Skipped[];
-  /** Each chapter's PGN game: its 1-based number among the file's games (R-64). */
+  /** Each variation's PGN game: its 1-based number among the file's games (R-64). */
   readonly pgnGames: Readonly<Record<string, number>>;
 }
 
-/** A game that replayed: what becomes a chapter. */
+/** A game that replayed: what becomes a variation. */
 interface GoodGame extends ReplayedMovetext {
   game: number;
   headers: PgnHeaders;
@@ -206,7 +206,7 @@ function addMarks<T extends Arrow | Circle>(
  * which keeps each move about as cheap however large the file.
  */
 class RepertoireBuilder {
-  private readonly chapters: Chapter[] = [];
+  private readonly variations: Variation[] = [];
   private readonly moves: RepertoireMoves;
   /** Each stored move's mark identities, so marks merge without repeats. */
   private readonly markKeys = new Map<DraftMove, Set<string>>();
@@ -221,40 +221,40 @@ class RepertoireBuilder {
   }
 
   /**
-   * Adds a game as a chapter. A second player answer is reported and left
+   * Adds a game as a variation. A second player answer is reported and left
    * out, with every move below it in the game (followed by the replay's
    * parent links, so a transposition elsewhere cannot let them in). A game
-   * none of whose moves fit adds no chapter.
+   * none of whose moves fit adds no variation.
    */
   addGame(game: GoodGame, name: string | null): void {
-    const chapter = this.newChapter(game, name);
+    const variation = this.newVariation(game, name);
     const dropped = new Set<number>();
     let kept = 0;
     for (const [index, move] of game.moves.entries()) {
-      if (this.put(game.game, move, chapter.id, dropped)) kept += 1;
+      if (this.put(game.game, move, variation.id, dropped)) kept += 1;
       else dropped.add(index);
     }
     if (kept > 0) {
-      this.chapters.push(chapter);
-      this.pgnGames[chapter.id] = game.game;
+      this.variations.push(variation);
+      this.pgnGames[variation.id] = game.game;
     }
   }
 
   freeze(): RepertoireGraph {
     const graph = {
       side: this.side,
-      chapters: this.chapters,
+      variations: this.variations,
       moves: this.moves.list(),
     };
-    const walks = chapterWalks(graph);
-    const chapters = this.chapters.map((c) =>
+    const walks = variationWalks(graph);
+    const variations = this.variations.map((c) =>
       taxonomyNamed(c, walks(c.id).mainLine()),
     );
-    return { ...graph, chapters };
+    return { ...graph, variations };
   }
 
-  private newChapter(game: GoodGame, name: string | null): Chapter {
-    const number = this.chapters.length + 1;
+  private newVariation(game: GoodGame, name: string | null): Variation {
+    const number = this.variations.length + 1;
     return {
       id: `c${String(number)}`,
       rootKey: game.root,
@@ -264,15 +264,15 @@ class RepertoireBuilder {
     };
   }
 
-  /** Puts a move into the chapter; false when it is left out. */
+  /** Puts a move into the variation; false when it is left out. */
   private put(
     game: number,
     move: ReplayedMove,
-    chapterId: string,
+    variationId: string,
     dropped: ReadonlySet<number>,
   ): boolean {
     if (move.parent !== null && dropped.has(move.parent)) return false;
-    const put = this.moves.put(move, chapterId);
+    const put = this.moves.put(move, variationId);
     if (!put.ok) {
       this.skipped.push(secondAnswer(game, move.san, move.moveNumber));
       return false;
@@ -308,9 +308,9 @@ function build(side: Side, replayed: readonly Replayed[]): ImportedRepertoire {
 }
 
 /**
- * Imports untrusted PGN text as a repertoire for `side`: one chapter per
- * valid game, moves merged by position across chapters, with arrows,
- * circles and each chapter's intro kept. Games and moves that cannot be
+ * Imports untrusted PGN text as a repertoire for `side`: one variation per
+ * valid game, moves merged by position across variations, with arrows,
+ * circles and each variation's intro kept. Games and moves that cannot be
  * used are listed in `skipped`; the file is refused only over the upload
  * limits or when no game is usable.
  */
@@ -329,7 +329,7 @@ export function importPgn(
     side,
     games.map((raw, i) => replayRaw(raw, i + 1)),
   );
-  if (imported.graph.chapters.length === 0) {
+  if (imported.graph.variations.length === 0) {
     return { ok: false, refusal: { reason: 'pgn.noValidGames' } };
   }
   return { ok: true, value: imported };

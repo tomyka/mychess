@@ -18,7 +18,7 @@ const E4: BoardMove = { orig: 'e2', dest: 'e4', san: 'e4', promotion: null };
 function asked(overrides: Partial<Asked> = {}): Asked {
   return {
     repertoireId: 'london',
-    chapterId: 'c1',
+    variationId: 'c1',
     key: START_KEY,
     last: undefined,
     arrow: 'e2e4',
@@ -52,7 +52,7 @@ describe('the drill frame', () => {
     const flash: Flash = { square: 'e4', kind: 'correct' };
     expect(drillFrame(asked(), { flash, revision: 2 })).toEqual({
       repertoireId: 'london',
-      chapterId: 'c1',
+      variationId: 'c1',
       asked: START_KEY,
       key: START_KEY,
       last: undefined,

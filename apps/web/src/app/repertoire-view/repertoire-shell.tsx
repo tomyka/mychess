@@ -1,12 +1,12 @@
 'use client';
 
 import type { JSX, ReactNode } from 'react';
-import type { ChapterNames } from '../../lib/chapter-label';
+import type { VariationNames } from '../../lib/variation-label';
 import { Board, type BoardProps } from '../board/board';
 import { BoardRow } from './board-row';
 import { Announcer, useBoardWords } from './board-words';
 import { BrowseCommentStrip } from './comment-strip';
-import { learnTarget, OpenChapterLearn } from './learn-chapter-button';
+import { learnTarget, OpenVariationLearn } from './learn-variation-button';
 import { RepertoireFrame, type PanelBasis } from './repertoire-frame';
 import { RepertoirePanel, type PanelContent } from './repertoire-panel';
 import type { ScreenMessage, ScreenState } from './screen-state';
@@ -23,8 +23,8 @@ interface RepertoireShellProps {
   readonly topBar: ReactNode;
   /** The repertoire's name, which the board's accessible name carries. */
   readonly name: string;
-  /** What titles the chapters (decision 17, R-158). */
-  readonly names: ChapterNames;
+  /** What titles the variations (decision 17, R-158). */
+  readonly names: VariationNames;
   readonly view: RepertoireView;
   /** What the view puts in the panel under the board row. */
   readonly panel: PanelContent;
@@ -69,19 +69,19 @@ function PanelStatus({
 }
 
 /**
- * What ends the desktop bar after the steps (R-275): the open chapter's
- * Learn chapter, or nothing.
+ * What ends the desktop bar after the steps (R-275): the open variation's
+ * Learn variation, or nothing.
  */
 function barAction(
   { state }: RepertoireView,
-  names: ChapterNames,
+  names: VariationNames,
   panel: PanelContent,
 ): ReactNode {
   const target = learnTarget(state, panel.training);
   return target === null ? null : (
-    <OpenChapterLearn
+    <OpenVariationLearn
       target={target}
-      chapters={state.graph.chapters}
+      variations={state.graph.variations}
       names={names}
     />
   );
@@ -128,7 +128,7 @@ export function RepertoireShell({
         />
       }
       boardRow={
-        // The chapter list has no line to step through and takes no move
+        // The variation list has no line to step through and takes no move
         // (R-275): no board row, so the frame keeps its room bare.
         state.view === 'list' ? null : <BoardRow view={view} />
       }

@@ -10,8 +10,8 @@ import { legalMoves, type BoardMove } from '../legal-moves';
 import { importPgn } from '../pgn/import-pgn';
 import { netMoveChanges, playerMoveChanges } from '../repertoire/changes';
 import { addMove, removeMove } from '../repertoire/edit';
-import type { Chapter, RepertoireGraph, Side } from '../repertoire/graph';
-import { chapterWalks } from '../repertoire/walk';
+import type { Variation, RepertoireGraph, Side } from '../repertoire/graph';
+import { variationWalks } from '../repertoire/walk';
 import { reconcile } from './progress';
 import { repertoireKeys, scopeKeys, type TrainingRepertoire } from './scope';
 
@@ -22,7 +22,7 @@ function graphOf(pgn: string, side: Side): RepertoireGraph {
 }
 
 /**
- * Two chapters per side, with variations; the white Italian chapter holds a
+ * Two variations per side, with sidelines; the white Italian variation holds a
  * transposition (1... e5 2. Nf3 Nc6 and 1... Nc6 2. Nf3 e5 meet), and the
  * Scotch shares its first moves with the Italian.
  */
@@ -44,8 +44,13 @@ const BLACK = `[Event "Sicilian"]
 
 const BASES = [graphOf(WHITE, 'white'), graphOf(BLACK, 'black')] as const;
 
-/** One builder edit: add or remove, in a chapter, at a position, which move. */
-type Step = readonly [add: boolean, chapter: number, at: number, pick: number];
+/** One builder edit: add or remove, in a variation, at a position, which move. */
+type Step = readonly [
+  add: boolean,
+  variation: number,
+  at: number,
+  pick: number,
+];
 
 const pickFrom = <T>(items: readonly T[], n: number): T | undefined =>
   items[n % Math.max(items.length, 1)];
@@ -64,43 +69,43 @@ function legalMovesAt(key: string): readonly BoardMove[] {
   return moves;
 }
 
-/** Adds a legal move from a position the chapter reaches; a refusal is no edit. */
+/** Adds a legal move from a position the variation reaches; a refusal is no edit. */
 function addStep(
   graph: RepertoireGraph,
-  chapter: Chapter,
+  variation: Variation,
   [, , at, pick]: Step,
 ): RepertoireGraph {
   const reached = [
-    chapter.rootKey,
-    ...chapterWalks(graph)(chapter.id)
+    variation.rootKey,
+    ...variationWalks(graph)(variation.id)
       .moves()
       .map((m) => m.to),
   ];
-  const from = pickFrom(reached, at) ?? chapter.rootKey;
+  const from = pickFrom(reached, at) ?? variation.rootKey;
   const move = pickFrom(legalMovesAt(from), pick);
   if (move === undefined) return graph;
-  const r = addMove(graph, chapter.id, from, move.san);
+  const r = addMove(graph, variation.id, from, move.san);
   return r.ok ? r.value : graph;
 }
 
-/** Removes one of the chapter's moves, with what only it reached. */
+/** Removes one of the variation's moves, with what only it reached. */
 function removeStep(
   graph: RepertoireGraph,
-  chapter: Chapter,
+  variation: Variation,
   [, , at]: Step,
 ): RepertoireGraph {
-  const move = pickFrom(chapterWalks(graph)(chapter.id).moves(), at);
+  const move = pickFrom(variationWalks(graph)(variation.id).moves(), at);
   if (move === undefined) return graph;
-  const r = removeMove(graph, chapter.id, move.from, move.san);
+  const r = removeMove(graph, variation.id, move.from, move.san);
   return r.ok ? r.value : graph;
 }
 
 function applyStep(graph: RepertoireGraph, step: Step): RepertoireGraph {
-  const chapter = pickFrom(graph.chapters, step[1]);
-  if (chapter === undefined) return graph;
+  const variation = pickFrom(graph.variations, step[1]);
+  if (variation === undefined) return graph;
   return step[0]
-    ? addStep(graph, chapter, step)
-    : removeStep(graph, chapter, step);
+    ? addStep(graph, variation, step)
+    : removeStep(graph, variation, step);
 }
 
 /** Every graph along the edits, the base first. */
@@ -144,7 +149,7 @@ const edited = (base: RepertoireGraph, steps: readonly Step[]): Edited => {
 };
 
 // Each property makes 100 edit sequences of up to 8 builder edits, and every
-// edit plays its move and classifies the chapter's main line through chess.js.
+// edit plays its move and classifies the variation's main line through chess.js.
 // With `legalMovesAt` that is about 0.4 s per test under coverage on an idle
 // machine (1.5 s without it). A gate run with coverage and other work on the
 // machine still passed vitest's 5 s default (#287), so each test gets a
@@ -217,11 +222,11 @@ describe('reconcile across arbitrary coach edits (R-23, R-53, R-121)', () => {
   );
 
   it(
-    'holds exactly the keys its chapters cover',
+    'holds exactly the keys its variations cover',
     () => {
       forAnyEdit(({ after }) => {
-        const covered = after.chapters.flatMap((c) =>
-          scopeKeys({ kind: 'chapter', graph: after, chapterId: c.id }),
+        const covered = after.variations.flatMap((c) =>
+          scopeKeys({ kind: 'variation', graph: after, variationId: c.id }),
         );
         expect(new Set(covered)).toEqual(heldBy(after));
       });

@@ -7,8 +7,8 @@ import 'server-only';
 // notes; this only shapes what that read found for the page.
 import type { RepertoireGraph, Side } from '@mychess/chess';
 import type { LoadedRepertoire } from '@mychess/db';
-import type { ChapterNames } from '../lib/chapter-label';
-import { chapterNamesOf } from './chapter-names';
+import type { VariationNames } from '../lib/variation-label';
+import { variationNamesOf } from './variation-names';
 
 /** Notes by move key. */
 export type NotesByMove = Readonly<Record<string, string>>;
@@ -22,8 +22,8 @@ export interface RepertoireForViewer {
   };
   /** With its move comments (R-102). */
   readonly graph: RepertoireGraph;
-  /** What titles its chapters: opening names and distinctions (R-158). */
-  readonly names: ChapterNames;
+  /** What titles its variations: opening names and distinctions (R-158). */
+  readonly names: VariationNames;
   /**
    * The viewer's own notes on it, by move key: a player's Personal notes
    * (R-21), a coach's own Coach notes (R-125); never anyone else's.
@@ -55,7 +55,7 @@ export function repertoireForViewer(
   return {
     repertoire: { id, name, side },
     graph: found.graph,
-    names: chapterNamesOf(found.graph),
+    names: variationNamesOf(found.graph),
     notes,
   };
 }

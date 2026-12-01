@@ -1,8 +1,8 @@
 // S3 journeys (plan Task 21): U1-M1-5 (own part), G-M1-2, G-M1-6, adding
 // to an existing repertoire (R-101, R-115, R-117), the keyboard, and
 // another account's repertoire. Adapted to what was built: the first move
-// makes the first chapter (R-111), an empty note is one "My note" button
-// and a one-chapter list starts closed (R-116), the edit mode is "Edit"
+// makes the first variation (R-111), an empty note is one "My note" button
+// and a one-variation list starts closed (R-116), the edit mode is "Edit"
 // (R-118).
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -19,12 +19,12 @@ import {
 } from './support/journey';
 import {
   arrowText,
-  chapterLine,
+  variationLine,
   chip,
-  chooseChapter,
-  chooseChapterAt,
+  chooseVariation,
+  chooseVariationAt,
   createRepertoire,
-  chapterHeading,
+  variationHeading,
   distinctTitle,
   expectSummary,
   openRepertoireOptions,
@@ -46,7 +46,7 @@ const TAIMANOV_NOTHING = fixture('taimanov-nothing.pgn');
 
 /** The Taimanov import's counts, proven with `importPgn` and `summarize`. */
 const TAIMANOV_COUNTS = {
-  chapters: 6,
+  variations: 6,
   lines: 8,
   transpositions: 1,
   moves: 107,
@@ -54,15 +54,15 @@ const TAIMANOV_COUNTS = {
 
 /** What taimanov-more.pgn holds on its own (`importPgn`, `summarize`). */
 const TAIMANOV_MORE_COUNTS = {
-  chapters: 3,
+  variations: 3,
   lines: 3,
   transpositions: 0,
   moves: 18,
 };
 
-// Two chapters each share these opening names, so each title carries its
+// Two variations each share these opening names, so each title carries its
 // ECO code and the move it parts at (R-158), proven with `importPgn` and
-// `chapterDistinctions`: 6.Be3 and 3.Nc3 (B48), 6.Be2 and 6.g3 (B47).
+// `variationDistinctions`: 6.Be3 and 3.Nc3 (B48), 6.Be2 and 6.g3 (B47).
 const TAIMANOV_B48 = distinctTitle(en, {
   name: ecoName('B48'),
   eco: 'B48',
@@ -77,7 +77,7 @@ const TAIMANOV_B47 = distinctTitle(en, {
 /** The Taimanov's intro, comments and arrow show on their moves. */
 async function expectTaimanovNotes(page: Page): Promise<void> {
   const t = en.repertoires;
-  await chooseChapter(page, TAIMANOV_B48);
+  await chooseVariation(page, TAIMANOV_B48);
   await expect(
     page.getByText(
       'Taimanovo variantas: juodieji stato Qc7 ir a6, o žirgą laiko c6.',
@@ -85,8 +85,8 @@ async function expectTaimanovNotes(page: Page): Promise<void> {
   ).toBeVisible();
   await chip(page, `9... Ne5, ${t.moves.hasComment}`).click();
   await expect(page.getByText('Juodieji spaudžia c4 langelį.')).toBeVisible();
-  // The Bastrikov (B47) chapter of 6.Be2, not its 6.g3 namesake.
-  await chooseChapter(page, TAIMANOV_B47);
+  // The Bastrikov (B47) variation of 6.Be2, not its 6.g3 namesake.
+  await chooseVariation(page, TAIMANOV_B47);
   await chip(page, `8... Bb4, ${t.moves.hasComment}`).click();
   await expect(page.getByText('jei 9.Na4, tai Be7')).toBeVisible();
   await chip(page, '9... Be7').click();
@@ -160,10 +160,12 @@ async function buildLondon(
   const { page } = hand;
   const t = messages.repertoires;
   await expect(page.getByText(t.builder.playFirst)).toBeVisible();
-  // R-111: the first move played makes the first chapter, in one step.
+  // R-111: the first move played makes the first variation, in one step.
   await playOnBoard(hand, 'd2', 'd4');
   await expect(chip(page, '1. d4')).toBeVisible();
-  await expect(chapterHeading(page)).toContainText(chapterLine(messages, 1, 1));
+  await expect(variationHeading(page)).toContainText(
+    variationLine(messages, 1, 1),
+  );
   await playOnBoard(hand, 'd7', 'd5');
   await expect(chip(page, '1... d5')).toBeVisible();
   await playOnBoard(hand, 'c1', 'f4');
@@ -183,8 +185,8 @@ async function checkLondon(
 ): Promise<void> {
   const t = messages.repertoires;
   await page.reload();
-  // The page opens on the chapter list (R-275); the London is one chapter.
-  await chooseChapterAt(page, 0);
+  // The page opens on the variation list (R-275); the London is one variation.
+  await chooseVariationAt(page, 0);
   await expect(chip(page, '8. Bd3')).toBeVisible();
   // R-261: the 1...Nf6 line shows its first six half-moves, its other
   // eight behind "... 8 more".
@@ -196,8 +198,10 @@ async function checkLondon(
     })
     .click();
   await expect(chip(page, '8. O-O')).toBeVisible();
-  // The open chapter's heading, under All chapters (R-275).
-  await expect(chapterHeading(page)).toContainText(chapterLine(messages, 1, 1));
+  // The open variation's heading, under All variations (R-275).
+  await expect(variationHeading(page)).toContainText(
+    variationLine(messages, 1, 1),
+  );
   await chip(page, `2. Bf4, ${t.moves.hasComment}`).click();
   await expect(page.getByText(comment)).toBeVisible();
   await expect(
@@ -231,7 +235,7 @@ test(
       .click();
     await expect(page).toHaveURL(/\/repertoires$/);
     await expect(
-      page.getByText(plural(t.list.meta, { chapters: 1, moves: 29 })),
+      page.getByText(plural(t.list.meta, { variations: 1, moves: 29 })),
     ).toBeVisible();
   },
 );
@@ -273,7 +277,7 @@ test('G-M1-2, G-M1-6: Gabija imports the Taimanov, and its PGN download re-impor
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Taimanovas',
   );
-  await expect(chapterHeading(page)).toContainText(chapterLine(en, 1, 6));
+  await expect(variationHeading(page)).toContainText(variationLine(en, 1, 6));
   await expectTaimanovNotes(page);
 
   // G-M1-6: the download, on the Repertoire screen (R-226), re-imports to
@@ -314,26 +318,26 @@ test('R-101, R-115, R-117: a PGN is added to an existing repertoire only where i
     page.getByRole('button', { name: t.import.confirm, exact: true }),
   ).toBeDisabled();
 
-  // Two new lines and one it has: two chapters after the six (R-117).
+  // Two new lines and one it has: two variations after the six (R-117).
   await page.goto(url);
   await openRepertoireOptions(page, en);
   await addFromPgn.click();
   await previewImport(page, en, { file: TAIMANOV_MORE });
   // Step 2 reads what the file holds, as for a new repertoire.
   await expectSummary(page, en, TAIMANOV_MORE_COUNTS);
-  // Its chapter list is only what the merge adds (sign-off #381 part 4).
+  // Its variation list is only what the merge adds (sign-off #381 part 4).
   await expect(
     page
-      .getByRole('list', { name: t.import.chaptersAdded, exact: true })
+      .getByRole('list', { name: t.import.variationsAdded, exact: true })
       .getByRole('listitem'),
   ).toHaveCount(2);
   await expect(
-    page.getByRole('heading', { name: t.import.chaptersTitle, exact: true }),
+    page.getByRole('heading', { name: t.import.variationsTitle, exact: true }),
   ).toHaveCount(0);
   await expect(
     page.getByText(
       plural(t.import.added, {
-        chapters: 2,
+        variations: 2,
         moves: 12,
         name: 'Taimanovas',
       }),
@@ -342,15 +346,15 @@ test('R-101, R-115, R-117: a PGN is added to an existing repertoire only where i
   await page
     .getByRole('button', { name: t.import.confirm, exact: true })
     .click();
-  // The repertoire opens on the first chapter the import added.
-  await expect(chapterHeading(page)).toContainText(chapterLine(en, 7, 8));
+  // The repertoire opens on the first variation the import added.
+  await expect(variationHeading(page)).toContainText(variationLine(en, 7, 8));
   await page
     .getByRole('link', {
       name: format(en.nav.back, { parent: en.nav.repertoires }),
     })
     .click();
   await expect(
-    page.getByText(plural(t.list.meta, { chapters: 8, moves: 119 })),
+    page.getByText(plural(t.list.meta, { variations: 8, moves: 119 })),
   ).toBeVisible();
 });
 
@@ -381,7 +385,7 @@ test('the board takes a move from the keyboard in builder mode', async ({
   await page.keyboard.press('Enter');
   await expect(chip(page, '1. d4')).toHaveAttribute('aria-current', 'true');
   await page.reload();
-  await chooseChapterAt(page, 0);
+  await chooseVariationAt(page, 0);
   await expect(chip(page, '1. d4')).toBeVisible();
 });
 
@@ -454,5 +458,5 @@ test('R-209, decision 8: pasted PGN imports; the side is the one its players nam
     .getByRole('button', { name: t.import.confirm, exact: true })
     .click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Karo-Kan');
-  await expect(chapterHeading(page)).toContainText(chapterLine(en, 1, 5));
+  await expect(variationHeading(page)).toContainText(variationLine(en, 1, 5));
 });

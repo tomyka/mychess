@@ -3,7 +3,7 @@ import { pathId, type MoveToken, type Token } from './move-rows';
 
 /**
  * The move list's folding policy (docs/design/repertoire-screen.md, "The
- * move list"; R-254, R-255, R-261, R-262): from a chapter's tokens, the
+ * move list"; R-254, R-255, R-261, R-262): from a variation's tokens, the
  * current move and the open keys the viewer toggled, the items the list
  * writes. A component only renders the items and sends an item's
  * `openKey` back on a click.
@@ -22,7 +22,7 @@ export interface MoveItem {
   readonly badge: BadgeItem | null;
 }
 
-/** "... N more" (R-261): a shortened variation's hidden half-moves; a click opens them. */
+/** "... N more" (R-261): a shortened sideline's hidden half-moves; a click opens them. */
 export interface MoreItem {
   readonly kind: 'more';
   readonly openKey: string;
@@ -35,7 +35,7 @@ export interface FoldItem {
   readonly openKey: string;
 }
 
-/** A variation block: 0 deep off the main line, one more per nesting. */
+/** A sideline block: 0 deep off the main line, one more per nesting. */
 export interface BlockItem {
   readonly kind: 'block';
   readonly key: string;
@@ -43,7 +43,7 @@ export interface BlockItem {
   readonly items: readonly InlineItem[];
 }
 
-/** What a variation block writes inline. */
+/** What a sideline block writes inline. */
 export type InlineItem = MoveItem | MoreItem | FoldItem | BlockItem;
 
 /** A stretch of the main line's moves, written as one wrapping line. */
@@ -53,18 +53,18 @@ interface StretchItem {
   readonly moves: readonly MoveItem[];
 }
 
-/** A run of variations off the main line: its blocks, which always show (R-255). */
+/** A run of sidelines off the main line: its blocks, which always show (R-255). */
 interface RunItem {
   readonly kind: 'run';
   readonly key: string;
   readonly blocks: readonly BlockItem[];
 }
 
-/** The main line's parts: its stretches, each run of variations between two. */
+/** The main line's parts: its stretches, each run of sidelines between two. */
 export type MainLineItem = StretchItem | RunItem;
 
 /** A run's alternatives, as its token holds them. */
-type Blocks = Extract<Token, { kind: 'variations' }>['blocks'];
+type Blocks = Extract<Token, { kind: 'sidelines' }>['blocks'];
 
 /** What decides a fold: the moves to the current move, and the keys opened. */
 interface Folding {
@@ -72,7 +72,7 @@ interface Folding {
   readonly openKeys: ReadonlySet<string>;
 }
 
-/** The half-moves a long first-level variation shows before "... N more" (R-261). */
+/** The half-moves a long first-level sideline shows before "... N more" (R-261). */
 const SHOWN_HALF_MOVES = 6;
 
 /** A block's key: the moves to its first move. */
@@ -90,14 +90,14 @@ const runOpenKey = (blocks: Blocks): string => `run:${runKey(blocks)}`;
 const blockOpenKey = (block: readonly Token[]): string =>
   `block:${blockKey(block)}`;
 
-/** The lines a run of variations holds: each block's, nested ones too. */
+/** The lines a run of sidelines holds: each block's, nested ones too. */
 function lineCount(blocks: Blocks): number {
   return blocks.reduce(
     (sum, block) =>
       sum +
       block.reduce(
         (lines, token) =>
-          token.kind === 'variations' ? lines + lineCount(token.blocks) : lines,
+          token.kind === 'sidelines' ? lines + lineCount(token.blocks) : lines,
         1,
       ),
     0,
@@ -136,7 +136,7 @@ const tokensHold = (
       : runHolds(token.blocks, path),
   );
 
-/** A variation block cut after its first half-moves (R-261). */
+/** A sideline block cut after its first half-moves (R-261). */
 interface ShortBlock {
   /** Its first half-moves, with the runs among them and after the last. */
   readonly shown: readonly Token[];
@@ -158,7 +158,7 @@ function cutOf(block: readonly Token[]): number {
 }
 
 /**
- * A variation block shortened to its first `SHOWN_HALF_MOVES` half-moves
+ * A sideline block shortened to its first `SHOWN_HALF_MOVES` half-moves
  * (R-261); a block no longer than that hides nothing.
  */
 function shortened(block: readonly Token[]): ShortBlock {
@@ -177,7 +177,7 @@ function shortened(block: readonly Token[]): ShortBlock {
 }
 
 /**
- * Is a run nested inside a variation (R-255) folded: not opened, and not
+ * Is a run nested inside a sideline (R-255) folded: not opened, and not
  * holding the current move, which it would then hide?
  */
 const isFolded = (blocks: Blocks, folding: Folding): boolean =>
@@ -190,7 +190,7 @@ function badgeAfter(
   folding: Folding,
 ): BadgeItem | null {
   const next = tokens[index + 1];
-  return next?.kind === 'variations' && isFolded(next.blocks, folding)
+  return next?.kind === 'sidelines' && isFolded(next.blocks, folding)
     ? { openKey: runOpenKey(next.blocks), lines: lineCount(next.blocks) }
     : null;
 }
@@ -251,7 +251,7 @@ function nestedRunItems(
 }
 
 /**
- * A variation's tokens inline, its own runs nested; a folded run is the
+ * A sideline's tokens inline, its own runs nested; a folded run is the
  * badge of the move before it.
  */
 function tokenItems(
@@ -274,7 +274,7 @@ function tokenItems(
  * The items the move list writes for the main line's tokens (`lineTokens`
  * at the root), with the current move at the end of `path` and the open
  * keys the viewer toggled: the main line in stretches, each run of
- * variations between two (R-254). A run or a shortened block opens by
+ * sidelines between two (R-254). A run or a shortened block opens by
  * itself while it holds the current move.
  */
 export function moveListLayout(
@@ -287,7 +287,7 @@ export function moveListLayout(
   // The stretch the main line's next move goes on, until a run breaks it.
   let stretch: MoveItem[] | null = null;
   for (const token of tokens) {
-    if (token.kind === 'variations') {
+    if (token.kind === 'sidelines') {
       stretch = null;
       items.push({
         kind: 'run',

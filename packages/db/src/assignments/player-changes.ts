@@ -18,7 +18,7 @@ import { inLive, seenFacts, usableAssignment } from './player-live';
 
 /** What changed since the player last saw a repertoire (R-133). */
 export interface ChangesSince {
-  /** The net of every change since, by move and chapter. */
+  /** The net of every change since, by move and variation. */
   readonly changes: MoveChanges;
 }
 

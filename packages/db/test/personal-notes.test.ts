@@ -138,7 +138,7 @@ describe('setPersonalNote and listPersonalNotes', () => {
   it('keeps a note when its move is removed, and drops it with the repertoire', async () => {
     const id = await london();
     await note('rokas', id, 'Nepamiršti');
-    for (const [chapterId, expectedVersion] of [
+    for (const [variationId, expectedVersion] of [
       ['c1', 1],
       ['c2', 2],
     ] as const)
@@ -149,7 +149,7 @@ describe('setPersonalNote and listPersonalNotes', () => {
           expectedVersion,
           change: {
             kind: 'edit',
-            op: { kind: 'removeMove', chapterId, from: START_KEY, san: 'd4' },
+            op: { kind: 'removeMove', variationId, from: START_KEY, san: 'd4' },
           },
           now: T1,
         }),

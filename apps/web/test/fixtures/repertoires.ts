@@ -12,7 +12,7 @@ import {
   type Side,
 } from '@mychess/chess';
 
-/** Rokas's London (White): two chapters, a comment, an arrow, one variation. */
+/** Rokas's London (White): two variations, a comment, an arrow, one sideline. */
 export const LONDON = [
   '[Event "London vs ...d5"]',
   '',
@@ -23,7 +23,7 @@ export const LONDON = [
   '1. d4 Nf6 2. Bf4 g6 3. e3 Bg7 4. Nf3 *',
 ].join('\n');
 
-/** Gabija's Taimanov (Black): two comments and one nested variation. */
+/** Gabija's Taimanov (Black): two comments and one nested sideline. */
 export const TAIMANOV = [
   '[Event "Taimanov"]',
   '',
@@ -74,16 +74,16 @@ interface Frontier {
 const numbered = (ply: number, san: string): string =>
   `${String(Math.floor(ply / 2) + 1)}${ply % 2 === 0 ? '.' : '...'} ${san}`;
 
-/** `lines` from ply `ply` as PGN movetext: the first line, the others as variations. */
+/** `lines` from ply `ply` as PGN movetext: the first line, the others as sidelines. */
 function movetext(lines: readonly Line[], ply: number): string {
   const [first, ...others] = lines;
   if (first === undefined) return '';
-  const variations = others.map(
+  const sidelines = others.map(
     (line) => `(${numbered(ply, line.san)} ${movetext(line.then, ply + 1)})`,
   );
   return [
     numbered(ply, first.san),
-    ...variations,
+    ...sidelines,
     movetext(first.then, ply + 1),
   ].join(' ');
 }

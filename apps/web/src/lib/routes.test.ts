@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   acceptedInvitePath,
-  assignedChapterRoute,
+  assignedVariationRoute,
   assignedForkRoute,
   assignedManageRoute,
   assignedRepertoirePath,
@@ -14,7 +14,7 @@ import {
   inviteTokenOf,
   learnPath,
   repertoireDeletedRoute,
-  repertoireChapterRoute,
+  repertoireVariationRoute,
   repertoireExportRoute,
   repertoireManageRoute,
   repertoireRoute,
@@ -23,8 +23,8 @@ import {
   readAssignedManageQuery,
   readImportQuery,
   readLinkedQuery,
-  chapterInUrl,
-  chapterUrl,
+  variationInUrl,
+  variationUrl,
   readRepertoireQuery,
   readRepertoiresQuery,
   readSettingsQuery,
@@ -149,24 +149,24 @@ describe('assignedRepertoirePath', () => {
   });
 });
 
-describe('repertoireChapterRoute', () => {
-  it('opens the repertoire on one chapter, the id encoded as a query value', () => {
-    expect(repertoireChapterRoute('3f1c', 'c3')).toBe(
-      '/repertoires/3f1c?chapter=c3',
+describe('repertoireVariationRoute', () => {
+  it('opens the repertoire on one variation, the id encoded as a query value', () => {
+    expect(repertoireVariationRoute('3f1c', 'c3')).toBe(
+      '/repertoires/3f1c?variation=c3',
     );
-    expect(repertoireChapterRoute('3f1c', 'a&b')).toBe(
-      '/repertoires/3f1c?chapter=a%26b',
+    expect(repertoireVariationRoute('3f1c', 'a&b')).toBe(
+      '/repertoires/3f1c?variation=a%26b',
     );
   });
 });
 
-describe('assignedChapterRoute', () => {
-  it('opens an assigned repertoire on one chapter, as its own page reads it', () => {
-    expect(assignedChapterRoute('3f1c', 'c3')).toBe(
-      '/repertoires/assigned/3f1c?chapter=c3',
+describe('assignedVariationRoute', () => {
+  it('opens an assigned repertoire on one variation, as its own page reads it', () => {
+    expect(assignedVariationRoute('3f1c', 'c3')).toBe(
+      '/repertoires/assigned/3f1c?variation=c3',
     );
-    expect(assignedChapterRoute('a/b', 'a&b')).toBe(
-      '/repertoires/assigned/a%2Fb?chapter=a%26b',
+    expect(assignedVariationRoute('a/b', 'a&b')).toBe(
+      '/repertoires/assigned/a%2Fb?variation=a%26b',
     );
   });
 });
@@ -217,9 +217,9 @@ describe('trainingPath', () => {
 });
 
 describe('learnPath (R-272)', () => {
-  it('learns one chapter of a repertoire, the chapter id encoded', () => {
-    expect(learnPath('r1', { chapterId: 'c 1' })).toBe(
-      '/training?mode=learn&r=r1&chapter=c%201',
+  it('learns one variation of a repertoire, the variation id encoded', () => {
+    expect(learnPath('r1', { variationId: 'c 1' })).toBe(
+      '/training?mode=learn&r=r1&variation=c%201',
     );
   });
 });
@@ -321,41 +321,41 @@ describe('query readers (#402)', () => {
     expect(readAssignedManageQuery({})).toEqual({ forkOpen: false });
   });
 
-  it('reads the chapter a repertoire opens on, a well-formed id only', () => {
+  it('reads the variation a repertoire opens on, a well-formed id only', () => {
     expect(
-      readRepertoireQuery(queryOf(repertoireChapterRoute('r1', 'c12'))),
-    ).toEqual({ chapterId: 'c12' });
+      readRepertoireQuery(queryOf(repertoireVariationRoute('r1', 'c12'))),
+    ).toEqual({ variationId: 'c12' });
     // An assigned repertoire's page reads the same query.
     expect(
-      readRepertoireQuery(queryOf(assignedChapterRoute('r1', 'c12'))),
-    ).toEqual({ chapterId: 'c12' });
-    // Only the shape chess gives a chapter id (`c` and its number).
-    for (const chapter of ['', 'c-2', 'main', `c${'1'.repeat(20)}`])
-      expect(readRepertoireQuery({ chapter })).toEqual({ chapterId: null });
-    expect(readRepertoireQuery({ chapter: ['c2'] })).toEqual({
-      chapterId: null,
+      readRepertoireQuery(queryOf(assignedVariationRoute('r1', 'c12'))),
+    ).toEqual({ variationId: 'c12' });
+    // Only the shape chess gives a variation id (`c` and its number).
+    for (const variation of ['', 'c-2', 'main', `c${'1'.repeat(20)}`])
+      expect(readRepertoireQuery({ variation })).toEqual({ variationId: null });
+    expect(readRepertoireQuery({ variation: ['c2'] })).toEqual({
+      variationId: null,
     });
-    expect(readRepertoireQuery({})).toEqual({ chapterId: null });
+    expect(readRepertoireQuery({})).toEqual({ variationId: null });
   });
 
-  it('sets or drops the chapter in a page URL, keeping the rest (R-277)', () => {
+  it('sets or drops the variation in a page URL, keeping the rest (R-277)', () => {
     const page = 'https://mychess.test/repertoires/r1';
-    expect(chapterUrl(page, 'c2')).toBe('/repertoires/r1?chapter=c2');
-    expect(chapterUrl(`${page}?chapter=c2&x=1#top`, 'c3')).toBe(
-      '/repertoires/r1?chapter=c3&x=1#top',
+    expect(variationUrl(page, 'c2')).toBe('/repertoires/r1?variation=c2');
+    expect(variationUrl(`${page}?variation=c2&x=1#top`, 'c3')).toBe(
+      '/repertoires/r1?variation=c3&x=1#top',
     );
-    expect(chapterUrl(`${page}?x=1&chapter=c2`, null)).toBe(
+    expect(variationUrl(`${page}?x=1&variation=c2`, null)).toBe(
       '/repertoires/r1?x=1',
     );
-    expect(chapterUrl(`${page}?chapter=c2`, null)).toBe('/repertoires/r1');
+    expect(variationUrl(`${page}?variation=c2`, null)).toBe('/repertoires/r1');
   });
 
-  it('reads the chapter a page URL names, as the page reads its query', () => {
-    expect(chapterInUrl('?chapter=c12')).toBe('c12');
-    expect(chapterInUrl('?x=1&chapter=c3')).toBe('c3');
-    expect(chapterInUrl('?chapter=main')).toBeNull();
-    expect(chapterInUrl('?chapter=c2&chapter=c3')).toBeNull();
-    expect(chapterInUrl('')).toBeNull();
+  it('reads the variation a page URL names, as the page reads its query', () => {
+    expect(variationInUrl('?variation=c12')).toBe('c12');
+    expect(variationInUrl('?x=1&variation=c3')).toBe('c3');
+    expect(variationInUrl('?variation=main')).toBeNull();
+    expect(variationInUrl('?variation=c2&variation=c3')).toBeNull();
+    expect(variationInUrl('')).toBeNull();
   });
 
   describe('readTrainingQuery (R-142, R-206)', () => {
@@ -369,8 +369,8 @@ describe('query readers (#402)', () => {
         focus: null,
       });
       expect(
-        readTrainingQuery(queryOf(learnPath(ID, { chapterId: 'c1' }))).focus,
-      ).toEqual({ repertoireId: ID, chapterId: 'c1' });
+        readTrainingQuery(queryOf(learnPath(ID, { variationId: 'c1' }))).focus,
+      ).toEqual({ repertoireId: ID, variationId: 'c1' });
     });
 
     it('is a review of every repertoire with nothing given', () => {
@@ -395,33 +395,33 @@ describe('query readers (#402)', () => {
         });
     });
 
-    it('reads a chapter to learn with r=', () => {
+    it('reads a variation to learn with r=', () => {
       expect(
-        readTrainingQuery({ mode: 'learn', r: ID, chapter: 'c1' }).focus,
-      ).toEqual({ repertoireId: ID, chapterId: 'c1' });
+        readTrainingQuery({ mode: 'learn', r: ID, variation: 'c1' }).focus,
+      ).toEqual({ repertoireId: ID, variationId: 'c1' });
       expect(
-        readTrainingQuery({ mode: 'learn', r: ID, chapter: 'c1' }).scope,
+        readTrainingQuery({ mode: 'learn', r: ID, variation: 'c1' }).scope,
       ).toEqual({ kind: 'repertoire', repertoireId: ID });
     });
 
-    it('drops the focus outside learn, without r=, or with a malformed chapter', () => {
+    it('drops the focus outside learn, without r=, or with a malformed variation', () => {
       expect(
-        readTrainingQuery({ mode: 'review', r: ID, chapter: 'c1' }).focus,
+        readTrainingQuery({ mode: 'review', r: ID, variation: 'c1' }).focus,
       ).toBeNull();
-      expect(readTrainingQuery({ mode: 'learn', chapter: 'c1' }).focus).toBe(
+      expect(readTrainingQuery({ mode: 'learn', variation: 'c1' }).focus).toBe(
         null,
       );
-      for (const chapter of ['', 'x'.repeat(21), 'main', ['c1', 'c2']])
+      for (const variation of ['', 'x'.repeat(21), 'main', ['c1', 'c2']])
         expect(
-          readTrainingQuery({ mode: 'learn', r: ID, chapter }).focus,
+          readTrainingQuery({ mode: 'learn', r: ID, variation }).focus,
         ).toBeNull();
     });
 
-    it('ignores a line, as learning starts at chapter scope only (R-272)', () => {
+    it('ignores a line, as learning starts at variation scope only (R-272)', () => {
       expect(
-        readTrainingQuery({ mode: 'learn', r: ID, chapter: 'c1', line: '0' })
+        readTrainingQuery({ mode: 'learn', r: ID, variation: 'c1', line: '0' })
           .focus,
-      ).toEqual({ repertoireId: ID, chapterId: 'c1' });
+      ).toEqual({ repertoireId: ID, variationId: 'c1' });
     });
   });
 

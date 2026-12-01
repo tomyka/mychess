@@ -31,7 +31,7 @@ import {
 type Dispatch = ActionDispatch<[action: ScreenAction]>;
 
 export interface ScreenBoard {
-  /** The shown position (the standard start in a repertoire without chapters). */
+  /** The shown position (the standard start in a repertoire without variations). */
   readonly key: string;
   readonly legal: readonly BoardMove[];
   readonly view: BoardView;
@@ -40,16 +40,16 @@ export interface ScreenBoard {
 const NO_DESTS: ReadonlyMap<Key, readonly Key[]> = new Map();
 
 /**
- * Whether the board takes a move: never on the chapter list (R-275), while
+ * Whether the board takes a move: never on the variation list (R-275), while
  * saving or in draw mode; in builder mode not once the repertoire changed
- * elsewhere; and without a chapter only in builder mode, where the first
+ * elsewhere; and without a variation only in builder mode, where the first
  * move starts one (R-111).
  */
 function canPlay(state: ScreenState): boolean {
   if (state.view === 'list' || state.saving || state.drawMode) return false;
   const building = state.mode === 'build';
   if (building && state.stale) return false;
-  return state.chapterId !== null || building;
+  return state.variationId !== null || building;
 }
 
 /** Whether the current move's marks can be changed now (builder, on a move). */
@@ -107,46 +107,46 @@ const say = (message: ScreenMessage): ScreenAction => ({
   message,
 });
 
-/** What browsing says by default for a move the chapter lacks. */
+/** What browsing says by default for a move the variation lacks. */
 export const NOT_IN_REPERTOIRE: MessageKey =
   'repertoires.board.notInRepertoire';
 
 /**
- * What a move the chapter lacks does: the builder adds it; browsing says
+ * What a move the variation lacks does: the builder adds it; browsing says
  * `refusal` (a catalogue key) and puts the piece back, as does the builder
  * for a drop that is no move.
  */
-type OffChapter =
+type OffVariation =
   { readonly addNew: (san: string) => void } | { readonly refusal: MessageKey };
 
 /**
- * A move the chapter has at this position goes to it; any other is
- * `offChapter`'s (docs/design/repertoire-screen.md).
+ * A move the variation has at this position goes to it; any other is
+ * `offVariation`'s (docs/design/repertoire-screen.md).
  */
 export function useBoardPlay(
   state: ScreenState,
   dispatch: Dispatch,
   board: ScreenBoard,
-  offChapter: OffChapter,
+  offVariation: OffVariation,
 ): BoardPlay {
   const [promotion, setPromotion] = useState<PendingPromotion | null>(null);
 
   function goTo(san: string): boolean {
     const move =
-      state.chapterId === null
+      state.variationId === null
         ? undefined
-        : childBySan(state.graph, state.chapterId, board.key, san);
+        : childBySan(state.graph, state.variationId, board.key, san);
     if (move !== undefined) {
       dispatch({ type: 'goto', path: [...state.path, move] });
       dispatch({ type: 'say', message: null });
       return true;
     }
-    if ('addNew' in offChapter && san !== '') {
-      offChapter.addNew(san);
+    if ('addNew' in offVariation && san !== '') {
+      offVariation.addNew(san);
       return true;
     }
     const key =
-      'refusal' in offChapter ? offChapter.refusal : NOT_IN_REPERTOIRE;
+      'refusal' in offVariation ? offVariation.refusal : NOT_IN_REPERTOIRE;
     dispatch(say({ key, tone: 'info' }));
     dispatch({ type: 'reset' });
     return false;

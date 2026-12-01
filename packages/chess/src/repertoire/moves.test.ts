@@ -26,14 +26,14 @@ const c5 = { from: AFTER_E4, to: AFTER_C5, san: 'c5', uci: 'c7c5' };
 
 const stored = (
   move: typeof e4,
-  chapters: readonly string[],
+  variations: readonly string[],
 ): RepertoireMove => ({
   ...move,
   arrows: [],
   circles: [],
   comment: null,
   nags: [],
-  chapters,
+  variations,
 });
 
 const secondAnswer = {
@@ -42,7 +42,7 @@ const secondAnswer = {
 };
 
 describe('RepertoireMoves', () => {
-  it('adds a new move to a chapter, without marks', () => {
+  it('adds a new move to a variation, without marks', () => {
     const moves = new RepertoireMoves('white');
     expect(moves.put(e4, 'c1')).toEqual({
       ok: true,
@@ -51,7 +51,7 @@ describe('RepertoireMoves', () => {
     expect(moves.list()).toEqual([stored(e4, ['c1'])]);
   });
 
-  it('stores a move once per position: another chapter joins it', () => {
+  it('stores a move once per position: another variation joins it', () => {
     const moves = new RepertoireMoves('white');
     moves.put(e4, 'c1');
     moves.put(e4, 'c2');
@@ -59,7 +59,7 @@ describe('RepertoireMoves', () => {
     expect(moves.list()).toEqual([stored(e4, ['c1', 'c2'])]);
   });
 
-  it('refuses a second player answer in a position (R-54), in any chapter', () => {
+  it('refuses a second player answer in a position (R-54), in any variation', () => {
     const moves = new RepertoireMoves('white');
     moves.put(e4, 'c1');
     expect(moves.put(d4, 'c1')).toEqual(secondAnswer);
@@ -85,7 +85,7 @@ describe('RepertoireMoves', () => {
     const moves = new RepertoireMoves('black', before);
     expect(moves.put(c5, 'c1')).toEqual(secondAnswer);
     moves.put(e4, 'c2');
-    expect(before[0]?.chapters).toEqual(['c1']);
+    expect(before[0]?.variations).toEqual(['c1']);
     expect(moves.list()).toEqual([stored(e4, ['c1', 'c2']), before[1]]);
   });
 
@@ -98,7 +98,7 @@ describe('RepertoireMoves', () => {
     const moves = new RepertoireMoves('white', [marked]);
     const put = moves.put(e4, 'c2');
     if (!put.ok) throw new Error(put.refusal.reason);
-    expect(put.value).toEqual({ ...marked, chapters: ['c1', 'c2'] });
+    expect(put.value).toEqual({ ...marked, variations: ['c1', 'c2'] });
     put.value.arrows.push({ from: 'b1', to: 'c3', color: 'B' });
     put.value.circles.push({ square: 'e5', color: 'Y' });
     expect(marked.arrows).toHaveLength(1);

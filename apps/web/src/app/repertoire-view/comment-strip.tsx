@@ -1,10 +1,10 @@
 'use client';
 
 import {
-  chapterOf,
+  variationOf,
   moveKey,
   pathMoveText,
-  type Chapter,
+  type Variation,
   type RepertoireGraph,
   type RepertoireMove,
 } from '@mychess/chess';
@@ -22,9 +22,9 @@ import type { ScreenState } from './screen-state';
 
 export interface CommentStripProps {
   readonly graph: RepertoireGraph;
-  /** The current chapter, whose intro shows at its root (R-66). */
-  readonly chapter: Chapter;
-  /** The moves from the chapter root to the current one. */
+  /** The current variation, whose intro shows at its root (R-66). */
+  readonly variation: Variation;
+  /** The moves from the variation root to the current one. */
   readonly path: readonly RepertoireMove[];
   /** What the comment is called, if not "Comment" (a coach's: Coach note). */
   readonly label?: string | undefined;
@@ -122,8 +122,8 @@ function Strip({
 }
 
 /**
- * The strip for the screen's state: while browsing an open chapter only,
- * not on the chapter list (R-275); the builder keeps its comment field in
+ * The strip for the screen's state: while browsing an open variation only,
+ * not on the variation list (R-275); the builder keeps its comment field in
  * the panel (spec, Builder).
  */
 export function BrowseCommentStrip({
@@ -134,13 +134,13 @@ export function BrowseCommentStrip({
   readonly label?: string | undefined;
 }): JSX.Element | null {
   if (state.mode !== 'browse' || state.view === 'list') return null;
-  if (state.chapterId === null) return null;
-  const chapter = chapterOf(state.graph, state.chapterId);
-  if (chapter === undefined) return null;
+  if (state.variationId === null) return null;
+  const variation = variationOf(state.graph, state.variationId);
+  if (variation === undefined) return null;
   return (
     <CommentStrip
       graph={state.graph}
-      chapter={chapter}
+      variation={variation}
       path={state.path}
       label={label}
     />
@@ -149,23 +149,23 @@ export function BrowseCommentStrip({
 
 /**
  * The comment strip (spec, Comment strip): the current move's comment, or
- * the chapter's intro at its root, while browsing: pinned between the
+ * the variation's intro at its root, while browsing: pinned between the
  * board row and the panel's scroller at every width. Named "Comment" (or
- * the view's label) or "Chapter intro" from
+ * the view's label) or "Variation intro" from
  * the catalogue. Nothing when there is neither.
  */
 export function CommentStrip({
   graph,
-  chapter,
+  variation,
   path,
   label,
 }: CommentStripProps): JSX.Element | null {
   const t = useTranslations('repertoires.panel');
   const move = path.at(-1);
   if (move === undefined)
-    return chapter.intro === null ? null : (
-      <Strip key={chapter.id} name={t('intro')} move={null}>
-        <IntroText intro={chapter.intro} />
+    return variation.intro === null ? null : (
+      <Strip key={variation.id} name={t('intro')} move={null}>
+        <IntroText intro={variation.intro} />
       </Strip>
     );
   if (move.comment === null) return null;
@@ -174,7 +174,7 @@ export function CommentStrip({
       key={moveKey(move.from, move.san)}
       name={label ?? t('comment')}
       lead={label ?? null}
-      move={pathMoveText(graph, chapter.id, path, move)}
+      move={pathMoveText(graph, variation.id, path, move)}
     >
       <span>{move.comment}</span>
     </Strip>

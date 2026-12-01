@@ -22,15 +22,15 @@ function graph(pgn: string, side: Side): RepertoireGraph {
 // Three White moves and two Black moves.
 const white = graph('1. e4 e5 2. Nf3 Nc6 3. Bc4 *', 'white');
 const black = graph('1. e4 c6 2. d4 d5 *', 'black');
-const empty: RepertoireGraph = { side: 'white', chapters: [], moves: [] };
+const empty: RepertoireGraph = { side: 'white', variations: [], moves: [] };
 const [E4 = '', NF3 = '', BC4 = ''] = playerKeys(white);
 const [C6 = '', D5 = ''] = playerKeys(black);
-const WHITE_CHAPTER = white.chapters[0]?.id ?? '';
-const BLACK_CHAPTER = black.chapters[0]?.id ?? '';
+const WHITE_VARIATION = white.variations[0]?.id ?? '';
+const BLACK_VARIATION = black.variations[0]?.id ?? '';
 
-/** One chapter a day, with `started` chapters started today. */
+/** One variation a day, with `started` variations started today. */
 const startedToday = (...started: [string, number][]) => ({
-  allowance: allowanceOf({ chaptersPerDay: 1, started }),
+  allowance: allowanceOf({ variationsPerDay: 1, started }),
 });
 
 const repertoire = (
@@ -56,8 +56,8 @@ function day(
     reviews: new Map(reviews.map((r) => [r.key, r])),
     tracked: new Set(reviews.map((r) => r.key)),
     knownWithoutLearning: new Set(),
-    allowance: allowanceOf({ chaptersPerDay: 1 }),
-    openChapters: new Map(),
+    allowance: allowanceOf({ variationsPerDay: 1 }),
+    openVariations: new Map(),
     limits: { reviews: 20 },
     ...overrides,
   };
@@ -100,46 +100,49 @@ describe('todayRows', () => {
   it('can learn while moves are left and the allowance allows', () => {
     const rows = todayRows(day([W, B], [fresh(C6), fresh(D5)]), NOW);
     expect(rows.map((r) => [r.repertoireId, r.action])).toEqual([
-      ['w', { kind: 'learn', chapterId: WHITE_CHAPTER }],
+      ['w', { kind: 'learn', variationId: WHITE_VARIATION }],
       ['b', null],
     ]);
   });
 
-  it('cannot start a chapter once today’s chapters are started (R-269)', () => {
+  it('cannot start a variation once today’s variations are started (R-269)', () => {
     const rows = todayRows(day([W], [], startedToday(['w', 1])), NOW);
     expect(rows.map((r) => r.action)).toEqual([null]);
   });
 
-  it('continues the chapter in progress with no chapter left today (R-270)', () => {
+  it('continues the variation in progress with no variation left today (R-270)', () => {
     const rows = todayRows(
       day([W], [fresh(E4)], {
         ...startedToday(['w', 1]),
-        openChapters: new Map([['w', WHITE_CHAPTER]]),
+        openVariations: new Map([['w', WHITE_VARIATION]]),
       }),
       NOW,
     );
     expect(rows.map((r) => r.action)).toEqual([
-      { kind: 'learn', chapterId: WHITE_CHAPTER },
+      { kind: 'learn', variationId: WHITE_VARIATION },
     ]);
   });
 
-  it('can learn in a repertoire while another has used its chapters (R-269)', () => {
+  it('can learn in a repertoire while another has used its variations (R-269)', () => {
     const rows = todayRows(day([W, B], [], startedToday(['w', 1])), NOW);
     expect(rows.map((r) => [r.repertoireId, r.action])).toEqual([
       ['w', null],
-      ['b', { kind: 'learn', chapterId: BLACK_CHAPTER }],
+      ['b', { kind: 'learn', variationId: BLACK_VARIATION }],
     ]);
   });
 
   it('cannot learn in a repertoire set to 0, whatever the default (R-269)', () => {
     const rows = todayRows(
       day([W, B], [], {
-        allowance: allowanceOf({ chaptersPerDay: 1, own: new Map([['b', 0]]) }),
+        allowance: allowanceOf({
+          variationsPerDay: 1,
+          own: new Map([['b', 0]]),
+        }),
       }),
       NOW,
     );
     expect(rows.map((r) => [r.repertoireId, r.action])).toEqual([
-      ['w', { kind: 'learn', chapterId: WHITE_CHAPTER }],
+      ['w', { kind: 'learn', variationId: WHITE_VARIATION }],
       ['b', null],
     ]);
   });
@@ -149,7 +152,7 @@ describe('todayRows', () => {
     const rows = todayRows(day([W, B], [dueNow(E4)]), NOW);
     expect(rows.map((r) => [r.repertoireId, r.action])).toEqual([
       ['w', { kind: 'review', count: 1 }],
-      ['b', { kind: 'learn', chapterId: BLACK_CHAPTER }],
+      ['b', { kind: 'learn', variationId: BLACK_VARIATION }],
     ]);
   });
 
@@ -158,7 +161,7 @@ describe('todayRows', () => {
     expect(rows.map((r) => [r.due, r.action])).toEqual([[0, null]]);
   });
 
-  it('reviews due moves even with the day’s chapters used', () => {
+  it('reviews due moves even with the day’s variations used', () => {
     const rows = todayRows(
       day([W, B], [dueNow(E4)], startedToday(['w', 1], ['b', 1])),
       NOW,
@@ -264,10 +267,10 @@ describe('trackedReviews', () => {
 });
 
 describe('a row’s action (R-243, R-246)', () => {
-  it('is Learn 1 chapter for a repertoire with new moves, none without (R-273)', () => {
+  it('is Learn 1 variation for a repertoire with new moves, none without (R-273)', () => {
     const rows = todayRows(day([W, B], [fresh(C6), fresh(D5)]), NOW);
     expect(rows.map((r) => [r.repertoireId, r.action])).toEqual([
-      ['w', { kind: 'learn', chapterId: WHITE_CHAPTER }],
+      ['w', { kind: 'learn', variationId: WHITE_VARIATION }],
       ['b', null],
     ]);
   });
@@ -277,7 +280,7 @@ describe('a row’s action (R-243, R-246)', () => {
     expect(rows.map((r) => r.action)).toEqual([{ kind: 'review', count: 1 }]);
   });
 
-  it('is none for a repertoire whose chapters are used, moves left (R-246)', () => {
+  it('is none for a repertoire whose variations are used, moves left (R-246)', () => {
     const rows = todayRows(day([W], [], startedToday(['w', 1])), NOW);
     expect(rows.map((r) => r.action)).toEqual([null]);
   });
@@ -289,8 +292,8 @@ describe('todayAction (R-243, R-273, the hero)', () => {
     expect(todayAction(1, null)).toEqual({ kind: 'review', count: 1 });
   });
 
-  it('learns the chapter when nothing is due', () => {
-    expect(todayAction(0, 'c1')).toEqual({ kind: 'learn', chapterId: 'c1' });
+  it('learns the variation when nothing is due', () => {
+    expect(todayAction(0, 'c1')).toEqual({ kind: 'learn', variationId: 'c1' });
   });
 
   it('starts nothing when nothing is due or may be learned', () => {

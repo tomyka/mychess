@@ -1,7 +1,7 @@
 /**
  * What the training page starts from (S6 decision 1): the repertoires the
- * player trains, their held Reviews, the chapters started today and the
- * open chapter by repertoire, and the player's limits, read in one
+ * player trains, their held Reviews, the variations started today and the
+ * open variation by repertoire, and the player's limits, read in one
  * snapshot. The browser builds the queue and
  * the learn plan from it with chess's pure functions.
  */
@@ -26,9 +26,9 @@ import {
   trainingEntries,
   type TrainingRepertoireEntry,
 } from './entries';
-import { chaptersStartedBetween, openChapters } from './chapter-learning';
+import { variationsStartedBetween, openVariations } from './variation-learning';
 import { knownWithoutLearning, reviewsOf, type StoredReview } from './reviews';
-import { accountSettings, ownChaptersPerDay } from './settings';
+import { accountSettings, ownVariationsPerDay } from './settings';
 
 /** Every repertoire the player trains, or one of them. */
 export type TrainingScope =
@@ -68,18 +68,18 @@ export interface TrainingSnapshot {
   readonly knownWithoutLearning: ReadonlySet<string>;
   /**
    * The player's Allowance for their day (R-238, R-269): their default
-   * chapters a day, each trained repertoire's own number where it has one,
-   * and the chapters started so far, every repertoire whatever the scope.
+   * variations a day, each trained repertoire's own number where it has one,
+   * and the variations started so far, every repertoire whatever the scope.
    */
   readonly allowance: Allowance;
-  /** The player's open chapter by repertoire id (R-270), as stored. */
-  readonly openChapters: ReadonlyMap<string, string>;
-  /** The rest of the player's settings: chapters a day is the Allowance's. */
+  /** The player's open variation by repertoire id (R-270), as stored. */
+  readonly openVariations: ReadonlyMap<string, string>;
+  /** The rest of the player's settings: variations a day is the Allowance's. */
   readonly settings: SnapshotSettings;
 }
 
 /** The player's training settings a snapshot carries beside its Allowance. */
-type SnapshotSettings = Omit<TrainingSettings, 'chaptersPerDay'>;
+type SnapshotSettings = Omit<TrainingSettings, 'variationsPerDay'>;
 
 /**
  * The entries of `all` that every-repertoire training holds: all but the
@@ -171,23 +171,23 @@ export async function snapshotOf(
   const stored = await reviewsOf(tx, playerId);
   const held = repertoireKeys(all.map((e) => e.repertoire));
   const reviews = heldReviews(stored, held);
-  const { chaptersPerDay, ...settings } = await accountSettings(tx, playerId);
+  const { variationsPerDay, ...settings } = await accountSettings(tx, playerId);
   return {
     entries,
     others: othersOf(all, entries),
     reviews,
     tracked: new Set(reviews.keys()),
     knownWithoutLearning: knownWithoutLearningKeys(stored, held),
-    allowance: await allowanceIn(tx, playerId, { all, now, chaptersPerDay }),
-    openChapters: await openChapters(tx, playerId),
+    allowance: await allowanceIn(tx, playerId, { all, now, variationsPerDay }),
+    openVariations: await openVariations(tx, playerId),
     settings,
   };
 }
 
 /**
- * The player's Allowance at `now` (R-238, R-269): their default chapters a
+ * The player's Allowance at `now` (R-238, R-269): their default variations a
  * day, the own number of each repertoire of `all` that has one, and the
- * chapters started in their day so far, every repertoire whatever the
+ * variations started in their day so far, every repertoire whatever the
  * scope.
  */
 async function allowanceIn(
@@ -196,19 +196,19 @@ async function allowanceIn(
   {
     all,
     now,
-    chaptersPerDay,
+    variationsPerDay,
   }: {
     readonly all: readonly TrainingRepertoireEntry[];
     readonly now: Date;
-    /** The player's default chapters a day, from their settings. */
-    readonly chaptersPerDay: number;
+    /** The player's default variations a day, from their settings. */
+    readonly variationsPerDay: number;
   },
 ): Promise<Allowance> {
   const ids = new Set(all.map((e) => e.repertoire.id));
   return allowanceOf({
-    chaptersPerDay,
-    own: await ownChaptersPerDay(tx, playerId, ids),
-    started: await chaptersStartedBetween(
+    variationsPerDay,
+    own: await ownVariationsPerDay(tx, playerId, ids),
+    started: await variationsStartedBetween(
       tx,
       playerId,
       dayStart(now),

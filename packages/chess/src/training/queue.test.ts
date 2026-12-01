@@ -248,15 +248,15 @@ describe('buildQueue', () => {
     expect(q.reviews.map((i) => i.repertoireId)).toEqual(['a', 'a', 'a']);
   });
 
-  it('takes a move shared by two chapters once', () => {
-    const twoChapters = graph(
+  it('takes a move shared by two variations once', () => {
+    const twoVariations = graph(
       '1. e4 e5 2. Nf3 *\n\n1. e4 c5 2. Nf3 *',
       'white',
     );
     const q = queueOf(
       input(
-        [{ id: 'r1', graph: twoChapters, active: true }],
-        allDueIn(twoChapters),
+        [{ id: 'r1', graph: twoVariations, active: true }],
+        allDueIn(twoVariations),
       ),
       now,
     );
@@ -295,7 +295,7 @@ describe('buildQueue', () => {
 
   it('walks a heavily transposing repertoire without enumerating its lines', () => {
     // Abstract positions, alternately White and Black to move; two moves lead
-    // from each to the next, so the chapter has 2^40 lines: enumerating them
+    // from each to the next, so the variation has 2^40 lines: enumerating them
     // never finishes, so the timeout is only a sanity bound.
     const at = (i: number) => `p${String(i)} ${i % 2 === 0 ? 'w' : 'b'}`;
     const moves = Array.from({ length: 40 }, (_, i) =>
@@ -308,12 +308,12 @@ describe('buildQueue', () => {
         circles: [],
         comment: null,
         nags: [],
-        chapters: ['c1'],
+        variations: ['c1'],
       })),
     ).flat();
     const diamond: RepertoireGraph = {
       side: 'white',
-      chapters: [
+      variations: [
         {
           id: 'c1',
           rootKey: at(0),

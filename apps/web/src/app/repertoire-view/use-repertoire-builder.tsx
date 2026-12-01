@@ -1,8 +1,8 @@
 'use client';
 
 // The owner's builder (docs/design/repertoire-screen.md, Phone, builder) as
-// one module: the screen state, the board's moves (a move the chapter lacks
-// is added in builder mode), drawing, the chapter and comment fields and the
+// one module: the screen state, the board's moves (a move the variation lacks
+// is added in builder mode), drawing, the variation and comment fields and the
 // builder row. The owner gives it the repertoire and its save; whether the
 // builder's own parts show (the row, the fields, adding a move) is decided
 // here, once.
@@ -14,13 +14,13 @@ import {
   type JSX,
   type ReactNode,
 } from 'react';
-import type { ChapterNames } from '../../lib/chapter-label';
+import type { VariationNames } from '../../lib/variation-label';
 import { BuilderBar } from './builder-bar';
 import { useDrawing, type Drawing } from './builder-drawing';
 import { editor, type BuilderSave, type Edit } from './builder-edit';
 import {
   addMove,
-  chapterBuilder,
+  variationBuilder,
   commentEditor,
   removalTarget,
   removeMove,
@@ -41,10 +41,10 @@ export interface BuilderOptions {
   readonly graph: RepertoireGraph;
   readonly version: number;
   readonly side: Side;
-  /** The chapter to open on; null, unknown or absent opens the first. */
-  readonly chapterId?: string | null | undefined;
-  /** What titles the chapters as the page loaded them (R-158). */
-  readonly names: ChapterNames;
+  /** The variation to open on; null, unknown or absent opens the first. */
+  readonly variationId?: string | null | undefined;
+  /** What titles the variations as the page loaded them (R-158). */
+  readonly names: VariationNames;
   /** Sends one edit; the builder sends one at a time, with its version. */
   readonly save: BuilderSave;
 }
@@ -53,8 +53,8 @@ export interface BuilderOptions {
 export interface RepertoireBuilder {
   /** The screen state and the board; in builder mode a new move is saved. */
   readonly view: RepertoireView;
-  /** What titles the chapters, as of the last save. */
-  readonly names: ChapterNames;
+  /** What titles the variations, as of the last save. */
+  readonly names: VariationNames;
   readonly building: boolean;
   /**
    * The Edit switch: builder mode on or off. The supported way to change
@@ -66,13 +66,13 @@ export interface RepertoireBuilder {
   /** The builder row under the board row; null while browsing. */
   readonly toolbar: ReactNode;
   /** The panel's builder fields; absent while browsing. */
-  readonly panel: Pick<PanelContent, 'chapterBuilder' | 'comment'>;
+  readonly panel: Pick<PanelContent, 'variationBuilder' | 'comment'>;
 }
 
 type Dispatch = ActionDispatch<[action: ScreenAction]>;
 
 /**
- * The builder row, once there is a chapter: remove the current move after a
+ * The builder row, once there is a variation: remove the current move after a
  * confirmation, draw.
  */
 function BuilderRow({
@@ -84,7 +84,7 @@ function BuilderRow({
   readonly dispatch: Dispatch;
   readonly edit: Edit;
 }): JSX.Element | null {
-  if (state.chapterId === null) return null;
+  if (state.variationId === null) return null;
   const { move, count } = removalTarget(state);
   return (
     <BuilderBar
@@ -112,13 +112,13 @@ function builderParts(
 ): Pick<RepertoireBuilder, 'toolbar' | 'panel'> {
   if (state.mode !== 'build') return { toolbar: null, panel: {} };
   return {
-    // Removing a move and drawing need an open chapter (R-275).
+    // Removing a move and drawing need an open variation (R-275).
     toolbar:
       state.view === 'list' ? null : (
         <BuilderRow state={state} dispatch={dispatch} edit={edit} />
       ),
     panel: {
-      chapterBuilder: chapterBuilder(state, edit),
+      variationBuilder: variationBuilder(state, edit),
       comment: { editor: commentEditor(state, edit) },
     },
   };
@@ -129,7 +129,7 @@ export function useRepertoireBuilder(
   options: BuilderOptions,
 ): RepertoireBuilder {
   const [state, dispatch] = useReducer(screenReducer, options, (o) =>
-    initialState(o.graph, o.version, o.chapterId ?? null),
+    initialState(o.graph, o.version, o.variationId ?? null),
   );
   const [names, setNames] = useState(options.names);
   const building = state.mode === 'build';

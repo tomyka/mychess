@@ -1,6 +1,6 @@
 'use client';
 
-import { chapterChildren } from '@mychess/chess';
+import { variationChildren } from '@mychess/chess';
 import type { ActionDispatch, JSX } from 'react';
 import { MoveEntry } from '../board/move-entry';
 import { PromotionPicker } from '../board/promotion-picker';
@@ -16,8 +16,8 @@ type Dispatch = ActionDispatch<[action: ScreenAction]>;
 
 /**
  * The step buttons, with the typed-move field in Edit (behind Type on a
- * phone), or the promotion choice in their place: an open chapter's (the
- * shell gives the chapter list no board row, R-275).
+ * phone), or the promotion choice in their place: an open variation's (the
+ * shell gives the variation list no board row, R-275).
  */
 export function BoardRow({
   view: { state, dispatch, board, play },
@@ -34,7 +34,7 @@ export function BoardRow({
     );
   const steps = <Steps state={state} dispatch={dispatch} />;
   // R-240: the typed move is for building; browsing has the steps alone,
-  // at the bar's end beside Learn chapter on a desktop (R-275).
+  // at the bar's end beside Learn variation on a desktop (R-275).
   if (state.mode !== 'build')
     return <div className="flex items-center justify-end gap-2">{steps}</div>;
   return (
@@ -44,7 +44,7 @@ export function BoardRow({
   );
 }
 
-/** Start, back and forward along the current chapter. */
+/** Start, back and forward along the current variation. */
 function Steps({
   state,
   dispatch,
@@ -55,8 +55,8 @@ function Steps({
   const key = currentKey(state);
   const canForward =
     key !== null &&
-    state.chapterId !== null &&
-    chapterChildren(state.graph)(state.chapterId)(key).length > 0;
+    state.variationId !== null &&
+    variationChildren(state.graph)(state.variationId)(key).length > 0;
   return (
     <NavButtons
       atRoot={state.path.length === 0}

@@ -221,7 +221,7 @@ function askedOf(s: LearnDrillState): Asked {
   const asked = askedStep(s)?.move.uci;
   return {
     repertoireId: s.session?.line.repertoireId,
-    chapterId: s.session?.line.chapterId,
+    variationId: s.session?.line.variationId,
     ...shownEnd(s),
     playable: asking(s),
     arrow: s.session?.arrow === true ? asked : undefined,

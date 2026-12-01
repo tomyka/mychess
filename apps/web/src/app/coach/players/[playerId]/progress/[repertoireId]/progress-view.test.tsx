@@ -24,7 +24,7 @@ const PAGE: ProgressPage = {
   },
   today: '2026-11-27',
   standing: { counts: DUE, mastered: false },
-  chapters: [
+  variations: [
     {
       id: 'ch1',
       title: 'Caro-Kann Defense: Advance Variation',
@@ -69,7 +69,7 @@ const PAGE: ProgressPage = {
     },
     {
       id: 'ch4',
-      title: 'Empty chapter',
+      title: 'Empty variation',
       counts: NONE,
       mastered: false,
       lines: [],
@@ -85,21 +85,21 @@ function show(page: ProgressPage = PAGE): void {
   );
 }
 
-function chapterOf(title: string): HTMLDetailsElement {
+function variationOf(title: string): HTMLDetailsElement {
   const details = screen.getByText(title).closest('details');
-  if (details === null) throw new Error(`no chapter ${title}`);
+  if (details === null) throw new Error(`no variation ${title}`);
   return details;
 }
 
 function summaryOf(title: string): HTMLElement {
-  const summary = chapterOf(title).querySelector('summary');
+  const summary = variationOf(title).querySelector('summary');
   if (summary === null) throw new Error('no summary');
   return summary;
 }
 
 /** The text of the line that starts with `text`, and its state. */
 function lineOf(title: string, text: string): HTMLElement {
-  const lines = within(chapterOf(title)).getByRole('list', { name: p.lines });
+  const lines = within(variationOf(title)).getByRole('list', { name: p.lines });
   const line = within(lines).getByText(text).closest('li');
   if (line === null) throw new Error(`no line ${text}`);
   return line;
@@ -213,15 +213,17 @@ describe('the progress page (R-152)', () => {
     ).toBe('/coach/players/p-1/repertoires/r-1');
   });
 
-  it('lists the chapters under their heading, each closed at first', () => {
+  it('lists the variations under their heading, each closed at first', () => {
     show();
-    const section = screen.getByRole('region', { name: p.chapters });
+    const section = screen.getByRole('region', { name: p.variations });
     expect(section.querySelector('ul')?.children).toHaveLength(4);
     expect(within(section).getAllByRole('group')).toHaveLength(3);
-    expect(chapterOf('Caro-Kann Defense: Advance Variation').open).toBe(false);
+    expect(variationOf('Caro-Kann Defense: Advance Variation').open).toBe(
+      false,
+    );
   });
 
-  it('sums each chapter up as % and due, not started, or Mastered', () => {
+  it('sums each variation up as % and due, not started, or Mastered', () => {
     show();
     expect(
       reads(
@@ -245,11 +247,11 @@ describe('the progress page (R-152)', () => {
     ).toBeNull();
   });
 
-  it('opens a chapter to its lines, each from where it leaves the trunk', () => {
+  it('opens a variation to its lines, each from where it leaves the trunk', () => {
     show();
     const title = 'Caro-Kann Defense: Advance Variation';
     fireEvent.click(screen.getByText(title));
-    expect(chapterOf(title).open).toBe(true);
+    expect(variationOf(title).open).toBe(true);
     expect(lineOf(title, '… 4. Nf3 e6')).toBeTruthy();
     expect(lineOf(title, '… 4. Nc3 e6')).toBeTruthy();
   });
@@ -271,24 +273,24 @@ describe('the progress page (R-152)', () => {
     ).toBeTruthy();
   });
 
-  it('writes a one-line chapter whole, a Black-first one from 1...', () => {
+  it('writes a one-line variation whole, a Black-first one from 1...', () => {
     show();
     expect(
       lineOf('Caro-Kann Defense: Exchange Variation', '1... c6 2. d4 d5'),
     ).toBeTruthy();
   });
 
-  it('shows a chapter with no own move as a plain row, with nothing to open', () => {
+  it('shows a variation with no own move as a plain row, with nothing to open', () => {
     show();
-    const title = screen.getByText('Empty chapter');
+    const title = screen.getByText('Empty variation');
     expect(title.closest('details')).toBeNull();
-    const chapter = title.closest('li');
-    if (chapter === null) throw new Error('no chapter row');
-    expect(within(chapter).getByText(p.nothing)).toBeTruthy();
-    expect(within(chapter).queryByRole('list')).toBeNull();
+    const variation = title.closest('li');
+    if (variation === null) throw new Error('no variation row');
+    expect(within(variation).getByText(p.nothing)).toBeTruthy();
+    expect(within(variation).queryByRole('list')).toBeNull();
   });
 
-  it('makes each chapter’s summary a full touch target', () => {
+  it('makes each variation’s summary a full touch target', () => {
     show();
     expect(
       summaryOf('Caro-Kann Defense: Advance Variation').className,

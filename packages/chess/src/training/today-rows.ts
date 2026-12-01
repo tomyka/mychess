@@ -13,12 +13,12 @@ import { dueByRepertoire, type TrainingDay } from './training-day';
 
 /**
  * What a button starts (R-243, R-273): Review N when moves are due, else
- * Learn 1 chapter, naming the chapter, when one may be learned today, else
+ * Learn 1 variation, naming the variation, when one may be learned today, else
  * nothing.
  */
 export type TodayAction =
   | { readonly kind: 'review'; readonly count: number }
-  | { readonly kind: 'learn'; readonly chapterId: string }
+  | { readonly kind: 'learn'; readonly variationId: string }
   | null;
 
 /** One repertoire as Today lists it. */
@@ -26,7 +26,7 @@ export interface TodayRow {
   readonly repertoireId: string;
   /** Its Reviews due now, as a review of it alone asks them; 0 when paused. */
   readonly due: number;
-  /** Its button: `todayAction` of its due moves and the chapter it may learn. */
+  /** Its button: `todayAction` of its due moves and the variation it may learn. */
   readonly action: TodayAction;
   /** Its moves' R-151 states and whether it is mastered. */
   readonly standing: Standing;
@@ -48,23 +48,26 @@ export const trackedReviews = (
 
 /**
  * The one rule for what to start (R-243, R-273): review `due` moves before
- * learning `learnChapter`, the chapter that may be learned now, else
+ * learning `learnVariation`, the variation that may be learned now, else
  * nothing. A row's button and Today's hero both take it.
  */
 export function todayAction(
   due: number,
-  learnChapter: string | null,
+  learnVariation: string | null,
 ): TodayAction {
   if (due > 0) return { kind: 'review', count: due };
-  return learnChapter === null
+  return learnVariation === null
     ? null
-    : { kind: 'learn', chapterId: learnChapter };
+    : { kind: 'learn', variationId: learnVariation };
 }
 
-/** The chapter a learn session of `repertoireId` alone teaches now; null when it may not learn. */
-function chapterToStart(day: TrainingDay, repertoireId: string): string | null {
-  const { start, chapterId } = repertoireLearning(day, repertoireId);
-  return start.kind === 'drill' ? chapterId : null;
+/** The variation a learn session of `repertoireId` alone teaches now; null when it may not learn. */
+function variationToStart(
+  day: TrainingDay,
+  repertoireId: string,
+): string | null {
+  const { start, variationId } = repertoireLearning(day, repertoireId);
+  return start.kind === 'drill' ? variationId : null;
 }
 
 /** A row of `repertoire` with `due` Reviews due now. */
@@ -77,7 +80,7 @@ function rowOf(
   return {
     repertoireId: repertoire.id,
     due,
-    action: todayAction(due, chapterToStart(day, repertoire.id)),
+    action: todayAction(due, variationToStart(day, repertoire.id)),
     standing,
   };
 }

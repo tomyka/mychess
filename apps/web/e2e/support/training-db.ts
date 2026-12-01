@@ -106,39 +106,39 @@ export async function storedReviews(email: string): Promise<StoredReviewRow[]> {
   return z.array(reviewRowSchema).parse(rows);
 }
 
-/** The chapter ids of the repertoire `repertoireId`, in chapter order. */
-export async function chapterIdsOf(repertoireId: string): Promise<string[]> {
+/** The variation ids of the repertoire `repertoireId`, in variation order. */
+export async function variationIdsOf(repertoireId: string): Promise<string[]> {
   const { rows } = await query(
-    `select chapter_id from chapters where repertoire_id = $1 order by ord`,
+    `select variation_id from variations where repertoire_id = $1 order by ord`,
     [repertoireId],
   );
   return z
-    .array(z.object({ chapter_id: z.string() }))
+    .array(z.object({ variation_id: z.string() }))
     .parse(rows)
-    .map((row) => row.chapter_id);
+    .map((row) => row.variation_id);
 }
 
-const chapterLearningRowSchema = z.object({
-  chapter_id: z.string(),
+const variationLearningRowSchema = z.object({
+  variation_id: z.string(),
   completed: z.boolean(),
 });
 
-/** One chapter the player started learning (R-270). */
-type ChapterLearningRow = z.infer<typeof chapterLearningRowSchema>;
+/** One variation the player started learning (R-270). */
+type VariationLearningRow = z.infer<typeof variationLearningRowSchema>;
 
 /**
- * The chapters the player of `email` started learning, oldest first, and
+ * The variations the player of `email` started learning, oldest first, and
  * whether each is closed.
  */
-export async function chapterLearning(
+export async function variationLearning(
   email: string,
-): Promise<ChapterLearningRow[]> {
+): Promise<VariationLearningRow[]> {
   const { rows } = await query(
-    `select chapter_id, completed_at is not null as completed
-     from chapter_learning
+    `select variation_id, completed_at is not null as completed
+     from variation_learning
      where player_id = (select id from accounts where email = $1)
      order by started_at`,
     [email],
   );
-  return z.array(chapterLearningRowSchema).parse(rows);
+  return z.array(variationLearningRowSchema).parse(rows);
 }

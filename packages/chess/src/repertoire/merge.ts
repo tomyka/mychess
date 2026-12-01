@@ -1,11 +1,11 @@
 /**
  * Adding an imported repertoire to an existing one of the same side (R-101):
- * each imported chapter becomes a new chapter, and its moves go through the
+ * each imported variation becomes a new variation, and its moves go through the
  * existing repertoire's own move store, so positions merge (a move already
- * there gains the chapter) and the player keeps one answer per position
+ * there gains the variation) and the player keeps one answer per position
  * (R-54). The existing repertoire wins: a shared move keeps its comment,
  * NAGs and marks, and gets the imported ones only where it has none. A game
- * that adds no move adds no chapter, but its comments and NAGs still go to
+ * that adds no move adds no variation, but its comments and NAGs still go to
  * the moves that have none (R-176); its marks do not.
  */
 import {
@@ -16,9 +16,9 @@ import {
 import type { Result } from '../result';
 import {
   moveKey,
-  nextChapterId,
-  nextChapterNumber,
-  type Chapter,
+  nextVariationId,
+  nextVariationNumber,
+  type Variation,
   type RepertoireGraph,
   type RepertoireMove,
   type Side,
@@ -26,7 +26,7 @@ import {
 import { RepertoireMoves, type DraftMove } from './moves';
 import { namedByMoves } from './naming';
 import { numbering } from './notation';
-import { chapterChildren, chapterWalks, type Children } from './walk';
+import { variationChildren, variationWalks, type Children } from './walk';
 
 export interface MergedRepertoire {
   readonly graph: RepertoireGraph;
@@ -42,13 +42,13 @@ export interface MergedRepertoire {
 
 /** What a merge adds to the repertoire it was merged into. */
 export interface MergeAddition {
-  readonly chapters: number;
+  readonly variations: number;
   readonly moves: number;
   /**
-   * The first chapter it adds: the repertoire opens on it after the import.
+   * The first variation it adds: the repertoire opens on it after the import.
    * Null when it adds only comments and NAGs.
    */
-  readonly firstChapterId: string | null;
+  readonly firstVariationId: string | null;
   /**
    * The comments and NAGs it adds to moves the repertoire already had
    * (R-176), each move once, in the order the file reaches them.
@@ -72,7 +72,7 @@ export interface AddedAnnotation {
 }
 
 /**
- * The merge adds no chapter and no comment or NAG: nothing in the file is
+ * The merge adds no variation and no comment or NAG: nothing in the file is
  * new to the repertoire.
  */
 export interface NothingToAdd {
@@ -83,7 +83,7 @@ export interface MergeRefusal {
   readonly reason: 'repertoire.sideMismatch';
 }
 
-/** A position to take the chapter's moves from, and its half-move count. */
+/** A position to take the variation's moves from, and its half-move count. */
 interface Visit {
   readonly key: string;
   readonly ply: number;
@@ -112,7 +112,7 @@ const refusedAnswer = (
 ): Skipped => secondAnswer(pgnGame, san, 1 + Math.floor(ply / 2));
 
 /**
- * Walks a chapter position by position from its root (each position once,
+ * Walks a variation position by position from its root (each position once,
  * its moves in their imported order), going on past a move only when `keep`
  * keeps it, so a refused move's continuation is reached only if another kept
  * move leads there.
@@ -164,15 +164,15 @@ function additionOf(
       ? []
       : addedTo(old, merged, ply);
   });
-  const first = after.chapters[before.chapters.length];
+  const first = after.variations[before.variations.length];
   if (first === undefined && annotations.length === 0)
     return { ok: false, refusal: { reason: 'pgn.nothingToAdd' } };
   return {
     ok: true,
     value: {
-      chapters: after.chapters.length - before.chapters.length,
+      variations: after.variations.length - before.variations.length,
       moves: after.moves.length - before.moves.length,
-      firstChapterId: first?.id ?? null,
+      firstVariationId: first?.id ?? null,
       annotations,
     },
   };
@@ -182,9 +182,9 @@ class Merge {
   readonly skipped: Skipped[] = [];
   private readonly side: Side;
   private readonly moves: RepertoireMoves;
-  private readonly chapters: Chapter[];
+  private readonly variations: Variation[];
   private readonly existing: RepertoireGraph;
-  /** The move keys of the existing repertoire and of the chapters added so far. */
+  /** The move keys of the existing repertoire and of the variations added so far. */
   private readonly known: Set<string>;
   /** The ply at which the merge first reached each move, by move key. */
   private readonly plies = new Map<string, number>();
@@ -192,19 +192,19 @@ class Merge {
   constructor(existing: RepertoireGraph) {
     this.side = existing.side;
     this.moves = new RepertoireMoves(existing.side, existing.moves);
-    this.chapters = [...existing.chapters];
+    this.variations = [...existing.variations];
     this.existing = existing;
     this.known = new Set(existing.moves.map((m) => moveKey(m.from, m.san)));
   }
 
   /**
-   * Adds one imported chapter if it keeps a move that neither the existing
-   * repertoire nor the chapters added before it have (R-117, R-122). A
-   * chapter whose moves are all refused or already there is not added; it
+   * Adds one imported variation if it keeps a move that neither the existing
+   * repertoire nor the variations added before it have (R-117, R-122). A
+   * variation whose moves are all refused or already there is not added; it
    * only gives its comments and NAGs to the moves it reaches that have none
    * (R-176), and its refused moves are reported.
    */
-  add(source: Chapter, children: Children, pgnGame: number): void {
+  add(source: Variation, children: Children, pgnGame: number): void {
     const refused: Skipped[] = [];
     let fresh = 0;
     walk(source.rootKey, children, (move, ply) => {
@@ -220,32 +220,32 @@ class Merge {
       this.annotateFrom(source.rootKey, children);
       return;
     }
-    const chapter = this.renamed(source);
+    const variation = this.renamed(source);
     walk(source.rootKey, children, (move, ply) =>
-      this.put(move, chapter.id, pgnGame, ply),
+      this.put(move, variation.id, pgnGame, ply),
     );
-    this.chapters.push(chapter);
+    this.variations.push(variation);
   }
 
   /**
-   * The merged repertoire. An added chapter is named by its main line here
+   * The merged repertoire. An added variation is named by its main line here
    * (R-63, R-104), which can differ from the imported one when a move was
    * refused or an existing move now comes first.
    */
   result(): MergedRepertoire {
     const graph = {
       side: this.side,
-      chapters: this.chapters,
+      variations: this.variations,
       moves: this.moves.list(),
     };
-    const walks = chapterWalks(graph);
-    const existing = this.existing.chapters;
-    const chapters = this.chapters.map((c, i) =>
+    const walks = variationWalks(graph);
+    const existing = this.existing.variations;
+    const variations = this.variations.map((c, i) =>
       i < existing.length
         ? c
-        : namedByMoves(c, walks(c.id).mainLine(), this.chapters),
+        : namedByMoves(c, walks(c.id).mainLine(), this.variations),
     );
-    const merged = { ...graph, chapters };
+    const merged = { ...graph, variations };
     return {
       graph: merged,
       skipped: this.skipped,
@@ -253,17 +253,20 @@ class Merge {
     };
   }
 
-  /** A new id after the existing chapters; "Chapter N" renumbered to follow them. */
-  private renamed(source: Chapter): Chapter {
+  /** A new id after the existing variations; "Variation N" renumbered to follow them. */
+  private renamed(source: Variation): Variation {
     const nameSource =
       source.nameSource.kind === 'index'
-        ? ({ kind: 'index', number: nextChapterNumber(this.chapters) } as const)
+        ? ({
+            kind: 'index',
+            number: nextVariationNumber(this.variations),
+          } as const)
         : source.nameSource;
-    return { ...source, id: nextChapterId(this.chapters), nameSource };
+    return { ...source, id: nextVariationId(this.variations), nameSource };
   }
 
   /**
-   * Gives the comments and NAGs of a chapter that adds no move to the moves
+   * Gives the comments and NAGs of a variation that adds no move to the moves
    * it reaches, stopping at a move the repertoire would refuse.
    */
   private annotateFrom(root: string, children: Children): void {
@@ -278,11 +281,11 @@ class Merge {
 
   private put(
     move: RepertoireMove,
-    chapterId: string,
+    variationId: string,
     pgnGame: number,
     ply: number,
   ): boolean {
-    const put = this.moves.put(move, chapterId);
+    const put = this.moves.put(move, variationId);
     if (!put.ok) {
       this.skipped.push(refusedAnswer(move, ply, pgnGame));
       return false;
@@ -311,10 +314,10 @@ export function mergeInto(
   if (existing.side !== imported.graph.side)
     return { ok: false, refusal: { reason: 'repertoire.sideMismatch' } };
   const merge = new Merge(existing);
-  const childrenOf = chapterChildren(imported.graph);
-  for (const chapter of imported.graph.chapters) {
-    const pgnGame = imported.pgnGames[chapter.id] ?? 0;
-    merge.add(chapter, childrenOf(chapter.id), pgnGame);
+  const childrenOf = variationChildren(imported.graph);
+  for (const variation of imported.graph.variations) {
+    const pgnGame = imported.pgnGames[variation.id] ?? 0;
+    merge.add(variation, childrenOf(variation.id), pgnGame);
   }
   return { ok: true, value: merge.result() };
 }

@@ -1,6 +1,6 @@
 import {
   allowanceOf,
-  CHAPTER_REFUSALS,
+  VARIATION_REFUSALS,
   playerKeys,
   refuse,
   startReview,
@@ -11,7 +11,7 @@ import type { TrainingScope, TrainingSnapshot } from '@mychess/db';
 import type { Account } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { graphOf, LONDON, TAIMANOV } from '../../test/fixtures/repertoires';
-import { chapterTitlesOf } from './chapter-names';
+import { variationTitlesOf } from './variation-names';
 import {
   loadTraining,
   repertoireTraining,
@@ -88,19 +88,19 @@ const ROKAS: Account = {
 
 const LONDON_GRAPH = graphOf(LONDON);
 const TAIMANOV_GRAPH = graphOf(TAIMANOV, 'black');
-const LONDON_FIRST = LONDON_GRAPH.chapters[0]?.id ?? '';
-const LONDON_SECOND = LONDON_GRAPH.chapters[1]?.id ?? '';
-/** A chapter's Learn chapter with no new move, or no chapter left today. */
-const NOTHING_NEW = refuse(CHAPTER_REFUSALS.nothingNew);
-const NONE_LEFT = refuse(CHAPTER_REFUSALS.noneLeftToday);
-const TAIMANOV_FIRST = TAIMANOV_GRAPH.chapters[0]?.id ?? '';
+const LONDON_FIRST = LONDON_GRAPH.variations[0]?.id ?? '';
+const LONDON_SECOND = LONDON_GRAPH.variations[1]?.id ?? '';
+/** A variation's Learn variation with no new move, or no variation left today. */
+const NOTHING_NEW = refuse(VARIATION_REFUSALS.nothingNew);
+const NONE_LEFT = refuse(VARIATION_REFUSALS.noneLeftToday);
+const TAIMANOV_FIRST = TAIMANOV_GRAPH.variations[0]?.id ?? '';
 
 const review = (key: string): ReviewState => startReview(key, NOW);
 
 /** The snapshot's Allowance: the player's default of 1 unless named. */
 const allowance = (
   parts: Partial<Parameters<typeof allowanceOf>[0]> = {},
-): Allowance => allowanceOf({ chaptersPerDay: 1, ...parts });
+): Allowance => allowanceOf({ variationsPerDay: 1, ...parts });
 
 const SNAPSHOT: TrainingSnapshot = {
   entries: [
@@ -131,7 +131,7 @@ const SNAPSHOT: TrainingSnapshot = {
   tracked: new Set(['k1|d4', 'k2|Bf4']),
   knownWithoutLearning: new Set(['k2|Bf4']),
   allowance: allowance({ own: [[OTHER, 3]], started: [[ID, 1]] }),
-  openChapters: new Map([[ID, LONDON_FIRST]]),
+  openVariations: new Map([[ID, LONDON_FIRST]]),
   settings: { sessionSize: 20, learnArrows: false },
 };
 
@@ -144,7 +144,7 @@ const NOTHING: TrainingSnapshot = {
   tracked: new Set(),
   knownWithoutLearning: new Set(),
   allowance: allowance(),
-  openChapters: new Map(),
+  openVariations: new Map(),
 };
 
 /** The account read (accountRepertoires) gives `snapshot`; its cards are the cards' own test. */
@@ -188,7 +188,7 @@ describe('loadTraining', () => {
           coachName: 'Name',
           active: false,
           graph: TAIMANOV_GRAPH,
-          chapterTitles: chapterTitlesOf(TAIMANOV_GRAPH),
+          variationTitles: variationTitlesOf(TAIMANOV_GRAPH),
         },
         {
           id: ID,
@@ -197,7 +197,7 @@ describe('loadTraining', () => {
           kind: 'own',
           active: true,
           graph: LONDON_GRAPH,
-          chapterTitles: chapterTitlesOf(LONDON_GRAPH),
+          variationTitles: variationTitlesOf(LONDON_GRAPH),
         },
       ],
       others: [{ id: THIRD, name: 'Kito', side: 'white', graph: LONDON_GRAPH }],
@@ -205,15 +205,15 @@ describe('loadTraining', () => {
       tracked: ['k1|d4', 'k2|Bf4'],
       // The player's own "I know this" keys reach the browser (#383).
       knownWithoutLearning: ['k2|Bf4'],
-      // The player's chapters a day, each repertoire's own number and the
-      // chapters started today, as pairs (R-238, R-269).
+      // The player's variations a day, each repertoire's own number and the
+      // variations started today, as pairs (R-238, R-269).
       allowance: {
-        chaptersPerDay: 1,
-        ownChaptersPerDay: [[OTHER, 3]],
+        variationsPerDay: 1,
+        ownVariationsPerDay: [[OTHER, 3]],
         startedToday: [[ID, 1]],
       },
-      // The open chapters, as pairs (R-270).
-      openChapters: [[ID, LONDON_FIRST]],
+      // The open variations, as pairs (R-270).
+      openVariations: [[ID, LONDON_FIRST]],
       // Over every repertoire, the session size as the day's limits (R-62).
       limits: { reviews: 20 },
       // The arrows setting reaches the page as stored (R-205).
@@ -231,7 +231,7 @@ describe('loadTraining', () => {
 
   it('hands the page the focus to learn, when the URL names one (R-272)', async () => {
     const scope: TrainingScope = { kind: 'repertoire', repertoireId: ID };
-    const focus = { repertoireId: ID, chapterId: 'c1' };
+    const focus = { repertoireId: ID, variationId: 'c1' };
     const data = await loadTraining(ROKAS, 'learn', scope, focus);
     expect(data?.focus).toEqual(focus);
     const whole = await loadTraining(ROKAS, 'learn', scope);
@@ -365,9 +365,9 @@ describe('todaySummary (U1-M1-3)', () => {
     });
   });
 
-  it('names the next repertoire and its chapter for the hero’s Learn (R-239, R-273)', async () => {
+  it('names the next repertoire and its variation for the hero’s Learn (R-239, R-273)', async () => {
     // Both trained and active, nothing tracked; the Taimanovas comes first.
-    // The London started its first chapter today and it is open.
+    // The London started its first variation today and it is open.
     const [taimanov, london] = SNAPSHOT.entries;
     const untouched: TrainingSnapshot = {
       ...SNAPSHOT,
@@ -379,7 +379,7 @@ describe('todaySummary (U1-M1-3)', () => {
       reviews: new Map(),
       tracked: new Set<string>(),
       knownWithoutLearning: new Set<string>(),
-      // Both on the player's default, one chapter a day.
+      // Both on the player's default, one variation a day.
       allowance: allowance({ started: [[ID, 1]] }),
     };
     const bothStarted = allowance({
@@ -388,40 +388,40 @@ describe('todaySummary (U1-M1-3)', () => {
         [ID, 1],
       ],
     });
-    // The Taimanovas may start its first chapter, whole.
+    // The Taimanovas may start its first variation, whole.
     everySnapshot(untouched);
     expect((await todaySummary(ROKAS)).learn).toEqual({
       repertoireId: OTHER,
-      chapterId: TAIMANOV_FIRST,
+      variationId: TAIMANOV_FIRST,
     });
-    // Its chapter of the day used, the London continues its open chapter.
+    // Its variation of the day used, the London continues its open variation.
     everySnapshot({ ...untouched, allowance: bothStarted });
     expect((await todaySummary(ROKAS)).learn).toEqual({
       repertoireId: ID,
-      chapterId: LONDON_FIRST,
+      variationId: LONDON_FIRST,
     });
     // Neither may start and nothing is open: no repertoire to learn.
     everySnapshot({
       ...untouched,
       allowance: bothStarted,
-      openChapters: new Map(),
+      openVariations: new Map(),
     });
     expect(await todaySummary(ROKAS)).toMatchObject({
       learn: null,
     });
   });
 
-  it('learns nothing in a repertoire whose own chapters a day is 0: review only (R-269)', async () => {
+  it('learns nothing in a repertoire whose own variations a day is 0: review only (R-269)', async () => {
     const untouched: TrainingSnapshot = {
       ...londonDue([]),
       reviews: new Map(),
       tracked: new Set(),
       allowance: allowance(),
-      openChapters: new Map(),
+      openVariations: new Map(),
     };
     everySnapshot({ ...untouched, allowance: allowance({ own: [[ID, 0]] }) });
     expect((await todaySummary(ROKAS)).learn).toBeNull();
-    // The same repertoire under the player's default may start a chapter.
+    // The same repertoire under the player's default may start a variation.
     everySnapshot(untouched);
     expect((await todaySummary(ROKAS)).learn?.repertoireId).toBe(ID);
   });
@@ -431,14 +431,14 @@ describe('todaySummary (U1-M1-3)', () => {
       ...londonDue([]),
       reviews: new Map(),
       tracked: new Set(),
-      allowance: allowance({ chaptersPerDay: 0 }),
-      openChapters: new Map(),
+      allowance: allowance({ variationsPerDay: 0 }),
+      openVariations: new Map(),
     };
     everySnapshot(reviewOnly);
     expect((await todaySummary(ROKAS)).learn).toBeNull();
     everySnapshot({
       ...reviewOnly,
-      allowance: allowance({ chaptersPerDay: 0, own: [[ID, 1]] }),
+      allowance: allowance({ variationsPerDay: 0, own: [[ID, 1]] }),
     });
     expect((await todaySummary(ROKAS)).learn?.repertoireId).toBe(ID);
   });
@@ -553,11 +553,11 @@ describe('repertoireTraining', () => {
       trainable: {
         repertoireId: ID,
         counts: { due: 3 },
-        // Every move is learned: no chapter has anything new.
+        // Every move is learned: no variation has anything new.
         learnStates: Object.fromEntries(
-          LONDON_GRAPH.chapters.map((c) => [c.id, NOTHING_NEW]),
+          LONDON_GRAPH.variations.map((c) => [c.id, NOTHING_NEW]),
         ),
-        chaptersPerDay: 1,
+        variationsPerDay: 1,
         // Nothing is left, which is no limit.
         limitReached: false,
       },
@@ -575,8 +575,8 @@ describe('repertoireTraining', () => {
     expect(await repertoireTraining(ROKAS, OTHER)).toBeNull();
   });
 
-  it('gives the repertoire’s standing and each chapter’s, by chapter id (R-225)', async () => {
-    // 3... c5 4. c3 is in the first chapter only; 1. d4 opens both.
+  it('gives the repertoire’s standing and each variation’s, by variation id (R-225)', async () => {
+    // 3... c5 4. c3 is in the first variation only; 1. d4 opens both.
     const c3 = LONDON_KEYS.find((key) => key.endsWith('|c3')) ?? '';
     const d4 = LONDON_KEYS.find((key) => key.endsWith('|d4')) ?? '';
     const later = new Date('2026-10-22T08:00:00Z');
@@ -593,13 +593,13 @@ describe('repertoireTraining', () => {
       tracked: new Set([c3, d4]),
       knownWithoutLearning: new Set([d4]),
     });
-    const [first, second] = LONDON_GRAPH.chapters;
+    const [first, second] = LONDON_GRAPH.variations;
     const training = await repertoireTraining(ROKAS, ID);
     expect(training?.standing).toEqual({
       counts: { notStarted: 6, skipped: 1, due: 0, learned: 1 },
       mastered: false,
     });
-    expect(training?.chapters).toEqual({
+    expect(training?.variations).toEqual({
       [first?.id ?? 'first']: {
         counts: { notStarted: 3, skipped: 1, due: 0, learned: 1 },
         mastered: false,
@@ -613,8 +613,8 @@ describe('repertoireTraining', () => {
 
   /**
    * The London with one move tracked, another repertoire's key, `started`
-   * chapters started in it today and `open` its open chapter, if any;
-   * another repertoire started 9 and has its own open chapter.
+   * variations started in it today and `open` its open variation, if any;
+   * another repertoire started 9 and has its own open variation.
    */
   const fresh = (
     started: number,
@@ -631,7 +631,7 @@ describe('repertoireTraining', () => {
         [OTHER, 9],
       ],
     }),
-    openChapters: new Map([
+    openVariations: new Map([
       ...(open === undefined ? [] : [[ID, open] as const]),
       [OTHER, 'c1'],
     ]),
@@ -642,13 +642,13 @@ describe('repertoireTraining', () => {
   // repertoireLearning); these check the loader reads this repertoire's part
   // of the snapshot into them, not another's.
 
-  it('reads this repertoire’s chapters started today, not another’s (R-269)', async () => {
+  it('reads this repertoire’s variations started today, not another’s (R-269)', async () => {
     // The other repertoire started 9: not counted here.
     server.snapshot.mockResolvedValue(fresh(0));
     const free = await repertoireTraining(ROKAS, ID);
     expect(free?.trainable).toMatchObject({
       start: { kind: 'drill' },
-      chapterId: LONDON_FIRST,
+      variationId: LONDON_FIRST,
       limitReached: false,
     });
     server.snapshot.mockResolvedValue(fresh(1));
@@ -660,7 +660,7 @@ describe('repertoireTraining', () => {
     expect(used?.trainable?.learnStates[LONDON_FIRST]).toEqual(NONE_LEFT);
   });
 
-  it('reads this repertoire’s own chapters a day, not another’s (R-238, R-269)', async () => {
+  it('reads this repertoire’s own variations a day, not another’s (R-238, R-269)', async () => {
     server.snapshot.mockResolvedValue(
       fresh(1, undefined, [
         [ID, 2],
@@ -669,12 +669,12 @@ describe('repertoireTraining', () => {
     );
     const training = await repertoireTraining(ROKAS, ID);
     expect(training?.trainable).toMatchObject({
-      chaptersPerDay: 2,
+      variationsPerDay: 2,
       limitReached: false,
     });
   });
 
-  it('reads this repertoire’s open chapter, not another’s (R-270)', async () => {
+  it('reads this repertoire’s open variation, not another’s (R-270)', async () => {
     // The other repertoire's open `c1` does not open the London's.
     server.snapshot.mockResolvedValue(fresh(0));
     expect(
@@ -689,7 +689,7 @@ describe('repertoireTraining', () => {
       value: { kind: 'continue' },
     });
     expect(training?.trainable?.learnStates[LONDON_SECOND]).toEqual(
-      refuse(CHAPTER_REFUSALS.inProgress, { chapterId: LONDON_FIRST }),
+      refuse(VARIATION_REFUSALS.inProgress, { variationId: LONDON_FIRST }),
     );
   });
 
@@ -711,7 +711,7 @@ describe('repertoireTraining', () => {
     });
   });
 
-  it('trains nothing while paused, yet keeps its standing and each chapter’s (R-46, R-228)', async () => {
+  it('trains nothing while paused, yet keeps its standing and each variation’s (R-46, R-228)', async () => {
     server.snapshot.mockResolvedValue(
       pausedIn(londonDue(LONDON_KEYS.slice(0, 2))),
     );
@@ -722,7 +722,7 @@ describe('repertoireTraining', () => {
       counts: { notStarted: 0, skipped: 0, due: 2, learned: 6 },
       mastered: false,
     });
-    const ids = LONDON_GRAPH.chapters.map((chapter) => chapter.id);
-    expect(Object.keys(training?.chapters ?? {})).toEqual(ids);
+    const ids = LONDON_GRAPH.variations.map((variation) => variation.id);
+    expect(Object.keys(training?.variations ?? {})).toEqual(ids);
   });
 });

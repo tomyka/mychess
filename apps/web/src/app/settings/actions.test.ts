@@ -145,10 +145,10 @@ describe('deleteAccountAction (R-40, R-82, R-87)', () => {
 });
 
 /** The training form with its two fields. */
-function trainingForm(sessionSize: string, chaptersPerDay: string): FormData {
+function trainingForm(sessionSize: string, variationsPerDay: string): FormData {
   const form = new FormData();
   form.set('sessionSize', sessionSize);
-  form.set('chaptersPerDay', chaptersPerDay);
+  form.set('variationsPerDay', variationsPerDay);
   return form;
 }
 
@@ -165,9 +165,9 @@ describe('updateTrainingSettingsAction (R-62, R-205, R-269)', () => {
       'a1',
       {
         sessionSize: 40,
-        chaptersPerDay: 0,
+        variationsPerDay: 0,
         learnArrows: true,
-        ownChaptersPerDay: new Map(),
+        ownVariationsPerDay: new Map(),
       },
       NOW,
     );
@@ -210,8 +210,13 @@ describe('updateTrainingSettingsAction (R-62, R-205, R-269)', () => {
   // each limit shows the action passes it on and saves nothing.
   it.each([
     ['a session of 9', '9', '1', 'training.settings.sessionSize'],
-    ['a blank chapters a day', '20', '', 'training.settings.chaptersPerDay'],
-    ['6 chapters a day', '20', '6', 'training.settings.chaptersPerDay'],
+    [
+      'a blank variations a day',
+      '20',
+      '',
+      'training.settings.variationsPerDay',
+    ],
+    ['6 variations a day', '20', '6', 'training.settings.variationsPerDay'],
   ])('refuses %s and saves nothing', async (_name, size, perDay, refusal) => {
     expect(
       await updateTrainingSettingsAction({}, trainingForm(size, perDay)),
@@ -246,9 +251,9 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238, R-269
       'a1',
       {
         sessionSize: 20,
-        chaptersPerDay: 1,
+        variationsPerDay: 1,
         learnArrows: false,
-        ownChaptersPerDay: new Map([
+        ownVariationsPerDay: new Map([
           ['r-1', null],
           ['r-2', 3],
           ['r-3', 0],
@@ -262,7 +267,7 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238, R-269
   it('refuses a repertoire’s number out of range, names the repertoire and saves nothing', async () => {
     const form = withRepertoires({ 'r-1': '4', 'r-2': '6' });
     expect(await updateTrainingSettingsAction({}, form)).toEqual({
-      refusal: 'training.settings.repertoireChaptersPerDay',
+      refusal: 'training.settings.repertoireVariationsPerDay',
       repertoireId: 'r-2',
     });
     expect(server.saveTraining).not.toHaveBeenCalled();
@@ -271,9 +276,9 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238, R-269
 
   it('names the default first when it is refused too', async () => {
     const form = withRepertoires({ 'r-2': '6' });
-    form.set('chaptersPerDay', '6');
+    form.set('variationsPerDay', '6');
     expect(await updateTrainingSettingsAction({}, form)).toEqual({
-      refusal: 'training.settings.chaptersPerDay',
+      refusal: 'training.settings.variationsPerDay',
     });
   });
 });

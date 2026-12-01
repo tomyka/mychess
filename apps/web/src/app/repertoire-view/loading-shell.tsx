@@ -35,8 +35,8 @@ function TopBarSkeleton(): JSX.Element {
 /**
  * A repertoire screen while it loads (docs/design/repertoire-screen.md,
  * States), in the page's own frame: the top bar's skeleton, the real board
- * frame without pieces, the chapter list's empty board row (R-275) and skeleton
- * lines for the chapter line and the move list in the scroller; after
+ * frame without pieces, the variation list's empty board row (R-275) and skeleton
+ * lines for the variation line and the move list in the scroller; after
  * about a second, one "Loading" line in the status line. Shared by the
  * owner's page, the assigned page and the coach's read-only view.
  */
@@ -59,7 +59,7 @@ export function RepertoireLoadingShell({
           className="aspect-square lg:rounded-board"
         />
       }
-      // The page opens on the chapter list (R-275), which has no board row:
+      // The page opens on the variation list (R-275), which has no board row:
       // the frame keeps the row's height and draws no card under the board.
       boardRow={null}
       status={<SlowStatus text={t('loading')} />}

@@ -54,12 +54,12 @@ A drill runs full-screen, without the app's tabs (R-218).
   on desktop) names the session: "Today's review", "Learn new moves", or the
   repertoire's name for a session scoped to one. Under it one muted
   `text-sm` line names the item being asked: its repertoire, side and
-  chapter ("Caro-Kann (Black) · Main line"); in a scoped session only the
-  side and chapter. The line is a row of parts: the repertoire name and the
-  chapter each cut short with an ellipsis, the side never, so all three
+  variation ("Caro-Kann (Black) · Main line"); in a scoped session only the
+  side and variation. The line is a row of parts: the repertoire name and the
+  variation each cut short with an ellipsis, the side never, so all three
   stay in view; a screen reader hears the whole line once (an `sr-only`
   copy). With no item (an empty state, Done) there is no context line. A
-  chapter with no title yet shows the repertoire and side only. The same
+  variation with no title yet shows the repertoire and side only. The same
   `h1` and line at every width.
 - **Counter (R-223).** "3 / 9" in `text-base`, semibold, tabular: the moves
   finished of the moves the session holds. The total is fixed when the
@@ -248,9 +248,9 @@ the drill arrives.
 |  | Nothing due now                |  |  the accent hero card, as
 |  | Next review: tomorrow at 09:00 |  |  Today's: bg-accent,
 |  |                                |  |  text-accent-fg, shadow-card,
-|  | [ Learn 1 chapter ]            |  |  text-xl heading; the button
+|  | [ Learn 1 variation ]            |  |  text-xl heading; the button
 |  +--------------------------------+  |  inverted (surface on accent),
-|                                      |  only if a chapter can be learned
+|                                      |  only if a variation can be learned
 |                                      |  today (R-273)
 +--------------------------------------+
 ```
@@ -268,13 +268,13 @@ the drill arrives.
   its plain form (`CARD`: `bg-surface`, `rounded-card`, shadow) with their
   existing text and buttons. A Repertoire with no own-side Moves offers the
   repertoire page or PGN import (an assigned one only the way back).
-- **Chapter in progress** (R-270, #425): a learn session asked for a
-  chapter while another chapter of the repertoire is in progress. The
-  same plain card: the heading "Finish <chapter> first" (the chapter in
-  progress, titled as the repertoire page titles it), "One chapter of a
+- **Variation in progress** (R-270, #425): a learn session asked for a
+  variation while another variation of the repertoire is in progress. The
+  same plain card: the heading "Finish <variation> first" (the variation in
+  progress, titled as the repertoire page titles it), "One variation of a
   repertoire is learned at a time." in `fg-muted`, and **Open the
-  chapter** (`PRIMARY_BUTTON`, the card's one action), which opens the
-  repertoire page on that chapter (`?chapter=`). The board is the strip
+  variation** (`PRIMARY_BUTTON`, the card's one action), which opens the
+  repertoire page on that variation (`?variation=`). The board is the strip
   on a phone and whole on a desktop, as above.
 
 ### Error
@@ -315,14 +315,14 @@ Two cases, both in the panel, never over the board:
 |  | 142 learned · 6 due · 18 to... |  |  learned / due / to-learn
 |  +--------------------------------+  |
 +--------------------------------------+
-|  [        Learn 1 chapter         ]  |  one primary, full width
+|  [        Learn 1 variation         ]  |  one primary, full width
 |  Done                                |  quiet, under it
 +--------------------------------------+
 ```
 
 - **One primary next step**, the first that applies: Continue (the queue
   has more, R-62), Start review (moves due now, after a learn pass), Learn
-  1 chapter (a chapter can start or continue today, R-269, R-273), else
+  1 variation (a variation can start or continue today, R-269, R-273), else
   Done. Any other next step
   offered is tonal; Done is a quiet text button whenever another step is
   primary. On a phone the primary is full width and the rest wrap under
@@ -363,8 +363,8 @@ Two cases, both in the panel, never over the board:
    counts as a lapse.
 4. **Session size** (R-62): 20 Due Moves by default (player setting 10-100),
    with "continue", for Today's review; a review of one repertoire holds
-   every due move of it (R-278). Learning has a separate daily limit, chapters a day
-   (default 1, R-269; a learn session teaches the whole chapter). The
+   every due move of it (R-278). Learning has a separate daily limit, variations a day
+   (default 1, R-269; a learn session teaches the whole variation). The
    "12 / 20" counter uses that known total.
 5. **The counter counts moves** (R-223, #381): "3 / 9" is the moves finished
    (answered, with no repeat owed) of the moves the session holds. The total
@@ -373,7 +373,7 @@ Two cases, both in the panel, never over the board:
    Continue starts a new session with a new fixed total.
 6. **The header names the session** (R-224, #381): the title is "Today's
    review", "Learn new moves", or the repertoire's name for a session
-   scoped to one; under it the current item's repertoire, side and chapter
-   (the side and chapter only in a scoped session).
+   scoped to one; under it the current item's repertoire, side and variation
+   (the side and variation only in a scoped session).
 
 > Note (2026-11-25): Lithuanian language support was dropped (R-217, #378). References here to Lithuanian copy, `glossary-lt.md`, the i18n-content role or R-180 are historical.

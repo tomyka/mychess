@@ -5,7 +5,7 @@ import {
   type InviteKind,
   type InviteState,
 } from '@mychess/domain';
-import { exportPgn, type ChapterTitles, type Side } from '@mychess/chess';
+import { exportPgn, type VariationTitles, type Side } from '@mychess/chess';
 import { and, asc, eq, gt } from 'drizzle-orm';
 import { z } from 'zod';
 import { accountColumns } from './accounts';
@@ -143,11 +143,11 @@ export interface AccountExport {
 
 export interface AccountExportOptions {
   /**
-   * How a chapter's PGN game is titled, given its repertoire (names are
+   * How a variation's PGN game is titled, given its repertoire (names are
    * derived from it, R-216): its display name in the account's language
    * (decision 14). The default is the name source itself.
    */
-  readonly chapterTitle?: ChapterTitles;
+  readonly variationTitle?: VariationTitles;
 }
 
 const exportRowSchema = accountSchema.extend({
@@ -278,7 +278,9 @@ async function exportedRepertoires(
   options: AccountExportOptions,
 ): Promise<AccountExport['repertoires']> {
   const pgnOptions =
-    options.chapterTitle === undefined ? {} : { title: options.chapterTitle };
+    options.variationTitle === undefined
+      ? {}
+      : { title: options.variationTitle };
   return (await loadRepertoires(db, id)).map(({ repertoire, graph }) => ({
     name: repertoire.name,
     side: repertoire.side,
@@ -343,8 +345,8 @@ async function exportedForkNotes(
  * The requester's own data (R-40, security item 9), with the sessions
  * active at `now` (R-89), the coaching data (R-106, R-139), the
  * repertoires as PGN, the personal notes (R-21) and the coach notes of
- * their forks (R-141) and their training (S6) with its chapter learning
- * (R-276), chapters titled as the PGN titles them; never tokens.
+ * their forks (R-141) and their training (S6) with its variation learning
+ * (R-276), variations titled as the PGN titles them; never tokens.
  */
 export async function exportAccount(
   db: Executor,
@@ -388,6 +390,6 @@ export async function exportAccount(
     repertoires: await exportedRepertoires(db, id, options),
     personalNotes: await exportedNotes(db, id),
     forkCoachNotes: await exportedForkNotes(db, id),
-    training: await exportedTraining(db, id, options.chapterTitle),
+    training: await exportedTraining(db, id, options.variationTitle),
   };
 }

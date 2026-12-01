@@ -11,8 +11,8 @@ import { AssignedView } from './assigned-view';
 // malformed id is 404 (plan decision 12). The view is keyed by version, so
 // a coach's later edit opens afresh. The player trains it: the summary line
 // has Review and Learn with its counts unless it is paused (R-142, R-46).
-// It opens on the chapter list (R-275); `?chapter=` opens that chapter
-// instead (the training screen's "Finish <chapter> first", R-270).
+// It opens on the variation list (R-275); `?variation=` opens that variation
+// instead (the training screen's "Finish <variation> first", R-270).
 // Today is read here, so the server and the browser count the same days
 // left to the deadline.
 export default async function AssignedRepertoirePage({
@@ -23,7 +23,7 @@ export default async function AssignedRepertoirePage({
   readonly searchParams: Promise<SearchParams>;
 }): Promise<JSX.Element> {
   const { id } = await params;
-  const { chapterId } = readRepertoireQuery(await searchParams);
+  const { variationId } = readRepertoireQuery(await searchParams);
   const data = await assignedRepertoireData(id);
   const training = await repertoireTraining(
     await requireOnboarded(),
@@ -35,7 +35,7 @@ export default async function AssignedRepertoirePage({
       data={data}
       today={vilniusDay(new Date())}
       training={training}
-      chapterId={chapterId}
+      variationId={variationId}
     />
   );
 }

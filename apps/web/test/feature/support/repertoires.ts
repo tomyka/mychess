@@ -1,23 +1,23 @@
 // Repertoires for feature tests, written straight through the repository so
 // a test drives only the action or loader it is about.
-import type { ChapterNameSource, Side } from '@mychess/chess';
+import type { VariationNameSource, Side } from '@mychess/chess';
 import { createRepertoire, findAccountByEmail, type Db } from '@mychess/db';
 import { graphOf, TAIMANOV } from '../../fixtures/repertoires';
 import type { SqlHelpers } from './rows';
 
 export { LONDON, pgnWithMoves, TAIMANOV } from '../../fixtures/repertoires';
 
-/** The Taimanov without its [Event] tag: its chapter is named after its opening (R-63). */
+/** The Taimanov without its [Event] tag: its variation is named after its opening (R-63). */
 export const UNTITLED_TAIMANOV = TAIMANOV.split('\n').slice(2).join('\n');
 
-/** The ECO code a chapter is named after; throws for any other name. */
-export function ecoOf(source: ChapterNameSource | undefined): string {
-  if (source?.kind !== 'eco') throw new Error('not an ECO chapter');
+/** The ECO code a variation is named after; throws for any other name. */
+export function ecoOf(source: VariationNameSource | undefined): string {
+  if (source?.kind !== 'eco') throw new Error('not an ECO variation');
   return source.eco;
 }
 
 export interface SeededRepertoire {
-  /** The PGN to import, or null for an empty repertoire without chapters. */
+  /** The PGN to import, or null for an empty repertoire without variations. */
   readonly pgn: string | null;
   readonly side: Side;
   readonly name: string;
@@ -39,7 +39,7 @@ export async function seedRepertoire(
     side,
     name,
     graph:
-      pgn === null ? { side, chapters: [], moves: [] } : graphOf(pgn, side),
+      pgn === null ? { side, variations: [], moves: [] } : graphOf(pgn, side),
     now: new Date(),
   });
   if (!created.ok) throw new Error(created.refusal.reason);

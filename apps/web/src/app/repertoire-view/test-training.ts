@@ -1,8 +1,8 @@
 // The repertoire page's training, as the component tests build it: nothing
-// due, no chapter to learn and no standing, with each test overriding what
-// it is about. Whether today's chapters are used comes from chess's own
+// due, no variation to learn and no standing, with each test overriding what
+// it is about. Whether today's variations are used comes from chess's own
 // read of a day (`learningOn`), so a test cannot build a limit line that
-// disagrees with the chapters' states.
+// disagrees with the variations' states.
 import {
   allowanceOf,
   repertoireLearning,
@@ -23,14 +23,14 @@ const NO_STANDING: Standing = {
   mastered: false,
 };
 
-type ChapterStandings = RepertoireTraining['chapters'];
+type VariationStandings = RepertoireTraining['variations'];
 
-/** Nothing to learn: no chapters, no limit. */
+/** Nothing to learn: no variations, no limit. */
 const NO_LEARNING: RepertoireLearning = {
   start: { kind: 'nothingLeft' },
-  chapterId: null,
+  variationId: null,
   learnStates: {},
-  chaptersPerDay: 1,
+  variationsPerDay: 1,
   limitReached: false,
 };
 
@@ -38,11 +38,11 @@ const NO_LEARNING: RepertoireLearning = {
 export interface LearningDay {
   /** Its own moves already tracked. */
   readonly tracked?: readonly string[];
-  /** Its open chapter (R-270). */
+  /** Its open variation (R-270). */
   readonly open?: string;
-  /** Its chapters a day (R-269); 1 by default. */
-  readonly chaptersPerDay?: number;
-  /** The chapters it started today. */
+  /** Its variations a day (R-269); 1 by default. */
+  readonly variationsPerDay?: number;
+  /** The variations it started today. */
   readonly started?: number;
 }
 
@@ -56,10 +56,10 @@ export function learningOn(
       repertoires: [{ id: REPERTOIRE, graph, active: true }],
       tracked: new Set(day.tracked),
       allowance: allowanceOf({
-        chaptersPerDay: day.chaptersPerDay ?? 1,
+        variationsPerDay: day.variationsPerDay ?? 1,
         started: [[REPERTOIRE, day.started ?? 0]],
       }),
-      openChapters: new Map(
+      openVariations: new Map(
         day.open === undefined ? [] : [[REPERTOIRE, day.open]],
       ),
     },
@@ -68,7 +68,7 @@ export function learningOn(
 }
 
 /**
- * What a test sets: the repertoire and its counts, and either chapter
+ * What a test sets: the repertoire and its counts, and either variation
  * states alone (no limit) or a whole `learning` read from chess.
  */
 export interface TrainOverrides {
@@ -90,14 +90,14 @@ function trainNow({ learning, ...overrides }: TrainOverrides): TrainNow {
 
 /**
  * What the page's loader gives a viewer who trains it now: `standing`, each
- * chapter's, and a `trainNow` with `overrides`.
+ * variation's, and a `trainNow` with `overrides`.
  */
 export function pageTraining(
   overrides: TrainOverrides,
   standing: Standing = NO_STANDING,
-  chapters: ChapterStandings = {},
+  variations: VariationStandings = {},
 ): RepertoireTraining {
-  return { standing, chapters, trainable: trainNow(overrides) };
+  return { standing, variations, trainable: trainNow(overrides) };
 }
 
 /**
@@ -106,5 +106,5 @@ export function pageTraining(
  */
 export const standingsOnly = (
   standing: Standing,
-  chapters: ChapterStandings = {},
-): RepertoireTraining => ({ standing, chapters, trainable: null });
+  variations: VariationStandings = {},
+): RepertoireTraining => ({ standing, variations, trainable: null });

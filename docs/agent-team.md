@@ -110,7 +110,7 @@ Three to five teammates at a time; each one costs tokens.
    copied it again from #415's. The web one is
    `cd apps/web && pnpm exec vitest run --config vitest.component.config.ts <path>`.
    A mock-up shown to the owner is checked against `docs/owner-rulings.md`
-   first: #419's mock-up clamped the chapter name, which R-256 had ruled out
+   first: #419's mock-up clamped the variation name, which R-256 had ruled out
    that morning, and cost the owner a second question.
 5. **Each task goes:** developer (test first) -> `qa` (criteria, persona
    journeys) -> `architect` (`mp-code-review`) -> `security-reviewer` if marked

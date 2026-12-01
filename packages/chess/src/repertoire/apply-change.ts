@@ -22,8 +22,8 @@ export type ChangeRefusal<C extends RepertoireChange = RepertoireChange> =
 
 export interface AppliedChange {
   readonly graph: RepertoireGraph;
-  /** The first chapter an import added (the repertoire opens on it); null for a builder edit. */
-  readonly firstChapterId: string | null;
+  /** The first variation an import added (the repertoire opens on it); null for a builder edit. */
+  readonly firstVariationId: string | null;
 }
 
 function applyEditChange(
@@ -32,11 +32,11 @@ function applyEditChange(
 ): Result<AppliedChange, EditRefusal> {
   const edited = applyEdit(graph, op);
   if (!edited.ok) return edited;
-  return ok({ graph: edited.value, firstChapterId: null });
+  return ok({ graph: edited.value, firstVariationId: null });
 }
 
 /**
- * Adds the file's games as new chapters; a file that adds nothing is refused
+ * Adds the file's games as new variations; a file that adds nothing is refused
  * (R-115). The moves the merge left out are not reported: the preview showed
  * them before the owner confirmed.
  */
@@ -50,7 +50,7 @@ function applyImportChange(
   if (!added.ok) return added;
   return ok({
     graph: merged.value.graph,
-    firstChapterId: added.value.firstChapterId,
+    firstVariationId: added.value.firstVariationId,
   });
 }
 

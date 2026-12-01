@@ -14,9 +14,9 @@ import {
 import { DANGER_BUTTON, SECONDARY_BUTTON } from '../buttons';
 
 export interface BuilderBarProps {
-  /** The current move as the move list numbers it ("6... a6"); null at a chapter root. */
+  /** The current move as the move list numbers it ("6... a6"); null at a variation root. */
   readonly move: string | null;
-  /** The chapter's moves after it that removing it takes along. */
+  /** The variation's moves after it that removing it takes along. */
   readonly count: number;
   /** Saving, or the repertoire changed elsewhere: no edit now. */
   readonly disabled: boolean;
@@ -177,7 +177,7 @@ function RemoveConfirm({
   );
 }
 
-/** Remove (on a move only) and Draw, unavailable at a chapter root with the reason. */
+/** Remove (on a move only) and Draw, unavailable at a variation root with the reason. */
 function IdleRow({
   props,
   refs,

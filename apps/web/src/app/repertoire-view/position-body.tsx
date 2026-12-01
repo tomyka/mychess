@@ -9,9 +9,9 @@ import { PANEL_LABEL } from './panel-styles';
 import type { ScreenState } from './screen-state';
 
 export interface PositionEditProps {
-  /** The chapter's intro (R-66), shown at its root in builder mode. */
+  /** The variation's intro (R-66), shown at its root in builder mode. */
   readonly intro: string | null;
-  /** The current move, or null at the chapter's root. */
+  /** The current move, or null at the variation's root. */
   readonly move: RepertoireMove | null;
   /**
    * In builder mode the intro and the comment field are here; while
@@ -23,7 +23,7 @@ export interface PositionEditProps {
 }
 
 export interface PositionBodyProps {
-  /** The current move, or null at the chapter's root. */
+  /** The current move, or null at the variation's root. */
   readonly move: RepertoireMove | null;
   /**
    * The notes a view shows under a move, given the move's key: the owner's
@@ -32,7 +32,7 @@ export interface PositionBodyProps {
   readonly renderNotes?: ((moveKey: string) => ReactNode) | undefined;
 }
 
-/** The chapter's intro, read-only in builder mode too (R-112). */
+/** The variation's intro, read-only in builder mode too (R-112). */
 function Intro({ intro }: { readonly intro: string }): JSX.Element {
   const t = useTranslations('repertoires.panel');
   return (
@@ -47,7 +47,7 @@ function Intro({ intro }: { readonly intro: string }): JSX.Element {
 
 /**
  * What builder mode puts above the move list (docs/design/repertoire-screen.md):
- * the comment field on a move, the chapter's intro at its root. Nothing
+ * the comment field on a move, the variation's intro at its root. Nothing
  * while browsing, where the comment strip shows both.
  */
 export function PositionEdit({
@@ -71,7 +71,7 @@ export function PositionEdit({
 /**
  * The position under the move list and Train here: on a move its marks as
  * text for screen readers and what the view's `renderNotes` gives for the
- * move (spec, "My note follows"). Nothing at the chapter root.
+ * move (spec, "My note follows"). Nothing at the variation root.
  */
 export function PositionBody({
   move,

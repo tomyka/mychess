@@ -1,18 +1,18 @@
 /**
- * Every walk over a chapter of the move graph (ADR-0003): its lines, its main
+ * Every walk over a variation of the move graph (ADR-0003): its lines, its main
  * line, and the walk that takes each move once (the daily queue's line order,
- * PGN export's variations). A chapter is a grouping over the repertoire's
- * moves, so a walk follows only the moves the chapter holds, and children in
+ * PGN export's sidelines). A variation is a grouping over the repertoire's
+ * moves, so a walk follows only the moves the variation holds, and children in
  * insertion order: the first-inserted move at a position is its main move.
  *
  * One repetition rule holds for every walk: a move onto a position already on
  * the current path is that path's last move. It is kept, so no walk loses a
  * move, and it is not followed, so no walk loops. The walk that takes each
  * move once also stops at a position it has already walked from (a
- * transposition), so it costs the chapter's size, not its number of lines.
+ * transposition), so it costs the variation's size, not its number of lines.
  */
 import {
-  chapterOf,
+  variationOf,
   moveKey,
   type RepertoireGraph,
   type RepertoireMove,
@@ -24,19 +24,19 @@ export interface WalkedMove {
   /** Empty when the move lands on a position the walk already walked from. */
   readonly next: readonly WalkedMove[];
   /**
-   * The line stops here only because the chapter goes on from this move's
+   * The line stops here only because the variation goes on from this move's
    * position elsewhere in the walk (a Transposition, #331): it has no
-   * `next`, yet the chapter has moves from its position. A plain leaf, with
+   * `next`, yet the variation has moves from its position. A plain leaf, with
    * no moves from its position, does not transpose.
    */
   readonly transposes: boolean;
 }
 
-/** The walks over one chapter. */
-export interface ChapterWalk {
+/** The walks over one variation. */
+export interface VariationWalk {
   /**
    * Every line from the root to a leaf, or to a move back onto the line. It
-   * enumerates every path, so a chapter with many transpositions yields
+   * enumerates every path, so a variation with many transpositions yields
    * exponentially many lines; there is no cap yet.
    */
   lines(): RepertoireMove[][];
@@ -48,7 +48,7 @@ export interface ChapterWalk {
    * from has no `next`.
    */
   tree(): WalkedMove[];
-  /** `tree()` in order (each move before its `next`): the chapter's line order. */
+  /** `tree()` in order (each move before its `next`): the variation's line order. */
   moves(): RepertoireMove[];
   /**
    * Every root-to-leaf path of `tree()`, depth first: each tree move once per
@@ -57,10 +57,10 @@ export interface ChapterWalk {
   paths(): RepertoireMove[][];
 }
 
-/** The chapter's children of `key`, in insertion order. */
+/** The variation's children of `key`, in insertion order. */
 export type Children = (key: string) => readonly RepertoireMove[];
 
-const NO_WALK: ChapterWalk = {
+const NO_WALK: VariationWalk = {
   lines: () => [],
   mainLine: () => [],
   tree: () => [],
@@ -80,13 +80,13 @@ function indexByPosition(
   return index;
 }
 
-/** A chapter's children: the repertoire's moves from a position, filtered by chapter. */
+/** A variation's children: the repertoire's moves from a position, filtered by variation. */
 function childrenIn(
   index: ReadonlyMap<string, readonly RepertoireMove[]>,
-  chapterId: string,
+  variationId: string,
 ): Children {
   return (key) =>
-    (index.get(key) ?? []).filter((m) => m.chapters.includes(chapterId));
+    (index.get(key) ?? []).filter((m) => m.variations.includes(variationId));
 }
 
 /** A line being extended, or a finished one when `done`. */
@@ -202,7 +202,7 @@ function treePaths(tree: readonly WalkedMove[]): RepertoireMove[][] {
   return out;
 }
 
-function walkFrom(rootKey: string, children: Children): ChapterWalk {
+function walkFrom(rootKey: string, children: Children): VariationWalk {
   let walked: Walked | undefined;
   let paths: RepertoireMove[][] | undefined;
   const once = (): Walked => (walked ??= walkOnce(rootKey, children));
@@ -216,69 +216,69 @@ function walkFrom(rootKey: string, children: Children): ChapterWalk {
 }
 
 /**
- * The walks of each chapter of `graph`. The position index is built once for
- * the whole repertoire, so walking every chapter costs about the graph's size.
- * An unknown chapter has no moves.
+ * The walks of each variation of `graph`. The position index is built once for
+ * the whole repertoire, so walking every variation costs about the graph's size.
+ * An unknown variation has no moves.
  */
-export function chapterWalks(
+export function variationWalks(
   graph: RepertoireGraph,
-): (chapterId: string) => ChapterWalk {
+): (variationId: string) => VariationWalk {
   const index = indexByPosition(graph);
-  return (chapterId) => {
-    const chapter = chapterOf(graph, chapterId);
-    if (chapter === undefined) return NO_WALK;
-    return walkFrom(chapter.rootKey, childrenIn(index, chapterId));
+  return (variationId) => {
+    const variation = variationOf(graph, variationId);
+    if (variation === undefined) return NO_WALK;
+    return walkFrom(variation.rootKey, childrenIn(index, variationId));
   };
 }
 
-/** Every line of a chapter from its root (see `ChapterWalk.lines`). */
+/** Every line of a variation from its root (see `VariationWalk.lines`). */
 export function lines(
   graph: RepertoireGraph,
-  chapterId: string,
+  variationId: string,
 ): RepertoireMove[][] {
-  return chapterWalks(graph)(chapterId).lines();
+  return variationWalks(graph)(variationId).lines();
 }
 
-/** A chapter's main line (see `ChapterWalk.mainLine`). */
+/** A variation's main line (see `VariationWalk.mainLine`). */
 export function mainLine(
   graph: RepertoireGraph,
-  chapterId: string,
+  variationId: string,
 ): RepertoireMove[] {
-  return chapterWalks(graph)(chapterId).mainLine();
+  return variationWalks(graph)(variationId).mainLine();
 }
 
 /**
- * A chapter's children of each position, in insertion order, with the
+ * A variation's children of each position, in insertion order, with the
  * position index built once for the whole repertoire.
  */
-export function chapterChildren(
+export function variationChildren(
   graph: RepertoireGraph,
-): (chapterId: string) => Children {
+): (variationId: string) => Children {
   const index = indexByPosition(graph);
-  return (chapterId) => childrenIn(index, chapterId);
+  return (variationId) => childrenIn(index, variationId);
 }
 
-/** The move list's shape: see `ChapterWalk.tree`. */
-export function chapterTree(
+/** The move list's shape: see `VariationWalk.tree`. */
+export function variationTree(
   graph: RepertoireGraph,
-  chapterId: string,
+  variationId: string,
 ): WalkedMove[] {
-  return chapterWalks(graph)(chapterId).tree();
+  return variationWalks(graph)(variationId).tree();
 }
 
 /**
- * How many half-moves after the chapter's root each of its moves is played,
- * by move key: its depth in `chapterTree`, so the move list's numbering.
+ * How many half-moves after the variation's root each of its moves is played,
+ * by move key: its depth in `variationTree`, so the move list's numbering.
  * After a transposition that is the depth along the first path the walk took
  * into the position, not the shortest one. Keys are in the walk's order; an
- * unknown chapter has none.
+ * unknown variation has none.
  */
-export function chapterPlies(
+export function variationPlies(
   graph: RepertoireGraph,
-  chapterId: string,
+  variationId: string,
 ): ReadonlyMap<string, number> {
   const plies = new Map<string, number>();
-  for (const path of chapterWalks(graph)(chapterId).paths()) {
+  for (const path of variationWalks(graph)(variationId).paths()) {
     path.forEach((move, ply) => {
       const key = moveKey(move.from, move.san);
       if (!plies.has(key)) plies.set(key, ply);

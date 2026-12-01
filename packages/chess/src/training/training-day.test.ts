@@ -16,13 +16,13 @@ import {
   toLearnCount,
   type LearnDay,
 } from './learn-outlook';
-import { CHAPTER_REFUSALS, chapterOwnKeys } from './chapter-learning';
+import { VARIATION_REFUSALS, variationOwnKeys } from './variation-learning';
 
 /** Where a session of `id` alone starts on `d`. */
 const startIn = (d: LearnDay, id: string) => repertoireLearning(d, id).start;
-/** The chapter a session of `id` alone teaches on `d`. */
-const chapterIn = (d: LearnDay, id: string) =>
-  repertoireLearning(d, id).chapterId;
+/** The variation a session of `id` alone teaches on `d`. */
+const variationIn = (d: LearnDay, id: string) =>
+  repertoireLearning(d, id).variationId;
 /** The repertoire a learn session of `d` teaches. */
 const nextRepertoire = (d: LearnDay) => nextLearn(d)?.repertoireId ?? null;
 import { learnPlan, type LearnLine } from './learn-plan';
@@ -70,20 +70,20 @@ const repertoire = (
 
 /**
  * A day's parts to override, its Allowance given by its parts: the
- * player's default `chaptersPerDay`, each repertoire's own number
- * (`chaptersPerDayOf`) and the chapters each started today
+ * player's default `variationsPerDay`, each repertoire's own number
+ * (`variationsPerDayOf`) and the variations each started today
  * (`startedToday`).
  */
 interface DayOverrides extends Partial<TrainingDay> {
-  readonly chaptersPerDay?: number;
-  readonly chaptersPerDayOf?: ReadonlyMap<string, number>;
+  readonly variationsPerDay?: number;
+  readonly variationsPerDayOf?: ReadonlyMap<string, number>;
   readonly startedToday?: ReadonlyMap<string, number>;
 }
 
 function day(overrides: DayOverrides = {}): TrainingDay {
   const {
-    chaptersPerDay = 1,
-    chaptersPerDayOf = new Map(),
+    variationsPerDay = 1,
+    variationsPerDayOf = new Map(),
     startedToday = new Map(),
     ...rest
   } = overrides;
@@ -93,22 +93,22 @@ function day(overrides: DayOverrides = {}): TrainingDay {
     tracked: new Set(),
     knownWithoutLearning: new Set(),
     allowance: allowanceOf({
-      chaptersPerDay,
-      own: chaptersPerDayOf,
+      variationsPerDay,
+      own: variationsPerDayOf,
       started: startedToday,
     }),
-    openChapters: new Map(),
+    openVariations: new Map(),
     limits: { reviews: 20 },
     ...rest,
   };
 }
 
-/** `count` chapters started today in repertoire `id`. */
+/** `count` variations started today in repertoire `id`. */
 const started = (count: number, id = 'r1'): ReadonlyMap<string, number> =>
   new Map([[id, count]]);
 
-const WHITE_CHAPTER = white.chapters[0]?.id ?? '';
-const BLACK_CHAPTER = black.chapters[0]?.id ?? '';
+const WHITE_VARIATION = white.variations[0]?.id ?? '';
+const BLACK_VARIATION = black.variations[0]?.id ?? '';
 
 /** A Review of `key` due `ms` after NOW (before it when negative). */
 function reviewIn(key: string, ms: number): ReviewState {
@@ -135,7 +135,7 @@ const plyKey = (ply: number, prefix = 'p'): string =>
   `${prefix}${String(ply)} ${ply % 2 === 0 ? 'w' : 'b'} - -`;
 
 /**
- * One chapter of a White repertoire: a single line of `plies` half-moves
+ * One variation of a White repertoire: a single line of `plies` half-moves
  * (240 by default, so 120 White moves). Counting reads only keys and the side
  * to move, so the positions are made up rather than played, which keeps the
  * test fast.
@@ -143,7 +143,7 @@ const plyKey = (ply: number, prefix = 'p'): string =>
 function longLine(plies = 240, prefix = 'p'): RepertoireGraph {
   return {
     side: 'white',
-    chapters: [
+    variations: [
       {
         id: 'c1',
         rootKey: plyKey(0, prefix),
@@ -160,7 +160,7 @@ function longLine(plies = 240, prefix = 'p'): RepertoireGraph {
       circles: [],
       comment: null,
       nags: [],
-      chapters: ['c1'],
+      variations: ['c1'],
     })),
   };
 }
@@ -179,38 +179,38 @@ const twoDay = (overrides: DayOverrides = {}): TrainingDay =>
 const newIn = (lines: readonly LearnLine[], id: string): number =>
   newKeys(lines.filter((l) => l.repertoireId === id)).length;
 
-describe('chapters a day per repertoire (R-269)', () => {
-  it('teaches a repertoire its whole next chapter, with no daily cut', () => {
+describe('variations a day per repertoire (R-269)', () => {
+  it('teaches a repertoire its whole next variation, with no daily cut', () => {
     expect(newIn(learnLines(twoDay()), 'a')).toBe(15);
     expect(toLearnCount(twoDay())).toBe(15);
   });
 
-  it('starts a chapter with the repertoire’s own number over the default', () => {
+  it('starts a variation with the repertoire’s own number over the default', () => {
     const d = twoDay({
-      chaptersPerDayOf: new Map([['a', 2]]),
+      variationsPerDayOf: new Map([['a', 2]]),
       startedToday: started(1, 'a'),
     });
     expect(newIn(learnLines(d), 'a')).toBe(15);
   });
 
-  it('counts chapters started today only against their repertoire', () => {
+  it('counts variations started today only against their repertoire', () => {
     const used = twoDay({ startedToday: started(1, 'a') });
     expect(startIn(used, 'a')).toEqual({ kind: 'limitReached' });
     expect(startIn(used, 'b')).toEqual({ kind: 'drill' });
   });
 
-  it('teaches nothing with every repertoire at 0 chapters or used', () => {
-    expect(learnLines(twoDay({ chaptersPerDay: 0 }))).toEqual([]);
+  it('teaches nothing with every repertoire at 0 variations or used', () => {
+    expect(learnLines(twoDay({ variationsPerDay: 0 }))).toEqual([]);
     const over = twoDay({
-      chaptersPerDayOf: new Map([['b', 0]]),
+      variationsPerDayOf: new Map([['b', 0]]),
       startedToday: started(1, 'a'),
     });
     expect(learnLines(over)).toEqual([]);
   });
 
-  it('teaches one repertoire’s one chapter, only one it may start or continue', () => {
-    // A repertoire's chapters started today, its own number, and whether
-    // its chapter is open.
+  it('teaches one repertoire’s one variation, only one it may start or continue', () => {
+    // A repertoire's variations started today, its own number, and whether
+    // its variation is open.
     const counts = fc.record({
       started: fc.nat(2),
       own: fc.option(fc.nat(2)),
@@ -218,27 +218,29 @@ describe('chapters a day per repertoire (R-269)', () => {
     });
     fc.assert(
       fc.property(counts, counts, fc.boolean(), (a, b, focused) => {
-        const chaptersPerDayOf = new Map<string, number>();
-        if (a.own !== null) chaptersPerDayOf.set('a', a.own);
-        if (b.own !== null) chaptersPerDayOf.set('b', b.own);
-        const openChapters = new Map<string, string>();
-        if (a.open) openChapters.set('a', 'c1');
-        if (b.open) openChapters.set('b', 'c1');
+        const variationsPerDayOf = new Map<string, number>();
+        if (a.own !== null) variationsPerDayOf.set('a', a.own);
+        if (b.own !== null) variationsPerDayOf.set('b', b.own);
+        const openVariations = new Map<string, string>();
+        if (a.open) openVariations.set('a', 'c1');
+        if (b.open) openVariations.set('b', 'c1');
         const d = twoDay({
           startedToday: new Map([
             ['a', a.started],
             ['b', b.started],
           ]),
-          chaptersPerDayOf,
-          openChapters,
-          ...(focused ? { focus: { repertoireId: 'b', chapterId: 'c1' } } : {}),
+          variationsPerDayOf,
+          openVariations,
+          ...(focused
+            ? { focus: { repertoireId: 'b', variationId: 'c1' } }
+            : {}),
         });
         const lines = learnLines(d);
         const ids = new Set(lines.map((l) => l.repertoireId));
         expect(ids.size).toBeLessThan(2);
         for (const id of ids)
           expect(
-            openChapters.has(id) || allowanceLeft(d.allowance, id) > 0,
+            openVariations.has(id) || allowanceLeft(d.allowance, id) > 0,
           ).toBe(true);
         expect(newKeys(lines)).toHaveLength(lines.length === 0 ? 0 : 15);
       }),
@@ -247,7 +249,7 @@ describe('chapters a day per repertoire (R-269)', () => {
 });
 
 describe('an unscoped learn session (R-239, R-273)', () => {
-  it('teaches the first repertoire that may learn a chapter, only it', () => {
+  it('teaches the first repertoire that may learn a variation, only it', () => {
     const d = twoDay({ startedToday: started(1, 'a') });
     expect(nextRepertoire(d)).toBe('b');
     const lines = learnLines(d);
@@ -260,14 +262,14 @@ describe('an unscoped learn session (R-239, R-273)', () => {
   it('starts with the first repertoire in learn order when both may start', () => {
     expect(nextRepertoire(twoDay())).toBe('a');
     expect(learnLines(twoDay()).map((l) => l.repertoireId)).toEqual(['a']);
-    expect(chapterIn(twoDay(), 'a')).toBe('c1');
+    expect(variationIn(twoDay(), 'a')).toBe('c1');
   });
 
-  it('continues the first repertoire’s open chapter with no chapter left today', () => {
+  it('continues the first repertoire’s open variation with no variation left today', () => {
     const [first = ''] = playerKeys(GRAPH_A);
     const d = twoDay({
       startedToday: started(1, 'a'),
-      openChapters: new Map([['a', 'c1']]),
+      openVariations: new Map([['a', 'c1']]),
       tracked: new Set([first]),
     });
     expect(nextRepertoire(d)).toBe('a');
@@ -275,7 +277,7 @@ describe('an unscoped learn session (R-239, R-273)', () => {
     expect(newIn(learnLines(d), 'b')).toBe(0);
   });
 
-  it('says the limit is reached when every repertoire with moves used its chapters', () => {
+  it('says the limit is reached when every repertoire with moves used its variations', () => {
     const d = twoDay({
       startedToday: new Map([
         ['a', 1],
@@ -289,7 +291,7 @@ describe('an unscoped learn session (R-239, R-273)', () => {
   });
 
   it('skips a repertoire set to 0', () => {
-    const d = twoDay({ chaptersPerDayOf: new Map([['a', 0]]) });
+    const d = twoDay({ variationsPerDayOf: new Map([['a', 0]]) });
     expect(nextRepertoire(d)).toBe('b');
   });
 
@@ -311,14 +313,14 @@ describe('an unscoped learn session (R-239, R-273)', () => {
   });
 
   it('keeps a focus on its repertoire, whatever the order', () => {
-    const d = twoDay({ focus: { repertoireId: 'b', chapterId: 'c1' } });
+    const d = twoDay({ focus: { repertoireId: 'b', variationId: 'c1' } });
     expect(learnLines(d).map((l) => l.repertoireId)).toEqual(['b']);
     expect(newIn(learnLines(d), 'b')).toBe(15);
   });
 
-  it('is limit reached for a focus whose repertoire used its chapters', () => {
+  it('is limit reached for a focus whose repertoire used its variations', () => {
     const d = twoDay({
-      focus: { repertoireId: 'b', chapterId: 'c1' },
+      focus: { repertoireId: 'b', variationId: 'c1' },
       startedToday: started(1, 'b'),
     });
     expect(learnStart(d)).toEqual({ kind: 'limitReached' });
@@ -331,19 +333,19 @@ describe('a key two repertoires share (R-53, R-270)', () => {
   const shared = [repertoire(transposing, 'a'), second];
   const sharedDay = (overrides: DayOverrides = {}): TrainingDay =>
     day({ repertoires: shared, ...overrides });
-  const chapterOf = (g: RepertoireGraph): string => g.chapters[0]?.id ?? '';
+  const variationOf = (g: RepertoireGraph): string => g.variations[0]?.id ?? '';
   const START = new Date('2026-10-24T21:00:00Z');
 
   it('is taught under the first repertoire, then known in the second', () => {
     expect(nextRepertoire(sharedDay())).toBe('a');
     expect(newKeys(learnLines(sharedDay()))).toContain(NC3);
-    const plan = learnPlan(second, new Set([NC3]), chapterOf(transposed));
+    const plan = learnPlan(second, new Set([NC3]), variationOf(transposed));
     expect(newKeys(plan)).not.toContain(NC3);
     expect(newKeys(plan)).toHaveLength(2);
   });
 
   it('is taught under the second repertoire when the first may not start', () => {
-    const d = sharedDay({ chaptersPerDayOf: new Map([['a', 0]]) });
+    const d = sharedDay({ variationsPerDayOf: new Map([['a', 0]]) });
     expect(nextRepertoire(d)).toBe('b');
     expect(newKeys(learnLines(d))).toContain(NC3);
   });
@@ -356,7 +358,7 @@ describe('a key two repertoires share (R-53, R-270)', () => {
         {
           key: NC3,
           repertoireId: 'b',
-          chapterId: chapterOf(transposed),
+          variationId: variationOf(transposed),
           at: NOW,
         },
       ],
@@ -364,44 +366,46 @@ describe('a key two repertoires share (R-53, R-270)', () => {
     );
     expect(startedTodayIn(next.allowance, 'b')).toBe(1);
     expect(startedTodayIn(next.allowance, 'a')).toBe(0);
-    expect(next.openChapters).toEqual(new Map([['b', chapterOf(transposed)]]));
+    expect(next.openVariations).toEqual(
+      new Map([['b', variationOf(transposed)]]),
+    );
     // `a` holds the move too, by transposition: nothing of it opened (R-270).
-    expect(chapterIn(next, 'a')).toBe(chapterOf(transposing));
+    expect(variationIn(next, 'a')).toBe(variationOf(transposing));
     expect(startIn(next, 'a')).toEqual({ kind: 'drill' });
     expect(newKeys(learnLines(next))).not.toContain(NC3);
   });
 });
 
-describe('withLearned opens chapters (R-269, R-270)', () => {
+describe('withLearned opens variations (R-269, R-270)', () => {
   const START = new Date('2026-10-24T21:00:00Z');
-  // Two chapters sharing only 1. e4 (a position has one own answer).
-  const twoChapters = graph(
+  // Two variations sharing only 1. e4 (a position has one own answer).
+  const twoVariations = graph(
     '1. e4 e5 2. Nf3 Nc6 3. Bc4 *\n\n1. e4 c5 2. Nf3 d6 3. d4 *',
     'white',
   );
-  const [ONE = '', TWO = ''] = twoChapters.chapters.map((c) => c.id);
-  const [e4 = '', nf3 = '', bc4 = ''] = chapterOwnKeys(twoChapters, ONE);
-  const d4 = chapterOwnKeys(twoChapters, TWO).at(-1) ?? '';
-  const chapterDay = (overrides: DayOverrides = {}): TrainingDay =>
-    day({ repertoires: [repertoire(twoChapters)], ...overrides });
-  const move = (key: string, chapterId: string | undefined, at = NOW) => ({
+  const [ONE = '', TWO = ''] = twoVariations.variations.map((c) => c.id);
+  const [e4 = '', nf3 = '', bc4 = ''] = variationOwnKeys(twoVariations, ONE);
+  const d4 = variationOwnKeys(twoVariations, TWO).at(-1) ?? '';
+  const variationDay = (overrides: DayOverrides = {}): TrainingDay =>
+    day({ repertoires: [repertoire(twoVariations)], ...overrides });
+  const move = (key: string, variationId: string | undefined, at = NOW) => ({
     key,
     repertoireId: 'r1',
-    chapterId,
+    variationId,
     at,
   });
 
-  it('opens a chapter on its first learned move and uses one start', () => {
-    const next = withLearned(chapterDay(), [move(e4, ONE)], START);
-    expect(next.openChapters).toEqual(new Map([['r1', ONE]]));
+  it('opens a variation on its first learned move and uses one start', () => {
+    const next = withLearned(variationDay(), [move(e4, ONE)], START);
+    expect(next.openVariations).toEqual(new Map([['r1', ONE]]));
     expect(startedTodayIn(next.allowance, 'r1')).toBe(1);
     expect(learnStart(next)).toEqual({ kind: 'drill' });
-    expect(chapterIn(next, 'r1')).toBe(ONE);
+    expect(variationIn(next, 'r1')).toBe(ONE);
   });
 
-  it('uses no start for a second move of the open chapter', () => {
+  it('uses no start for a second move of the open variation', () => {
     const next = withLearned(
-      chapterDay(),
+      variationDay(),
       [move(e4, ONE), move(nf3, ONE)],
       START,
     );
@@ -410,98 +414,98 @@ describe('withLearned opens chapters (R-269, R-270)', () => {
     expect(startedTodayIn(later.allowance, 'r1')).toBe(1);
   });
 
-  it('opens nothing for a move that names no chapter', () => {
-    const next = withLearned(chapterDay(), [move(e4, undefined)], START);
-    expect(next.openChapters).toEqual(new Map());
+  it('opens nothing for a move that names no variation', () => {
+    const next = withLearned(variationDay(), [move(e4, undefined)], START);
+    expect(next.openVariations).toEqual(new Map());
     expect(startedTodayIn(next.allowance, 'r1')).toBe(0);
     expect(next.tracked.has(e4)).toBe(true);
   });
 
-  it('opens nothing for a chapter that does not hold the move, or a repertoire the day does not hold', () => {
-    const wrong = withLearned(chapterDay(), [move(bc4, TWO)], START);
-    expect(wrong.openChapters).toEqual(new Map());
+  it('opens nothing for a variation that does not hold the move, or a repertoire the day does not hold', () => {
+    const wrong = withLearned(variationDay(), [move(bc4, TWO)], START);
+    expect(wrong.openVariations).toEqual(new Map());
     const elsewhere = withLearned(
-      chapterDay(),
+      variationDay(),
       [{ ...move(e4, ONE), repertoireId: 'gone' }],
       START,
     );
-    expect(elsewhere.openChapters).toEqual(new Map());
+    expect(elsewhere.openVariations).toEqual(new Map());
     expect(elsewhere.allowance.startedToday).toEqual(new Map());
   });
 
-  it('opens nothing while another chapter is in progress', () => {
-    const open = chapterDay({ openChapters: new Map([['r1', ONE]]) });
+  it('opens nothing while another variation is in progress', () => {
+    const open = variationDay({ openVariations: new Map([['r1', ONE]]) });
     const next = withLearned(open, [move(d4, TWO)], START);
-    expect(next.openChapters).toEqual(new Map([['r1', ONE]]));
+    expect(next.openVariations).toEqual(new Map([['r1', ONE]]));
     expect(startedTodayIn(next.allowance, 'r1')).toBe(0);
   });
 
-  it('opens the next chapter once the open one is complete, with a start', () => {
+  it('opens the next variation once the open one is complete, with a start', () => {
     const next = withLearned(
-      chapterDay({ chaptersPerDay: 2 }),
+      variationDay({ variationsPerDay: 2 }),
       [move(e4, ONE), move(nf3, ONE), move(bc4, ONE), move(d4, TWO)],
       START,
     );
-    expect(next.openChapters).toEqual(new Map([['r1', TWO]]));
+    expect(next.openVariations).toEqual(new Map([['r1', TWO]]));
     expect(startedTodayIn(next.allowance, 'r1')).toBe(2);
   });
 
-  it('closes the open chapter once its last move is learned (R-270)', () => {
+  it('closes the open variation once its last move is learned (R-270)', () => {
     const next = withLearned(
-      chapterDay(),
+      variationDay(),
       [move(e4, ONE), move(nf3, ONE), move(bc4, ONE)],
       START,
     );
-    expect(next.openChapters).toEqual(new Map());
+    expect(next.openVariations).toEqual(new Map());
     expect(startedTodayIn(next.allowance, 'r1')).toBe(1);
   });
 
-  it("closes another repertoire's open chapter a learn pass completes (R-271)", () => {
+  it("closes another repertoire's open variation a learn pass completes (R-271)", () => {
     const italianOnly = graph('1. e4 e5 2. Nf3 Nc6 3. Bc4 *', 'white');
-    const both = chapterDay({
-      repertoires: [repertoire(twoChapters), repertoire(italianOnly, 'r2')],
-      openChapters: new Map([['r1', ONE]]),
+    const both = variationDay({
+      repertoires: [repertoire(twoVariations), repertoire(italianOnly, 'r2')],
+      openVariations: new Map([['r1', ONE]]),
       tracked: new Set([e4, nf3]),
     });
-    const [r2Chapter] = italianOnly.chapters.map((c) => c.id);
+    const [r2Variation] = italianOnly.variations.map((c) => c.id);
     const next = withLearned(
       both,
-      [{ ...move(bc4, r2Chapter), repertoireId: 'r2' }],
+      [{ ...move(bc4, r2Variation), repertoireId: 'r2' }],
       START,
     );
-    expect(next.openChapters).toEqual(new Map());
-    expect(chapterIn(next, 'r1')).toBe(TWO);
+    expect(next.openVariations).toEqual(new Map());
+    expect(variationIn(next, 'r1')).toBe(TWO);
   });
 
-  it('never leaves a complete chapter open, whatever is learned in whatever order', () => {
+  it('never leaves a complete variation open, whatever is learned in whatever order', () => {
     const keys = [
-      ...new Set([e4, nf3, bc4, ...chapterOwnKeys(twoChapters, TWO)]),
+      ...new Set([e4, nf3, bc4, ...variationOwnKeys(twoVariations, TWO)]),
     ];
-    const chapterOfKey = (key: string) =>
-      chapterOwnKeys(twoChapters, ONE).includes(key) ? ONE : TWO;
+    const variationOfKey = (key: string) =>
+      variationOwnKeys(twoVariations, ONE).includes(key) ? ONE : TWO;
     fc.assert(
       fc.property(fc.shuffledSubarray(keys), fc.boolean(), (learned, split) => {
-        const moves = learned.map((key) => move(key, chapterOfKey(key)));
+        const moves = learned.map((key) => move(key, variationOfKey(key)));
         const half = split ? Math.floor(moves.length / 2) : moves.length;
         const next = withLearned(
-          withLearned(chapterDay(), moves.slice(0, half), START),
+          withLearned(variationDay(), moves.slice(0, half), START),
           moves.slice(half),
           START,
         );
-        const open = next.openChapters.get('r1');
+        const open = next.openVariations.get('r1');
         const untracked = (id: string) =>
-          chapterOwnKeys(twoChapters, id).some((k) => !next.tracked.has(k));
+          variationOwnKeys(twoVariations, id).some((k) => !next.tracked.has(k));
         expect(open === undefined || untracked(open)).toBe(true);
       }),
     );
   });
 
-  it('opens a chapter learned before today without using today’s start', () => {
+  it('opens a variation learned before today without using today’s start', () => {
     const yesterday = new Date(START.getTime() - 1);
-    const next = withLearned(chapterDay(), [move(e4, ONE, yesterday)], START);
-    expect(next.openChapters).toEqual(new Map([['r1', ONE]]));
+    const next = withLearned(variationDay(), [move(e4, ONE, yesterday)], START);
+    expect(next.openVariations).toEqual(new Map([['r1', ONE]]));
     expect(startedTodayIn(next.allowance, 'r1')).toBe(0);
-    const atStart = withLearned(chapterDay(), [move(e4, ONE, START)], START);
+    const atStart = withLearned(variationDay(), [move(e4, ONE, START)], START);
     expect(startedTodayIn(atStart.allowance, 'r1')).toBe(1);
   });
 
@@ -511,9 +515,9 @@ describe('withLearned opens chapters (R-269, R-270)', () => {
     const next = withLearned(
       twoDay(),
       [
-        { key: a1, repertoireId: 'a', chapterId: 'c1', at: NOW },
-        { key: b1, repertoireId: 'b', chapterId: 'c1', at: NOW },
-        { key: a2, repertoireId: 'a', chapterId: 'c1', at: NOW },
+        { key: a1, repertoireId: 'a', variationId: 'c1', at: NOW },
+        { key: b1, repertoireId: 'b', variationId: 'c1', at: NOW },
+        { key: a2, repertoireId: 'a', variationId: 'c1', at: NOW },
       ],
       START,
     );
@@ -708,17 +712,17 @@ describe('trainingProgress', () => {
 });
 
 describe('learnLines and newKeys', () => {
-  it('plans every untracked move of the chapter, never a learned one', () => {
+  it('plans every untracked move of the variation, never a learned one', () => {
     const d = day({
       ...reviewed(reviewIn(E4, DAY_MS)),
       limits: { reviews: 20 },
       startedToday: started(1),
-      openChapters: new Map([['r1', WHITE_CHAPTER]]),
+      openVariations: new Map([['r1', WHITE_VARIATION]]),
     });
     expect(newKeys(learnLines(d))).toEqual([NF3, BC4, C3]);
   });
 
-  it('plans nothing once the day’s chapters are used and none is open', () => {
+  it('plans nothing once the day’s variations are used and none is open', () => {
     expect(learnLines(day({ startedToday: started(1) }))).toEqual([]);
   });
 
@@ -731,11 +735,11 @@ describe('learnLines and newKeys', () => {
 });
 
 describe('a focused training day (R-272)', () => {
-  const chapterId = WHITE_CHAPTER;
-  const focus = { repertoireId: 'r1', chapterId };
+  const variationId = WHITE_VARIATION;
+  const focus = { repertoireId: 'r1', variationId };
   const other = graph('1. d4 d5 2. c4 *', 'white');
 
-  it('teaches only the focus chapter, whole', () => {
+  it('teaches only the focus variation, whole', () => {
     const focused = day({
       repertoires: [repertoire(other, 'r0'), repertoire(white)],
       focus,
@@ -754,7 +758,7 @@ describe('a focused training day (R-272)', () => {
     expect(learnStart(focused)).toEqual({ kind: 'nothingLeft' });
     expect(startState(focused, 'learn', NOW)).toEqual({ kind: 'nothingLeft' });
   });
-  it('is limit reached when the focus has moves left but no chapter may start', () => {
+  it('is limit reached when the focus has moves left but no variation may start', () => {
     const focused = day({
       repertoires: [repertoire(other, 'r0'), repertoire(white)],
       tracked: new Set([E4]),
@@ -765,27 +769,27 @@ describe('a focused training day (R-272)', () => {
     expect(
       learnStart({
         ...focused,
-        allowance: allowanceOf({ chaptersPerDay: 2, started: started(1) }),
+        allowance: allowanceOf({ variationsPerDay: 2, started: started(1) }),
       }),
     ).toEqual({
       kind: 'drill',
     });
   });
 
-  it('waits on the chapter in progress for a focus on another (R-270)', () => {
-    const twoChapters = graph(
+  it('waits on the variation in progress for a focus on another (R-270)', () => {
+    const twoVariations = graph(
       '1. e4 e5 2. Nf3 *\n\n1. e4 c5 2. Nc3 *',
       'white',
     );
-    const [one = '', two = ''] = twoChapters.chapters.map((c) => c.id);
+    const [one = '', two = ''] = twoVariations.variations.map((c) => c.id);
     const focused = day({
-      repertoires: [repertoire(twoChapters)],
-      openChapters: new Map([['r1', one]]),
-      focus: { repertoireId: 'r1', chapterId: two },
+      repertoires: [repertoire(twoVariations)],
+      openVariations: new Map([['r1', one]]),
+      focus: { repertoireId: 'r1', variationId: two },
     });
     const waits = {
-      kind: 'chapterInProgress',
-      refusal: { reason: CHAPTER_REFUSALS.inProgress, chapterId: one },
+      kind: 'variationInProgress',
+      refusal: { reason: VARIATION_REFUSALS.inProgress, variationId: one },
     };
     expect(learnStart(focused)).toEqual(waits);
     expect(startState(focused, 'learn', NOW)).toEqual(waits);
@@ -796,11 +800,11 @@ describe('withLearned (decision 2)', () => {
   /** Midnight in Vilnius on 25 October 2026 (UTC+3 until 04:00 local). */
   const DAY_START = new Date('2026-10-24T21:00:00Z');
 
-  /** A move of `white`'s one chapter learned in repertoire r1 at `at`. */
+  /** A move of `white`'s one variation learned in repertoire r1 at `at`. */
   const learnedMove = (key: string, at = NOW) => ({
     key,
     repertoireId: 'r1',
-    chapterId: WHITE_CHAPTER,
+    variationId: WHITE_VARIATION,
     at,
   });
 
@@ -812,7 +816,7 @@ describe('withLearned (decision 2)', () => {
     expect(newKeys(learnLines(caught))).not.toContain(E4);
     expect(newKeys(learnLines(caught))).toEqual([NF3, BC4, C3]);
   });
-  it('uses today’s chapter only when learned today', () => {
+  it('uses today’s variation only when learned today', () => {
     const startedBy = (at: Date) =>
       withLearned(
         day(),
@@ -867,24 +871,24 @@ describe('repertoireDay', () => {
     ...reviewed(reviewIn(E4, DAY_MS), reviewIn(BLACK_KEYS[0] ?? '', DAY_MS)),
     knownWithoutLearning: new Set([E4]),
     startedToday: started(1),
-    openChapters: new Map([['b', BLACK_CHAPTER]]),
+    openVariations: new Map([['b', BLACK_VARIATION]]),
     limits: { reviews: 5 },
-    chaptersPerDay: 2,
+    variationsPerDay: 2,
   });
 
-  it('keeps only that repertoire, and the day’s Reviews, keys, open chapters and limits', () => {
+  it('keeps only that repertoire, and the day’s Reviews, keys, open variations and limits', () => {
     const narrowed = repertoireDay(base, 'b');
     expect(narrowed.repertoires).toEqual([B]);
     expect(narrowed.reviews).toBe(base.reviews);
     expect(narrowed.tracked).toBe(base.tracked);
     expect(narrowed.knownWithoutLearning).toBe(base.knownWithoutLearning);
     expect(narrowed.allowance).toBe(base.allowance);
-    expect(narrowed.openChapters).toBe(base.openChapters);
+    expect(narrowed.openVariations).toBe(base.openVariations);
     expect(narrowed.limits).toBe(base.limits);
     expect(base.repertoires).toEqual([W, B]);
   });
   it('keeps a focus on that repertoire and drops one on another', () => {
-    const focus = { repertoireId: 'w', chapterId: 'c1' };
+    const focus = { repertoireId: 'w', variationId: 'c1' };
     expect(repertoireDay({ ...base, focus }, 'w').focus).toEqual(focus);
     expect('focus' in repertoireDay({ ...base, focus }, 'b')).toBe(false);
     expect('focus' in repertoireDay(base, 'w')).toBe(false);
@@ -910,10 +914,10 @@ describe('repertoireLearning: where a session of one repertoire starts', () => {
       ...overrides,
     });
 
-  it('drills while the repertoire has moves left and a chapter may start', () => {
+  it('drills while the repertoire has moves left and a variation may start', () => {
     expect(startIn(d(), 'b')).toEqual({ kind: 'drill' });
   });
-  it('is limit reached with moves left but the day’s chapters used', () => {
+  it('is limit reached with moves left but the day’s variations used', () => {
     expect(startIn(d({ startedToday: started(1, 'b') }), 'b')).toEqual({
       kind: 'limitReached',
     });
@@ -931,9 +935,9 @@ describe('repertoireLearning: where a session of one repertoire starts', () => {
     expect(startIn(d(), 'nope')).toEqual({ kind: 'nothingLeft' });
   });
   it('learns only the focus when it names that repertoire', () => {
-    // A focus on a chapter 'w' does not hold leaves nothing to learn in 'w';
+    // A focus on a variation 'w' does not hold leaves nothing to learn in 'w';
     // 'b' drops the focus, so its own moves are still to learn.
-    const focused = d({ focus: { repertoireId: 'w', chapterId: 'none' } });
+    const focused = d({ focus: { repertoireId: 'w', variationId: 'none' } });
     expect(startIn(focused, 'w')).toEqual({ kind: 'nothingLeft' });
     expect(startIn(focused, 'b')).toEqual({ kind: 'drill' });
   });
@@ -1047,12 +1051,12 @@ describe('startState', () => {
     });
   });
 
-  it('is nothing due, with the new moves the chapter in progress has left', () => {
+  it('is nothing due, with the new moves the variation in progress has left', () => {
     const d = day({
       ...reviewed(reviewIn(E4, DAY_MS)),
       limits: { reviews: 20 },
       startedToday: started(1),
-      openChapters: new Map([['r1', WHITE_CHAPTER]]),
+      openVariations: new Map([['r1', WHITE_VARIATION]]),
     });
     expect(startState(d, 'review', NOW)).toEqual({
       kind: 'nothingDue',
@@ -1060,11 +1064,11 @@ describe('startState', () => {
     });
   });
 
-  it('learns while new moves are left and a chapter may start', () => {
+  it('learns while new moves are left and a variation may start', () => {
     expect(startState(day(), 'learn', NOW)).toEqual({ kind: 'drill' });
   });
 
-  it('is limit reached when moves are left but the day’s chapters are used', () => {
+  it('is limit reached when moves are left but the day’s variations are used', () => {
     expect(startState(day({ startedToday: started(1) }), 'learn', NOW)).toEqual(
       {
         kind: 'limitReached',
@@ -1079,7 +1083,7 @@ describe('startState', () => {
     expect(startState(d, 'learn', NOW)).toEqual({ kind: 'nothingLeft' });
   });
 
-  it('is nothing due with nothing to learn once today’s chapters are used', () => {
+  it('is nothing due with nothing to learn once today’s variations are used', () => {
     expect(
       startState(day({ startedToday: started(1) }), 'review', NOW),
     ).toEqual({
@@ -1090,8 +1094,8 @@ describe('startState', () => {
 });
 
 /**
- * `white` plus an own move no chapter reaches: it has no chapter, so no
- * chapter walk leads to it. Training never offers it, so it is not held.
+ * `white` plus an own move no variation reaches: it has no variation, so no
+ * variation walk leads to it. Training never offers it, so it is not held.
  */
 const withOrphan: RepertoireGraph = {
   ...white,
@@ -1106,12 +1110,12 @@ const withOrphan: RepertoireGraph = {
       circles: [],
       comment: null,
       nags: [],
-      chapters: [],
+      variations: [],
     },
   ],
 };
 
-describe('held moves: one definition, the chapter walks', () => {
+describe('held moves: one definition, the variation walks', () => {
   const orphanKey =
     playerKeys(withOrphan).find((k) => !playerKeys(white).includes(k)) ?? '';
 
@@ -1176,7 +1180,7 @@ describe('held moves: one definition, the chapter walks', () => {
   it('is no moves when only an unreached move is held', () => {
     const only: RepertoireGraph = {
       ...withOrphan,
-      moves: withOrphan.moves.filter((m) => m.chapters.length === 0),
+      moves: withOrphan.moves.filter((m) => m.variations.length === 0),
     };
     expect(
       startState(day({ repertoires: [repertoire(only)] }), 'review', NOW),

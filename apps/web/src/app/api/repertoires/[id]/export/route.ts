@@ -1,5 +1,5 @@
 import { exportPgn } from '@mychess/chess';
-import { plainChapterTitle } from '../../../../../server/chapter-names';
+import { plainVariationTitle } from '../../../../../server/variation-names';
 import { contentDisposition } from '../../../../../server/pgn-download';
 import { downloadableRepertoire } from '../../../../../server/repertoires';
 import { getAccount } from '../../../../../server/session';
@@ -8,7 +8,7 @@ import { getAccount } from '../../../../../server/session';
 const NO_STORE = { 'cache-control': 'no-store' };
 
 /**
- * One repertoire as PGN (R-96), its chapters titled in the account's
+ * One repertoire as PGN (R-96), its variations titled in the account's
  * language (decision 14): the owner's, or one assigned to the account, the
  * coach's moves and comments included (R-202). Anything else, a foreign,
  * missing or malformed id, is the same empty 404 (decision 12). No fresh
@@ -25,7 +25,7 @@ export async function GET(
   if (repertoire === undefined)
     return new Response(null, { status: 404, headers: NO_STORE });
   const pgn = exportPgn(repertoire.graph, {
-    title: plainChapterTitle,
+    title: plainVariationTitle,
   });
   return new Response(pgn, {
     headers: {

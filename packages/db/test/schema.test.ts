@@ -396,9 +396,9 @@ describe('the repertoire tables', () => {
         [owner],
       )
     ).rows[0]?.id ?? '';
-  const chapter = (rep: string) =>
+  const variation = (rep: string) =>
     client.query(
-      `insert into chapters (repertoire_id, chapter_id, root_key, name_source, ord)
+      `insert into variations (repertoire_id, variation_id, root_key, name_source, ord)
        values ($1, 'c1', 'start', '{"kind":"index","number":1}', 0)`,
       [rep],
     );
@@ -439,10 +439,10 @@ describe('the repertoire tables', () => {
   it('removes every repertoire row with the account (S1 hard delete)', async () => {
     await account('a1');
     const rep = await repertoire('a1');
-    await chapter(rep);
+    await variation(rep);
     const moveId = await move(rep, 'e4');
     await client.query(
-      `insert into move_chapters (move_id, repertoire_id, chapter_id) values ($1, $2, 'c1')`,
+      `insert into move_variations (move_id, repertoire_id, variation_id) values ($1, $2, 'c1')`,
       [moveId, rep],
     );
     await client.query(
@@ -452,53 +452,55 @@ describe('the repertoire tables', () => {
     );
     await client.query(`delete from accounts where id = 'a1'`);
     const { rows } = await client.query(`select
-      (select count(*) from repertoires)::int as r, (select count(*) from chapters)::int as c,
-      (select count(*) from repertoire_moves)::int as m, (select count(*) from move_chapters)::int as l,
+      (select count(*) from repertoires)::int as r, (select count(*) from variations)::int as c,
+      (select count(*) from repertoire_moves)::int as m, (select count(*) from move_variations)::int as l,
       (select count(*) from personal_notes)::int as n`);
     expect(rows).toEqual([{ r: 0, c: 0, m: 0, l: 0, n: 0 }]);
   });
 
-  it('removes a chapter link with its chapter, and keeps the move', async () => {
+  it('removes a variation link with its variation, and keeps the move', async () => {
     await account('a1');
     const rep = await repertoire('a1');
-    await chapter(rep);
+    await variation(rep);
     const moveId = await move(rep, 'e4');
     await client.query(
-      `insert into move_chapters (move_id, repertoire_id, chapter_id) values ($1, $2, 'c1')`,
+      `insert into move_variations (move_id, repertoire_id, variation_id) values ($1, $2, 'c1')`,
       [moveId, rep],
     );
-    await client.query(`delete from chapters where repertoire_id = $1`, [rep]);
+    await client.query(`delete from variations where repertoire_id = $1`, [
+      rep,
+    ]);
     const { rows } = await client.query(`select
-      (select count(*) from move_chapters)::int as l, (select count(*) from repertoire_moves)::int as m`);
+      (select count(*) from move_variations)::int as l, (select count(*) from repertoire_moves)::int as m`);
     expect(rows).toEqual([{ l: 0, m: 1 }]);
   });
 
-  it("refuses a chapter link naming another repertoire than its move's", async () => {
+  it("refuses a variation link naming another repertoire than its move's", async () => {
     await account('a1');
     const rep = await repertoire('a1');
     const other = await repertoire('a1');
-    await chapter(other);
+    await variation(other);
     const moveId = await move(rep, 'e4');
     await expect(
       client.query(
-        `insert into move_chapters (move_id, repertoire_id, chapter_id) values ($1, $2, 'c1')`,
+        `insert into move_variations (move_id, repertoire_id, variation_id) values ($1, $2, 'c1')`,
         [moveId, other],
       ),
-    ).rejects.toThrow(/move_chapters_move_fk/);
+    ).rejects.toThrow(/move_variations_move_fk/);
   });
 
-  it('removes a chapter link with its move', async () => {
+  it('removes a variation link with its move', async () => {
     await account('a1');
     const rep = await repertoire('a1');
-    await chapter(rep);
+    await variation(rep);
     const moveId = await move(rep, 'e4');
     await client.query(
-      `insert into move_chapters (move_id, repertoire_id, chapter_id) values ($1, $2, 'c1')`,
+      `insert into move_variations (move_id, repertoire_id, variation_id) values ($1, $2, 'c1')`,
       [moveId, rep],
     );
     await client.query(`delete from repertoire_moves where id = $1`, [moveId]);
     const { rows } = await client.query(
-      'select count(*)::int as l from move_chapters',
+      'select count(*)::int as l from move_variations',
     );
     expect(rows).toEqual([{ l: 0 }]);
   });

@@ -27,7 +27,7 @@ interface AccountRepertoireBase {
   readonly id: string;
   readonly name: string;
   readonly side: Side;
-  readonly chapters: number;
+  readonly variations: number;
   readonly moves: number;
   readonly graph: RepertoireGraph;
 }
@@ -73,7 +73,7 @@ const baseOf = ({
   id: repertoire.id,
   name: repertoire.name,
   side: repertoire.side,
-  chapters: graph.chapters.length,
+  variations: graph.variations.length,
   moves: graph.moves.length,
   graph,
 });

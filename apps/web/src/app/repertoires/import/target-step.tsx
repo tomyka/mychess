@@ -83,7 +83,7 @@ function NameField({
 }
 
 /**
- * What a merge adds to the chosen repertoire: its new chapters and moves,
+ * What a merge adds to the chosen repertoire: its new variations and moves,
  * when there are any, and the moves already there that gain a comment or
  * NAGs (R-176), when there are any.
  */
@@ -93,11 +93,11 @@ function AddedLines({
   readonly target: ImportTarget;
 }): JSX.Element {
   const t = useTranslations('repertoires.import');
-  const { chapters, moves, annotated } = target.added;
+  const { variations, moves, annotated } = target.added;
   return (
     <>
-      {chapters + moves === 0 ? null : (
-        <p>{t('added', { chapters, moves, name: target.name })}</p>
+      {variations + moves === 0 ? null : (
+        <p>{t('added', { variations, moves, name: target.name })}</p>
       )}
       {annotated === 0 ? null : (
         <p>{t('addedAnnotations', { count: annotated })}</p>

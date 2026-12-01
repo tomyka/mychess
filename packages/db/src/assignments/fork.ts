@@ -1,6 +1,6 @@
 /**
  * Forks (R-20, R-43, R-47, R-128; plan decision 7): a player's own copy of
- * a repertoire they had by assignment. The copy has the same chapters and
+ * a repertoire they had by assignment. The copy has the same variations and
  * moves; the coach's comments become read-only fork coach notes with the
  * coach's display name, the copy's own comments start empty, and the
  * player's personal notes (never another player's) come along. Reviews are

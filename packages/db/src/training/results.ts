@@ -30,9 +30,9 @@ import { z } from 'zod';
 import type { Executor, Tx } from '../client';
 import { reviewResults, reviews } from '../training-schema';
 import {
-  completeLearnedChapters,
-  noteChapterLearned,
-} from './chapter-learning';
+  completeLearnedVariations,
+  noteVariationLearned,
+} from './variation-learning';
 import { trainingEntries } from './entries';
 import { lockReviews, reviewRow } from './reviews';
 import { serialiseTraining } from './serialise';
@@ -44,7 +44,7 @@ type Status = Exclude<ResultStatus, 'duplicate'>;
 interface Trained {
   readonly active: boolean;
   readonly keys: ReadonlySet<string>;
-  /** Its graph, which chapter learning reads (R-270). */
+  /** Its graph, which variation learning reads (R-270). */
   readonly graph: RepertoireGraph;
 }
 
@@ -108,25 +108,25 @@ function decide(rec: Recording, result: TrainingResult): Decision {
 const insertedSchema = z.array(z.object({ moveKey: z.string() }));
 
 /**
- * Tells chapter learning a move its result says chapter `chapterId` taught
- * (R-270); a result naming no chapter (an older tab) starts none. A
- * concurrent edit deleting that chapter can make the batch fail on
- * chapter_learning_chapter_fk; the browser keeps the batch and its retry
- * heals itself, as the chapter is then gone from the graph and starts
+ * Tells variation learning a move its result says variation `variationId` taught
+ * (R-270); a result naming no variation (an older tab) starts none. A
+ * concurrent edit deleting that variation can make the batch fail on
+ * variation_learning_variation_fk; the browser keeps the batch and its retry
+ * heals itself, as the variation is then gone from the graph and starts
  * nothing (`holds` is false). Do not add a retry on 23503 here.
  */
-async function noteChapter(
+async function noteVariation(
   rec: Recording,
-  { moveKey, repertoireId, chapterId }: TrainingResult,
+  { moveKey, repertoireId, variationId }: TrainingResult,
   at: Date,
 ): Promise<void> {
   const trained = rec.trained.get(repertoireId);
-  if (chapterId === undefined || trained === undefined) return;
-  await noteChapterLearned(rec.tx, {
+  if (variationId === undefined || trained === undefined) return;
+  await noteVariationLearned(rec.tx, {
     playerId: rec.playerId,
     repertoireId,
     graph: trained.graph,
-    chapterId,
+    variationId,
     moveKey,
     at,
     now: rec.now,
@@ -135,7 +135,7 @@ async function noteChapter(
 
 /**
  * Starts the Review of a learned move, taught by `repertoireId` (R-238),
- * and notes its chapter (R-270). Another batch may have learned it since
+ * and notes its variation (R-270). Another batch may have learned it since
  * the lock was taken (no row existed to lock); then this one is stale.
  */
 async function learn(
@@ -161,7 +161,7 @@ async function learn(
   );
   if (inserted.length === 0) return 'stale';
   rec.reviews.set(moveKey, review);
-  await noteChapter(rec, result, at);
+  await noteVariation(rec, result, at);
   return 'applied';
 }
 
@@ -257,13 +257,13 @@ async function trainedBy(
 type LogRow = typeof reviewResults.$inferInsert;
 
 /**
- * After every result of a batch is applied: completes the open chapters
+ * After every result of a batch is applied: completes the open variations
  * its learned moves completed, in any repertoire (R-270, R-271), and
  * writes the log.
  */
 async function finish(rec: Recording, log: readonly LogRow[]): Promise<void> {
   if (log.some((entry) => entry.kind === 'learned' && entry.applied))
-    await completeLearnedChapters(
+    await completeLearnedVariations(
       rec.tx,
       rec.playerId,
       (id) => rec.trained.get(id)?.graph,

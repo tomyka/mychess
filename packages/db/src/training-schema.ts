@@ -2,7 +2,7 @@
 // per player and move key) and the log of every training result the browser
 // sent. Both go with the account. drizzle-kit reads this file beside
 // schema/ (drizzle.config.ts).
-import { CHAPTERS_PER_DAY } from '@mychess/chess';
+import { VARIATIONS_PER_DAY } from '@mychess/chess';
 import { RESULT_KINDS } from '@mychess/domain';
 import { sql } from 'drizzle-orm';
 import {
@@ -19,7 +19,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { accounts, chapters, repertoires } from './schema';
+import { accounts, variations, repertoires } from './schema';
 import { at, between, oneOf } from './schema-columns';
 
 /**
@@ -110,8 +110,8 @@ export const reviewResults = pgTable(
 );
 
 /**
- * A player's own chapters a day for one repertoire they train (R-238,
- * R-269); no row means the player's default (`accounts.chapters_per_day`).
+ * A player's own variations a day for one repertoire they train (R-238,
+ * R-269); no row means the player's default (`accounts.variations_per_day`).
  * A row for a repertoire the player no longer trains is kept but never read.
  */
 export const repertoireTrainingSettings = pgTable(
@@ -123,51 +123,55 @@ export const repertoireTrainingSettings = pgTable(
     repertoireId: uuid('repertoire_id')
       .notNull()
       .references(() => repertoires.id, { onDelete: 'cascade' }),
-    chaptersPerDay: integer('chapters_per_day').notNull(),
+    variationsPerDay: integer('variations_per_day').notNull(),
     updatedAt: at('updated_at').notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.playerId, t.repertoireId] }),
     check(
-      'repertoire_training_settings_chapters_per_day_check',
-      between(t.chaptersPerDay, CHAPTERS_PER_DAY.min, CHAPTERS_PER_DAY.max),
+      'repertoire_training_settings_variations_per_day_check',
+      between(
+        t.variationsPerDay,
+        VARIATIONS_PER_DAY.min,
+        VARIATIONS_PER_DAY.max,
+      ),
     ),
   ],
 );
 
 /**
- * A chapter a player started learning (R-269, R-270): written with its
+ * A variation a player started learning (R-269, R-270): written with its
  * first move a learn pass taught, completed when it has no untracked own
  * move left, whether its last one was learned or an edit removed it
  * (R-271). At most one open (uncompleted) row per player and repertoire.
- * Deleting the chapter deletes its rows.
+ * Deleting the variation deletes its rows.
  */
-export const chapterLearning = pgTable(
-  'chapter_learning',
+export const variationLearning = pgTable(
+  'variation_learning',
   {
     playerId: text('player_id')
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
     repertoireId: uuid('repertoire_id').notNull(),
-    chapterId: text('chapter_id').notNull(),
+    variationId: text('variation_id').notNull(),
     startedAt: at('started_at').notNull(),
     completedAt: at('completed_at'),
   },
   (t) => [
     primaryKey({
-      name: 'chapter_learning_pk',
-      columns: [t.playerId, t.repertoireId, t.chapterId, t.startedAt],
+      name: 'variation_learning_pk',
+      columns: [t.playerId, t.repertoireId, t.variationId, t.startedAt],
     }),
     foreignKey({
-      name: 'chapter_learning_chapter_fk',
-      columns: [t.repertoireId, t.chapterId],
-      foreignColumns: [chapters.repertoireId, chapters.chapterId],
+      name: 'variation_learning_variation_fk',
+      columns: [t.repertoireId, t.variationId],
+      foreignColumns: [variations.repertoireId, variations.variationId],
     }).onDelete('cascade'),
-    uniqueIndex('chapter_learning_one_open')
+    uniqueIndex('variation_learning_one_open')
       .on(t.playerId, t.repertoireId)
       .where(sql`${t.completedAt} is null`),
-    index('chapter_learning_player_started_idx').on(t.playerId, t.startedAt),
-    // A chapter delete cascades through it; an edit reads the repertoire's open rows.
-    index('chapter_learning_chapter_idx').on(t.repertoireId, t.chapterId),
+    index('variation_learning_player_started_idx').on(t.playerId, t.startedAt),
+    // A variation delete cascades through it; an edit reads the repertoire's open rows.
+    index('variation_learning_variation_idx').on(t.repertoireId, t.variationId),
   ],
 );

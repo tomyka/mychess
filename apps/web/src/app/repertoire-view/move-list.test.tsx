@@ -25,7 +25,7 @@ function renderList(over: Partial<MoveListProps> = {}) {
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <MoveList
         graph={LONDON_GRAPH}
-        chapterId="c1"
+        variationId="c1"
         path={[]}
         notedMoves={{}}
         onGoto={onGoto}
@@ -49,11 +49,11 @@ const list = () =>
 
 /**
  * The list as the eye reads it: a stretch of the main line as its numbers
- * and moves, a run of variations as its inline blocks, each in brackets.
+ * and moves, a run of sidelines as its inline blocks, each in brackets.
  */
 const rows = (): string[] =>
   Array.from(list().children, (row) =>
-    row.hasAttribute('data-variations')
+    row.hasAttribute('data-sidelines')
       ? Array.from(row.children, (block) => `(${text(block)})`).join(' ')
       : text(row),
   );
@@ -77,7 +77,7 @@ const TAIMANOV_FEN =
   'r1bqkbnr/pp1p1ppp/2n1p3/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq - 2 5';
 
 describe('MoveList', () => {
-  it('writes the main line inline and the variation as its own block (R-254)', () => {
+  it('writes the main line inline and the sideline as its own block (R-254)', () => {
     renderList();
     expect(rows()).toEqual([
       '1. d4 d5 2. Bf4 Nf6 3. e3 e6',
@@ -87,13 +87,13 @@ describe('MoveList', () => {
     // One wrapping line of text, not a grid of numbered rows.
     expect(rowAt(0).className).toContain('flex-wrap');
     expect(rowAt(0).className).not.toContain('grid');
-    const variation = chip('3... c5').closest('[data-variation]');
-    expect(text(variation)).toBe('3... c5 4. c3');
+    const sideline = chip('3... c5').closest('[data-sideline]');
+    expect(text(sideline)).toBe('3... c5 4. c3');
     // A full-width block with a 2px guide line.
-    expect(variation?.className).toContain('w-full');
-    expect(variation?.className).toContain('border-l-2');
-    expect(variation?.className).toContain('pl-3');
-    // First-level variations always show: nothing is folded.
+    expect(sideline?.className).toContain('w-full');
+    expect(sideline?.className).toContain('border-l-2');
+    expect(sideline?.className).toContain('pl-3');
+    // First-level sidelines always show: nothing is folded.
     expect(screen.queryByRole('button', { expanded: false })).toBeNull();
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
       'd4',
@@ -108,13 +108,13 @@ describe('MoveList', () => {
     ]);
   });
 
-  it('writes variations smaller and muted, the main line in full (R-260)', () => {
+  it('writes sidelines smaller and muted, the main line in full (R-260)', () => {
     renderList();
     const main = chip('1. d4, has a comment').classList;
     expect(main).toContain('text-base');
     expect(main).toContain('text-fg');
-    const variation = chip('3... c5').closest('[data-variation]');
-    expect(variation?.classList).toContain('text-sm');
+    const sideline = chip('3... c5').closest('[data-sideline]');
+    expect(sideline?.classList).toContain('text-sm');
     // The opponent's move muted, the player's semibold in a stronger tone.
     const theirs = chip('3... c5').classList;
     expect(theirs).toContain('text-sm');
@@ -277,8 +277,8 @@ describe('MoveList', () => {
     expect(kept.querySelector('[data-note="personal"]')).toBeNull();
   });
 
-  it('goes on with Black’s numbered move in a new line after variations on White’s move', () => {
-    renderList({ graph: graphOf(TAIMANOV, 'black'), chapterId: 'c1' });
+  it('goes on with Black’s numbered move in a new line after sidelines on White’s move', () => {
+    renderList({ graph: graphOf(TAIMANOV, 'black'), variationId: 'c1' });
     expect(rows()).toEqual([
       '1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Nc3 Qc7 6. Be3',
       '(6. Be2 a6 7. O-O +1 7... Nf6) (6. g3 a6)',
@@ -289,18 +289,18 @@ describe('MoveList', () => {
     ).toBeDefined();
   });
 
-  it('starts a chapter whose root has Black to move with Black’s numbered move', () => {
+  it('starts a variation whose root has Black to move with Black’s numbered move', () => {
     renderList({
       graph: graphOf(
         `[FEN "${TAIMANOV_FEN}"]\n[SetUp "1"]\n\n5... Qc7 6. Be3 a6 *`,
         'black',
       ),
-      chapterId: 'c1',
+      variationId: 'c1',
     });
     expect(rows()).toEqual(['1... Qc7 2. Be3 a6']);
   });
 
-  describe('folding the variations inside a variation (R-255)', () => {
+  describe('folding the sidelines inside a sideline (R-255)', () => {
     const TAIMANOV_GRAPH = graphOf(TAIMANOV, 'black');
     const TO_SEVEN_BE3 = [
       ...['e4', 'c5', 'Nf3', 'e6', 'd4', 'cxd4', 'Nxd4', 'Nc6', 'Nc3', 'Qc7'],
@@ -346,10 +346,10 @@ describe('MoveList', () => {
     it('opens the run on a click, and folds it again with its fold control', () => {
       renderList({ graph: TAIMANOV_GRAPH });
       fireEvent.click(moreLines(1));
-      const nested = chip('7. Be3').closest('[data-variation]');
-      // The nested variation is a block inside its parent's, inline.
-      expect(nested?.parentElement?.closest('[data-variation]')).toBe(
-        chip('6. Be2').closest('[data-variation]'),
+      const nested = chip('7. Be3').closest('[data-sideline]');
+      // The nested sideline is a block inside its parent's, inline.
+      expect(nested?.parentElement?.closest('[data-sideline]')).toBe(
+        chip('6. Be2').closest('[data-sideline]'),
       );
       expect(text(nested)).toBe('7. Be3 Nf6');
       expect(foldControl().getAttribute('aria-expanded')).toBe('true');
@@ -380,12 +380,12 @@ describe('MoveList', () => {
       expect(moreLines(1)).toBeDefined();
     });
 
-    it('folds every run again when the chapter changes', () => {
-      const view = (chapterId: string) => (
+    it('folds every run again when the variation changes', () => {
+      const view = (variationId: string) => (
         <NextIntlClientProvider locale="en" messages={MESSAGES}>
           <MoveList
             graph={TAIMANOV_GRAPH}
-            chapterId={chapterId}
+            variationId={variationId}
             path={[]}
             notedMoves={{}}
             onGoto={vi.fn()}
@@ -401,14 +401,14 @@ describe('MoveList', () => {
     });
   });
 
-  describe('shortening a long first-level variation (R-261)', () => {
+  describe('shortening a long first-level sideline (R-261)', () => {
     /** 1... c5 runs 11 half-moves on its own line, a run after the 5th and the 9th. */
     const LONG_GRAPH = graphOf(
       '1. e4 e5 (1... c5 2. Nf3 d6 3. d4 cxd4 (3... Nf6 4. Nc3) 4. Nxd4 Nf6 5. Nc3 a6 (5... Nc6) 6. Be3 e5) 2. Nf3 *',
     );
     const TO_NXD4 = ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4'];
     const more = (count: number) => chip(`... ${String(count)} more`);
-    const c5Block = () => chip('1... c5').closest('[data-variation]');
+    const c5Block = () => chip('1... c5').closest('[data-sideline]');
 
     it('shows its first 6 half-moves with the runs among them, then “... N more”', () => {
       renderList({ graph: LONG_GRAPH });
@@ -456,12 +456,12 @@ describe('MoveList', () => {
       expect(more(5)).toBeDefined();
     });
 
-    it('is shortened again when the chapter changes', () => {
-      const view = (chapterId: string) => (
+    it('is shortened again when the variation changes', () => {
+      const view = (variationId: string) => (
         <NextIntlClientProvider locale="en" messages={MESSAGES}>
           <MoveList
             graph={LONG_GRAPH}
-            chapterId={chapterId}
+            variationId={variationId}
             path={[]}
             notedMoves={{}}
             onGoto={vi.fn()}
@@ -475,7 +475,7 @@ describe('MoveList', () => {
       expect(more(5).getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('leaves a variation of 6 half-moves whole', () => {
+    it('leaves a sideline of 6 half-moves whole', () => {
       renderList({
         graph: graphOf(
           '1. e4 e5 (1... c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4) 2. Nf3 *',
@@ -558,7 +558,7 @@ describe('MoveList', () => {
               >
                 <MoveList
                   graph={LONDON_GRAPH}
-                  chapterId="c1"
+                  variationId="c1"
                   path={d4 === undefined || d5 === undefined ? [] : [d4, d5]}
                   notedMoves={{}}
                   onGoto={vi.fn()}
@@ -632,13 +632,13 @@ describe('MoveList', () => {
     });
   });
 
-  it('says when the chapter has no moves', () => {
-    renderList({ chapterId: 'c9' });
+  it('says when the variation has no moves', () => {
+    renderList({ variationId: 'c9' });
     expect(screen.getByText(MESSAGES.repertoires.panel.noMoves)).toBeDefined();
   });
 
-  it('asks for the first move of an empty chapter in builder mode', () => {
-    renderList({ chapterId: 'c9', building: true });
+  it('asks for the first move of an empty variation in builder mode', () => {
+    renderList({ variationId: 'c9', building: true });
     expect(
       screen.getByText(MESSAGES.repertoires.builder.playFirst),
     ).toBeDefined();

@@ -294,7 +294,7 @@ test(
   },
 );
 
-test('R-269: Chapters a day (default) starts at 1, saves 2, and refuses 6 with its reason', async ({
+test('R-269: Variations a day (default) starts at 1, saves 2, and refuses 6 with its reason', async ({
   page,
   request,
 }) => {
@@ -302,10 +302,10 @@ test('R-269: Chapters a day (default) starts at 1, saves 2, and refuses 6 with i
   const t = en.training.settings;
   await page.goto('/settings');
   const card = page.getByRole('region', { name: t.title, exact: true });
-  const field = card.getByLabel(t.chaptersPerDayLabel, { exact: true });
+  const field = card.getByLabel(t.variationsPerDayLabel, { exact: true });
   const save = card.getByRole('button', { name: t.submit, exact: true });
   await expect(field).toHaveValue('1');
-  await expect(field).toHaveAccessibleDescription(t.chaptersPerDayHint);
+  await expect(field).toHaveAccessibleDescription(t.variationsPerDayHint);
   await field.fill('2');
   await save.click();
   await expect(
@@ -316,7 +316,9 @@ test('R-269: Chapters a day (default) starts at 1, saves 2, and refuses 6 with i
   // Over the most, 5: refused, the field marked, the reason said.
   await field.fill('6');
   await save.click();
-  await expect(card.getByText(t.chaptersPerDay, { exact: true })).toBeVisible();
+  await expect(
+    card.getByText(t.variationsPerDay, { exact: true }),
+  ).toBeVisible();
   await expect(field).toHaveAttribute('aria-invalid', 'true');
   await page.reload();
   await expect(field).toHaveValue('2');

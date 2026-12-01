@@ -37,10 +37,10 @@ describe('lineTo', () => {
       'd4',
     ]);
   });
-  it('names the chapter and its root', () => {
+  it('names the variation and its root', () => {
     const line = lineTo(g, keyOf('e4'));
-    expect(line?.chapterId).toBe(g.chapters[0]?.id);
-    expect(line?.rootKey).toBe(g.chapters[0]?.rootKey);
+    expect(line?.variationId).toBe(g.variations[0]?.id);
+    expect(line?.rootKey).toBe(g.variations[0]?.rootKey);
     expect(sans(line)).toEqual(['e4']);
   });
   it('is undefined for a key the graph does not hold', () => {
@@ -56,13 +56,13 @@ describe('lineTo', () => {
       'Bc4',
     ]);
   });
-  it('finds a move only the second chapter holds in that chapter', () => {
-    // One player move per position: the chapters branch on the opponent's move.
+  it('finds a move only the second variation holds in that variation', () => {
+    // One player move per position: the variations branch on the opponent's move.
     const two = graph('1. e4 e5 2. Nf3 *\n\n1. e4 c5 2. Nc3 *');
-    const second = two.chapters[1];
+    const second = two.variations[1];
     expect(second).toBeDefined();
     const line = lineTo(two, keyIn(two, 'Nc3'));
-    expect(line?.chapterId).toBe(second?.id);
+    expect(line?.variationId).toBe(second?.id);
     expect(line?.rootKey).toBe(second?.rootKey);
     expect(sans(line)).toEqual(['e4', 'c5', 'Nc3']);
   });
@@ -76,10 +76,10 @@ describe('linesTo', () => {
     expect([...all.keys()].sort()).toEqual([...keys].sort());
     for (const key of keys) expect(all.get(key)).toEqual(lineTo(two, key));
   });
-  it('puts a move both chapters hold in the first chapter', () => {
+  it('puts a move both variations hold in the first variation', () => {
     const two = graph('1. e4 e5 2. Nf3 *\n\n1. e4 c5 2. Nc3 *');
-    expect(linesTo(two).get(keyIn(two, 'e4'))?.chapterId).toBe(
-      two.chapters[0]?.id,
+    expect(linesTo(two).get(keyIn(two, 'e4'))?.variationId).toBe(
+      two.variations[0]?.id,
     );
   });
 });

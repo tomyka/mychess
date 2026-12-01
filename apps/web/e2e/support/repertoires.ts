@@ -1,5 +1,5 @@
 // Repertoire steps for the E2E journeys: My repertoires, the repertoire
-// page's chapter list and move list, and the import flow.
+// page's variation list and move list, and the import flow.
 import { stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -59,8 +59,8 @@ export function anyCount(message: string): RegExp {
 const LG = 1024;
 
 /**
- * The repertoire page's notice that today's chapters are used, its
- * chapters a day being `count` (decision 11, R-269), and its link to the
+ * The repertoire page's notice that today's variations are used, its
+ * variations a day being `count` (decision 11, R-269), and its link to the
  * setting: the full sentence on a phone,
  * one short line with "Change" on a desktop (R-256).
  */
@@ -195,32 +195,32 @@ export async function typeMove(
 }
 
 /**
- * The open chapter's heading ("Ch 2/6 · <title>"), under All chapters
- * (R-275); the page opens on the chapter list, where there is none.
+ * The open variation's heading ("Ch 2/6 · <title>"), under All variations
+ * (R-275); the page opens on the variation list, where there is none.
  */
-export const chapterHeading = (page: Page): Locator =>
+export const variationHeading = (page: Page): Locator =>
   page.getByRole('heading', { level: 2, name: /^Ch \d+\/\d+ · / });
 
-/** The chapter line's lead, "Ch 2/6 ·", without the chapter's title. */
-export const chapterLine = (
+/** The variation line's lead, "Ch 2/6 ·", without the variation's title. */
+export const variationLine = (
   messages: Messages,
   index: number,
   count: number,
 ): string =>
-  format(messages.repertoires.chapters.line, {
+  format(messages.repertoires.variations.line, {
     index: String(index),
     count: String(count),
     title: '',
   }).trim();
 
 /**
- * The chapter list (R-275): the page opens on it, and All chapters goes
- * back to it from an open chapter. Right after a reload a click can land
+ * The variation list (R-275): the page opens on it, and All variations goes
+ * back to it from an open variation. Right after a reload a click can land
  * before the page hydrates and be lost, so going back is retried until
  * the list shows.
  */
-export async function openChapters(page: Page): Promise<Locator> {
-  const t = en.repertoires.chapters;
+export async function openVariations(page: Page): Promise<Locator> {
+  const t = en.repertoires.variations;
   const list = page.getByRole('list', { name: t.title, exact: true });
   const all = page.getByRole('button', { name: t.all, exact: true });
   await expect(async () => {
@@ -231,23 +231,23 @@ export async function openChapters(page: Page): Promise<Locator> {
 }
 
 /**
- * Opens the chapter of `row` (a row's own button) until its heading names
+ * Opens the variation of `row` (a row's own button) until its heading names
  * `title`: a click before the page hydrates is lost.
  */
 async function openRow(page: Page, row: Locator, title: string): Promise<void> {
   await expect(async () => {
     if (await row.isVisible()) await row.click();
-    await expect(chapterHeading(page)).toContainText(title, {
+    await expect(variationHeading(page)).toContainText(title, {
       timeout: 1_000,
     });
   }).toPass();
 }
 
-/** What keeps a move's number and its SAN on one line in a chapter title. */
+/** What keeps a move's number and its SAN on one line in a variation title. */
 const NO_BREAK_SPACE = String.fromCodePoint(0xa0);
 
 /**
- * A chapter's title when another chapter shares its name (R-158): `name`
+ * A variation's title when another variation shares its name (R-158): `name`
  * with its ECO code and the move where it parts from the others, given as
  * "6. Be3".
  */
@@ -255,7 +255,7 @@ export function distinctTitle(
   messages: Messages,
   { name, eco, move }: { name: string; eco: string; move: string },
 ): string {
-  return format(messages.chapter.distinct, {
+  return format(messages.variation.distinct, {
     name,
     eco,
     move: move.replace(' ', NO_BREAK_SPACE),
@@ -263,40 +263,40 @@ export function distinctTitle(
 }
 
 /**
- * Goes to the chapter list if a chapter is open and opens row `index`
+ * Goes to the variation list if a variation is open and opens row `index`
  * titled `title`; its heading names it (R-275).
  */
-export async function chooseChapter(
+export async function chooseVariation(
   page: Page,
   title: string,
   index = 0,
 ): Promise<void> {
-  const list = await openChapters(page);
+  const list = await openVariations(page);
   const row = list.getByRole('button', { name: title, exact: true }).nth(index);
   await openRow(page, row, title);
 }
 
 /**
- * Goes to the chapter list if a chapter is open and opens its `index`th
- * row (from 0); its heading names that chapter (R-275).
+ * Goes to the variation list if a variation is open and opens its `index`th
+ * row (from 0); its heading names that variation (R-275).
  */
-export async function chooseChapterAt(
+export async function chooseVariationAt(
   page: Page,
   index: number,
 ): Promise<void> {
-  const list = await openChapters(page);
+  const list = await openVariations(page);
   const row = list.getByRole('listitem').nth(index).getByRole('button').first();
   const title = (await row.getAttribute('aria-label')) ?? '';
   await openRow(page, row, title);
 }
 
 /**
- * The open chapter's "Learn chapter (n)" (R-275), any count: in the bar
+ * The open variation's "Learn variation (n)" (R-275), any count: in the bar
  * on a desktop, under the move list on a phone; the hidden copy has no
  * role, so this finds the one shown.
  */
-export const learnChapter = (page: Page, messages: Messages): Locator =>
-  page.getByRole('link', { name: anyCount(messages.training.chapter.learn) });
+export const learnVariation = (page: Page, messages: Messages): Locator =>
+  page.getByRole('link', { name: anyCount(messages.training.variation.learn) });
 
 /**
  * Uploads `file` (as `side`, unless the side is fixed) and asks for the
@@ -328,14 +328,14 @@ export async function previewImport(
 
 /** What the import summary counts. */
 export interface SummaryCounts {
-  readonly chapters: number;
+  readonly variations: number;
   readonly lines: number;
   readonly transpositions: number;
   readonly moves: number;
 }
 
 /** The stats line's order; transpositions only when there are some. */
-const COUNTS = ['chapters', 'lines', 'moves', 'transpositions'] as const;
+const COUNTS = ['variations', 'lines', 'moves', 'transpositions'] as const;
 
 /** The summary's one stats line reads `counts`. */
 export async function expectSummary(

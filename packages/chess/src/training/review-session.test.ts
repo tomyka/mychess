@@ -23,7 +23,7 @@ function graph(pgn: string): RepertoireGraph {
   return r.value.graph;
 }
 
-// Two chapters sharing 1. e4 e5 2. Nf3 Nc6 3. Bc4.
+// Two variations sharing 1. e4 e5 2. Nf3 Nc6 3. Bc4.
 const italian = graph(
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 *',
 );
@@ -68,7 +68,7 @@ describe('reviewSession', () => {
 
     const c3 = startReviewSession([item('c3')], reps, BOUNDS);
     expect(sans(c3)).toEqual(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3']);
-    expect(c3.current?.line.chapterId).toBe(italian.chapters[0]?.id);
+    expect(c3.current?.line.variationId).toBe(italian.variations[0]?.id);
   });
   it('a right answer emits a pass', () => {
     const s = startReviewSession(all, reps, BOUNDS);
@@ -116,8 +116,8 @@ describe('reviewSession', () => {
     expect(s.current?.reply).toBeNull();
     expect(sans(s)).toEqual(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3']);
   });
-  it("chains only within the current item's chapter", () => {
-    // In the first chapter Bc4 is answered by Bc5 only; d3 follows Nf6.
+  it("chains only within the current item's variation", () => {
+    // In the first variation Bc4 is answered by Bc5 only; d3 follows Nf6.
     const s = pass(startReviewSession([item('Bc4'), item('d3')], reps, BOUNDS));
     expect(currentSan(s)).toBe('d3');
     expect(s.current?.reply).toBeNull();
@@ -152,9 +152,9 @@ describe('reviewSession', () => {
     const s = pass(startReviewSession(items, r, BOUNDS), r);
     expect(s.current?.item).toEqual(itemIn(b, 'Nf3', 'b'));
     expect(s.current?.reply).toBeNull();
-    expect(s.current?.line.chapterId).toBe(b.chapters[0]?.id);
+    expect(s.current?.line.variationId).toBe(b.variations[0]?.id);
   });
-  it('passes over a reply the chapter does not answer', () => {
+  it('passes over a reply the variation does not answer', () => {
     const g = graph('1. e4 c5 (1... e5 2. Nf3) *');
     const r = [{ id: 'x', graph: g, active: true }];
     const items = ['e4', 'Nf3'].map((san) => itemIn(g, san, 'x'));
@@ -172,11 +172,11 @@ describe('reviewSession', () => {
       lapses: 0,
     });
   });
-  it("keeps the current line's chapter on a chained line", () => {
+  it("keeps the current line's variation on a chained line", () => {
     const s = pass(pass(startReviewSession(all, reps, BOUNDS)));
     expect(currentSan(s)).toBe('Bc4');
-    expect(s.current?.line.chapterId).toBe(italian.chapters[0]?.id);
-    expect(s.current?.line.rootKey).toBe(italian.chapters[0]?.rootKey);
+    expect(s.current?.line.variationId).toBe(italian.variations[0]?.id);
+    expect(s.current?.line.rootKey).toBe(italian.variations[0]?.rootKey);
   });
   it('counts a wrong answer and a hint as Lapses, a right answer as passed (R-61)', () => {
     const wrong = answerReview(

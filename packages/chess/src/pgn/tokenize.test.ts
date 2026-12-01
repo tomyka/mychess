@@ -36,7 +36,7 @@ describe('tokenize', () => {
     ]);
   });
 
-  it('reads variations, NAGs and game results', () => {
+  it('reads sidelines, NAGs and game results', () => {
     expect(tokensOf('e4 $1 (d4 $19) 1/2-1/2 1-0 0-1 *')).toEqual([
       { kind: 'san', san: 'e4' },
       { kind: 'nag', nag: 1 },

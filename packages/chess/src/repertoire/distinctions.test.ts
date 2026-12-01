@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { imported, AFTER_E4_E5_TAG } from '../pgn/test-support';
 import { START_KEY } from '../position-key';
-import { chapterDistinctions } from './distinctions';
-import type { Chapter, RepertoireGraph } from './graph';
+import { variationDistinctions } from './distinctions';
+import type { Variation, RepertoireGraph } from './graph';
 
 const graphOf = (text: string, side: 'white' | 'black' = 'black') =>
   imported(text, side).graph;
@@ -10,10 +10,12 @@ const graphOf = (text: string, side: 'white' | 'black' = 'black') =>
 const renamed = (
   graph: RepertoireGraph,
   id: string,
-  nameSource: Chapter['nameSource'],
+  nameSource: Variation['nameSource'],
 ): RepertoireGraph => ({
   ...graph,
-  chapters: graph.chapters.map((c) => (c.id === id ? { ...c, nameSource } : c)),
+  variations: graph.variations.map((c) =>
+    c.id === id ? { ...c, nameSource } : c,
+  ),
 });
 
 const ADVANCE = '1. e4 c6 2. d4 d5 3. e5 Bf5 *';
@@ -22,7 +24,7 @@ const TWO_KNIGHTS = '1. e4 c6 2. Nc3 d5 3. Nf3 Bg4 *';
 
 /**
  * The main lines of the coach persona's fixture
- * (apps/web/e2e/fixtures/karo-kan.pgn), whose chapters 1 (B12) and 5 (B11)
+ * (apps/web/e2e/fixtures/karo-kan.pgn), whose variations 1 (B12) and 5 (B11)
  * share the title "Karo-Kano gynyba" (#301).
  */
 const KARO_KAN = [
@@ -33,10 +35,10 @@ const KARO_KAN = [
   '1. e4 c6 2. Nc3 d5 3. Nf3 Bg4 4. h3 Bxf3 5. Qxf3 e6 6. d4 Nf6 7. Bd3 dxe4 8. Nxe4 Qxd4 9. c3 Qd8 10. O-O Nbd7 *',
 ].join('\n\n');
 
-describe('chapterDistinctions (R-158)', () => {
-  it('gives each chapter its ECO code and the first move it does not share', () => {
+describe('variationDistinctions (R-158)', () => {
+  it('gives each variation its ECO code and the first move it does not share', () => {
     const graph = graphOf(`${ADVANCE}\n\n${CLASSICAL}\n\n${TWO_KNIGHTS}`);
-    const d = chapterDistinctions(graph);
+    const d = variationDistinctions(graph);
     expect(d.get('c1')).toEqual({
       eco: 'B12',
       firstMove: { number: '3.', move: 'e5', position: '' },
@@ -52,10 +54,10 @@ describe('chapterDistinctions (R-158)', () => {
     expect([...d.keys()]).toEqual(['c1', 'c2', 'c3']);
   });
 
-  it('takes the deepest divergence over all other chapters', () => {
+  it('takes the deepest divergence over all other variations', () => {
     // c1 parts from c3 at ply 2 but from c2 only at ply 4.
     const graph = graphOf(`${ADVANCE}\n\n${TWO_KNIGHTS}\n\n${CLASSICAL}`);
-    expect(chapterDistinctions(graph).get('c1')?.firstMove).toEqual({
+    expect(variationDistinctions(graph).get('c1')?.firstMove).toEqual({
       number: '3.',
       move: 'e5',
       position: '',
@@ -64,7 +66,7 @@ describe('chapterDistinctions (R-158)', () => {
 
   it('has no first move for a main line that is a prefix of another', () => {
     const graph = graphOf(`1. e4 c6 2. d4 *\n\n${ADVANCE}`);
-    const d = chapterDistinctions(graph);
+    const d = variationDistinctions(graph);
     expect(d.get('c1')?.firstMove).toBeNull();
     expect(d.get('c2')?.firstMove).toEqual({
       number: '2...',
@@ -77,7 +79,7 @@ describe('chapterDistinctions (R-158)', () => {
     const graph = graphOf(
       '1. d4 Nf6 2. c4 e6 3. Nc3 *\n\n1. c4 e6 2. d4 Nf6 3. Nf3 *',
     );
-    const d = chapterDistinctions(graph);
+    const d = variationDistinctions(graph);
     expect(d.get('c1')?.firstMove).toEqual({
       number: '1.',
       move: 'd4',
@@ -92,36 +94,36 @@ describe('chapterDistinctions (R-158)', () => {
 
   it('has no first move for a main line equal to another', () => {
     const graph = graphOf(`${ADVANCE}\n\n${ADVANCE}`);
-    const d = chapterDistinctions(graph);
+    const d = variationDistinctions(graph);
     expect(d.get('c1')?.firstMove).toBeNull();
     expect(d.get('c2')?.firstMove).toBeNull();
   });
 
-  it('gives a FEN-rooted chapter no ECO code unless its name source has one', () => {
+  it('gives a FEN-rooted variation no ECO code unless its name source has one', () => {
     const fen = 'rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
     const graph = graphOf(`[FEN "${fen}"]\n\n2. d4 d5 *\n\n${TWO_KNIGHTS}`);
-    const d = chapterDistinctions(graph);
+    const d = variationDistinctions(graph);
     expect(d.get('c1')).toEqual({
       eco: null,
       firstMove: { number: '1.', move: 'd4', position: '' },
     });
     const named = renamed(graph, 'c1', { kind: 'eco', eco: 'B12' });
-    expect(chapterDistinctions(named).get('c1')?.eco).toBe('B12');
+    expect(variationDistinctions(named).get('c1')?.eco).toBe('B12');
   });
 
-  it('numbers a chapter rooted with Black to move from Black', () => {
+  it('numbers a variation rooted with Black to move from Black', () => {
     const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
     const graph = graphOf(
       `[FEN "${fen}"]\n\n1... c6 2. d4 *\n\n[FEN "${fen}"]\n\n1... c6 2. Nc3 *`,
     );
-    expect(chapterDistinctions(graph).get('c2')).toEqual({
+    expect(variationDistinctions(graph).get('c2')).toEqual({
       eco: null,
       firstMove: { number: '2.', move: 'Nc3', position: '' },
     });
   });
 
   it('prefers the named line its main line reaches over the stored code (R-216)', () => {
-    // The Open Catalan by transposition; a chapter stored as E06 (its name
+    // The Open Catalan by transposition; a variation stored as E06 (its name
     // under the one-line-per-code table) now reaches E05.
     const graph = renamed(
       graphOf(
@@ -131,10 +133,10 @@ describe('chapterDistinctions (R-158)', () => {
       'c1',
       { kind: 'eco', eco: 'E06' },
     );
-    expect(chapterDistinctions(graph).get('c1')?.eco).toBe('E05');
+    expect(variationDistinctions(graph).get('c1')?.eco).toBe('E05');
   });
 
-  it('classifies the main line of a header-named chapter from the start', () => {
+  it('classifies the main line of a header-named variation from the start', () => {
     const graph = renamed(
       renamed(graphOf(`${ADVANCE}\n\n${TWO_KNIGHTS}`), 'c1', {
         kind: 'header',
@@ -143,20 +145,20 @@ describe('chapterDistinctions (R-158)', () => {
       'c2',
       { kind: 'custom', name: 'Mine' },
     );
-    const d = chapterDistinctions(graph);
+    const d = variationDistinctions(graph);
     expect(d.get('c1')?.eco).toBe('B12');
     expect(d.get('c2')?.eco).toBe('B11');
   });
 
-  it('gives an index-named chapter whose line classifies nothing no ECO code', () => {
+  it('gives an index-named variation whose line classifies nothing no ECO code', () => {
     // From a set-up position the line classifies nothing.
     const graph = graphOf(`${AFTER_E4_E5_TAG}\n\n2. a3 c5 *`);
-    expect(graph.chapters[0]?.nameSource.kind).toBe('index');
-    expect(chapterDistinctions(graph).get('c1')?.eco).toBeNull();
+    expect(graph.variations[0]?.nameSource.kind).toBe('index');
+    expect(variationDistinctions(graph).get('c1')?.eco).toBeNull();
   });
 
-  it('starts a single chapter at its first move', () => {
-    const d = chapterDistinctions(graphOf(ADVANCE));
+  it('starts a single variation at its first move', () => {
+    const d = variationDistinctions(graphOf(ADVANCE));
     expect(d.get('c1')).toEqual({
       eco: 'B12',
       firstMove: { number: '1.', move: 'e4', position: '' },
@@ -164,7 +166,7 @@ describe('chapterDistinctions (R-158)', () => {
   });
 
   it('writes the first move with its signs (R-268)', () => {
-    const d = chapterDistinctions(
+    const d = variationDistinctions(
       graphOf(`1. e4 c6 2. d4 d5 3. e5!? $14 Bf5 *\n\n${CLASSICAL}`),
     );
     expect(d.get('c1')?.firstMove).toEqual({
@@ -174,10 +176,10 @@ describe('chapterDistinctions (R-158)', () => {
     });
   });
 
-  it('gives a chapter with no moves no first move', () => {
+  it('gives a variation with no moves no first move', () => {
     const graph: RepertoireGraph = {
       side: 'white',
-      chapters: [
+      variations: [
         {
           id: 'c1',
           rootKey: START_KEY,
@@ -187,15 +189,15 @@ describe('chapterDistinctions (R-158)', () => {
       ],
       moves: [],
     };
-    expect(chapterDistinctions(graph).get('c1')).toEqual({
+    expect(variationDistinctions(graph).get('c1')).toEqual({
       eco: null,
       firstMove: null,
     });
   });
 
-  it('tells apart the coach fixture chapters that share a title', () => {
+  it('tells apart the coach fixture variations that share a title', () => {
     const graph = graphOf(KARO_KAN);
-    const d = chapterDistinctions(graph);
+    const d = variationDistinctions(graph);
     expect(d.get('c1')).toEqual({
       eco: 'B12',
       firstMove: { number: '3.', move: 'e5', position: '' },

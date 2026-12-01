@@ -1,7 +1,7 @@
 /**
  * The persona PGN files that G-M1-2 and D-M1-2 import (docs/personas,
  * packages/chess/src/pgn/fixtures/persona-*.pgn) are legal for their side
- * and import whole: every game becomes a chapter, nothing is skipped,
+ * and import whole: every game becomes a variation, nothing is skipped,
  * comments survive, and the files stay inside the upload limits (R-66,
  * R-119).
  */
@@ -25,7 +25,7 @@ const fixture = (name: string): string =>
   );
 
 /** The deepest parenthesis nesting of `text`, comments left out. */
-function variationDepth(text: string): number {
+function sidelineDepth(text: string): number {
   let depth = 0;
   let deepest = 0;
   for (const char of text.replace(/\{[^}]*\}/g, '')) {
@@ -45,7 +45,7 @@ const commentsOf = ({ graph }: ImportedRepertoire): string[] =>
   graph.moves.flatMap((m) => (m.comment === null ? [] : [m.comment]));
 
 const introsOf = ({ graph }: ImportedRepertoire): string[] =>
-  graph.chapters.flatMap((c) => (c.intro === null ? [] : [c.intro]));
+  graph.variations.flatMap((c) => (c.intro === null ? [] : [c.intro]));
 
 describe.each([
   {
@@ -70,17 +70,17 @@ describe.each([
     expect(new TextEncoder().encode(text).length).toBeLessThan(
       PGN_LIMITS.bytes / 100,
     );
-    expect(variationDepth(text)).toBeLessThan(PGN_LIMITS.depth);
+    expect(sidelineDepth(text)).toBeLessThan(PGN_LIMITS.depth);
   });
 
-  it('imports every game as a chapter, skipping nothing', () => {
+  it('imports every game as a variation, skipping nothing', () => {
     const result = imported(text, side);
     expect(result.skipped).toEqual([]);
-    expect(result.graph.chapters).toHaveLength(games);
+    expect(result.graph.variations).toHaveLength(games);
     expect(games).toBeLessThanOrEqual(PGN_LIMITS.games);
   });
 
-  it('keeps every move comment and chapter intro', () => {
+  it('keeps every move comment and variation intro', () => {
     const result = imported(text, side);
     expect(commentsOf(result)).toHaveLength(comments);
     expect(introsOf(result)).toHaveLength(intros);
@@ -90,18 +90,18 @@ describe.each([
 describe('persona-taimanov.pgn shape (G-M1-2)', () => {
   const text = fixture('persona-taimanov.pgn');
 
-  it('has nested variations', () => {
-    expect(variationDepth(text)).toBe(2);
+  it('has nested sidelines', () => {
+    expect(sidelineDepth(text)).toBe(2);
   });
 
   it('merges the 3.Nc3 move order into the English Attack: one 6...a6 for both', () => {
     const { graph } = imported(text, 'black');
-    const [english, , , nc3] = graph.chapters;
+    const [english, , , nc3] = graph.variations;
     const a6 = graph.moves.filter(
-      (m) => m.san === 'a6' && m.chapters.includes(english?.id ?? ''),
+      (m) => m.san === 'a6' && m.variations.includes(english?.id ?? ''),
     );
     expect(a6).toHaveLength(1);
-    expect(a6[0]?.chapters).toContain(nc3?.id);
+    expect(a6[0]?.variations).toContain(nc3?.id);
   });
 
   it("keeps Gabija's note on 8...Bb4", () => {
@@ -114,9 +114,9 @@ describe('persona-taimanov.pgn shape (G-M1-2)', () => {
 describe('persona-katalonu.pgn shape (D-M1-2)', () => {
   const text = fixture('persona-katalonu.pgn');
 
-  it('carries the NAGs $1 and $14, and the sidelines as variations', () => {
+  it('carries the NAGs $1 and $14, and the sidelines as sidelines', () => {
     expect(text).toContain('$1 ');
     expect(text).toContain('$14');
-    expect(variationDepth(text)).toBe(1);
+    expect(sidelineDepth(text)).toBe(1);
   });
 });

@@ -255,7 +255,7 @@ export {
   scopeKey,
   sharedScope,
   canWritePersonalNote,
-  chapterNameSchema,
+  variationNameSchema,
   commentSchema,
   personalNoteSchema,
   repertoireNameSchema,

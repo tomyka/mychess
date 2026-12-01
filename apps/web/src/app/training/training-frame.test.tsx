@@ -30,7 +30,7 @@ const CARO: HeaderContext = {
   text: 'Karo-Kan gynyba: pagrindai (Black) · Caro-Kann Defense: Advance Variation, Short Variation',
   name: 'Karo-Kan gynyba: pagrindai',
   side: '(Black)',
-  chapter: 'Caro-Kann Defense: Advance Variation, Short Variation',
+  variation: 'Caro-Kann Defense: Advance Variation, Short Variation',
 };
 
 /** The context line's parts as shown, in order. */
@@ -113,7 +113,7 @@ describe('the training frame’s header', () => {
     expect(shown?.nextElementSibling).toBeNull();
   });
 
-  it('cuts the name and the chapter short apart, never the side (R-224)', () => {
+  it('cuts the name and the variation short apart, never the side (R-224)', () => {
     renderFrame({ panel: null, context: CARO });
     const parts = contextParts();
     expect(parts.map((p) => p.textContent)).toEqual([
@@ -122,18 +122,18 @@ describe('the training frame’s header', () => {
       T.context.separator,
       'Caro-Kann Defense: Advance Variation, Short Variation',
     ]);
-    const [name, side, separator, chapter] = parts;
+    const [name, side, separator, variation] = parts;
     expect(name?.className).toContain('truncate');
-    expect(chapter?.className).toContain('truncate');
+    expect(variation?.className).toContain('truncate');
     expect(side?.className).toContain('shrink-0');
     expect(side?.className).not.toContain('truncate');
     expect(separator?.className).toContain('shrink-0');
   });
 
-  it('shows the side alone, and no separator without a chapter', () => {
+  it('shows the side alone, and no separator without a variation', () => {
     renderFrame({
       panel: null,
-      context: { text: 'Black', name: null, side: 'Black', chapter: null },
+      context: { text: 'Black', name: null, side: 'Black', variation: null },
     });
     expect(contextParts().map((p) => p.textContent)).toEqual(['Black']);
   });

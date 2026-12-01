@@ -10,7 +10,7 @@ import { RepertoireFrame, type PanelBasis } from './repertoire-frame';
  */
 function renderFrame(
   optional: {
-    /** False: the view has no board row (the chapter list). */
+    /** False: the view has no board row (the variation list). */
     boardRow?: boolean;
     builderRow?: boolean;
     building?: boolean;
@@ -176,7 +176,7 @@ describe('RepertoireFrame', () => {
     expect(document.querySelector('[data-builder-room]')).toBeNull();
   });
 
-  it('keeps the desktop bar its Edit-mode height with no builder row (the chapter list), so the board keeps its size between the list and a chapter; the phone budget is as without the row', () => {
+  it('keeps the desktop bar its Edit-mode height with no builder row (the variation list), so the board keeps its size between the list and a variation; the phone budget is as without the row', () => {
     const main = renderFrame({ boardRow: false, building: true });
     expect(main.hasAttribute('data-building')).toBe(true);
     expect(main.hasAttribute('data-builder')).toBe(false);
@@ -190,7 +190,7 @@ describe('RepertoireFrame', () => {
     ).toBe(true);
   });
 
-  it('keeps the board row’s height with nothing in it (the chapter list), 60px on a phone and 44px on a desktop, so neither board resizes and the card stays level with the bar (R-265)', () => {
+  it('keeps the board row’s height with nothing in it (the variation list), 60px on a phone and 44px on a desktop, so neither board resizes and the card stays level with the bar (R-265)', () => {
     renderFrame({ boardRow: false });
     const row = document.querySelector('[data-board-row]');
     expect(classesOf(row)).toEqual(
@@ -199,7 +199,7 @@ describe('RepertoireFrame', () => {
     expect(row?.textContent).toBe('');
   });
 
-  it('draws no surface under the board while the view has no board row: the bar keeps its height, not an empty card (the chapter list)', () => {
+  it('draws no surface under the board while the view has no board row: the bar keeps its height, not an empty card (the variation list)', () => {
     for (const building of [false, true]) {
       const { unmount } = render(
         <RepertoireFrame

@@ -1,22 +1,22 @@
 /**
- * PGN export of a repertoire: one game per chapter, which `importPgn` reads
- * back into the same moves, marks and chapters.
+ * PGN export of a repertoire: one game per variation, which `importPgn` reads
+ * back into the same moves, marks and sidelines.
  */
 import { fenOf, START_KEY } from '../position-key';
 import type {
-  Chapter,
+  Variation,
   RepertoireGraph,
   RepertoireMove,
 } from '../repertoire/graph';
 import { numbering, START_NUMBERING } from '../repertoire/notation';
 import {
-  chapterWalks,
-  type ChapterWalk,
+  variationWalks,
+  type VariationWalk,
   type WalkedMove,
 } from '../repertoire/walk';
 
-function chapterName(chapter: Chapter): string {
-  const source = chapter.nameSource;
+function variationName(variation: Variation): string {
+  const source = variation.nameSource;
   switch (source.kind) {
     case 'custom':
     case 'header':
@@ -24,37 +24,37 @@ function chapterName(chapter: Chapter): string {
     case 'eco':
       return source.eco;
     case 'index':
-      return `Chapter ${String(source.number)}`;
+      return `Variation ${String(source.number)}`;
   }
 }
 
 const tagValue = (value: string): string => value.replace(/[\\"]/g, '\\$&');
 
 /**
- * What a repertoire's chapters are called in its export, built from the
+ * What a repertoire's variations are called in its export, built from the
  * repertoire (names are derived from it, R-216).
  */
-export type ChapterTitles = (
+export type VariationTitles = (
   graph: RepertoireGraph,
-) => (chapter: Chapter) => string;
+) => (variation: Variation) => string;
 
-/** Each chapter called by its name source itself: export's default titles. */
-export const sourceChapterTitles: ChapterTitles = () => chapterName;
+/** Each variation called by its name source itself: export's default titles. */
+export const sourceVariationTitles: VariationTitles = () => variationName;
 
 /** Options of `exportPgn`. */
 export interface ExportOptions {
-  /** How export names each chapter's game; the default is the name source itself. */
-  readonly title?: ChapterTitles;
+  /** How export names each variation's game; the default is the name source itself. */
+  readonly title?: VariationTitles;
 }
 
-type Title = (chapter: Chapter) => string;
+type Title = (variation: Variation) => string;
 
-function headers(chapter: Chapter, title: Title): string[] {
+function headers(variation: Variation, title: Title): string[] {
   const setUp =
-    chapter.rootKey === START_KEY
+    variation.rootKey === START_KEY
       ? []
-      : ['[SetUp "1"]', `[FEN "${fenOf(chapter.rootKey)}"]`];
-  return [`[Event "${tagValue(title(chapter))}"]`, ...setUp, '[Result "*"]'];
+      : ['[SetUp "1"]', `[FEN "${fenOf(variation.rootKey)}"]`];
+  return [`[Event "${tagValue(title(variation))}"]`, ...setUp, '[Result "*"]'];
 }
 
 /** A brace comment; a `}` inside would end it early, so it is dropped. */
@@ -78,7 +78,7 @@ function annotation(move: RepertoireMove): string[] {
 /**
  * A move with its number and its NAGs as `$n` (R-175): the number always
  * before a White move, and before a Black move when `numbered` (the start
- * of a line, or after a variation). `ply` counts half-moves from White's
+ * of a line, or after a sideline). `ply` counts half-moves from White's
  * first move.
  */
 function moveText(
@@ -96,9 +96,9 @@ function moveText(
 
 /**
  * The movetext of `walked` at `ply`: the first move continues the line, the
- * others become variations. The chapter walk takes each move once and ends a
+ * others become sidelines. The variation walk takes each move once and ends a
  * line at a position it already walked (a transposition or a repetition), and
- * it walks the main continuation before the variations, so a variation that
+ * it walks the main continuation before the sidelines, so a sideline that
  * transposes into the main line ends there rather than cutting it short.
  */
 function continuation(
@@ -108,7 +108,7 @@ function continuation(
 ): string[] {
   const [main, ...others] = walked;
   if (main === undefined) return [];
-  const variations = others.map((alternative) => {
+  const sidelines = others.map((alternative) => {
     const line = [
       ...moveText(alternative.move, ply, true),
       ...continuation(alternative.next, ply + 1, false),
@@ -117,38 +117,38 @@ function continuation(
   });
   return [
     ...moveText(main.move, ply, numbered),
-    ...variations,
+    ...sidelines,
     ...continuation(main.next, ply + 1, others.length > 0),
   ];
 }
 
-function game(walk: ChapterWalk, chapter: Chapter, title: Title): string {
+function game(walk: VariationWalk, variation: Variation, title: Title): string {
   // Numbering starts at move 1: a position key has no move counters, so the
-  // chapter's FEN tag (`fenOf`) says move 1 too, and a root with Black to
+  // variation's FEN tag (`fenOf`) says move 1 too, and a root with Black to
   // move starts at Black's half of it.
   const movetext = [
-    ...(chapter.intro === null ? [] : [comment(chapter.intro)]),
-    ...continuation(walk.tree(), numbering(chapter.rootKey).firstPly, true),
+    ...(variation.intro === null ? [] : [comment(variation.intro)]),
+    ...continuation(walk.tree(), numbering(variation.rootKey).firstPly, true),
     '*',
   ];
-  return [...headers(chapter, title), '', movetext.join(' ')].join('\n');
+  return [...headers(variation, title), '', movetext.join(' ')].join('\n');
 }
 
 /**
- * Writes a repertoire as PGN: one game per chapter, named by an `Event`
- * tag, with a `FEN` tag when the chapter does not start from the initial
+ * Writes a repertoire as PGN: one game per variation, named by an `Event`
+ * tag, with a `FEN` tag when the variation does not start from the initial
  * position, its intro before the first move, each move's NAGs as `$n`, its
  * comment and its arrows and circles (`[%cal]` / `[%csl]`) in one brace comment, and
- * alternatives as variations. `options.title` names each game; by default
- * the chapter's name source itself.
+ * alternatives as sidelines. `options.title` names each game; by default
+ * the variation's name source itself.
  */
 export function exportPgn(
   graph: RepertoireGraph,
   options: ExportOptions = {},
 ): string {
-  const walks = chapterWalks(graph);
-  const title = (options.title ?? sourceChapterTitles)(graph);
-  return graph.chapters
-    .map((chapter) => game(walks(chapter.id), chapter, title))
+  const walks = variationWalks(graph);
+  const title = (options.title ?? sourceVariationTitles)(graph);
+  return graph.variations
+    .map((variation) => game(walks(variation.id), variation, title))
     .join('\n\n');
 }

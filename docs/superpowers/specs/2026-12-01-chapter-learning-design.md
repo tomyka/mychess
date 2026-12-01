@@ -27,7 +27,7 @@ shows a chapter's moves only once it is opened. "I know this" is dropped.
    a chapter.
 3. **R-271 Coach edits.** A coach edit that adds moves to a completed
    chapter does not reopen it; its new moves wait until the player starts
-   it again with Learn chapter (which uses a chapter from the day's
+   it again with Learn variation (which uses a chapter from the day's
    limit). An edit that removes a chapter's last untracked moves completes
    it.
 4. **R-272 Chapter scope only.** Learning starts at chapter scope only.
@@ -48,7 +48,7 @@ shows a chapter's moves only once it is opened. "I know this" is dropped.
    Opening a chapter shows "All chapters" back, the chapter's title and
    progress, then its moves. Review N for the whole repertoire stays the
    panel's one filled button at the top (R-264). On a desktop the bar under
-   the board holds the step buttons and "Learn chapter (N)" only; the
+   the board holds the step buttons and "Learn variation (N)" only; the
    current move and opening text leave it (amends R-253, supersedes R-263).
    Below `lg` the layout is unchanged except for these rules; Learn
    chapter sits under the move list. Build mode navigates the same way.

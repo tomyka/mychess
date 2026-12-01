@@ -20,15 +20,15 @@ import type { PersonaKey } from './accounts';
  */
 export type PersonaPgnFile = 'persona-taimanov.pgn' | 'persona-katalonu.pgn';
 
-/** One chapter: its name and its lines, each movetext from the start. */
-export interface ChapterLines {
+/** One variation: its name and its lines, each movetext from the start. */
+export interface VariationLines {
   readonly name: string;
-  /** Lines such as `1. e4 e5 2. Nf3`; several make one game with variations. */
+  /** Lines such as `1. e4 e5 2. Nf3`; several make one game with sidelines. */
   readonly lines: readonly string[];
 }
 
-/** A chapter of one line. */
-export const chapter = (name: string, line: string): ChapterLines => ({
+/** A variation of one line. */
+export const variation = (name: string, line: string): VariationLines => ({
   name,
   lines: [line],
 });
@@ -40,15 +40,15 @@ export interface PersonaRepertoire {
   readonly owner: PersonaKey;
   readonly side: Side;
   readonly name: string;
-  readonly chapters: readonly ChapterLines[];
+  readonly variations: readonly VariationLines[];
   /**
    * The persona's own PGN file the doc says they imported (with comments
-   * and NAGs), which the seed imports instead of the bare `chapters`.
+   * and NAGs), which the seed imports instead of the bare `variations`.
    */
   readonly pgnFile?: PersonaPgnFile;
 }
 
-/** A move and the moves after it, merged across a chapter's lines. */
+/** A move and the moves after it, merged across a variation's lines. */
 interface Branch {
   readonly san: string;
   readonly then: Branch[];
@@ -73,44 +73,40 @@ function addLine(tree: Branch[], sans: readonly string[]): void {
 const numbered = (ply: number, san: string): string =>
   `${String(Math.floor(ply / 2) + 1)}${ply % 2 === 0 ? '.' : '...'} ${san}`;
 
-/** `tree` from ply `ply` as movetext: the first branch, the others as variations. */
+/** `tree` from ply `ply` as movetext: the first branch, the others as sidelines. */
 function movetext(tree: readonly Branch[], ply: number): string {
   const [first, ...others] = tree;
   if (first === undefined) return '';
-  const variations = others.map(
+  const sidelines = others.map(
     (b) =>
       `(${[numbered(ply, b.san), movetext(b.then, ply + 1)].join(' ').trim()})`,
   );
-  return [
-    numbered(ply, first.san),
-    ...variations,
-    movetext(first.then, ply + 1),
-  ]
+  return [numbered(ply, first.san), ...sidelines, movetext(first.then, ply + 1)]
     .join(' ')
     .trim();
 }
 
-function chapterGame({ name, lines }: ChapterLines): string {
+function variationGame({ name, lines }: VariationLines): string {
   const tree: Branch[] = [];
   for (const line of lines) addLine(tree, sansOf(line));
   return `[Event "${name}"]\n\n${movetext(tree, 0)} *`;
 }
 
-/** The PGN of a repertoire: one game per chapter, named by its Event header. */
-export function repertoirePgn(chapters: readonly ChapterLines[]): string {
-  return chapters.map(chapterGame).join('\n\n');
+/** The PGN of a repertoire: one game per variation, named by its Event header. */
+export function repertoirePgn(variations: readonly VariationLines[]): string {
+  return variations.map(variationGame).join('\n\n');
 }
 
 /**
- * A repertoire as the app's PGN import makes it, with each chapter's id by
- * its doc label: the import names a chapter after its ECO position when
+ * A repertoire as the app's PGN import makes it, with each variation's id by
+ * its doc label: the import names a variation after its ECO position when
  * it has one, so the label survives only here.
  */
-export interface ImportedChapters {
+export interface ImportedVariations {
   /** As importPgn gives it, for an `import` change of an existing repertoire. */
   readonly imported: ImportedRepertoire;
   readonly graph: RepertoireGraph;
-  readonly chapterIds: ReadonlyMap<string, string>;
+  readonly variationIds: ReadonlyMap<string, string>;
 }
 
 /**
@@ -121,44 +117,46 @@ function importWhole(
   pgn: string,
   side: Side,
   names: readonly string[],
-): ImportedChapters {
+): ImportedVariations {
   const imported = importPgn(pgn, side);
   if (!imported.ok) throw new Error(`persona PGN: ${imported.refusal.reason}`);
   const { graph, skipped } = imported.value;
   const [first] = skipped;
   if (first !== undefined) {
-    const chapter = names[first.game - 1] ?? '?';
-    throw new Error(`persona PGN: ${chapter}: ${first.reason}`);
+    const variation = names[first.game - 1] ?? '?';
+    throw new Error(`persona PGN: ${variation}: ${first.reason}`);
   }
-  // With nothing left out, every game made one chapter, in file order.
+  // With nothing left out, every game made one variation, in file order.
   return {
     imported: imported.value,
     graph,
-    chapterIds: new Map(names.map((n, i) => [n, graph.chapters[i]?.id ?? ''])),
+    variationIds: new Map(
+      names.map((n, i) => [n, graph.variations[i]?.id ?? '']),
+    ),
   };
 }
 
 /**
- * What the app's PGN import makes of `chapters`. Throws when it refuses
+ * What the app's PGN import makes of `variations`. Throws when it refuses
  * the file or leaves out any move (an illegal move, a second answer,
  * R-54): seed lines are copied from the docs, so that is a typo.
  */
-export function importChapters(
+export function importVariations(
   side: Side,
-  chapters: readonly ChapterLines[],
-): ImportedChapters {
+  variations: readonly VariationLines[],
+): ImportedVariations {
   return importWhole(
-    repertoirePgn(chapters),
+    repertoirePgn(variations),
     side,
-    chapters.map((c) => c.name),
+    variations.map((c) => c.name),
   );
 }
 
 /**
  * The Event headers of a PGN file's games, in file order. Read from the
- * text, not the graph: the import renames a chapter whose main line
+ * text, not the graph: the import renames a variation whose main line
  * reaches an ECO position after that position (taxonomyNamed), so the
- * graph keeps no header name for most chapters.
+ * graph keeps no header name for most variations.
  */
 const eventsOf = (pgn: string): string[] =>
   [...pgn.matchAll(/^\[Event "([^"]*)"\]/gm)].map((m) => m[1] ?? '');
@@ -166,17 +164,17 @@ const eventsOf = (pgn: string): string[] =>
 /**
  * What the app's PGN import makes of a persona's own PGN file `pgn`, with
  * its comments, NAGs and arrows, as the persona imported it. The file must
- * hold the doc's `chapters` in order, one game each named by its label,
- * and every move of their lines (it may hold more: variations the doc's
+ * hold the doc's `variations` in order, one game each named by its label,
+ * and every move of their lines (it may hold more: sidelines the doc's
  * fences leave out); otherwise the file and the doc have drifted, and
  * this throws.
  */
-export function importChaptersFromPgn(
+export function importVariationsFromPgn(
   side: Side,
-  chapters: readonly ChapterLines[],
+  variations: readonly VariationLines[],
   pgn: string,
-): ImportedChapters {
-  const names = chapters.map((c) => c.name);
+): ImportedVariations {
+  const names = variations.map((c) => c.name);
   const events = eventsOf(pgn);
   if (events.join('\n') !== names.join('\n'))
     throw new Error(
@@ -184,7 +182,7 @@ export function importChaptersFromPgn(
     );
   const file = importWhole(pgn, side, names);
   const inFile = new Set(file.graph.moves.map((m) => moveKey(m.from, m.san)));
-  const missing = importChapters(side, chapters).graph.moves.find(
+  const missing = importVariations(side, variations).graph.moves.find(
     (m) => !inFile.has(moveKey(m.from, m.san)),
   );
   if (missing !== undefined)
@@ -192,31 +190,34 @@ export function importChaptersFromPgn(
   return file;
 }
 
-function chapterId({ chapterIds }: ImportedChapters, name: string): string {
-  const id = chapterIds.get(name);
-  if (id === undefined) throw new Error(`no chapter "${name}"`);
+function variationId(
+  { variationIds }: ImportedVariations,
+  name: string,
+): string {
+  const id = variationIds.get(name);
+  if (id === undefined) throw new Error(`no variation "${name}"`);
   return id;
 }
 
-/** The review keys of the player's moves in chapter `name`, in graph order. */
-export function chapterKeys(
-  imported: ImportedChapters,
+/** The review keys of the player's moves in variation `name`, in graph order. */
+export function variationKeys(
+  imported: ImportedVariations,
   name: string,
 ): string[] {
-  const id = chapterId(imported, name);
+  const id = variationId(imported, name);
   const { graph } = imported;
   return graph.moves
-    .filter((m) => m.chapters.includes(id) && isPlayerMove(graph, m))
+    .filter((m) => m.variations.includes(id) && isPlayerMove(graph, m))
     .map((m) => moveKey(m.from, m.san));
 }
 
 /**
  * The key of move `at` (`4.c3` for White's fourth move, `9...Be7` for
- * Black's ninth) on the main line of chapter `name`; throws when the main
+ * Black's ninth) on the main line of variation `name`; throws when the main
  * line has no such move.
  */
 export function moveKeyAt(
-  imported: ImportedChapters,
+  imported: ImportedVariations,
   name: string,
   at: string,
 ): string {
@@ -225,8 +226,8 @@ export function moveKeyAt(
     parsed === null
       ? -1
       : (Number(parsed[1]) - 1) * 2 + (parsed[2] === '.' ? 0 : 1);
-  const move = mainLine(imported.graph, chapterId(imported, name))[ply];
+  const move = mainLine(imported.graph, variationId(imported, name))[ply];
   if (move?.san !== parsed?.[3] || move === undefined)
-    throw new Error(`no move ${at} in chapter "${name}"`);
+    throw new Error(`no move ${at} in variation "${name}"`);
   return moveKey(move.from, move.san);
 }

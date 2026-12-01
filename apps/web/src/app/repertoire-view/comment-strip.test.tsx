@@ -50,16 +50,19 @@ afterEach(() => {
 const TO_A6 = ['e4', 'c5', 'Nf3', 'e6', 'd4', 'cxd4', 'Nxd4', 'Nc6'];
 const MAIN = [...TO_A6, 'Nc3', 'Qc7', 'Be3', 'a6'];
 
-const chapterOfGraph = (graph: RepertoireGraph, intro: string | null) => {
-  const [chapter] = graph.chapters;
-  if (chapter === undefined) throw new Error('no chapter');
-  return { ...chapter, intro };
+const variationOfGraph = (graph: RepertoireGraph, intro: string | null) => {
+  const [variation] = graph.variations;
+  if (variation === undefined) throw new Error('no variation');
+  return { ...variation, intro };
 };
 
 function renderStrip(over: Partial<CommentStripProps> = {}) {
   const props: CommentStripProps = {
     graph: TAIMANOV_GRAPH,
-    chapter: chapterOfGraph(TAIMANOV_GRAPH, 'Black plays ...e6 and ...Nc6.'),
+    variation: variationOfGraph(
+      TAIMANOV_GRAPH,
+      'Black plays ...e6 and ...Nc6.',
+    ),
     path: [],
     ...over,
   };
@@ -145,7 +148,7 @@ describe('CommentStrip', () => {
     expect(className).toContain('border-l-comment-edge');
   });
 
-  it('shows the chapter intro at the root, named Chapter intro', () => {
+  it('shows the variation intro at the root, named Variation intro', () => {
     renderStrip();
     expect(
       within(screen.getByRole('region', { name: p.intro })).getByText(
@@ -162,7 +165,7 @@ describe('CommentStrip', () => {
       <NextIntlClientProvider locale="en" messages={MESSAGES}>
         <CommentStrip
           graph={TAIMANOV_GRAPH}
-          chapter={chapterOfGraph(TAIMANOV_GRAPH, null)}
+          variation={variationOfGraph(TAIMANOV_GRAPH, null)}
           path={[]}
         />
       </NextIntlClientProvider>,

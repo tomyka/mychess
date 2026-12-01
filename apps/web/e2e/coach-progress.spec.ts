@@ -3,7 +3,7 @@
 // history seeded for them (support/progress-db). Gabija learned the whole
 // Caro-Kann, Rokas has 2 moves due and 1 marked "I know this", Dovydas
 // has not started it. The players list and the grid say when each last
-// trained (R-154); the grid opens Rokas's progress page, whose chapters
+// trained (R-154); the grid opens Rokas's progress page, whose variations
 // open to their lines (R-152). Rokas's private London is named nowhere and
 // its progress URL is not found (R-39); Dovydas's own copy of the Italian
 // says only that the progress view ended (R-155); Gabija's shared Taimanov
@@ -72,8 +72,8 @@ const ROKAS_SKIPPED = KARO_KAN_KEYS.slice(2, 3);
 const FIRST_LINE_MOVES = 11;
 
 /**
- * The titles of the Caro-Kann's chapters 1 (B12) and 5 (B11): the named
- * line each chapter's main line reaches (R-216), which tells them apart.
+ * The titles of the Caro-Kann's variations 1 (B12) and 5 (B11): the named
+ * line each variation's main line reaches (R-216), which tells them apart.
  */
 const KARO_KAN_TITLES = [
   'Caro-Kann Defense: Advance Variation, Short Variation',
@@ -209,7 +209,7 @@ const pageHeader = (page: Page): Locator =>
 
 /**
  * Rokas's progress page (R-152): the whole repertoire's counts as seeded;
- * the first chapter, summed up as % learned and due, opens to its one line,
+ * the first variation, summed up as % learned and due, opens to its one line,
  * written whole with its state ("2 due") on its right. Back to his player
  * page by the header's back link (#381).
  */
@@ -220,19 +220,22 @@ async function rokasProgress(coach: Page, cast: Cast): Promise<void> {
   await expect(
     header.getByText(countsText(SEEDED[ROKAS]), { exact: true }),
   ).toBeVisible();
-  // The Advance variation is the first chapter and has the one line.
+  // The Advance variation is the first variation and has the one line.
   const due = format(t.part.due, { count: String(ROKAS_DUE.length) });
   const summed = [
     percentText({ ...SEEDED[ROKAS], notStarted: FIRST_LINE_MOVES - 3 }),
     due,
   ].join(t.separator);
-  const chapters = coach.getByRole('region', { name: t.chapters, exact: true });
+  const variations = coach.getByRole('region', {
+    name: t.variations,
+    exact: true,
+  });
   const [advance, twoKnights] = KARO_KAN_TITLES;
   const titleOf = (index: number): Locator =>
-    chapters.locator('details').nth(index).locator('summary');
+    variations.locator('details').nth(index).locator('summary');
   await expect(titleOf(0).getByText(advance, { exact: true })).toBeVisible();
   await expect(titleOf(4).getByText(twoKnights, { exact: true })).toBeVisible();
-  const first = chapters.locator('details').first();
+  const first = variations.locator('details').first();
   await expect(first).not.toHaveAttribute('open');
   const summary = first.locator('summary');
   await expect(summary.getByText(summed, { exact: true })).toBeVisible();

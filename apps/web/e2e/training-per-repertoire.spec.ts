@@ -1,9 +1,9 @@
 // #405 (plan Task 7, R-238, R-239) as #425 made it (R-269, R-273): each
-// repertoire learns within its own chapters a day. A fresh player with two
+// repertoire learns within its own variations a day. A fresh player with two
 // own repertoires, the Italian (A) and the Caro-Kann (B), on the default
-// of one chapter a day, gives B its own 3 in Settings; learning A's first
-// chapter uses A's day and leaves B's untouched, and Today's hero "Learn 1
-// chapter" then opens B's first chapter.
+// of one variation a day, gives B its own 3 in Settings; learning A's first
+// variation uses A's day and leaves B's untouched, and Today's hero "Learn 1
+// variation" then opens B's first variation.
 import {
   expect,
   type APIRequestContext,
@@ -13,10 +13,10 @@ import {
 import { learnPath } from '../src/lib/routes';
 import { importRepertoire } from './support/assignments';
 import { en, newOnboardedAccount, test } from './support/journey';
-import { chooseChapterAt, limitNotice } from './support/repertoires';
+import { chooseVariationAt, limitNotice } from './support/repertoires';
 import { today } from './support/today';
 import { drillToDone, type Drill } from './support/training';
-import { chapterIdsOf } from './support/training-db';
+import { variationIdsOf } from './support/training-db';
 import {
   ITALIAN,
   ITALIAN_PGN,
@@ -24,21 +24,21 @@ import {
   KARO_KAN,
   KARO_KAN_PGN,
   karoKan,
-  startChapter,
+  startVariation,
   stat,
   trainLink,
 } from './support/training-cast';
 
-/** The default chapters a day a fresh player has (R-269). */
-const DEFAULT_CHAPTERS_PER_DAY = 1;
+/** The default variations a day a fresh player has (R-269). */
+const DEFAULT_VARIATIONS_PER_DAY = 1;
 
-/** A's first chapter, the Pianissimo: eight White moves. */
+/** A's first variation, the Pianissimo: eight White moves. */
 const A_FIRST = 8;
 
-/** B's first chapter, the Advance: eleven Black moves, 1...c6 to 11...Be4. */
+/** B's first variation, the Advance: eleven Black moves, 1...c6 to 11...Be4. */
 const B_FIRST = 11;
 
-/** B's own chapters a day (R-238, R-269). */
+/** B's own variations a day (R-238, R-269). */
 const B_PER_DAY = 3;
 
 /** The id in a repertoire page's URL. */
@@ -89,8 +89,10 @@ async function limitB(page: Page): Promise<void> {
   await page.goto('/settings');
   const card = trainingCard(page);
   await expect(
-    card.getByLabel(en.training.settings.chaptersPerDayLabel, { exact: true }),
-  ).toHaveValue(String(DEFAULT_CHAPTERS_PER_DAY));
+    card.getByLabel(en.training.settings.variationsPerDayLabel, {
+      exact: true,
+    }),
+  ).toHaveValue(String(DEFAULT_VARIATIONS_PER_DAY));
   await repertoireLimit(page, KARO_KAN).fill(String(B_PER_DAY));
   await card.getByRole('button', { name: en.training.settings.submit }).click();
   await expect(
@@ -101,39 +103,39 @@ async function limitB(page: Page): Promise<void> {
   await expect(repertoireLimit(page, ITALIAN)).toHaveValue('');
   await expect(repertoireLimit(page, ITALIAN)).toHaveAttribute(
     'placeholder',
-    String(DEFAULT_CHAPTERS_PER_DAY),
+    String(DEFAULT_VARIATIONS_PER_DAY),
   );
 }
 
-/** From A's page, learns its first chapter, whole, to the end of the session. */
+/** From A's page, learns its first variation, whole, to the end of the session. */
 async function learnA(drill: Drill, a: string): Promise<void> {
   const { page } = drill;
   await page.goto(`/repertoires/${a}`);
-  await startChapter(page, 0, A_FIRST);
+  await startVariation(page, 0, A_FIRST);
   await drillToDone(drill);
   await expect(stat(page, en.training.done.learned)).toHaveText(
     String(A_FIRST),
   );
 }
 
-/** A's page says its day is used, and its next chapter cannot start. */
+/** A's page says its day is used, and its next variation cannot start. */
 async function expectAUsed(page: Page, a: string): Promise<void> {
   await page.goto(`/repertoires/${a}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(ITALIAN);
-  // The notice's count is the day's limit, in chapters (R-269).
+  // The notice's count is the day's limit, in variations (R-269).
   await expect(
-    limitNotice(page, en, DEFAULT_CHAPTERS_PER_DAY).text,
+    limitNotice(page, en, DEFAULT_VARIATIONS_PER_DAY).text,
   ).toBeVisible();
-  await chooseChapterAt(page, 1);
+  await chooseVariationAt(page, 1);
   await expect(
     page.getByRole('button', {
-      name: en.training.chapter.learnPlain,
+      name: en.training.variation.learnPlain,
       exact: true,
     }),
-  ).toHaveAccessibleDescription(en.training.chapter.noneLeftToday);
+  ).toHaveAccessibleDescription(en.training.variation.noneLeftToday);
 }
 
-test('R-238/R-239, R-269, R-273: each repertoire learns within its own chapters a day; Today opens the next chapter of the one with chapters left', async ({
+test('R-238/R-239, R-269, R-273: each repertoire learns within its own variations a day; Today opens the next variation of the one with variations left', async ({
   page,
   request,
   isMobile,
@@ -143,13 +145,13 @@ test('R-238/R-239, R-269, R-273: each repertoire learns within its own chapters 
   await limitB(page);
   await learnA({ page, messages: en, books: [italian, karoKan], isMobile }, a);
   await expectAUsed(page, a);
-  // B's page: its first chapter may still start.
+  // B's page: its first variation may still start.
   await page.goto(`/repertoires/${b}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(KARO_KAN);
-  await chooseChapterAt(page, 0);
+  await chooseVariationAt(page, 0);
   await expect(trainLink(page, en, 'learn', B_FIRST)).toBeVisible();
-  // Today's hero: Learn 1 chapter opens B's first chapter.
-  const [first = ''] = await chapterIdsOf(b);
+  // Today's hero: Learn 1 variation opens B's first variation.
+  const [first = ''] = await variationIdsOf(b);
   await page.goto('/');
   const learn = today(page, en).getByRole('link', {
     name: en.training.today.learn,
@@ -157,6 +159,6 @@ test('R-238/R-239, R-269, R-273: each repertoire learns within its own chapters 
   });
   await expect(learn).toHaveAttribute(
     'href',
-    learnPath(b, { chapterId: first }),
+    learnPath(b, { variationId: first }),
   );
 });

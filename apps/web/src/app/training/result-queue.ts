@@ -47,7 +47,7 @@ export function pending(store: QueueStore): TrainingResult[] {
 
 /**
  * The learned results among `results`, as moves the training day takes
- * (#330 decision 2), each with the repertoire and the chapter it was
+ * (#330 decision 2), each with the repertoire and the variation it was
  * learned in (R-270); graded results are left out.
  */
 export const learnedIn = (results: readonly TrainingResult[]): LearnedMove[] =>
@@ -56,7 +56,7 @@ export const learnedIn = (results: readonly TrainingResult[]): LearnedMove[] =>
     .map((r) => ({
       key: r.moveKey,
       repertoireId: r.repertoireId,
-      chapterId: r.chapterId,
+      variationId: r.variationId,
       at: r.answeredAt,
     }));
 

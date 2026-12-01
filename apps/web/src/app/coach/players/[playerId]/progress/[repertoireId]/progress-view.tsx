@@ -8,7 +8,7 @@ import {
   repertoireRoute,
 } from '../../../../../../lib/routes';
 import type {
-  ChapterRow,
+  VariationRow,
   ProgressPage,
 } from '../../../../../../server/coach-progress';
 import { SECONDARY_BUTTON } from '../../../../../buttons';
@@ -41,17 +41,21 @@ function LineState({ counts, mastered }: Standing): JSX.Element | null {
 }
 
 /**
- * A chapter's lines, each written by chess from where it leaves the trunk
+ * A variation's lines, each written by chess from where it leaves the trunk
  * with its signs (R-268), its state on the right.
  */
-function Lines({ chapter }: { readonly chapter: ChapterRow }): JSX.Element {
+function Lines({
+  variation,
+}: {
+  readonly variation: VariationRow;
+}): JSX.Element {
   const t = useTranslations('coach.progress');
   return (
     <ul
       aria-label={t('lines')}
       className="flex flex-col divide-y divide-border pt-2 pl-4"
     >
-      {chapter.lines.map((line) => (
+      {variation.lines.map((line) => (
         <li
           key={line.text}
           className="flex items-start justify-between gap-3 py-2"
@@ -67,10 +71,10 @@ function Lines({ chapter }: { readonly chapter: ChapterRow }): JSX.Element {
 }
 
 /**
- * A chapter summed up: the Mastered pill alone when mastered, else "Not
+ * A variation summed up: the Mastered pill alone when mastered, else "Not
  * started · N moves", or "% learned" with the due count when above zero.
  */
-function ChapterState({ counts, mastered }: Standing): JSX.Element | null {
+function VariationState({ counts, mastered }: Standing): JSX.Element | null {
   const t = useTranslations('coach.progress');
   const percent = percentLearned(counts);
   if (percent === null) return null;
@@ -97,21 +101,25 @@ function ChapterState({ counts, mastered }: Standing): JSX.Element | null {
 }
 
 /**
- * A chapter as a disclosure, closed at first: its full title (R-158), bar
+ * A variation as a disclosure, closed at first: its full title (R-158), bar
  * and state, opening to its lines. One with no line (no own move) is a
  * plain row, with nothing to open.
  */
-function Chapter({ chapter }: { readonly chapter: ChapterRow }): JSX.Element {
+function Variation({
+  variation,
+}: {
+  readonly variation: VariationRow;
+}): JSX.Element {
   const bar = (
     <>
-      <StateBar counts={chapter.counts} size="row" />
-      <ChapterState counts={chapter.counts} mastered={chapter.mastered} />
+      <StateBar counts={variation.counts} size="row" />
+      <VariationState counts={variation.counts} mastered={variation.mastered} />
     </>
   );
-  if (chapter.lines.length === 0) {
+  if (variation.lines.length === 0) {
     return (
       <li className="flex min-h-touch flex-col justify-center gap-1">
-        <span className="font-semibold break-words">{chapter.title}</span>
+        <span className="font-semibold break-words">{variation.title}</span>
         {bar}
       </li>
     );
@@ -121,11 +129,11 @@ function Chapter({ chapter }: { readonly chapter: ChapterRow }): JSX.Element {
       <details className="group">
         <summary className="flex min-h-touch cursor-pointer flex-col justify-center gap-1">
           <span className="flex items-center justify-between gap-3 font-semibold break-words after:mr-1 after:size-2 after:shrink-0 after:rotate-45 after:border-r-2 after:border-b-2 after:border-fg-muted after:transition-transform after:content-[''] group-open:after:-rotate-135">
-            {chapter.title}
+            {variation.title}
           </span>
           {bar}
         </summary>
-        <Lines chapter={chapter} />
+        <Lines variation={variation} />
       </details>
     </li>
   );
@@ -192,14 +200,14 @@ function HeaderFacts({ page }: { readonly page: ProgressPage }): JSX.Element {
   );
 }
 
-/** One player's progress on one repertoire, chapter by chapter, line by line. */
+/** One player's progress on one repertoire, variation by variation, line by line. */
 export function ProgressView({
   page,
 }: {
   readonly page: ProgressPage;
 }): JSX.Element {
   const t = useTranslations('coach.progress');
-  const chaptersId = useId();
+  const variationsId = useId();
   return (
     <main className={COACH_PAGE}>
       <SubpageHeader
@@ -211,13 +219,13 @@ export function ProgressView({
       >
         <HeaderFacts page={page} />
       </SubpageHeader>
-      <section aria-labelledby={chaptersId} className={SECTION}>
-        <h2 id={chaptersId} className={SECTION_TITLE}>
-          {t('chapters')}
+      <section aria-labelledby={variationsId} className={SECTION}>
+        <h2 id={variationsId} className={SECTION_TITLE}>
+          {t('variations')}
         </h2>
         <ul className="flex flex-col gap-4">
-          {page.chapters.map((chapter) => (
-            <Chapter key={chapter.id} chapter={chapter} />
+          {page.variations.map((variation) => (
+            <Variation key={variation.id} variation={variation} />
           ))}
         </ul>
       </section>

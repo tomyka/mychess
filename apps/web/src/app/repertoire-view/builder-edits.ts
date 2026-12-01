@@ -1,9 +1,9 @@
 // What the builder's edits are, given the screen as it is: a new move, the
-// current move removed, the comment field and the chapter list's actions.
+// current move removed, the comment field and the variation list's actions.
 // Internal to the builder (use-repertoire-builder.tsx).
 import { moveKey, pathMoveText, removalCount } from '@mychess/chess';
 import { placeAdded } from './board-play';
-import type { ChapterBuilder } from './chapter-list';
+import type { VariationBuilder } from './variation-list';
 import type { CommentEditor } from './comment';
 import type { Edit } from './builder-edit';
 import { editsBlocked, type ScreenState } from './screen-state';
@@ -14,25 +14,26 @@ export function addMove(
   edit: Edit,
   from: string,
 ): (san: string) => void {
-  const { chapterId, path } = state;
+  const { variationId, path } = state;
   return (san) => {
     void edit(
-      { kind: 'addMove', chapterId, from, san },
+      { kind: 'addMove', variationId, from, san },
       {
-        place: (graph) => placeAdded(graph, { chapterId, path }, { from, san }),
+        place: (graph) =>
+          placeAdded(graph, { variationId, path }, { from, san }),
       },
     );
   };
 }
 
-/** Removes the current move from the chapter, then says "Removed". */
+/** Removes the current move from the variation, then says "Removed". */
 export function removeMove(state: ScreenState, edit: Edit): () => void {
   const last = state.path.at(-1);
-  const { chapterId, path } = state;
+  const { variationId, path } = state;
   return () => {
-    if (last === undefined || chapterId === null) return;
+    if (last === undefined || variationId === null) return;
     void edit(
-      { kind: 'removeMove', chapterId, from: last.from, san: last.san },
+      { kind: 'removeMove', variationId, from: last.from, san: last.san },
       {
         place: () => ({
           path: path.slice(0, -1),
@@ -52,15 +53,15 @@ export function removalTarget(state: ScreenState): {
   readonly count: number;
 } {
   const last = state.path.at(-1);
-  if (last === undefined || state.chapterId === null)
+  if (last === undefined || state.variationId === null)
     return { move: null, count: 0 };
   return {
-    move: pathMoveText(state.graph, state.chapterId, state.path, last),
-    count: removalCount(state.graph, state.chapterId, last.from, last.san),
+    move: pathMoveText(state.graph, state.variationId, state.path, last),
+    count: removalCount(state.graph, state.variationId, last.from, last.san),
   };
 }
 
-/** The comment field on the current move; none at a chapter root. */
+/** The comment field on the current move; none at a variation root. */
 export function commentEditor(
   state: ScreenState,
   edit: Edit,
@@ -75,31 +76,34 @@ export function commentEditor(
   };
 }
 
-/** The chapter list's builder actions: add (and open), rename, delete. */
-export function chapterBuilder(state: ScreenState, edit: Edit): ChapterBuilder {
-  const current = state.chapterId;
+/** The variation list's builder actions: add (and open), rename, delete. */
+export function variationBuilder(
+  state: ScreenState,
+  edit: Edit,
+): VariationBuilder {
+  const current = state.variationId;
   return {
     disabled: editsBlocked(state),
     onAdd: () => {
       void edit(
-        { kind: 'addChapter' },
+        { kind: 'addVariation' },
         {
           place: (graph) => ({
-            chapterId: graph.chapters.at(-1)?.id ?? null,
+            variationId: graph.variations.at(-1)?.id ?? null,
             path: [],
           }),
         },
       );
     },
-    onRename: (chapterId, name) =>
-      edit({ kind: 'renameChapter', chapterId, name }, { field: true }),
-    onDelete: (chapterId) => {
+    onRename: (variationId, name) =>
+      edit({ kind: 'renameVariation', variationId, name }, { field: true }),
+    onDelete: (variationId) => {
       void edit(
-        { kind: 'removeChapter', chapterId },
+        { kind: 'removeVariation', variationId },
         {
           place: (graph) =>
-            chapterId === current
-              ? { chapterId: graph.chapters[0]?.id ?? null, path: [] }
+            variationId === current
+              ? { variationId: graph.variations[0]?.id ?? null, path: [] }
               : {},
         },
       );

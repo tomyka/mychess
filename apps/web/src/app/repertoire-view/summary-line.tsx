@@ -15,7 +15,7 @@ import type {
 } from '../../lib/repertoire-training';
 import type { ScreenState } from './screen-state';
 
-/** What of the view decides whether there is a row: its mode and chapters. */
+/** What of the view decides whether there is a row: its mode and variations. */
 type SummaryState = Pick<ScreenState, 'mode' | 'graph'>;
 
 /** What the assigned view's status strip says (spec, Header). */
@@ -68,10 +68,10 @@ function LimitLine({
 }
 
 /**
- * That today's chapters are used (decision 11, R-269), leading to the
+ * That today's variations are used (decision 11, R-269), leading to the
  * setting: the full sentence on a phone, one short line on a desktop
- * (R-256) in Learn chapter's words for a chapter refused today. The one
- * line that says it: the chapter rows do not repeat it. One of the two is
+ * (R-256) in Learn variation's words for a variation refused today. The one
+ * line that says it: the variation rows do not repeat it. One of the two is
  * `display: none` at each width.
  */
 function LimitReached({ count }: { readonly count: number }): JSX.Element {
@@ -99,8 +99,8 @@ function LimitReached({ count }: { readonly count: number }): JSX.Element {
 
 /**
  * Review N for the whole repertoire (R-142) while moves are due, the
- * page's one filled button (R-264, R-275); learning starts from a chapter
- * (Learn chapter, R-272). Once today's chapters are used while moves are
+ * page's one filled button (R-264, R-275); learning starts from a variation
+ * (Learn variation, R-272). Once today's variations are used while moves are
  * left, a line says so and leads to the setting (decision 11). On a phone
  * these are items of the summary's one wrapping row (`contents`); on a
  * desktop a row of their own under the learned bar (R-266).
@@ -122,7 +122,7 @@ function TrainLinks({
           {t('review', { count: counts.due })}
         </Link>
       ) : null}
-      {limitReached ? <LimitReached count={training.chaptersPerDay} /> : null}
+      {limitReached ? <LimitReached count={training.variationsPerDay} /> : null}
     </div>
   );
 }
@@ -221,7 +221,7 @@ function rowParts(
   training: RepertoireTraining | undefined,
   state: SummaryState,
 ): RowParts {
-  if (state.mode === 'build' || state.graph.chapters.length === 0)
+  if (state.mode === 'build' || state.graph.variations.length === 0)
     return { standing: undefined, links: undefined };
   const standing = training?.standing;
   const trainable = training?.trainable ?? undefined;
@@ -235,7 +235,7 @@ function rowParts(
  * The summary row, first in the panel (spec, Summary row): the share
  * learned, then Review for a player who trains it, on one
  * wrapping row; on an assignment, the status strip as a second line. Side
- * and chapters are not repeated: the board and "Ch 1/6" say them. Nothing
+ * and variations are not repeated: the board and "Ch 1/6" say them. Nothing
  * when there is nothing to say, so the panel has no empty gap.
  */
 export function SummaryLine({

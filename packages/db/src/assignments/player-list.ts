@@ -29,8 +29,8 @@ export interface PlayerAssignment {
   readonly repertoireId: string;
   readonly name: string;
   readonly side: Side;
-  /** How many chapters and moves the coach's repertoire holds. */
-  readonly chapters: number;
+  /** How many variations and moves the coach's repertoire holds. */
+  readonly variations: number;
   readonly moves: number;
   readonly coachId: string;
   readonly coachName: string;
@@ -99,7 +99,7 @@ function itemOf(facts: ItemFacts, now: Date): PlayerAssignment {
     repertoireId: assignment.repertoireId,
     name: loaded.repertoire.name,
     side: loaded.repertoire.side,
-    chapters: loaded.graph.chapters.length,
+    variations: loaded.graph.variations.length,
     moves: loaded.graph.moves.length,
     coachId: assignment.coachId,
     coachName: facts.coachName,

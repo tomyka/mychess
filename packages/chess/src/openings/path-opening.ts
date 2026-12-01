@@ -50,7 +50,7 @@ export function pathKeys(path: readonly PathMove[]): string[] {
 /**
  * The opening of the position `path` reaches: the deepest of `named` it
  * passes, so a transposition is named whatever the move order and the
- * chapter's root. Null at the root or when none is named.
+ * variation's root. Null at the root or when none is named.
  */
 export function openingOnPath(
   path: readonly PathMove[],

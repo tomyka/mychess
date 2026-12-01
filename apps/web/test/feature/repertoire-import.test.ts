@@ -9,7 +9,7 @@ import {
 import { actAs, person, type Person } from './support/coaching';
 import { useRequestHarness } from './support/harness';
 import { outcomeOf, testDb } from './support/request';
-import { chapterLabelOf } from '../../src/server/chapter-names';
+import { variationLabelOf } from '../../src/server/variation-names';
 import type { PreviewOutcome } from '../../src/server/import-preview';
 import { graphOf } from '../fixtures/repertoires';
 import {
@@ -65,7 +65,7 @@ const NOT_LONDON = [game('1. e4 e5 *'), game('1. c4 e5 *')].join('\n');
 
 interface Cast {
   readonly gabija: Person;
-  /** Gabija's Taimanov (Black, one chapter). */
+  /** Gabija's Taimanov (Black, one variation). */
   readonly taimanov: string;
   /** Gabija's London (White). */
   readonly london: string;
@@ -122,12 +122,14 @@ describe('previewImportAction', () => {
     expect(preview.summary).toEqual(
       summarize(graphOf(SICILIANS_WITH_BROKEN, 'black')),
     );
-    expect(preview.summary.chapters).toBe(6);
+    expect(preview.summary.variations).toBe(6);
     expect(preview.summary.lines).toBe(6);
     expect(preview.summary.transpositions).toBeGreaterThanOrEqual(1);
     const graph = graphOf(SICILIANS_WITH_BROKEN, 'black');
-    expect(preview.chapters).toEqual(graph.chapters.map(chapterLabelOf(graph)));
-    expect(preview.chapters).toHaveLength(6);
+    expect(preview.variations).toEqual(
+      graph.variations.map(variationLabelOf(graph)),
+    );
+    expect(preview.variations).toHaveLength(6);
     expect(preview.skipped).toEqual([
       { game: 7, reason: 'pgn.illegalMove', moveText: 'Nxe4' },
     ]);
@@ -149,8 +151,8 @@ describe('previewImportAction', () => {
     if (!imported.ok) throw new Error('fixture does not import');
     // Step 2 says what the file holds, not the merged repertoire.
     expect(outcome.preview.summary).toEqual(summarize(imported.value.graph));
-    // Game 1 adds no new move, so it adds no chapter (R-117).
-    expect(outcome.preview.chapters).toHaveLength(1);
+    // Game 1 adds no new move, so it adds no variation (R-117).
+    expect(outcome.preview.variations).toHaveLength(1);
     expect(outcome.preview.renamed).toEqual([]);
     expect(outcome.preview.skipped).toEqual([
       // Numbered as players read a Black move.
@@ -160,13 +162,13 @@ describe('previewImportAction', () => {
       id: taimanov,
       name: 'Taimanovas',
       version: 1,
-      added: { chapters: 1, moves: 2, annotated: 0 },
+      added: { variations: 1, moves: 2, annotated: 0 },
     });
     expect(outcome.preview.refusal).toBeNull();
     expect((await stored(taimanov, gabija)).repertoire.version).toBe(1);
   });
 
-  it('lists the existing chapter a merge gives a namesake, old title and new (R-159)', async () => {
+  it('lists the existing variation a merge gives a namesake, old title and new (R-159)', async () => {
     const { gabija } = await cast();
     const caroKann = await seedRepertoire(testDb(), 'gabija@example.lt', {
       pgn: '1. e4 c6 2. d4 d5 3. Bd3 dxe4 4. Bxe4 Nf6 *',
@@ -202,7 +204,7 @@ describe('previewImportAction', () => {
       }),
     );
     expect(outcome.preview.refusal).toBe('pgn.nothingToAdd');
-    expect(outcome.preview.chapters).toEqual([]);
+    expect(outcome.preview.variations).toEqual([]);
     expect(outcome.preview.skipped).toEqual([
       // A White move takes one dot and a space.
       { game: 1, reason: 'pgn.secondAnswer', moveText: '1. e4' },
@@ -212,7 +214,7 @@ describe('previewImportAction', () => {
       id: london,
       name: 'Londonas',
       version: 1,
-      added: { chapters: 0, moves: 0, annotated: 0 },
+      added: { variations: 0, moves: 0, annotated: 0 },
     });
   });
 
@@ -224,7 +226,7 @@ describe('previewImportAction', () => {
     );
     expect(outcome.preview.refusal).toBeNull();
     // 1. c4 is a second answer to 1. e4 within the file itself (R-54).
-    expect(outcome.preview.chapters).toHaveLength(1);
+    expect(outcome.preview.variations).toHaveLength(1);
   });
 
   it('refuses a repertoire of the other side and one that is not hers', async () => {
@@ -265,7 +267,7 @@ describe('previewImportAction', () => {
       { refusal: { reason: 'pgn.tooManyGames', limit: 200 } },
     ],
     [
-      'variations nested deeper than 64',
+      'sidelines nested deeper than 64',
       `1. e4 ${'(1. d4 '.repeat(65)}${')'.repeat(65)} *`,
       { refusal: { reason: 'pgn.tooDeep', limit: 64 } },
     ],
@@ -321,7 +323,9 @@ describe('confirmImportAction', () => {
       `select id from repertoires where name = 'Sicilietiška'`,
     );
     const { id } = z.object({ id: z.uuid() }).parse(rows[0]);
-    expect(outcome).toEqual({ redirectedTo: `/repertoires/${id}?chapter=c1` });
+    expect(outcome).toEqual({
+      redirectedTo: `/repertoires/${id}?variation=c1`,
+    });
     const loaded = await stored(id, gabija);
     expect(loaded.repertoire.side).toBe('black');
     expect(loaded.graph).toEqual(graphOf(SICILIANS_WITH_BROKEN, 'black'));
@@ -356,7 +360,7 @@ describe('confirmImportAction', () => {
     expect(await repertoireCount()).toBe(3);
   });
 
-  it('adds the games to an existing repertoire after its chapters', async () => {
+  it('adds the games to an existing repertoire after its variations', async () => {
     const { gabija, taimanov } = await cast();
     actAs(gabija);
     const outcome = await outcomeOf(
@@ -366,19 +370,19 @@ describe('confirmImportAction', () => {
         target: { kind: 'existing', id: taimanov, version: 1 },
       }),
     );
-    // It opens on the first chapter the import added (screen note).
+    // It opens on the first variation the import added (screen note).
     expect(outcome).toEqual({
-      redirectedTo: `/repertoires/${taimanov}?chapter=c2`,
+      redirectedTo: `/repertoires/${taimanov}?variation=c2`,
     });
     const loaded = await stored(taimanov, gabija);
     expect(loaded.repertoire.version).toBe(2);
-    expect(loaded.graph.chapters.map((c) => c.id)).toEqual(['c1', 'c2']);
+    expect(loaded.graph.variations.map((c) => c.id)).toEqual(['c1', 'c2']);
     const before = graphOf(TAIMANOV, 'black');
     expect(loaded.graph.moves).toHaveLength(before.moves.length + 2);
     expect(await repertoireCount()).toBe(3);
   });
 
-  it('adds the comments and NAGs of a file whose moves are all there, adding no chapter (R-175, R-176)', async () => {
+  it('adds the comments and NAGs of a file whose moves are all there, adding no variation (R-175, R-176)', async () => {
     const { gabija, london } = await cast();
     actAs(gabija);
     const outcome = await outcomeOf(
@@ -388,14 +392,14 @@ describe('confirmImportAction', () => {
         target: { kind: 'existing', id: london, version: 1 },
       }),
     );
-    // No chapter added, so it opens on the repertoire itself.
+    // No variation added, so it opens on the repertoire itself.
     expect(outcome).toEqual({ redirectedTo: `/repertoires/${london}` });
     const loaded = await stored(london, gabija);
     expect(loaded.repertoire.version).toBe(2);
-    expect(loaded.graph.chapters).toEqual(graphOf(LONDON).chapters);
+    expect(loaded.graph.variations).toEqual(graphOf(LONDON).variations);
     const move = (san: string) =>
       loaded.graph.moves.find(
-        (m) => m.san === san && m.chapters.includes('c1'),
+        (m) => m.san === san && m.variations.includes('c1'),
       );
     // The existing comment stays (R-176); the others are added.
     expect(move('d4')?.comment).toBe('Solid');

@@ -73,7 +73,7 @@ const download = (id: string): Promise<Response> =>
 
 // The tree as the export round trip must keep it (export-pgn.test.ts).
 const canonical = (graph: RepertoireGraph): string[] => {
-  const ids = graph.chapters.map((c) => c.id);
+  const ids = graph.variations.map((c) => c.id);
   return graph.moves
     .map((m) =>
       JSON.stringify([
@@ -82,7 +82,7 @@ const canonical = (graph: RepertoireGraph): string[] => {
         m.arrows,
         m.circles,
         m.comment,
-        m.chapters.map((c) => ids.indexOf(c)).sort(),
+        m.variations.map((c) => ids.indexOf(c)).sort(),
       ]),
     )
     .sort();
@@ -145,7 +145,7 @@ describe('the PGN download (R-96, decision 13)', () => {
     expect(canonical(stored).join()).toContain('The main line');
   });
 
-  it('keeps arrows, comments and shared chapters through the round trip', async () => {
+  it('keeps arrows, comments and shared variations through the round trip', async () => {
     const { rokas } = await cast();
     const london = await seedRepertoire(testDb(), 'rokas@example.lt', {
       pgn: LONDON,
@@ -155,17 +155,17 @@ describe('the PGN download (R-96, decision 13)', () => {
     actAs(rokas);
     const stored = await storedGraph(london, rokas.id);
     expect(stored.moves.some((m) => m.arrows.length > 0)).toBe(true);
-    expect(stored.moves.some((m) => m.chapters.length > 1)).toBe(true);
+    expect(stored.moves.some((m) => m.variations.length > 1)).toBe(true);
     expect(await reimported(await download(london), 'white')).toEqual(
       canonical(stored),
     );
   });
 
-  it('titles the chapters by their opening names (decision 14)', async () => {
+  it('titles the variations by their opening names (decision 14)', async () => {
     const { rokas, taimanov } = await cast();
     actAs(rokas);
     const eco = ecoOf(
-      (await storedGraph(taimanov, rokas.id)).chapters[0]?.nameSource,
+      (await storedGraph(taimanov, rokas.id)).variations[0]?.nameSource,
     );
     expect(ecoName(eco)).toMatch(/^Sicilian Defense/u);
     const pgn = await (await download(taimanov)).text();

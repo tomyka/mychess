@@ -3,7 +3,7 @@
  * file-system routes under `src/app`; this is the one place code names them.
  */
 import {
-  chapterIdSchema,
+  variationIdSchema,
   sideSchema,
   type LearnFocus,
   type Side,
@@ -205,49 +205,58 @@ export const readAssignedManageQuery = (
   forkOpen: flag.parse(params[FORK_PARAM]),
 });
 
-/** The query parameter a repertoire's page opens on a chapter by. */
-const CHAPTER_PARAM = 'chapter';
+/** The query parameter a repertoire's page opens on a variation by. */
+const VARIATION_PARAM = 'variation';
 
-/** One repertoire's page, opened on one of its chapters. */
-export const repertoireChapterRoute = (id: string, chapterId: string): string =>
-  `${repertoireRoute(id)}?${CHAPTER_PARAM}=${encodeURIComponent(chapterId)}`;
+/** One repertoire's page, opened on one of its variations. */
+export const repertoireVariationRoute = (
+  id: string,
+  variationId: string,
+): string =>
+  `${repertoireRoute(id)}?${VARIATION_PARAM}=${encodeURIComponent(variationId)}`;
 
-/** An assigned repertoire's page, opened on one of its chapters (R-270). */
-export const assignedChapterRoute = (id: string, chapterId: string): string =>
-  `${assignedRepertoirePath(id)}?${CHAPTER_PARAM}=${encodeURIComponent(chapterId)}`;
+/** An assigned repertoire's page, opened on one of its variations (R-270). */
+export const assignedVariationRoute = (
+  id: string,
+  variationId: string,
+): string =>
+  `${assignedRepertoirePath(id)}?${VARIATION_PARAM}=${encodeURIComponent(variationId)}`;
 
 /**
- * A repertoire page's query, own or assigned: the chapter it opens on, a well-formed id
- * given once, else null (the chapter list opens, R-275).
+ * A repertoire page's query, own or assigned: the variation it opens on, a well-formed id
+ * given once, else null (the variation list opens, R-275).
  */
 export const readRepertoireQuery = (
   params: SearchParams,
-): { readonly chapterId: string | null } => {
-  const chapter = chapterIdSchema.safeParse(params[CHAPTER_PARAM]);
-  return { chapterId: chapter.success ? chapter.data : null };
+): { readonly variationId: string | null } => {
+  const variation = variationIdSchema.safeParse(params[VARIATION_PARAM]);
+  return { variationId: variation.success ? variation.data : null };
 };
 
 /**
- * A repertoire page's URL (`href`, absolute) as a path, its `?chapter=`
- * set to `chapterId` or dropped for null, the rest kept: what the page
- * writes to the browser's history as a chapter opens and closes (R-277).
+ * A repertoire page's URL (`href`, absolute) as a path, its `?variation=`
+ * set to `variationId` or dropped for null, the rest kept: what the page
+ * writes to the browser's history as a variation opens and closes (R-277).
  */
-export const chapterUrl = (href: string, chapterId: string | null): string => {
+export const variationUrl = (
+  href: string,
+  variationId: string | null,
+): string => {
   const url = new URL(href);
-  if (chapterId === null) url.searchParams.delete(CHAPTER_PARAM);
-  else url.searchParams.set(CHAPTER_PARAM, chapterId);
+  if (variationId === null) url.searchParams.delete(VARIATION_PARAM);
+  else url.searchParams.set(VARIATION_PARAM, variationId);
   return `${url.pathname}${url.search}${url.hash}`;
 };
 
 /**
- * The chapter a repertoire page's URL search names, read as the page reads
- * its query: a repeated `chapter` is a list, which names none.
+ * The variation a repertoire page's URL search names, read as the page reads
+ * its query: a repeated `variation` is a list, which names none.
  */
-export const chapterInUrl = (search: string): string | null => {
-  const given = new URLSearchParams(search).getAll(CHAPTER_PARAM);
+export const variationInUrl = (search: string): string | null => {
+  const given = new URLSearchParams(search).getAll(VARIATION_PARAM);
   return readRepertoireQuery({
-    [CHAPTER_PARAM]: given.length > 1 ? given : given[0],
-  }).chapterId;
+    [VARIATION_PARAM]: given.length > 1 ? given : given[0],
+  }).variationId;
 };
 
 /** One repertoire's PGN download. */
@@ -278,18 +287,18 @@ export const trainingPath = (
 ): string =>
   `${ROUTES.training}?mode=${mode}${repertoireId === undefined ? '' : `&r=${encodeURIComponent(repertoireId)}`}`;
 
-/** The learn pass over one chapter of a repertoire (R-272). */
+/** The learn pass over one variation of a repertoire (R-272). */
 export const learnPath = (
   repertoireId: string,
   focus: Omit<LearnFocus, 'repertoireId'>,
 ): string =>
-  `${trainingPath('learn', repertoireId)}&${CHAPTER_PARAM}=${encodeURIComponent(focus.chapterId)}`;
+  `${trainingPath('learn', repertoireId)}&${VARIATION_PARAM}=${encodeURIComponent(focus.variationId)}`;
 
 const trainingQuerySchema = z.object({
   mode: z.enum(['review', 'learn']).catch('review'),
   r: z.uuid().optional().catch(undefined),
-  /** A chapter id, as the repertoire page's `?chapter=` takes one. */
-  [CHAPTER_PARAM]: chapterIdSchema.optional().catch(undefined),
+  /** A variation id, as the repertoire page's `?variation=` takes one. */
+  [VARIATION_PARAM]: variationIdSchema.optional().catch(undefined),
 });
 
 /**
@@ -301,20 +310,24 @@ type TrainingQueryScope =
   | { readonly kind: 'all' }
   | { readonly kind: 'repertoire'; readonly repertoireId: string };
 
-/** The focus the URL names: learn only, in the scoped repertoire, with a chapter. */
+/** The focus the URL names: learn only, in the scoped repertoire, with a variation. */
 function focusOf(
   mode: TrainingMode,
   repertoireId: string | undefined,
-  chapterId: string | undefined,
+  variationId: string | undefined,
 ): LearnFocus | null {
-  if (mode !== 'learn' || repertoireId === undefined || chapterId === undefined)
+  if (
+    mode !== 'learn' ||
+    repertoireId === undefined ||
+    variationId === undefined
+  )
     return null;
-  return { repertoireId, chapterId };
+  return { repertoireId, variationId };
 }
 
 /**
  * The training page's query, as trainingPath and learnPath write it
- * (R-142, R-272): an unknown mode is a review; a bad `r` or chapter is
+ * (R-142, R-272): an unknown mode is a review; a bad `r` or variation is
  * dropped. The loader still checks the repertoire is one the player
  * trains.
  */
@@ -323,14 +336,14 @@ export function readTrainingQuery(params: SearchParams): {
   readonly scope: TrainingQueryScope;
   readonly focus: LearnFocus | null;
 } {
-  const { mode, r, chapter } = trainingQuerySchema.parse(params);
+  const { mode, r, variation } = trainingQuerySchema.parse(params);
   return {
     mode,
     scope:
       r === undefined
         ? { kind: 'all' }
         : { kind: 'repertoire', repertoireId: r },
-    focus: focusOf(mode, r, chapter),
+    focus: focusOf(mode, r, variation),
   };
 }
 

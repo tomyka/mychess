@@ -31,7 +31,7 @@ const card = (id: string, teaching = false): RepertoireCardData => ({
   side: 'black',
   splitKey: START_KEY,
   opening: null,
-  chapters: 1,
+  variations: 1,
   moves: 1,
   facts: {
     kind: 'own',
@@ -47,7 +47,7 @@ const card = (id: string, teaching = false): RepertoireCardData => ({
           mastered: false,
         },
         due: 0,
-        action: { kind: 'learn', chapterId: 'c1' },
+        action: { kind: 'learn', variationId: 'c1' },
       },
 });
 
@@ -69,7 +69,7 @@ describe('todayPage', () => {
     due: 0,
     minutes: 0,
     nextDue: null,
-    learn: { repertoireId: 'r-1', chapterId: 'c1' },
+    learn: { repertoireId: 'r-1', variationId: 'c1' },
   };
   const OFFER = { id: 'f1', name: 'Kita', coachName: 'Rimantas', daysLeft: 3 };
 

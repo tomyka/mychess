@@ -11,7 +11,7 @@ import { learningOn, pageTraining, standingsOnly } from './test-training';
 const ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
 const a = MESSAGES.assignment;
 const GRAPH = graphOf(LONDON);
-const EMPTY: RepertoireGraph = { side: 'white', chapters: [], moves: [] };
+const EMPTY: RepertoireGraph = { side: 'white', variations: [], moves: [] };
 
 /** 64% learned: 16 of 25 own moves. */
 const STANDING = {
@@ -19,7 +19,7 @@ const STANDING = {
   mastered: false,
 };
 
-/** `due` moves due, and today's chapter used when `limitReached`. */
+/** `due` moves due, and today's variation used when `limitReached`. */
 function trained(due: number, limitReached = false): RepertoireTraining {
   return pageTraining(
     {
@@ -31,13 +31,16 @@ function trained(due: number, limitReached = false): RepertoireTraining {
   );
 }
 
-/** Today's chapters used, the repertoire's chapters a day being `chaptersPerDay`. */
-const limited = (chaptersPerDay: number): RepertoireTraining =>
+/** Today's variations used, the repertoire's variations a day being `variationsPerDay`. */
+const limited = (variationsPerDay: number): RepertoireTraining =>
   pageTraining(
     {
       repertoireId: ID,
       counts: { due: 0 },
-      learning: learningOn(GRAPH, { chaptersPerDay, started: chaptersPerDay }),
+      learning: learningOn(GRAPH, {
+        variationsPerDay,
+        started: variationsPerDay,
+      }),
     },
     STANDING,
   );
@@ -94,8 +97,8 @@ describe('SummaryLine (spec, Summary row)', () => {
     // The share learned draws its bar on a desktop only (R-256).
     const bar = learned.parentElement?.querySelector('.bg-learned');
     expect(bar?.closest('.lg\\:block')?.className).toContain('hidden');
-    // Side and chapters are not repeated (the board and "Ch 1/6" say them).
-    expect(screen.queryByText(/chapter|White|Black/u)).toBeNull();
+    // Side and variations are not repeated (the board and "Ch 1/6" say them).
+    expect(screen.queryByText(/variation|White|Black/u)).toBeNull();
   });
 
   it('draws Review filled, the page’s one primary button, compact and 44px high (R-264, R-275)', () => {
@@ -157,15 +160,15 @@ describe('SummaryLine (spec, Summary row)', () => {
     expect(screen.queryByText(/due/u)).toBeNull();
   });
 
-  it('has no button with nothing due: Learn chapter is the chapter’s (R-272, R-275)', () => {
+  it('has no button with nothing due: Learn variation is the variation’s (R-272, R-275)', () => {
     renderLine({ training: trained(0) });
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
-  it('says the daily limit is reached, in chapters, beside Review (decision 11, R-269)', () => {
+  it('says the daily limit is reached, in variations, beside Review (decision 11, R-269)', () => {
     renderLine({ training: trained(2, true) });
     expect(
-      screen.getByText(/Daily limit reached: 1 chapter a day\./u),
+      screen.getByText(/Daily limit reached: 1 variation a day\./u),
     ).toBeDefined();
     expect(href(MESSAGES.training.repertoire.limitSettings)).toBe(
       '/settings#training',
@@ -173,10 +176,10 @@ describe('SummaryLine (spec, Summary row)', () => {
     expect(href('Review 2')).toBe(`/training?mode=review&r=${ID}`);
   });
 
-  it('says the daily limit in one short line with a Change link on a desktop, in Learn chapter’s words for a chapter refused today, the full sentence on a phone (R-256)', () => {
+  it('says the daily limit in one short line with a Change link on a desktop, in Learn variation’s words for a variation refused today, the full sentence on a phone (R-256)', () => {
     renderLine({ training: trained(2, true) });
     const short = screen.getByText(
-      new RegExp(`^${MESSAGES.training.chapter.noneLeftToday}\\.`, 'u'),
+      new RegExp(`^${MESSAGES.training.variation.noneLeftToday}\\.`, 'u'),
     );
     expect(short.className.split(/\s+/u)).toEqual(
       expect.arrayContaining(['hidden', 'lg:block']),
@@ -192,25 +195,29 @@ describe('SummaryLine (spec, Summary row)', () => {
 
   it('says the short line for review only', () => {
     renderLine({ training: limited(0) });
-    expect(screen.getByText(/^Review only: no new chapters\./u)).toBeDefined();
+    expect(
+      screen.getByText(/^Review only: no new variations\./u),
+    ).toBeDefined();
   });
 
-  it('names the repertoire’s own chapters a day as the limit (R-238, R-269)', () => {
+  it('names the repertoire’s own variations a day as the limit (R-238, R-269)', () => {
     renderLine({ training: limited(3) });
     expect(
-      screen.getByText(/Daily limit reached: 3 chapters a day\./u),
+      screen.getByText(/Daily limit reached: 3 variations a day\./u),
     ).toBeDefined();
     cleanup();
     renderLine({ training: limited(1) });
     expect(
-      screen.getByText(/Daily limit reached: 1 chapter a day\./u),
+      screen.getByText(/Daily limit reached: 1 variation a day\./u),
     ).toBeDefined();
   });
 
-  it('says review only when the repertoire’s chapters a day is 0 (R-269)', () => {
+  it('says review only when the repertoire’s variations a day is 0 (R-269)', () => {
     renderLine({ training: limited(0) });
     expect(
-      screen.getByText(/Review only: no chapters a day for this repertoire\./u),
+      screen.getByText(
+        /Review only: no variations a day for this repertoire\./u,
+      ),
     ).toBeDefined();
     expect(href(MESSAGES.training.repertoire.limitSettings)).toBe(
       '/settings#training',
@@ -292,7 +299,7 @@ describe('SummaryLine: the assigned status strip', () => {
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
-  it('keeps the status strip in a repertoire without chapters, with no row', () => {
+  it('keeps the status strip in a repertoire without variations, with no row', () => {
     renderLine({
       training: trained(4),
       assignment: assignment(),

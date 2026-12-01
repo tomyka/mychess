@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { JSX } from 'react';
-import type { ChapterNames } from '../../../lib/chapter-label';
+import type { VariationNames } from '../../../lib/variation-label';
 import {
   importIntoRoute,
   repertoireManageRoute,
@@ -39,13 +39,13 @@ export interface RepertoireScreenProps {
   readonly graph: RepertoireGraph;
   /** The viewer's Personal notes by move key (R-21). */
   readonly notes: Readonly<Record<string, string>>;
-  /** What titles the chapters (decision 17, R-158). */
-  readonly names: ChapterNames;
+  /** What titles the variations (decision 17, R-158). */
+  readonly names: VariationNames;
   /**
-   * The chapter to open, in the chapter view (a link from an import); null
-   * or unknown opens the chapter list (R-275).
+   * The variation to open, in the variation view (a link from an import); null
+   * or unknown opens the variation list (R-275).
    */
-  readonly chapterId?: string | null;
+  readonly variationId?: string | null;
   /** Every coach's notes on it, read-only (R-107). */
   readonly coachNotes: readonly OwnerCoachNote[];
   /** On a fork, the notes it kept from the coach who assigned it (R-47). */
@@ -54,7 +54,7 @@ export interface RepertoireScreenProps {
   readonly training?: RepertoireTraining | null;
 }
 
-/** A repertoire without chapters: play the first move, or add games from PGN. */
+/** A repertoire without variations: play the first move, or add games from PGN. */
 function EmptyRepertoire({
   id,
   building,
@@ -103,7 +103,7 @@ function coachNotesOn(
 }
 
 /**
- * What the owner puts in the panel: the builder's chapter and comment
+ * What the owner puts in the panel: the builder's variation and comment
  * fields, and the coaches' notes and the Personal note under each move.
  * The repertoire's actions are on its Repertoire screen (R-226).
  */
@@ -182,7 +182,7 @@ export function RepertoireScreen(props: RepertoireScreenProps): JSX.Element {
     graph: props.graph,
     version: repertoire.version,
     side: repertoire.side,
-    chapterId: props.chapterId,
+    variationId: props.variationId,
     names: props.names,
     save: (edit) =>
       editRepertoireAction({ repertoireId: repertoire.id, ...edit }),

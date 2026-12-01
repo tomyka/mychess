@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { importPgn } from '../pgn/import-pgn';
 import type { MoveChanges } from './changes';
 import {
-  nextChapterId,
+  nextVariationId,
   type Arrow,
-  type ChapterNameSource,
+  type VariationNameSource,
   type Circle,
   type Side,
 } from './graph';
 import {
   arrowSchema,
-  chapterIdSchema,
-  chapterNameSourceSchema,
+  variationIdSchema,
+  variationNameSourceSchema,
   circleSchema,
   marksInputSchema,
   moveChangesSchema,
@@ -25,13 +25,13 @@ const ok =
   (value: unknown) =>
     schema.safeParse(value).success;
 
-describe('chapterIdSchema', () => {
-  it.each(['c1', 'c12', 'c999'])('reads the chapter id %s', (id) => {
-    expect(chapterIdSchema.parse(id)).toBe(id);
+describe('variationIdSchema', () => {
+  it.each(['c1', 'c12', 'c999'])('reads the variation id %s', (id) => {
+    expect(variationIdSchema.parse(id)).toBe(id);
   });
 
-  it('reads the ids nextChapterId makes', () => {
-    expect(ok(chapterIdSchema)(nextChapterId([{ id: 'c41' }]))).toBe(true);
+  it('reads the ids nextVariationId makes', () => {
+    expect(ok(variationIdSchema)(nextVariationId([{ id: 'c41' }]))).toBe(true);
   });
 
   it.each([
@@ -44,7 +44,7 @@ describe('chapterIdSchema', () => {
     ['too long', `c${'1'.repeat(20)}`],
     ['no string', 7],
   ])('refuses an id %s', (_, id) => {
-    expect(ok(chapterIdSchema)(id)).toBe(false);
+    expect(ok(variationIdSchema)(id)).toBe(false);
   });
 });
 
@@ -61,8 +61,8 @@ describe('repertoire schemas', () => {
     [{ kind: 'eco', eco: 'B33' }],
     [{ kind: 'header', name: 'Sveshnikov' }],
     [{ kind: 'index', number: 1 }],
-  ])('accepts the chapter name source %j', (source) => {
-    const parsed: ChapterNameSource = chapterNameSourceSchema.parse(source);
+  ])('accepts the variation name source %j', (source) => {
+    const parsed: VariationNameSource = variationNameSourceSchema.parse(source);
     expect(parsed).toEqual(source);
   });
 
@@ -71,8 +71,8 @@ describe('repertoire schemas', () => {
     [{ kind: 'index', number: 1.5 }],
     [{ kind: 'eco', name: 'B33' }],
     [{ kind: 'other', name: 'x' }],
-  ])('refuses the chapter name source %j', (source) => {
-    expect(ok(chapterNameSourceSchema)(source)).toBe(false);
+  ])('refuses the variation name source %j', (source) => {
+    expect(ok(variationNameSourceSchema)(source)).toBe(false);
   });
 
   it('reads an arrow and a circle on real squares in a mark colour', () => {
@@ -126,7 +126,7 @@ describe('repertoireGraphSchema', () => {
   );
   if (!imported.ok) throw new Error(imported.refusal.reason);
   const g = imported.value.graph;
-  const chapter = g.chapters[0];
+  const variation = g.variations[0];
   const move = g.moves[0];
 
   it('parses a graph importPgn made, stored as JSON', () => {
@@ -140,13 +140,16 @@ describe('repertoireGraphSchema', () => {
   it.each([
     ['a bad side', { ...g, side: 'red' }],
     [
-      'a chapter without a root',
-      { ...g, chapters: [{ ...chapter, rootKey: '' }] },
+      'a variation without a root',
+      { ...g, variations: [{ ...variation, rootKey: '' }] },
     ],
-    ['a chapter without an id', { ...g, chapters: [{ ...chapter, id: '' }] }],
     [
-      'a chapter with a bad name source',
-      { ...g, chapters: [{ ...chapter, nameSource: { kind: 'x' } }] },
+      'a variation without an id',
+      { ...g, variations: [{ ...variation, id: '' }] },
+    ],
+    [
+      'a variation with a bad name source',
+      { ...g, variations: [{ ...variation, nameSource: { kind: 'x' } }] },
     ],
     ['a move without a from key', { ...g, moves: [{ ...move, from: '' }] }],
     ['a move without a to key', { ...g, moves: [{ ...move, to: '' }] }],
@@ -174,10 +177,10 @@ describe('repertoireGraphSchema', () => {
       { ...g, moves: [{ ...move, nags: [1.5] }] },
     ],
     [
-      'a move with an empty chapter id',
-      { ...g, moves: [{ ...move, chapters: [''] }] },
+      'a move with an empty variation id',
+      { ...g, moves: [{ ...move, variations: [''] }] },
     ],
-    ['no moves list', { side: g.side, chapters: g.chapters }],
+    ['no moves list', { side: g.side, variations: g.variations }],
   ])('refuses %s', (_name, value) => {
     expect(ok(repertoireGraphSchema)(value)).toBe(false);
   });
@@ -198,7 +201,7 @@ describe('repertoireGraphSchema: a graph stored before NAGs (R-175)', () => {
 });
 
 describe('moveChangesSchema', () => {
-  const link = { moveKey: 'k', chapterId: 'c1' };
+  const link = { moveKey: 'k', variationId: 'c1' };
   const row = { added: [link], removed: [], commentsChanged: 2 };
 
   it('parses a stored row', () => {
@@ -222,8 +225,8 @@ describe('moveChangesSchema', () => {
       { ...row, added: [{ ...link, moveKey: '' }] },
     ],
     [
-      'a link without a chapter',
-      { ...row, removed: [{ ...link, chapterId: '' }] },
+      'a link without a variation',
+      { ...row, removed: [{ ...link, variationId: '' }] },
     ],
     ['no added list', { removed: [], commentsChanged: 0 }],
     ['null', null],

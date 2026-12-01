@@ -5,9 +5,9 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  chapterRows,
-  openChapter,
-} from '../../../../../../../test/chapter-list';
+  variationRows,
+  openVariation,
+} from '../../../../../../../test/variation-list';
 import { outOfOrder } from '../../../../../../../test/dom-order';
 import {
   graphOf,
@@ -63,14 +63,14 @@ const DATA: SharedRepertoirePage = {
   isFork: false,
 };
 
-/** Renders the view and opens its first chapter from the list (R-275). */
+/** Renders the view and opens its first variation from the list (R-275). */
 function renderView(data: SharedRepertoirePage = DATA): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <SharedRepertoireView data={data} />
     </NextIntlClientProvider>,
   );
-  if (data.graph.chapters.length > 0) openChapter();
+  if (data.graph.variations.length > 0) openVariation();
 }
 
 const forward = () => {
@@ -180,14 +180,14 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     expect(screen.getByText(s.tag)).toBeDefined();
   });
 
-  it('starts the scroller with the chapter’s head: the summary row left it for the top bar', () => {
+  it('starts the scroller with the variation’s head: the summary row left it for the top bar', () => {
     renderView();
     const scroller = document.querySelector('[data-panel-scroller]');
     const head = scroller?.firstElementChild;
     expect(
       head?.contains(
         screen.getByRole('button', {
-          name: MESSAGES.repertoires.chapters.all,
+          name: MESSAGES.repertoires.variations.all,
         }),
       ),
     ).toBe(true);
@@ -198,7 +198,7 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     ).toBe(true);
   });
 
-  it('opens on the chapter list, first in the scroller (R-275)', () => {
+  it('opens on the variation list, first in the scroller (R-275)', () => {
     render(
       <NextIntlClientProvider locale="en" messages={MESSAGES}>
         <SharedRepertoireView data={DATA} />
@@ -206,7 +206,7 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     );
     const scroller = document.querySelector('[data-panel-scroller]');
     expect(
-      scroller?.firstElementChild?.contains(chapterRows()[0] ?? null),
+      scroller?.firstElementChild?.contains(variationRows()[0] ?? null),
     ).toBe(true);
     expect(document.querySelector('[data-moves]')).toBeNull();
   });
@@ -244,7 +244,7 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     expect(document.querySelectorAll('textarea')).toHaveLength(0);
   });
 
-  it('shows the chapter intro at the root, and no coach note there: it belongs to a move', () => {
+  it('shows the variation intro at the root, and no coach note there: it belongs to a move', () => {
     renderView();
     expect(screen.getByText('The London')).toBeDefined();
     expect(noteCard()).toBeNull();
@@ -339,7 +339,7 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     expect(document.querySelector('[data-note="personal"]')).toBeNull();
   });
 
-  it('goes to a move the chapter has, played on the board; no typed move (R-240)', () => {
+  it('goes to a move the variation has, played on the board; no typed move (R-240)', () => {
     renderView();
     expect(screen.queryByLabelText(MESSAGES.board.moveInput.label)).toBeNull();
     boardMove('d2', 'd4');
@@ -348,11 +348,13 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     expect(current()).toBe('d5');
   });
 
-  it('changes nothing for a move the chapter lacks', () => {
+  it('changes nothing for a move the variation lacks', () => {
     renderView();
     boardMove('e2', 'e4');
     // The repertoire is the player's; the coach cannot change it (R-42).
-    expect(screen.getByText(MESSAGES.coach.shared.notInChapter)).toBeDefined();
+    expect(
+      screen.getByText(MESSAGES.coach.shared.notInVariation),
+    ).toBeDefined();
     expect(
       screen.queryByText(MESSAGES.repertoires.board.notInRepertoire),
     ).toBeNull();
@@ -363,8 +365,8 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     expect(server.save).not.toHaveBeenCalled();
   });
 
-  it('shows a repertoire without chapters as empty, with no note field', () => {
-    renderView({ ...DATA, graph: { ...DATA.graph, chapters: [] } });
+  it('shows a repertoire without variations as empty, with no note field', () => {
+    renderView({ ...DATA, graph: { ...DATA.graph, variations: [] } });
     expect(
       screen.getByText(MESSAGES.repertoires.panel.emptyBrowse),
     ).toBeDefined();

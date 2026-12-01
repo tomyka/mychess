@@ -32,8 +32,8 @@ const ACTION = `${TONAL_BUTTON} relative z-10 self-start`;
 
 /**
  * The card's one button (R-243, R-273): Review N, with the count its action
- * carries, or Learn 1 chapter, whose learn session the server gives the
- * repertoire's chapter in progress, else its next; none otherwise. The
+ * carries, or Learn 1 variation, whose learn session the server gives the
+ * repertoire's variation in progress, else its next; none otherwise. The
  * domain decides the action (todayAction): it is null for a paused
  * assignment, and teaching material has no training at all.
  */
@@ -51,7 +51,7 @@ function CardAction({
   const label =
     action.kind === 'review'
       ? t('review', { count: action.count })
-      : t('learnChapter');
+      : t('learnVariation');
   return (
     <Link
       href={trainingPath(action.kind, id)}

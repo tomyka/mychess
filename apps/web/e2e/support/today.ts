@@ -51,7 +51,7 @@ export const todayRow = (
 ): Locator => repertoireCard(todayList(page, messages), name);
 
 /**
- * A card's one button (R-243, R-273): "Review n", or "Learn 1 chapter"
+ * A card's one button (R-243, R-273): "Review n", or "Learn 1 variation"
  * when no `review` count is given.
  */
 export const rowAction = (
@@ -62,7 +62,7 @@ export const rowAction = (
   row.getByRole('link', {
     name:
       review === undefined
-        ? messages.repertoireCard.learnChapter
+        ? messages.repertoireCard.learnVariation
         : format(messages.repertoireCard.review, { count: String(review) }),
     exact: true,
   });

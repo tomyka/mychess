@@ -1,7 +1,7 @@
 /**
  * Where a player stands on a repertoire, as their coach sees it: each
  * player move in exactly one state (R-151), counted for the repertoire, each
- * chapter and each of its lines (R-152), with Mastered (R-56, R-178) on
+ * variation and each of its lines (R-152), with Mastered (R-56, R-178) on
  * each and the share learned (R-177).
  * Reviews of moves the graph does not hold (dormant) never count.
  */
@@ -10,11 +10,11 @@ import {
   isPlayerMove,
   moveKey,
   playerKeys,
-  type Chapter,
+  type Variation,
   type RepertoireGraph,
   type RepertoireMove,
 } from '../repertoire/graph';
-import { chapterWalks, type ChapterWalk } from '../repertoire/walk';
+import { variationWalks, type VariationWalk } from '../repertoire/walk';
 import { moveState, type MoveState, type TrackedReview } from './move-state';
 import { mastered } from './progress';
 
@@ -27,21 +27,21 @@ export interface Standing {
 }
 
 /**
- * One line of a chapter, written from where it leaves the chapter's trunk
- * and numbered from the chapter root, with its signs (R-268):
+ * One line of a variation, written from where it leaves the variation's trunk
+ * and numbered from the variation root, with its signs (R-268):
  * "… 5. a4! Bf5".
  */
 export interface LineProgress extends Standing {
   readonly text: string;
 }
 
-export interface ChapterProgress extends Standing {
-  readonly chapter: Chapter;
+export interface VariationProgress extends Standing {
+  readonly variation: Variation;
   readonly lines: readonly LineProgress[];
 }
 
 export interface RepertoireProgress extends Standing {
-  readonly chapters: readonly ChapterProgress[];
+  readonly variations: readonly VariationProgress[];
 }
 
 /** How many player moves the counts cover, in every state. */
@@ -74,7 +74,7 @@ interface Reading {
 }
 
 /**
- * A progress (the repertoire's, a chapter's or a line's) as its bare
+ * A progress (the repertoire's, a variation's or a line's) as its bare
  * standing: the counts and Mastered alone, for a caller that keeps them
  * apart from the drill-down.
  */
@@ -124,30 +124,30 @@ export function repertoireStanding(
   return keysStanding(allPlayerKeys(graph), { reviews, now });
 }
 
-function chapterProgress(
+function variationProgress(
   graph: RepertoireGraph,
-  chapter: Chapter,
-  walk: ChapterWalk,
+  variation: Variation,
+  walk: VariationWalk,
   reading: Reading,
-): ChapterProgress {
+): VariationProgress {
   const paths = walk
     .paths()
     .filter((path) => playerKeysOf(graph, path).length > 0);
-  const texts = lineTextsFromTrunk(paths, numbering(chapter.rootKey));
+  const texts = lineTextsFromTrunk(paths, numbering(variation.rootKey));
   const lines = paths.map((path, index): LineProgress => ({
     text: texts[index] ?? '',
     ...keysStanding(playerKeysOf(graph, path), reading),
   }));
   return {
-    chapter,
+    variation,
     ...keysStanding(playerKeysOf(graph, walk.moves()), reading),
     lines,
   };
 }
 
 /**
- * The drill-down of R-152: the repertoire, each chapter in order, and each
- * line of the chapter's tree (`paths`, linear in the chapter's size) that
+ * The drill-down of R-152: the repertoire, each variation in order, and each
+ * line of the variation's tree (`paths`, linear in the variation's size) that
  * holds a player move.
  */
 export function progressOf(
@@ -156,11 +156,11 @@ export function progressOf(
   now: Date,
 ): RepertoireProgress {
   const reading = { reviews, now };
-  const walks = chapterWalks(graph);
+  const walks = variationWalks(graph);
   return {
     ...keysStanding(allPlayerKeys(graph), reading),
-    chapters: graph.chapters.map((c) =>
-      chapterProgress(graph, c, walks(c.id), reading),
+    variations: graph.variations.map((c) =>
+      variationProgress(graph, c, walks(c.id), reading),
     ),
   };
 }

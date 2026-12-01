@@ -11,7 +11,10 @@ import {
 } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { chapterRows, openChapter } from '../../../../../test/chapter-list';
+import {
+  variationRows,
+  openVariation,
+} from '../../../../../test/variation-list';
 import { outOfOrder } from '../../../../../test/dom-order';
 import { graphOf, LONDON } from '../../../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../../../i18n/catalogue';
@@ -100,7 +103,7 @@ const DATA: AssignedRepertoirePage = {
 };
 
 /**
- * Renders the view and opens its first chapter from the list it opens on
+ * Renders the view and opens its first variation from the list it opens on
  * (R-275); `onList` leaves it on the list.
  */
 function renderView(
@@ -109,8 +112,8 @@ function renderView(
   { onList = false }: { readonly onList?: boolean } = {},
 ): void {
   renderOnList(over, training);
-  const { chapters } = over.graph ?? DATA.graph;
-  if (!onList && chapters.length > 0) openChapter();
+  const { variations } = over.graph ?? DATA.graph;
+  if (!onList && variations.length > 0) openVariation();
 }
 
 function renderOnList(
@@ -259,11 +262,11 @@ describe('AssignedView (R-21, R-102)', () => {
     expect(screen.queryByRole('link', { name: /^Review/u })).toBeNull();
     expect(screen.queryByRole('link', { name: /^Learn/u })).toBeNull();
     forward();
-    expect(screen.queryByText(/Learn chapter/u)).toBeNull();
+    expect(screen.queryByText(/Learn variation/u)).toBeNull();
   });
 
-  it('keeps each chapter’s progress in the chapter list while paused (R-228, R-275)', () => {
-    const [first] = GRAPH.chapters.map((chapter) => chapter.id);
+  it('keeps each variation’s progress in the variation list while paused (R-228, R-275)', () => {
+    const [first] = GRAPH.variations.map((variation) => variation.id);
     renderView(
       { paused: true },
       standingsOnly(STANDING, {
@@ -275,7 +278,7 @@ describe('AssignedView (R-21, R-102)', () => {
       { onList: true },
     );
     expect(
-      within(chapterRows()[0] ?? document.body).getByText(
+      within(variationRows()[0] ?? document.body).getByText(
         '70% learned · 3 due',
       ),
     ).toBeDefined();
@@ -310,7 +313,7 @@ describe('AssignedView (R-21, R-102)', () => {
     expect(screen.getByRole('region', { name: a.changes.title })).toBeDefined();
   });
 
-  it('places its panel: the summary, the changes, the chapter, the moves, Learn chapter below lg, then the player’s own note', () => {
+  it('places its panel: the summary, the changes, the variation, the moves, Learn variation below lg, then the player’s own note', () => {
     renderView(
       { changes: { added: [], removed: [], commentsChanged: 2 } },
       pageTraining(
@@ -331,7 +334,7 @@ describe('AssignedView (R-21, R-102)', () => {
           name: `1. d4, ${MESSAGES.repertoires.moves.hasComment}`,
         }),
         // The bar's copy first, then the one under the move list.
-        screen.getAllByRole('link', { name: 'Learn chapter (5)' })[1] ??
+        screen.getAllByRole('link', { name: 'Learn variation (5)' })[1] ??
           document.body,
         screen.getByRole('button', { name: MESSAGES.repertoires.note.label }),
       ]),
@@ -343,13 +346,13 @@ describe('AssignedView (R-21, R-102)', () => {
     expect(screen.queryByRole('region', { name: a.changes.title })).toBeNull();
   });
 
-  it('says a move the chapter lacks is the coach’s to change, and leads to the copy (#320)', () => {
+  it('says a move the variation lacks is the coach’s to change, and leads to the copy (#320)', () => {
     renderView();
     expect(screen.queryByRole('link', { name: a.fork.label })).toBeNull();
     // No typed move on an assigned repertoire (R-240): a board move.
     expect(screen.queryByLabelText(MESSAGES.board.moveInput.label)).toBeNull();
     boardMove('e2', 'e4');
-    expect(screen.getByText(a.notInChapter)).toBeDefined();
+    expect(screen.getByText(a.notInVariation)).toBeDefined();
     expect(
       screen.queryByText(MESSAGES.repertoires.board.notInRepertoire),
     ).toBeNull();
@@ -359,8 +362,8 @@ describe('AssignedView (R-21, R-102)', () => {
     ).toBe(`/repertoires/assigned/${ID}/manage?fork=1`);
   });
 
-  it('shows a repertoire without chapters as empty, with no note', () => {
-    renderView({ graph: { ...GRAPH, chapters: [] } });
+  it('shows a repertoire without variations as empty, with no note', () => {
+    renderView({ graph: { ...GRAPH, variations: [] } });
     expect(
       screen.getByText(MESSAGES.repertoires.panel.emptyBrowse),
     ).toBeDefined();

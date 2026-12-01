@@ -112,15 +112,15 @@ describe('the training tables', () => {
   });
 });
 
-describe("a repertoire's own chapters a day (R-238, R-269)", () => {
+describe("a repertoire's own variations a day (R-238, R-269)", () => {
   let repertoireId = '';
 
-  const insertNumber = (playerId: string, chaptersPerDay: number) =>
+  const insertNumber = (playerId: string, variationsPerDay: number) =>
     client.query(
       `insert into repertoire_training_settings
-         (player_id, repertoire_id, chapters_per_day, updated_at)
+         (player_id, repertoire_id, variations_per_day, updated_at)
        values ($1, $2, $3, now())`,
-      [playerId, repertoireId, chaptersPerDay],
+      [playerId, repertoireId, variationsPerDay],
     );
 
   const numbers = async (): Promise<number> => {
@@ -148,7 +148,7 @@ describe("a repertoire's own chapters a day (R-238, R-269)", () => {
 
   it.each([-1, 6])('refuses %i', async (n) => {
     await expect(insertNumber('p', n)).rejects.toThrow(
-      /repertoire_training_settings_chapters_per_day_check/,
+      /repertoire_training_settings_variations_per_day_check/,
     );
   });
 
@@ -161,7 +161,7 @@ describe("a repertoire's own chapters a day (R-238, R-269)", () => {
     await insertAccount('q');
     await client.query(
       `insert into repertoire_training_settings
-         (player_id, repertoire_id, chapters_per_day, updated_at)
+         (player_id, repertoire_id, variations_per_day, updated_at)
        values ('q', $1, 3, now())`,
       [repertoireId],
     );
@@ -202,19 +202,19 @@ describe("a repertoire's own chapters a day (R-238, R-269)", () => {
 });
 
 describe('the training settings on accounts', () => {
-  it('defaults to sessions of 20 and 1 chapter a day (R-269)', async () => {
+  it('defaults to sessions of 20 and 1 variation a day (R-269)', async () => {
     await insertAccount('p');
     const { rows } = await client.query(
-      'select session_size, chapters_per_day from accounts',
+      'select session_size, variations_per_day from accounts',
     );
-    expect(rows).toEqual([{ session_size: 20, chapters_per_day: 1 }]);
+    expect(rows).toEqual([{ session_size: 20, variations_per_day: 1 }]);
   });
 
   it.each([
     ['session_size', 9, /accounts_session_size_check/],
     ['session_size', 101, /accounts_session_size_check/],
-    ['chapters_per_day', -1, /accounts_chapters_per_day_check/],
-    ['chapters_per_day', 6, /accounts_chapters_per_day_check/],
+    ['variations_per_day', -1, /accounts_variations_per_day_check/],
+    ['variations_per_day', 6, /accounts_variations_per_day_check/],
   ] as const)('refuses %s %i', async (column, value, check) => {
     await insertAccount('p');
     await expect(
@@ -225,8 +225,8 @@ describe('the training settings on accounts', () => {
   it.each([
     ['session_size', 10],
     ['session_size', 100],
-    ['chapters_per_day', 0],
-    ['chapters_per_day', 5],
+    ['variations_per_day', 0],
+    ['variations_per_day', 5],
   ] as const)('accepts %s %i', async (column, value) => {
     await insertAccount('p');
     await client.query(`update accounts set ${column} = $1`, [value]);

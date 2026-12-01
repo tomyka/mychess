@@ -158,10 +158,10 @@ const shownEnd = (s: ReviewDrillState): Pick<Asked, 'key' | 'last'> =>
 /** The position on the board. */
 export const shownKey = (s: ReviewDrillState): string => shownEnd(s).key;
 
-/** The item asked: its repertoire and chapter. */
+/** The item asked: its repertoire and variation. */
 const itemIds = (s: ReviewDrillState): ItemIds => ({
   repertoireId: s.shown?.item.repertoireId,
-  chapterId: s.shown?.line.chapterId,
+  variationId: s.shown?.line.variationId,
 });
 
 /**

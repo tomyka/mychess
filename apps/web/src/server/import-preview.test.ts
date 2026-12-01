@@ -62,11 +62,11 @@ async function preview(text: string, into?: string): Promise<ImportPreview> {
   return outcome.preview;
 }
 
-/** The chapter titles a preview of `text` shows. */
+/** The variation titles a preview of `text` shows. */
 const titles = async (
   text: string,
   into?: string,
-): Promise<readonly string[]> => (await preview(text, into)).chapters;
+): Promise<readonly string[]> => (await preview(text, into)).variations;
 
 const graphOf = (text: string): RepertoireGraph => {
   const imported = importPgn(text, 'black');
@@ -98,10 +98,10 @@ beforeEach(() => {
   server.mayAdd.mockReset().mockResolvedValue({ ok: true, value: undefined });
 });
 
-describe('previewImport chapter titles (R-158)', () => {
+describe('previewImport variation titles (R-158)', () => {
   const upload = [ADVANCE, CLASSICAL, TWO_KNIGHTS].join('\n\n');
 
-  it('tells apart the chapters a file brings that share a name', async () => {
+  it('tells apart the variations a file brings that share a name', async () => {
     const shared = [BISHOP, CLASSICAL, WING].join('\n\n');
     expect(await titles(shared)).toEqual([
       'Caro-Kann Defense (B12, 3.\u00A0Bd3)',
@@ -118,7 +118,7 @@ describe('previewImport chapter titles (R-158)', () => {
     ]);
   });
 
-  it('titles a merge’s new chapters as the merged repertoire names them', async () => {
+  it('titles a merge’s new variations as the merged repertoire names them', async () => {
     ownsRepertoireOf(BISHOP);
     // Alone, the 2. a3 line would be plain; beside the repertoire's
     // 3. Bd3 line it is told apart.
@@ -134,14 +134,14 @@ describe('previewImport what the file holds', () => {
     ownsRepertoireOf([CLASSICAL, BISHOP].join('\n\n'));
     const merged = await preview(ADVANCE, INTO);
     expect(merged.summary).toEqual((await preview(ADVANCE)).summary);
-    expect(merged.summary.chapters).toBe(1);
+    expect(merged.summary.variations).toBe(1);
   });
 
   it('counts the file even when nothing in it can be added (R-115)', async () => {
     ownsRepertoireOf([ADVANCE, CLASSICAL].join('\n\n'));
     const merged = await preview(ADVANCE, INTO);
     expect(merged.refusal).toBe('pgn.nothingToAdd');
-    expect(merged.summary).toMatchObject({ chapters: 1, moves: 8 });
+    expect(merged.summary).toMatchObject({ variations: 1, moves: 8 });
   });
 
   it('suggests the name from the Event every game shares, for a merge too', async () => {
@@ -171,23 +171,23 @@ describe('previewImport what the file holds', () => {
   });
 });
 
-describe('previewImport renamed chapters (R-159)', () => {
+describe('previewImport renamed variations (R-159)', () => {
   /** The 3. Bd3 line, told apart at `move` from the 2. a3 line it gains. */
   const bishopRenamed = (move: string) => ({
     from: 'Caro-Kann Defense',
     to: `Caro-Kann Defense (B12, ${move})`,
   });
 
-  it('lists an existing chapter a merge gives a namesake, old title and new', async () => {
+  it('lists an existing variation a merge gives a namesake, old title and new', async () => {
     ownsRepertoireOf(BISHOP);
     expect((await preview(WING, INTO)).renamed).toEqual([
       bishopRenamed('2.\u00A0d4'),
     ]);
   });
 
-  it('leaves out the existing chapters whose title stays', async () => {
+  it('leaves out the existing variations whose title stays', async () => {
     // The Classical keeps its own name; the 3. Bd3 line's move is where it
-    // parts from every other chapter, the Classical's 3. Nc3 included.
+    // parts from every other variation, the Classical's 3. Nc3 included.
     ownsRepertoireOf([CLASSICAL, BISHOP].join('\n\n'));
     expect((await preview(WING, INTO)).renamed).toEqual([
       bishopRenamed('3.\u00A0Bd3'),
@@ -259,8 +259,8 @@ describe('previewImport added comments and NAGs (R-175, R-176)', () => {
     ownsRepertoireOf(ADVANCE);
     const p = await preview(ANNOTATED_ADVANCE, INTO);
     expect(p.refusal).toBeNull();
-    expect(p.chapters).toEqual([]);
-    expect(p.target?.added).toEqual({ chapters: 0, moves: 0, annotated: 3 });
+    expect(p.variations).toEqual([]);
+    expect(p.target?.added).toEqual({ variations: 0, moves: 0, annotated: 3 });
     expect(p.annotations).toEqual([
       { move: '3. e5', comment: 'Space' },
       { move: '3... Bf5 ⩲', comment: null },
@@ -277,7 +277,7 @@ describe('previewImport added comments and NAGs (R-175, R-176)', () => {
     // $146 ("novelty") has no glyph: listing 3. e5 would show nothing new.
     expect(p.annotations).toEqual([{ move: '3... Bf5 ⩲', comment: null }]);
     // The count says what the list shows.
-    expect(p.target?.added).toEqual({ chapters: 0, moves: 0, annotated: 1 });
+    expect(p.target?.added).toEqual({ variations: 0, moves: 0, annotated: 1 });
     expect(p.refusal).toBeNull();
     const only = await preview('1. e4 c6 2. d4 d5 3. e5 $146 *', INTO);
     expect(only.annotations).toEqual([]);
@@ -291,7 +291,7 @@ describe('previewImport added comments and NAGs (R-175, R-176)', () => {
     const p = await preview(ANNOTATED_ADVANCE, INTO);
     expect(p.refusal).toBe('pgn.nothingToAdd');
     expect(p.annotations).toEqual([]);
-    expect(p.target?.added).toEqual({ chapters: 0, moves: 0, annotated: 0 });
+    expect(p.target?.added).toEqual({ variations: 0, moves: 0, annotated: 0 });
   });
 
   it('lists none for a new repertoire: its comments come with its moves', async () => {

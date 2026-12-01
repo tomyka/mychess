@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { importPgn } from '../pgn/import-pgn';
 import { moveKey, type RepertoireGraph, type Side } from '../repertoire/graph';
-import { chapterWalks } from '../repertoire/walk';
-import { chapterKeysOf, scopeKeys } from './scope';
+import { variationWalks } from '../repertoire/walk';
+import { variationKeysOf, scopeKeys } from './scope';
 import { trackedIn } from './training';
 
 function graph(pgn: string, side: Side): RepertoireGraph {
@@ -50,18 +50,18 @@ describe('trackedIn', () => {
   });
 });
 
-describe('chapterKeysOf', () => {
+describe('variationKeysOf', () => {
   const twoLines = graph(
     '1. e4 e5 2. Nf3 Nc6 (2... d6 3. d4) 3. Bc4 *',
     'white',
   );
-  const twoLinesChapter = twoLines.chapters[0]?.id ?? '';
+  const twoLinesVariation = twoLines.variations[0]?.id ?? '';
   const sanOf = (keys: readonly string[]): (string | undefined)[] =>
     keys.map((key) => key.split('|')[1]);
 
-  it("gives a chapter's own moves, in line order", () => {
-    const walk = chapterWalks(twoLines)(twoLinesChapter);
-    expect(sanOf(chapterKeysOf(twoLines, walk))).toEqual([
+  it("gives a variation's own moves, in line order", () => {
+    const walk = variationWalks(twoLines)(twoLinesVariation);
+    expect(sanOf(variationKeysOf(twoLines, walk))).toEqual([
       'e4',
       'Nf3',
       'Bc4',
@@ -73,22 +73,26 @@ describe('chapterKeysOf', () => {
       '1. d4 Nf6 (1... e6 2. c4 Nf6 3. Nc3) 2. c4 e6 3. Nc3 *',
       'white',
     );
-    const id = transposing.chapters[0]?.id ?? '';
-    const keys = chapterKeysOf(transposing, chapterWalks(transposing)(id));
+    const id = transposing.variations[0]?.id ?? '';
+    const keys = variationKeysOf(transposing, variationWalks(transposing)(id));
     expect(sanOf(keys)).toEqual(['d4', 'c4', 'Nc3', 'c4']);
     expect(new Set(keys).size).toBe(keys.length);
   });
-  it('gives nothing for a chapter the graph does not hold', () => {
-    expect(chapterKeysOf(twoLines, chapterWalks(twoLines)('nope'))).toEqual([]);
+  it('gives nothing for a variation the graph does not hold', () => {
+    expect(variationKeysOf(twoLines, variationWalks(twoLines)('nope'))).toEqual(
+      [],
+    );
   });
-  it("is what scopeKeys gives for the chapter's scope", () => {
+  it("is what scopeKeys gives for the variation's scope", () => {
     expect(
       scopeKeys({
-        kind: 'chapter',
+        kind: 'variation',
         graph: twoLines,
-        chapterId: twoLinesChapter,
+        variationId: twoLinesVariation,
       }),
-    ).toEqual(chapterKeysOf(twoLines, chapterWalks(twoLines)(twoLinesChapter)));
+    ).toEqual(
+      variationKeysOf(twoLines, variationWalks(twoLines)(twoLinesVariation)),
+    );
   });
 });
 

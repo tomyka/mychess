@@ -23,13 +23,13 @@ const { db, client } = useTestDatabase();
 const NOW = new Date('2026-10-20T09:00:00Z');
 const LATER = new Date('2026-10-21T09:00:00Z');
 
-const LIMITS = { sessionSize: 40, chaptersPerDay: 0, learnArrows: false };
+const LIMITS = { sessionSize: 40, variationsPerDay: 0, learnArrows: false };
 
 /** The limits with each repertoire's own number as `own` gives it. */
 const saved = (
   own: readonly (readonly [string, number | null])[] = [],
   limits = LIMITS,
-): PlayerTrainingSettings => ({ ...limits, ownChaptersPerDay: new Map(own) });
+): PlayerTrainingSettings => ({ ...limits, ownVariationsPerDay: new Map(own) });
 
 const accountRow = async (id: string): Promise<unknown> =>
   (await client.query('select updated_at from accounts where id = $1', [id]))
@@ -40,7 +40,7 @@ const ownNumbers = async (playerId: string) =>
   new Map(
     (await trainingSettings(db, playerId)).repertoires.map((r) => [
       r.id,
-      r.chaptersPerDay,
+      r.variationsPerDay,
     ]),
   );
 
@@ -56,30 +56,30 @@ describe('trainingSettings: the limits (R-62, R-205, R-269)', () => {
     await seedPlayer(db, 'p', 'p@example.lt');
   });
 
-  it('gives a fresh account the defaults, 1 chapter a day, arrows on, and no repertoires', async () => {
+  it('gives a fresh account the defaults, 1 variation a day, arrows on, and no repertoires', async () => {
     expect(await trainingSettings(db, 'p')).toEqual({
       settings: DEFAULT_TRAINING_SETTINGS,
       repertoires: [],
     });
     expect(DEFAULT_TRAINING_SETTINGS.learnArrows).toBe(true);
-    expect(DEFAULT_TRAINING_SETTINGS.chaptersPerDay).toBe(1);
+    expect(DEFAULT_TRAINING_SETTINGS.variationsPerDay).toBe(1);
   });
 
-  it('stores 5 chapters a day, the most (R-269)', async () => {
+  it('stores 5 variations a day, the most (R-269)', async () => {
     await saveTrainingSettings(
       db,
       'p',
-      saved([], { ...LIMITS, chaptersPerDay: 5 }),
+      saved([], { ...LIMITS, variationsPerDay: 5 }),
       NOW,
     );
-    expect((await trainingSettings(db, 'p')).settings.chaptersPerDay).toBe(5);
+    expect((await trainingSettings(db, 'p')).settings.variationsPerDay).toBe(5);
   });
 
-  it('refuses 6 chapters a day at the table, saving nothing', async () => {
+  it('refuses 6 variations a day at the table, saving nothing', async () => {
     const failed = saveTrainingSettings(
       db,
       'p',
-      saved([], { ...LIMITS, chaptersPerDay: 6 }),
+      saved([], { ...LIMITS, variationsPerDay: 6 }),
       NOW,
     );
     await expect(failed).rejects.toThrow();
@@ -196,17 +196,23 @@ describe('trainingSettings and saveTrainingSettings: each repertoire (R-238)', (
         name: 'Su terminu',
         side: 'white',
         paused: false,
-        chaptersPerDay: null,
+        variationsPerDay: null,
       },
       {
         id: open,
         name: 'Be termino',
         side: 'white',
         paused: true,
-        chaptersPerDay: 4,
+        variationsPerDay: 4,
       },
-      { id: a, name: 'A', side: 'white', paused: false, chaptersPerDay: null },
-      { id: b, name: 'B', side: 'white', paused: false, chaptersPerDay: 0 },
+      {
+        id: a,
+        name: 'A',
+        side: 'white',
+        paused: false,
+        variationsPerDay: null,
+      },
+      { id: b, name: 'B', side: 'white', paused: false, variationsPerDay: 0 },
     ]);
     expect(read.repertoires.map((r) => r.id)).toEqual(
       (await trainingEntries(db, 'p')).map((e) => e.repertoire.id),
@@ -217,7 +223,7 @@ describe('trainingSettings and saveTrainingSettings: each repertoire (R-238)', (
     await assignToP(await repertoireOf('c', 'C'));
     const statements = await statementsOf(() => trainingSettings(db, 'p'));
     expect(statements.join('\n')).not.toMatch(
-      /"(chapters|repertoire_moves|move_chapters|reviews|review_results)"/,
+      /"(variations|repertoire_moves|move_variations|reviews|review_results)"/,
     );
     expect(statements.join('\n')).toMatch(/"repertoire_training_settings"/);
   });
@@ -309,7 +315,7 @@ describe('trainingSettings and saveTrainingSettings: each repertoire (R-238)', (
           [b, 4],
           [a, 99],
         ],
-        { ...LIMITS, chaptersPerDay: 2 },
+        { ...LIMITS, variationsPerDay: 2 },
       ),
       LATER,
     );
@@ -317,13 +323,13 @@ describe('trainingSettings and saveTrainingSettings: each repertoire (R-238)', (
     expect(await trainingSettings(db, 'p')).toEqual({
       settings: LIMITS,
       repertoires: [
-        { id: a, name: 'A', side: 'white', paused: false, chaptersPerDay: 3 },
+        { id: a, name: 'A', side: 'white', paused: false, variationsPerDay: 3 },
         {
           id: b,
           name: 'B',
           side: 'white',
           paused: false,
-          chaptersPerDay: null,
+          variationsPerDay: null,
         },
       ],
     });

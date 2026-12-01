@@ -28,7 +28,7 @@ const REVIEW: CardTraining = {
 };
 const LEARN: CardTraining = {
   ...IDLE,
-  action: { kind: 'learn', chapterId: 'c1' },
+  action: { kind: 'learn', variationId: 'c1' },
 };
 
 /** An own card named `name`, its id the name, of `opening` (none by default). */
@@ -43,7 +43,7 @@ const card = (
   side,
   splitKey: START_KEY,
   opening,
-  chapters: 1,
+  variations: 1,
   moves: 12,
   facts: {
     kind: 'own',

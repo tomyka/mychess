@@ -59,7 +59,7 @@ const own = (
   id,
   name,
   side: 'white',
-  chapters: 1,
+  variations: 1,
   moves: 5,
   graph: ITALIAN,
   updatedAt: NOW,
@@ -73,7 +73,7 @@ const CARO_KANN: AssignedAccountRepertoire = {
   id: 'x',
   name: 'Caro-Kann',
   side: 'black',
-  chapters: 2,
+  variations: 2,
   moves: 30,
   graph: emptyGraph('black'),
   coachName: 'R. Vaitkus',
@@ -138,7 +138,7 @@ describe('cardsOf', () => {
       side: 'white',
       splitKey: splitPosition(ITALIAN),
       opening: 'Italian Game',
-      chapters: 1,
+      variations: 1,
       moves: 5,
       facts: {
         kind: 'own',
@@ -166,7 +166,7 @@ describe('cardsOf', () => {
       id: 'x',
       name: 'Caro-Kann',
       side: 'black',
-      chapters: 2,
+      variations: 2,
       moves: 30,
       splitKey: START_KEY,
     });
@@ -180,13 +180,13 @@ describe('cardsOf', () => {
 
   it('carries a row’s standing, due and action as the card’s training, nothing else (R-273)', () => {
     const learn = row('a', {
-      action: { kind: 'learn', chapterId: 'c1' },
+      action: { kind: 'learn', variationId: 'c1' },
     });
     const [card] = cardsOf([own('a', 'Alpha')], [learn]);
     expect(card?.training).toEqual({
       standing: STANDING,
       due: 0,
-      action: { kind: 'learn', chapterId: 'c1' },
+      action: { kind: 'learn', variationId: 'c1' },
     });
   });
 });

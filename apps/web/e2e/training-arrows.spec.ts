@@ -32,11 +32,11 @@ import {
   arrow,
   catalan,
   italian,
-  startChapter,
+  startVariation,
   stat,
 } from './support/training-cast';
 
-/** The Catalan's first chapter's White moves, 1.d4 to 21.Rdc1. */
+/** The Catalan's first variation's White moves, 1.d4 to 21.Rdc1. */
 const CATALAN_FIRST = 21;
 
 /** The coach's comments on 3.Bc4 and 4.c3 (fixtures/italiskoji.pgn). */
@@ -57,8 +57,8 @@ test('D-M1 arrows off (R-205): Dovydas learns blind: no arrow, a right move lear
     name: CATALAN,
   });
   const drill: Drill = { page, messages: en, books: [catalan], isMobile };
-  // The first chapter, whole (R-269).
-  await startChapter(page, 0, CATALAN_FIRST);
+  // The first variation, whole (R-269).
+  await startVariation(page, 0, CATALAN_FIRST);
   // The first new move: asked without its arrow.
   await expect(arrow(page)).toHaveCount(0);
   const first = await answer(drill);
@@ -103,14 +103,14 @@ async function rokasLearnsAssigned(coach: Page, cast: Cast): Promise<Page> {
   });
   await assignTo(coach, en, { target: ROKAS });
   await setTrainingLimits(rokas, en, {
-    chaptersPerDay: 5,
+    variationsPerDay: 5,
     learnArrows: false,
   });
   await rokas.goto('/');
   await rokas.getByRole('link', { name: ITALIAN, exact: true }).click();
   await expect(rokas).toHaveURL(/\/repertoires\/assigned\//);
-  // The Pianissimo, the first chapter: its eight White moves.
-  await startChapter(rokas, 0, 8);
+  // The Pianissimo, the first variation: its eight White moves.
+  await startVariation(rokas, 0, 8);
   return rokas;
 }
 

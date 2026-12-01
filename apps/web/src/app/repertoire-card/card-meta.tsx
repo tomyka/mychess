@@ -85,7 +85,9 @@ export function CardMeta({
   const format = useFormatter();
   const date = useDeadline((day) => shortDateFormat(day, now));
   const { facts } = card;
-  const size = fact(t('meta', { chapters: card.chapters, moves: card.moves }));
+  const size = fact(
+    t('meta', { variations: card.variations, moves: card.moves }),
+  );
   const parts =
     facts.kind === 'assigned'
       ? [...assignedParts(t, date, facts), size]

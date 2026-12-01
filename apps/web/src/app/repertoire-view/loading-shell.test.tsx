@@ -25,7 +25,7 @@ describe('RepertoireLoadingShell', () => {
     );
   });
 
-  it('has the chapter list’s bar, the page it becomes: an empty board row keeping its height, no card under the board (R-275)', () => {
+  it('has the variation list’s bar, the page it becomes: an empty board row keeping its height, no card under the board (R-275)', () => {
     renderShell();
     const row = document.querySelector('[data-board-row]');
     expect(row?.textContent).toBe('');

@@ -2,7 +2,7 @@ import { moveKey } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import type { AssignmentFacts } from './assignment';
 import {
-  CHAPTER_NAME_MAX,
+  VARIATION_NAME_MAX,
   COMMENT_MAX,
   PERSONAL_NOTE_MAX,
   REPERTOIRE_ISSUES,
@@ -19,7 +19,7 @@ import {
   canViewRepertoire,
   assignedScope,
   canWritePersonalNote,
-  chapterNameSchema,
+  variationNameSchema,
   commentSchema,
   ownScope,
   personalNoteSchema,
@@ -39,7 +39,7 @@ describe('the limits', () => {
   it('are the spec numbers', () => {
     expect([
       REPERTOIRE_NAME_MAX,
-      CHAPTER_NAME_MAX,
+      VARIATION_NAME_MAX,
       COMMENT_MAX,
       PERSONAL_NOTE_MAX,
     ]).toEqual([80, 80, 2000, 2000]);
@@ -49,8 +49,8 @@ describe('the limits', () => {
     expect(REPERTOIRE_ISSUES).toEqual({
       nameBlank: 'repertoire.nameBlank',
       nameTooLong: 'repertoire.nameTooLong',
-      chapterNameBlank: 'chapter.nameBlank',
-      chapterNameTooLong: 'chapter.nameTooLong',
+      variationNameBlank: 'variation.nameBlank',
+      variationNameTooLong: 'variation.nameTooLong',
       commentTooLong: 'comment.tooLong',
       personalNoteTooLong: 'personalNote.tooLong',
       sideInvalid: 'repertoire.sideInvalid',
@@ -64,8 +64,8 @@ describe('the limits', () => {
   });
 });
 
-describe('repertoireNameSchema and chapterNameSchema', () => {
-  it.each([repertoireNameSchema, chapterNameSchema])(
+describe('repertoireNameSchema and variationNameSchema', () => {
+  it.each([repertoireNameSchema, variationNameSchema])(
     'trims a name',
     (schema) => {
       expect(schema.parse('  Londono sistema ')).toBe('Londono sistema');
@@ -76,14 +76,18 @@ describe('repertoireNameSchema and chapterNameSchema', () => {
     [repertoireNameSchema, '   ', REPERTOIRE_ISSUES.nameBlank],
     [repertoireNameSchema, '', REPERTOIRE_ISSUES.nameBlank],
     [repertoireNameSchema, 'x'.repeat(81), REPERTOIRE_ISSUES.nameTooLong],
-    [chapterNameSchema, '', REPERTOIRE_ISSUES.chapterNameBlank],
-    [chapterNameSchema, ' \t ', REPERTOIRE_ISSUES.chapterNameBlank],
-    [chapterNameSchema, 'x'.repeat(81), REPERTOIRE_ISSUES.chapterNameTooLong],
+    [variationNameSchema, '', REPERTOIRE_ISSUES.variationNameBlank],
+    [variationNameSchema, ' \t ', REPERTOIRE_ISSUES.variationNameBlank],
+    [
+      variationNameSchema,
+      'x'.repeat(81),
+      REPERTOIRE_ISSUES.variationNameTooLong,
+    ],
   ])('refuses with a catalogue key', (schema, value, key) => {
     expect(issue(schema.safeParse(value))).toBe(key);
   });
 
-  it.each([repertoireNameSchema, chapterNameSchema])(
+  it.each([repertoireNameSchema, variationNameSchema])(
     'takes one to 80 characters, counted after trimming',
     (schema) => {
       expect(schema.parse('x')).toBe('x');
@@ -93,7 +97,7 @@ describe('repertoireNameSchema and chapterNameSchema', () => {
 
   it('refuses what is not a string', () => {
     expect(repertoireNameSchema.safeParse(42).success).toBe(false);
-    expect(chapterNameSchema.safeParse(null).success).toBe(false);
+    expect(variationNameSchema.safeParse(null).success).toBe(false);
   });
 });
 
@@ -107,10 +111,10 @@ describe('isRepertoireNameRefusal', () => {
     ).toBe(true);
   });
 
-  it('is false for any other refusal, a chapter name’s included', () => {
+  it('is false for any other refusal, a variation name’s included', () => {
     for (const key of [
-      REPERTOIRE_ISSUES.chapterNameBlank,
-      REPERTOIRE_ISSUES.chapterNameTooLong,
+      REPERTOIRE_ISSUES.variationNameBlank,
+      REPERTOIRE_ISSUES.variationNameTooLong,
       REPERTOIRE_ISSUES.sideInvalid,
       REPERTOIRE_REFUSALS.stale,
       REPERTOIRE_REFUSALS.limit,

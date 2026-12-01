@@ -37,7 +37,7 @@ describe('importPgn', () => {
     const r = importPgn(two, 'black');
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.value.graph.chapters.map((c) => c.nameSource)).toEqual([
+    expect(r.value.graph.variations.map((c) => c.nameSource)).toEqual([
       { kind: 'eco', eco: 'C50' },
       { kind: 'eco', eco: 'C44' },
     ]);
@@ -46,18 +46,18 @@ describe('importPgn', () => {
     ]);
   });
 
-  it('builds one chapter per good game, sharing the moves they have in common', () => {
+  it('builds one variation per good game, sharing the moves they have in common', () => {
     const { graph, skipped } = imported(two);
     expect(skipped).toEqual([
       { game: 2, reason: 'pgn.illegalMove', san: 'Ke3' },
       { game: 3, reason: 'pgn.secondAnswer', san: 'd4', move: 3 },
     ]);
     expect(graph.side).toBe('white');
-    expect(graph.chapters.map((c) => [c.id, c.rootKey])).toEqual([
+    expect(graph.variations.map((c) => [c.id, c.rootKey])).toEqual([
       ['c1', START],
       ['c2', START],
     ]);
-    expect(graph.moves.map((m) => [m.san, m.chapters])).toEqual([
+    expect(graph.moves.map((m) => [m.san, m.variations])).toEqual([
       ['e4', ['c1', 'c2']],
       ['e5', ['c1', 'c2']],
       ['Nf3', ['c1', 'c2']],
@@ -86,7 +86,7 @@ describe('importPgn', () => {
     const { graph, skipped } = imported(
       '[Event "A"]\n\n1. e4 e5 *\n\n[Event "B"]\n\n1. d4 d5 *\n\n[Event "C"]\n\n1. e4 c5 *',
     );
-    expect(graph.chapters.map((c) => [c.id, c.nameSource])).toEqual([
+    expect(graph.variations.map((c) => [c.id, c.nameSource])).toEqual([
       ['c1', { kind: 'eco', eco: 'C20' }],
       ['c2', { kind: 'eco', eco: 'B20' }],
     ]);
@@ -155,24 +155,24 @@ describe('importPgn', () => {
     expect(importPgn(games(200), 'white').ok).toBe(true);
   });
 
-  it('uses the chapter intro and a FEN start', () => {
+  it('uses the variation intro and a FEN start', () => {
     const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
     const r = importPgn(
       `[FEN "${fen}"]\n\n{ From e4 } 1... c5 2. Nf3 *`,
       'white',
     );
-    expect(r.ok && r.value.graph.chapters[0]).toEqual(
+    expect(r.ok && r.value.graph.variations[0]).toEqual(
       expect.objectContaining({ intro: 'From e4', rootKey: positionKey(fen) }),
     );
   });
 
-  it('names a chapter by the opening of its main line, else by header', () => {
+  it('names a variation by the opening of its main line, else by header', () => {
     const najdorf = '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6';
     const { graph } = imported(
       `[Event "Mine"]\n\n${najdorf} 6. Be3 (6. Bg5 e6) *\n\n[Event "Odd"]\n${AFTER_E4_E5_TAG}\n\n2. a3 c5 *`,
       'black',
     );
-    expect(graph.chapters.map((c) => c.nameSource)).toEqual([
+    expect(graph.variations.map((c) => c.nameSource)).toEqual([
       { kind: 'eco', eco: 'B90' },
       { kind: 'header', name: 'Odd' },
     ]);
@@ -180,35 +180,37 @@ describe('importPgn', () => {
 
   it('classifies a transposition by position', () => {
     const { graph } = imported('1. Nf3 d5 2. d4 Nf6 3. c4 e6 4. Nc3 *');
-    expect(graph.chapters.map((c) => c.nameSource)).toEqual([
+    expect(graph.variations.map((c) => c.nameSource)).toEqual([
       { kind: 'eco', eco: 'D37' },
     ]);
   });
 
-  it('does not classify a chapter that starts from a set-up position', () => {
+  it('does not classify a variation that starts from a set-up position', () => {
     const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
     const { graph } = imported(`[FEN "${fen}"]\n\n1... c5 *`);
-    expect(graph.chapters.map((c) => c.nameSource)).toEqual([
+    expect(graph.variations.map((c) => c.nameSource)).toEqual([
       { kind: 'index', number: 1 },
     ]);
     // 1. Nf3 from the standard start is an ECO line; after 1. e4 e5 it is not one.
     const afterE5 =
       'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
     expect(
-      imported(`[FEN "${afterE5}"]\n\n2. Nf3 *`).graph.chapters.map(
+      imported(`[FEN "${afterE5}"]\n\n2. Nf3 *`).graph.variations.map(
         (c) => c.nameSource,
       ),
     ).toEqual([{ kind: 'index', number: 1 }]);
-    expect(imported('1. Nf3 *').graph.chapters[0]?.nameSource.kind).toBe('eco');
+    expect(imported('1. Nf3 *').graph.variations[0]?.nameSource.kind).toBe(
+      'eco',
+    );
   });
 
-  it('names a game no header names by its chapter number', () => {
+  it('names a game no header names by its variation number', () => {
     const { graph } = imported(
       // Games from a set-up position are not classified, so the taxonomy
       // names neither game.
       `[Event "Same"]\n${AFTER_E4_E5_TAG}\n\n2. a3 Nc6 *\n\n[Event "Same"]\n${AFTER_E4_E5_TAG}\n\n2. a3 c5 *`,
     );
-    expect(graph.chapters.map((c) => [c.intro, c.nameSource])).toEqual([
+    expect(graph.variations.map((c) => [c.intro, c.nameSource])).toEqual([
       [null, { kind: 'index', number: 1 }],
       [null, { kind: 'index', number: 2 }],
     ]);
@@ -247,8 +249,8 @@ describe('importPgn', () => {
       { game: 1, reason: 'pgn.unreadable' },
       { game: 2, reason: 'pgn.invalidFen' },
       { game: 3, reason: 'pgn.noMoves' },
-      { game: 4, reason: 'pgn.unbalancedVariation' },
-      { game: 5, reason: 'pgn.variationWithoutMove' },
+      { game: 4, reason: 'pgn.unbalancedSideline' },
+      { game: 5, reason: 'pgn.sidelineWithoutMove' },
       { game: 7, reason: 'pgn.secondAnswer', san: 'e4', move: 1 },
       { game: 8, reason: 'pgn.secondAnswer', san: 'c4', move: 1 },
     ]);
@@ -274,7 +276,7 @@ describe('importPgn', () => {
       { game: 2, reason: 'pgn.unreadable' },
       { game: 4, reason: 'pgn.unreadable' },
     ]);
-    expect(graph.chapters.map((c) => c.nameSource)).toEqual([
+    expect(graph.variations.map((c) => c.nameSource)).toEqual([
       { kind: 'eco', eco: 'C20' },
       { kind: 'eco', eco: 'B20' },
     ]);
@@ -287,7 +289,7 @@ describe('importPgn', () => {
     );
     expect(graph.moves).toHaveLength(9);
     expect(
-      graph.moves.filter((m) => m.san === 'Nc3').map((m) => m.chapters),
+      graph.moves.filter((m) => m.san === 'Nc3').map((m) => m.variations),
     ).toEqual([['c1', 'c2']]);
   });
 
@@ -309,7 +311,7 @@ describe('importPgn', () => {
     ]);
   });
 
-  it('skips a variation hanging from a move below a second answer', () => {
+  it('skips a sideline hanging from a move below a second answer', () => {
     const { graph, skipped } = imported(
       '1. e4 (1. d4 d5 (1... Nf6 2. c4) 2. c4) e5 *',
     );
@@ -342,7 +344,7 @@ describe('importPgn', () => {
     expect(moves(transpositionFirst)).toEqual(moves(transpositionLast));
   });
 
-  it('keeps the variations beside a skipped answer', () => {
+  it('keeps the sidelines beside a skipped answer', () => {
     const { graph, skipped } = imported(
       '1. e4 e5 2. Nf3 (2. Bc4 Nf6) (2. d4 exd4) 2... Nc6 (2... d6) *',
       'black',
@@ -396,7 +398,7 @@ describe('importPgn', () => {
     expect(text.length).toBeLessThan(2 * 1024 * 1024);
     const r = importPgn(text, 'black');
     expect(r.ok && r.value.skipped).toEqual([]);
-    expect(r.ok && r.value.graph.chapters).toHaveLength(200);
+    expect(r.ok && r.value.graph.variations).toHaveLength(200);
     expect(r.ok && r.value.graph.moves.length).toBeGreaterThan(5000);
     // 5 games against 80 rather than 12 against 200: the growth is the
     // same proof, and repeated runs of the full file would take most of a
@@ -447,7 +449,7 @@ describe('importPgn: replaying moves into the graph', () => {
         circles: [],
         comment: null,
         nags: [],
-        chapters: ['c1'],
+        variations: ['c1'],
       },
       {
         from: AFTER_E4,
@@ -458,12 +460,12 @@ describe('importPgn: replaying moves into the graph', () => {
         circles: [],
         comment: null,
         nags: [],
-        chapters: ['c1'],
+        variations: ['c1'],
       },
     ]);
   });
 
-  it('branches a variation from the position before the move it replaces', () => {
+  it('branches a sideline from the position before the move it replaces', () => {
     const graph = clean('1. e4 e5 (1... c5 2. Nf3 d6) 2. Nf3 Nc6 *');
     expect(
       graph.moves.filter((m) => m.from === AFTER_E4).map((m) => m.san),
@@ -479,7 +481,7 @@ describe('importPgn: replaying moves into the graph', () => {
     ]);
   });
 
-  it('resumes the right branch after nested variations', () => {
+  it('resumes the right branch after nested sidelines', () => {
     const graph = clean(
       '1. e4 e5 (1... c5 2. Nf3 d6 (2... Nc6 3. d4) 3. d4) 2. Nf3 Nc6 *',
     );
@@ -507,8 +509,8 @@ describe('importPgn: replaying moves into the graph', () => {
     );
   });
 
-  it('lists a chapter once for a move it reaches twice', () => {
-    expect(only(clean('1. e4 (1. e4 c5) 1... e5 *'), 'e4').chapters).toEqual([
+  it('lists a variation once for a move it reaches twice', () => {
+    expect(only(clean('1. e4 (1. e4 c5) 1... e5 *'), 'e4').variations).toEqual([
       'c1',
     ]);
   });
@@ -541,13 +543,13 @@ describe('importPgn: replaying moves into the graph', () => {
     const graph = clean(
       '[SetUp "1"]\n[FEN "8/P7/8/8/8/8/8/k6K w - - 0 1"]\n\n1. a8Q *',
     );
-    expect(must(graph.chapters[0]).rootKey).toBe('8/P7/8/8/8/8/8/k6K w - -');
+    expect(must(graph.variations[0]).rootKey).toBe('8/P7/8/8/8/8/8/k6K w - -');
     expect(graph.moves.map((m) => m.san)).toEqual(['a8=Q+']);
   });
 
   it('tolerates spaces around a FEN header value', () => {
     const graph = clean('[FEN " 8/P7/8/8/8/8/8/k6K w - - 0 1 "] 1. a8=Q *');
-    expect(must(graph.chapters[0]).rootKey).toBe('8/P7/8/8/8/8/8/k6K w - -');
+    expect(must(graph.variations[0]).rootKey).toBe('8/P7/8/8/8/8/8/k6K w - -');
   });
 
   it('merges a FEN header root with the same position reached by moves', () => {
@@ -558,8 +560,8 @@ describe('importPgn: replaying moves into the graph', () => {
         '1... e5 *',
       ].join('\n'),
     );
-    expect(must(graph.chapters[1]).rootKey).toBe(AFTER_E4);
-    expect(only(graph, 'e5').chapters).toEqual(['c1', 'c2']);
+    expect(must(graph.variations[1]).rootKey).toBe(AFTER_E4);
+    expect(only(graph, 'e5').variations).toEqual(['c1', 'c2']);
   });
 
   it('reads past NAGs and suffix glyphs, which a move does not keep', () => {
@@ -604,7 +606,7 @@ describe('importPgn: arrows and circles (R-65)', () => {
     });
   });
 
-  it("gives marks before a variation's first move to that move", () => {
+  it("gives marks before a sideline's first move to that move", () => {
     const graph = clean('1. e4 ({[%cal Gc2c4]} 1. d4) *', 'black');
     expect(only(graph, 'd4').arrows).toEqual([
       { from: 'c2', to: 'c4', color: 'G' },
@@ -635,8 +637,8 @@ describe('importPgn: arrows and circles (R-65)', () => {
   });
 });
 
-describe('importPgn: the chapter intro (R-66)', () => {
-  const introOf = (text: string) => must(clean(text).chapters[0]).intro;
+describe('importPgn: the variation intro (R-66)', () => {
+  const introOf = (text: string) => must(clean(text).variations[0]).intro;
 
   it('keeps a comment before the first move as the intro', () => {
     expect(introOf('{ The Italian } 1. e4 e5 *')).toBe('The Italian');
@@ -657,26 +659,26 @@ describe('importPgn: the chapter intro (R-66)', () => {
 
   it('drops marks before the first move: there is no move to draw them on', () => {
     const graph = clean('{[%cal Ge2e4]} 1. e4 *');
-    expect(must(graph.chapters[0]).intro).toBeNull();
+    expect(must(graph.variations[0]).intro).toBeNull();
     expect(only(graph, 'e4')).toMatchObject({ arrows: [], circles: [] });
   });
 
-  it('keeps an intro per chapter, after a FEN start too', () => {
+  it('keeps an intro per variation, after a FEN start too', () => {
     const graph = clean(
       [
         '[Event "A"]\n\n{Open} 1. e4 *',
         '[Event "B"]\n[FEN "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"]\n\n{ From e4 } 1... c5 *',
       ].join('\n\n'),
     );
-    expect(graph.chapters.map((c) => c.intro)).toEqual(['Open', 'From e4']);
+    expect(graph.variations.map((c) => c.intro)).toEqual(['Open', 'From e4']);
   });
 });
 
-// Games from a set-up position are not classified, so these chapters keep the
+// Games from a set-up position are not classified, so these variations keep the
 // names their headers give.
 describe('importPgn: splitting and naming games', () => {
   const namesOf = (text: string, side: Side = 'white') =>
-    clean(text, side).chapters.map((c) => c.nameSource);
+    clean(text, side).variations.map((c) => c.nameSource);
   const header = (name: string) => ({ kind: 'header', name });
   const index = (number: number) => ({ kind: 'index', number });
 
@@ -701,17 +703,17 @@ describe('importPgn: splitting and naming games', () => {
       `[Event "A"]${AFTER_E4_E5_TAG}\n2. a3\n[Event "B"]${AFTER_E4_E5_TAG}\n2. h3`,
       'black',
     );
-    expect(graph.chapters.map((c) => c.nameSource)).toEqual([
+    expect(graph.variations.map((c) => c.nameSource)).toEqual([
       header('A'),
       header('B'),
     ]);
-    expect(only(graph, 'h3').chapters).toEqual(['c2']);
+    expect(only(graph, 'h3').variations).toEqual(['c2']);
   });
 
   it('splits header-less games on their results', () => {
     const graph = clean('1. e4 * 1. d4 1-0', 'black');
-    expect(graph.chapters).toHaveLength(2);
-    expect(only(graph, 'd4').chapters).toEqual(['c2']);
+    expect(graph.variations).toHaveLength(2);
+    expect(only(graph, 'd4').variations).toEqual(['c2']);
   });
 
   it('names games by White, then Black, when Event is shared by every game', () => {
@@ -765,9 +767,9 @@ describe('importPgn: broken games beside good ones', () => {
     ]);
   });
 
-  it('skips a game with an unmatched close of a variation', () => {
+  it('skips a game with an unmatched close of a sideline', () => {
     expect(skippedOf('1. d4 *\n\n1. e4 e5) *')).toEqual([
-      { game: 2, reason: 'pgn.unbalancedVariation' },
+      { game: 2, reason: 'pgn.unbalancedSideline' },
     ]);
   });
 });
@@ -834,21 +836,21 @@ describe('importPgn: move comments (R-102)', () => {
     expect(commentOf('1. e4 { [%csl Gd4] } { Best } *', 'e4')).toBe('Best');
   });
 
-  it('gives a variation move its comment', () => {
+  it('gives a sideline move its comment', () => {
     expect(commentOf('1. e4 e5 (1... c5 { Sicilian }) 2. Nf3 *', 'c5')).toBe(
       'Sicilian',
     );
   });
 
-  it('gives a comment before a variation move to that move', () => {
+  it('gives a comment before a sideline move to that move', () => {
     const text = '1. e4 e5 ({ Sharper } 1... c5) 2. Nf3 *';
     expect(commentOf(text, 'c5')).toBe('Sharper');
     expect(commentOf(text, 'e4')).toBeNull();
   });
 
-  it('keeps the chapter intro apart from the first move comment', () => {
+  it('keeps the variation intro apart from the first move comment', () => {
     const { graph } = imported('{ Intro } 1. e4 { After } *');
-    expect(must(graph.chapters[0]).intro).toBe('Intro');
+    expect(must(graph.variations[0]).intro).toBe('Intro');
     expect(must(graph.moves[0]).comment).toBe('After');
   });
 
@@ -864,7 +866,7 @@ describe('importPgn: move comments (R-102)', () => {
     expect(commentOf(text, 'e4')).toBe('second');
   });
 
-  it('names the game of each chapter', () => {
+  it('names the game of each variation', () => {
     const r = imported(
       '[Event "A"]\n\n1. e4 *\n\n[Event "B"]\n\n1. e4 Qxe2 *\n\n[Event "C"]\n\n1. d4 *',
       'black',
@@ -908,7 +910,7 @@ describe('importPgn: NAGs (R-175)', () => {
     expect(nagsOf(text, 'e5')).toEqual([]);
   });
 
-  it('gives a variation move its NAG and leaves the main move alone', () => {
+  it('gives a sideline move its NAG and leaves the main move alone', () => {
     const text = '1. e4 e5 $1 (1... c5 $2 2. Nf3) 2. Nf3 $14 *';
     expect(nagsOf(text, 'e5')).toEqual([1]);
     expect(nagsOf(text, 'c5')).toEqual([2]);

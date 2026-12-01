@@ -28,17 +28,17 @@ function keyAfter(graph: RepertoireGraph, ...sans: string[]): string {
   }, START_KEY);
 }
 
-/** The id of the graph's chapter at `index`. */
-function chapterId(graph: RepertoireGraph, index: number): string {
-  const chapter = graph.chapters[index];
-  if (chapter === undefined) throw new Error(`no chapter ${String(index)}`);
-  return chapter.id;
+/** The id of the graph's variation at `index`. */
+function variationId(graph: RepertoireGraph, index: number): string {
+  const variation = graph.variations[index];
+  if (variation === undefined) throw new Error(`no variation ${String(index)}`);
+  return variation.id;
 }
 
-/** The London's chapters are named after their openings, by chapter id. */
+/** The London's variations are named after their openings, by variation id. */
 const TAXONOMY_NAMES = {
-  [chapterId(LONDON_GRAPH, 0)]: 'London System',
-  [chapterId(LONDON_GRAPH, 1)]: "Queen's Pawn Game",
+  [variationId(LONDON_GRAPH, 0)]: 'London System',
+  [variationId(LONDON_GRAPH, 1)]: "Queen's Pawn Game",
 };
 
 const NONE: MoveChanges = { added: [], removed: [], commentsChanged: 0 };
@@ -70,19 +70,19 @@ describe('ChangesSummary (R-133)', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('lists the moves added and removed under their chapter, with move numbers', () => {
+  it('lists the moves added and removed under their variation, with move numbers', () => {
     const afterD5 = keyAfter(LONDON_GRAPH, 'd4', 'd5');
     renderSummary({
       added: [
         {
           moveKey: moveKey(afterD5, 'Bf4'),
-          chapterId: chapterId(LONDON_GRAPH, 0),
+          variationId: variationId(LONDON_GRAPH, 0),
         },
       ],
       removed: [
         {
           moveKey: moveKey(afterD5, 'c4'),
-          chapterId: chapterId(LONDON_GRAPH, 0),
+          variationId: variationId(LONDON_GRAPH, 0),
         },
       ],
       commentsChanged: 0,
@@ -94,8 +94,8 @@ describe('ChangesSummary (R-133)', () => {
         name: changesText.title,
       }),
     ).toBeDefined();
-    const chapter = within(region).getByRole('heading', { level: 3 });
-    expect(chapter.textContent).toBe('Chapter 1 — London System');
+    const variation = within(region).getByRole('heading', { level: 3 });
+    expect(variation.textContent).toBe('Variation 1 — London System');
     expect(within(region).getByText('Added: 2. Bf4')).toBeDefined();
     // A removed move is no longer in the graph: no move number for it.
     expect(within(region).getByText('Removed: c4')).toBeDefined();
@@ -108,7 +108,7 @@ describe('ChangesSummary (R-133)', () => {
         added: [
           {
             moveKey: moveKey(keyAfter(graph, 'd4', 'd5'), 'Bf4'),
-            chapterId: chapterId(graph, 0),
+            variationId: variationId(graph, 0),
           },
         ],
         removed: [],
@@ -119,7 +119,7 @@ describe('ChangesSummary (R-133)', () => {
     expect(within(summary()).getByText('Added: 2. Bf4! ⩲')).toBeDefined();
   });
 
-  it('lists the chapters in the repertoire’s order, each with only its own moves', () => {
+  it('lists the variations in the repertoire’s order, each with only its own moves', () => {
     const afterNf6 = keyAfter(LONDON_GRAPH, 'd4', 'Nf6');
     const afterE6 = keyAfter(
       LONDON_GRAPH,
@@ -135,15 +135,15 @@ describe('ChangesSummary (R-133)', () => {
       added: [
         {
           moveKey: moveKey(afterNf6, 'Bf4'),
-          chapterId: chapterId(LONDON_GRAPH, 1),
+          variationId: variationId(LONDON_GRAPH, 1),
         },
         {
           moveKey: moveKey(afterE6, 'Nf3'),
-          chapterId: chapterId(LONDON_GRAPH, 0),
+          variationId: variationId(LONDON_GRAPH, 0),
         },
         {
           moveKey: moveKey(afterD5, 'Bf4'),
-          chapterId: chapterId(LONDON_GRAPH, 0),
+          variationId: variationId(LONDON_GRAPH, 0),
         },
       ],
       removed: [],
@@ -153,16 +153,16 @@ describe('ChangesSummary (R-133)', () => {
       .getAllByRole('heading', { level: 3 })
       .map((h) => h.textContent);
     expect(headings).toEqual([
-      'Chapter 1 — London System',
-      "Chapter 2 — Queen's Pawn Game",
+      'Variation 1 — London System',
+      "Variation 2 — Queen's Pawn Game",
     ]);
-    // Within a chapter, in the order they are played.
+    // Within a variation, in the order they are played.
     expect(screen.getByText('Added: 2. Bf4 and 4. Nf3')).toBeDefined();
     expect(screen.getByText('Added: 2. Bf4')).toBeDefined();
     expect(screen.queryByText(/Removed/)).toBeNull();
   });
 
-  it('puts the moves the chapter does not have after those it has, as they came', () => {
+  it('puts the moves the variation does not have after those it has, as they came', () => {
     const afterD5 = keyAfter(LONDON_GRAPH, 'd4', 'd5');
     const afterE6 = keyAfter(
       LONDON_GRAPH,
@@ -174,14 +174,14 @@ describe('ChangesSummary (R-133)', () => {
       'e6',
     );
     const elsewhere = 'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq -';
-    const chapter = chapterId(LONDON_GRAPH, 0);
+    const variation = variationId(LONDON_GRAPH, 0);
     renderSummary({
       added: [],
       removed: [
-        { moveKey: moveKey(elsewhere, 'Nf6'), chapterId: chapter },
-        { moveKey: moveKey(afterE6, 'Nf3'), chapterId: chapter },
-        { moveKey: moveKey(elsewhere, 'd5'), chapterId: chapter },
-        { moveKey: moveKey(afterD5, 'Bf4'), chapterId: chapter },
+        { moveKey: moveKey(elsewhere, 'Nf6'), variationId: variation },
+        { moveKey: moveKey(afterE6, 'Nf3'), variationId: variation },
+        { moveKey: moveKey(elsewhere, 'd5'), variationId: variation },
+        { moveKey: moveKey(afterD5, 'Bf4'), variationId: variation },
       ],
       commentsChanged: 0,
     });
@@ -190,7 +190,7 @@ describe('ChangesSummary (R-133)', () => {
     ).toBeDefined();
   });
 
-  it('tells two chapters named after the same opening apart by number and distinction', () => {
+  it('tells two variations named after the same opening apart by number and distinction', () => {
     const afterD5 = keyAfter(LONDON_GRAPH, 'd4', 'd5');
     const afterNf6 = keyAfter(LONDON_GRAPH, 'd4', 'Nf6');
     render(
@@ -201,11 +201,11 @@ describe('ChangesSummary (R-133)', () => {
             added: [
               {
                 moveKey: moveKey(afterD5, 'Bf4'),
-                chapterId: chapterId(LONDON_GRAPH, 0),
+                variationId: variationId(LONDON_GRAPH, 0),
               },
               {
                 moveKey: moveKey(afterNf6, 'Bf4'),
-                chapterId: chapterId(LONDON_GRAPH, 1),
+                variationId: variationId(LONDON_GRAPH, 1),
               },
             ],
             removed: [],
@@ -213,15 +213,15 @@ describe('ChangesSummary (R-133)', () => {
           }}
           names={{
             taxonomyNames: {
-              [chapterId(LONDON_GRAPH, 0)]: 'London System',
-              [chapterId(LONDON_GRAPH, 1)]: 'London System',
+              [variationId(LONDON_GRAPH, 0)]: 'London System',
+              [variationId(LONDON_GRAPH, 1)]: 'London System',
             },
             distinctions: {
-              [chapterId(LONDON_GRAPH, 0)]: {
+              [variationId(LONDON_GRAPH, 0)]: {
                 eco: 'D00',
                 firstMove: { number: '1...', move: 'd5', position: '' },
               },
-              [chapterId(LONDON_GRAPH, 1)]: {
+              [variationId(LONDON_GRAPH, 1)]: {
                 eco: 'A45',
                 firstMove: { number: '1...', move: 'Nf6', position: '' },
               },
@@ -233,17 +233,17 @@ describe('ChangesSummary (R-133)', () => {
     expect(
       screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent),
     ).toEqual([
-      'Chapter 1 — London System (D00, 1...\u00A0d5)',
-      'Chapter 2 — London System (A45, 1...\u00A0Nf6)',
+      'Variation 1 — London System (D00, 1...\u00A0d5)',
+      'Variation 2 — London System (A45, 1...\u00A0Nf6)',
     ]);
   });
 
-  it('does not repeat the number of a chapter named by its number', () => {
+  it('does not repeat the number of a variation named by its number', () => {
     const afterD5 = keyAfter(LONDON_GRAPH, 'd4', 'd5');
     const graph: RepertoireGraph = {
       ...LONDON_GRAPH,
-      chapters: LONDON_GRAPH.chapters.map((chapter, index) => ({
-        ...chapter,
+      variations: LONDON_GRAPH.variations.map((variation, index) => ({
+        ...variation,
         nameSource: { kind: 'index', number: index + 1 },
       })),
     };
@@ -251,14 +251,17 @@ describe('ChangesSummary (R-133)', () => {
       {
         ...NONE,
         added: [
-          { moveKey: moveKey(afterD5, 'Bf4'), chapterId: chapterId(graph, 0) },
+          {
+            moveKey: moveKey(afterD5, 'Bf4'),
+            variationId: variationId(graph, 0),
+          },
         ],
       },
       graph,
     );
     expect(
       within(summary()).getByRole('heading', { level: 3 }).textContent,
-    ).toBe('Chapter 1');
+    ).toBe('Variation 1');
   });
 
   it('numbers Black’s moves with an ellipsis', () => {
@@ -268,7 +271,7 @@ describe('ChangesSummary (R-133)', () => {
         added: [
           {
             moveKey: moveKey(afterE4, 'c5'),
-            chapterId: chapterId(TAIMANOV_GRAPH, 0),
+            variationId: variationId(TAIMANOV_GRAPH, 0),
           },
         ],
         removed: [],
@@ -279,14 +282,14 @@ describe('ChangesSummary (R-133)', () => {
     expect(screen.getByText('Added: 1... c5')).toBeDefined();
   });
 
-  it('names a move the chapter does not have by its move alone', () => {
+  it('names a move the variation does not have by its move alone', () => {
     const gone = 'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq -';
     renderSummary({
       added: [],
       removed: [
         {
           moveKey: moveKey(gone, 'Nf6'),
-          chapterId: chapterId(LONDON_GRAPH, 0),
+          variationId: variationId(LONDON_GRAPH, 0),
         },
       ],
       commentsChanged: 0,
@@ -294,18 +297,18 @@ describe('ChangesSummary (R-133)', () => {
     expect(screen.getByText('Removed: Nf6')).toBeDefined();
   });
 
-  it('puts the moves of a chapter deleted since under "deleted chapters", last', () => {
+  it('puts the moves of a variation deleted since under "deleted variations", last', () => {
     const afterD5 = keyAfter(LONDON_GRAPH, 'd4', 'd5');
     renderSummary({
       added: [
         {
           moveKey: moveKey(afterD5, 'Bf4'),
-          chapterId: chapterId(LONDON_GRAPH, 0),
+          variationId: variationId(LONDON_GRAPH, 0),
         },
       ],
       removed: [
-        { moveKey: moveKey(START_KEY, 'e4'), chapterId: 'gone-1' },
-        { moveKey: moveKey(START_KEY, 'c4'), chapterId: 'gone-2' },
+        { moveKey: moveKey(START_KEY, 'e4'), variationId: 'gone-1' },
+        { moveKey: moveKey(START_KEY, 'c4'), variationId: 'gone-2' },
       ],
       commentsChanged: 0,
     });
@@ -313,8 +316,8 @@ describe('ChangesSummary (R-133)', () => {
       .getAllByRole('heading', { level: 3 })
       .map((h) => h.textContent);
     expect(headings).toEqual([
-      'Chapter 1 — London System',
-      changesText.deletedChapters,
+      'Variation 1 — London System',
+      changesText.deletedVariations,
     ]);
     expect(screen.getByText('Removed: e4 and c4')).toBeDefined();
   });

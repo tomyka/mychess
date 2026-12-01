@@ -8,7 +8,7 @@ import {
   renameRepertoireAction,
   savePersonalNoteAction,
 } from '../../src/app/repertoires/[id]/actions';
-import { chapterNamesOf } from '../../src/server/chapter-names';
+import { variationNamesOf } from '../../src/server/variation-names';
 import { repertoirePageData } from '../../src/server/repertoires';
 import { actAs, formOf, person, type Person } from './support/coaching';
 import { useRequestHarness } from './support/harness';
@@ -81,9 +81,9 @@ describe('the repertoire page', () => {
       name: 'Londono sistema',
       version: 1,
     });
-    expect(data.graph.chapters).toHaveLength(2);
+    expect(data.graph.variations).toHaveLength(2);
     expect(data.notes).toEqual({});
-    expect(data.names).toEqual(chapterNamesOf(data.graph));
+    expect(data.names).toEqual(variationNamesOf(data.graph));
   });
 
   it('is not found for another account’s repertoire and a malformed id', async () => {

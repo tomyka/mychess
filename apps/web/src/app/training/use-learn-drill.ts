@@ -46,7 +46,7 @@ function played(
             kind: 'learned',
             moveKey: emit.key,
             repertoireId: s.session.line.repertoireId,
-            chapterId: s.session.line.chapterId,
+            variationId: s.session.line.variationId,
           },
   };
 }

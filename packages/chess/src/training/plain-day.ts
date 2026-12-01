@@ -6,7 +6,7 @@
  * Client-safe: zod and chess only.
  */
 import { z } from 'zod';
-import { chapterIdSchema } from '../repertoire/schema';
+import { variationIdSchema } from '../repertoire/schema';
 import { allowanceOf } from './allowance';
 import type { QueueLimits } from './queue';
 import type { ReviewState } from './schedule';
@@ -25,12 +25,12 @@ export interface PlainDay {
   readonly knownWithoutLearning: readonly string[];
   /** Its Allowance, the counts as pairs. */
   readonly allowance: {
-    readonly chaptersPerDay: number;
-    readonly ownChaptersPerDay: ByRepertoire<number>;
+    readonly variationsPerDay: number;
+    readonly ownVariationsPerDay: ByRepertoire<number>;
     readonly startedToday: ByRepertoire<number>;
   };
-  /** The open chapter by repertoire id, as pairs (R-270). */
-  readonly openChapters: ByRepertoire<string>;
+  /** The open variation by repertoire id, as pairs (R-270). */
+  readonly openVariations: ByRepertoire<string>;
   readonly limits: QueueLimits;
 }
 
@@ -44,11 +44,11 @@ const plainDaySchema: z.ZodType<PlainDay> = z.object({
   tracked: z.array(z.string()),
   knownWithoutLearning: z.array(z.string()),
   allowance: z.object({
-    chaptersPerDay: count,
-    ownChaptersPerDay: counts,
+    variationsPerDay: count,
+    ownVariationsPerDay: counts,
     startedToday: counts,
   }),
-  openChapters: z.array(z.tuple([repertoireId, chapterIdSchema])),
+  openVariations: z.array(z.tuple([repertoireId, variationIdSchema])),
   limits: z.object({ reviews: count.nullable() }),
 });
 
@@ -58,11 +58,11 @@ export const dayToPlain = (day: TrainingDay): PlainDay => ({
   tracked: [...day.tracked],
   knownWithoutLearning: [...day.knownWithoutLearning],
   allowance: {
-    chaptersPerDay: day.allowance.chaptersPerDay,
-    ownChaptersPerDay: [...day.allowance.ownChaptersPerDay],
+    variationsPerDay: day.allowance.variationsPerDay,
+    ownVariationsPerDay: [...day.allowance.ownVariationsPerDay],
     startedToday: [...day.allowance.startedToday],
   },
-  openChapters: [...day.openChapters],
+  openVariations: [...day.openVariations],
   limits: { ...day.limits },
 });
 
@@ -82,11 +82,11 @@ export function dayFromPlain(
     tracked: new Set(plain.tracked),
     knownWithoutLearning: new Set(plain.knownWithoutLearning),
     allowance: allowanceOf({
-      chaptersPerDay: plain.allowance.chaptersPerDay,
-      own: plain.allowance.ownChaptersPerDay,
+      variationsPerDay: plain.allowance.variationsPerDay,
+      own: plain.allowance.ownVariationsPerDay,
       started: plain.allowance.startedToday,
     }),
-    openChapters: new Map(plain.openChapters),
+    openVariations: new Map(plain.openVariations),
     limits: { ...plain.limits },
   };
 }

@@ -51,34 +51,34 @@ function Lead({ state, summary }: HeroProps): JSX.Element {
 }
 
 /**
- * The chapter the next repertoire in learn order may learn today, main or
- * second button: a learn pass over that chapter alone (R-239, R-273).
+ * The variation the next repertoire in learn order may learn today, main or
+ * second button: a learn pass over that variation alone (R-239, R-273).
  */
 function LearnLink({
   repertoireId,
-  chapterId,
+  variationId,
   className,
 }: {
   readonly repertoireId: string;
-  readonly chapterId: string;
+  readonly variationId: string;
   readonly className: string;
 }): JSX.Element {
   const t = useTranslations('training.today');
   return (
-    <Link href={learnPath(repertoireId, { chapterId })} className={className}>
+    <Link href={learnPath(repertoireId, { variationId })} className={className}>
       {t('learn')}
     </Link>
   );
 }
 
-/** The hero's Learn, when the summary names a chapter to learn today (R-273). */
+/** The hero's Learn, when the summary names a variation to learn today (R-273). */
 function HeroLearn({ state, summary }: HeroProps): JSX.Element | null {
   const { learn } = summary;
   if (state === 'empty' || learn === null) return null;
   return (
     <LearnLink
       repertoireId={learn.repertoireId}
-      chapterId={learn.chapterId}
+      variationId={learn.variationId}
       className={state === 'due' ? HERO_SECONDARY_BUTTON : HERO_PRIMARY_BUTTON}
     />
   );

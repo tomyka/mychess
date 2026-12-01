@@ -1,5 +1,5 @@
 /**
- * What a training question is about: a set of moves, a line or a chapter
+ * What a training question is about: a set of moves, a line or a variation
  * (R-56), and the repertoires a player trains. Each resolves to the
  * review keys of its player moves, so no caller filters the opponent's moves
  * or builds a key by hand.
@@ -11,7 +11,7 @@ import {
   type RepertoireGraph,
   type RepertoireMove,
 } from '../repertoire/graph';
-import { chapterWalks, type ChapterWalk } from '../repertoire/walk';
+import { variationWalks, type VariationWalk } from '../repertoire/walk';
 
 /** One of the player's repertoires, as training sees it. */
 export interface TrainingRepertoire {
@@ -27,8 +27,8 @@ export interface TrainingRepertoire {
 }
 
 /**
- * The moves a question covers: review keys as they are, one line of a chapter
- * (as `lines` returns it), or a whole chapter. A line or a chapter covers its
+ * The moves a question covers: review keys as they are, one line of a variation
+ * (as `lines` returns it), or a whole variation. A line or a variation covers its
  * player moves only.
  */
 export type Scope =
@@ -39,9 +39,9 @@ export type Scope =
       readonly line: readonly RepertoireMove[];
     }
   | {
-      readonly kind: 'chapter';
+      readonly kind: 'variation';
       readonly graph: RepertoireGraph;
-      readonly chapterId: string;
+      readonly variationId: string;
     };
 
 const keysOf = (
@@ -56,13 +56,13 @@ const keysOf = (
 ];
 
 /**
- * The review keys of a chapter's own moves, each once, in line order, from
- * the chapter's walk: a caller walking every chapter builds the walks once
- * (`chapterWalks`) and asks for each chapter's keys here.
+ * The review keys of a variation's own moves, each once, in line order, from
+ * the variation's walk: a caller walking every variation builds the walks once
+ * (`variationWalks`) and asks for each variation's keys here.
  */
-export const chapterKeysOf = (
+export const variationKeysOf = (
   graph: RepertoireGraph,
-  walk: ChapterWalk,
+  walk: VariationWalk,
 ): string[] => keysOf(graph, walk.moves());
 
 /** The review keys a scope covers, each once, in line order. */
@@ -72,10 +72,10 @@ export function scopeKeys(scope: Scope): string[] {
       return [...new Set(scope.keys)];
     case 'line':
       return keysOf(scope.graph, scope.line);
-    case 'chapter':
-      return chapterKeysOf(
+    case 'variation':
+      return variationKeysOf(
         scope.graph,
-        chapterWalks(scope.graph)(scope.chapterId),
+        variationWalks(scope.graph)(scope.variationId),
       );
   }
 }
@@ -96,7 +96,7 @@ export function trackedIn(
 /**
  * Every own move of the repertoires, paused ones included: any move of a
  * graph, so its Review stays out of dormancy (R-44, R-46). Not what training
- * offers: `heldMoves` (queue.ts) is the own moves a chapter walk of the
+ * offers: `heldMoves` (queue.ts) is the own moves a variation walk of the
  * active repertoires reaches.
  */
 export function repertoireKeys(

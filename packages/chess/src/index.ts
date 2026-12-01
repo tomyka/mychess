@@ -1,7 +1,7 @@
 export {
   exportPgn,
-  sourceChapterTitles,
-  type ChapterTitles,
+  sourceVariationTitles,
+  type VariationTitles,
   type ExportOptions,
 } from './pgn/export-pgn';
 export {
@@ -19,7 +19,7 @@ export { fenOf, positionKey, sideToMove, START_KEY } from './position-key';
 export { boardPieces, type PlacedPiece, type PieceRole } from './board-pieces';
 export { ok, refuse, type Result } from './result';
 export {
-  chapterOf,
+  variationOf,
   emptyGraph,
   isPlayerMove,
   moveKey,
@@ -28,8 +28,8 @@ export {
   playerKeys,
   splitMoveKey,
   type Arrow,
-  type Chapter,
-  type ChapterNameSource,
+  type Variation,
+  type VariationNameSource,
   type Circle,
   type MarkColor,
   type Marks,
@@ -54,8 +54,8 @@ export {
 } from './repertoire/apply-change';
 export { normalizeComment } from './repertoire/comment';
 export {
-  chapterDistinctions,
-  type ChapterDistinction,
+  variationDistinctions,
+  type VariationDistinction,
 } from './repertoire/distinctions';
 export { namedPositions, taxonomyNames } from './repertoire/naming';
 export {
@@ -64,7 +64,7 @@ export {
   type Opening,
 } from './openings/path-opening';
 export {
-  chapterNumbering,
+  variationNumbering,
   lineText,
   numberedMove,
   numberedMoveText,
@@ -90,17 +90,17 @@ export {
   type NothingToAdd,
 } from './repertoire/merge';
 export {
-  chapterChildren,
-  chapterPlies,
-  chapterTree,
+  variationChildren,
+  variationPlies,
+  variationTree,
   lines,
   mainLine,
   type WalkedMove,
 } from './repertoire/walk';
 export {
   arrowSchema,
-  chapterIdSchema,
-  chapterNameSourceSchema,
+  variationIdSchema,
+  variationNameSourceSchema,
   circleSchema,
   marksInputSchema,
   moveChangesSchema,
@@ -121,14 +121,14 @@ export {
   type Promotion,
 } from './legal-moves';
 export {
-  addChapter,
+  addVariation,
   addFirstMove,
   addMove,
   applyEdit,
   editComment,
-  removeChapter,
+  removeVariation,
   removeMove,
-  renameChapter,
+  renameVariation,
   setMarks,
   type EditOp,
   type EditRefusal,
@@ -143,23 +143,23 @@ export {
   allTracked,
   answerReview,
   buildQueue,
-  CHAPTER_REFUSALS,
-  chapterOpenedBy,
-  chapterOpeningKeys,
-  chapterOwnKeys,
-  CHAPTERS_PER_DAY,
-  completedOpenChapters,
+  VARIATION_REFUSALS,
+  variationOpenedBy,
+  variationOpeningKeys,
+  variationOwnKeys,
+  VARIATIONS_PER_DAY,
+  completedOpenVariations,
   currentLearnStep,
   dailyLimit,
   dayFromPlain,
   dayToPlain,
-  DEFAULT_CHAPTERS_PER_DAY,
+  DEFAULT_VARIATIONS_PER_DAY,
   dueByRepertoire,
   dueCount,
   dueReviews,
   grade,
   hintReview,
-  isChapterComplete,
+  isVariationComplete,
   isUnstarted,
   learnLines,
   learnPlan,
@@ -206,12 +206,12 @@ export {
   withLearned,
   withStarted,
   type Allowance,
-  type ChapterLearn,
-  type ChapterLearnState,
-  type ChapterOpening,
-  type ChapterOpeningFacts,
-  type ChapterProgress,
-  type ChapterRefusal,
+  type VariationLearn,
+  type VariationLearnState,
+  type VariationOpening,
+  type VariationOpeningFacts,
+  type VariationProgress,
+  type VariationRefusal,
   type InProgressRefusal,
   type LearnDay,
   type LearnEmit,

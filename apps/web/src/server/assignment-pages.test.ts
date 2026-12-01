@@ -11,7 +11,7 @@ import {
   assignedRepertoireData,
   todayForkOffers,
 } from './assignment-pages';
-import { chapterNamesOf } from './chapter-names';
+import { variationNamesOf } from './variation-names';
 
 const ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
 const DB = { name: 'the db' };
@@ -72,7 +72,7 @@ const ASSIGNED: AssignedRepertoire = {
 
 const CHANGES: ChangesSince = {
   changes: {
-    added: [{ moveKey: 'k|d4', chapterId: 'c1' }],
+    added: [{ moveKey: 'k|d4', variationId: 'c1' }],
     removed: [],
     commentsChanged: 2,
   },
@@ -110,7 +110,7 @@ describe('assignedRepertoireData', () => {
       paused: true,
       deadline: '2026-10-19',
       overdue: true,
-      names: chapterNamesOf(GRAPH),
+      names: variationNamesOf(GRAPH),
       changes: CHANGES.changes,
     });
   });

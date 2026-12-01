@@ -71,19 +71,19 @@ describe('resultBatchSchema', () => {
     expect(issuesOf(input)).toEqual([BAD_BATCH]);
   });
 
-  it('keeps the chapter a learned result names (R-270)', () => {
-    const learned = { ...RESULT, kind: 'learned', chapterId: 'c1' };
-    expect(resultBatchSchema.parse([learned])[0]?.chapterId).toBe('c1');
+  it('keeps the variation a learned result names (R-270)', () => {
+    const learned = { ...RESULT, kind: 'learned', variationId: 'c1' };
+    expect(resultBatchSchema.parse([learned])[0]?.variationId).toBe('c1');
   });
 
   it.each([
-    ['an empty chapter id', ''],
-    ['a chapter id too long', `c${'1'.repeat(20)}`],
-    ['a chapter id not of the chapter shape', 'main'],
-    ['a chapter id with text after its number', 'c1x'],
-    ['a chapter id that is no string', 7],
-  ])('refuses %s with the badBatch key', (_, chapterId) => {
-    expect(issuesOf([{ ...RESULT, kind: 'learned', chapterId }])).toEqual([
+    ['an empty variation id', ''],
+    ['a variation id too long', `c${'1'.repeat(20)}`],
+    ['a variation id not of the variation shape', 'main'],
+    ['a variation id with text after its number', 'c1x'],
+    ['a variation id that is no string', 7],
+  ])('refuses %s with the badBatch key', (_, variationId) => {
+    expect(issuesOf([{ ...RESULT, kind: 'learned', variationId }])).toEqual([
       BAD_BATCH,
     ]);
   });

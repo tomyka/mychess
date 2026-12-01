@@ -1,7 +1,7 @@
 /** Writes the GraphChanges of one edit to one repertoire. Call it inside a transaction. */
 import {
   moveKey,
-  type Chapter,
+  type Variation,
   type GraphChanges,
   type MoveLink,
   type RepertoireMove,
@@ -9,7 +9,7 @@ import {
 import { and, eq, inArray, max, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor } from '../client';
-import { chapters, moveChapters, repertoireMoves } from '../schema';
+import { variations, moveVariations, repertoireMoves } from '../schema';
 
 /** Rows per statement: far under Postgres's 65,535 parameters. */
 const BATCH = 500;
@@ -32,14 +32,14 @@ const idRowsSchema = z.array(
   z.object({ id: z.uuid(), fromKey: z.string(), san: z.string() }),
 );
 
-async function nextChapterOrd(
+async function nextVariationOrd(
   tx: Executor,
   repertoireId: string,
 ): Promise<number> {
   const rows = await tx
-    .select({ top: max(chapters.ord) })
-    .from(chapters)
-    .where(eq(chapters.repertoireId, repertoireId));
+    .select({ top: max(variations.ord) })
+    .from(variations)
+    .where(eq(variations.repertoireId, repertoireId));
   return (topSchema.parse(rows)[0]?.top ?? -1) + 1;
 }
 
@@ -101,43 +101,43 @@ async function deleteLinks(
     const moveId = ids.get(link.moveKey);
     if (moveId !== undefined)
       await tx
-        .delete(moveChapters)
+        .delete(moveVariations)
         .where(
           and(
-            eq(moveChapters.moveId, moveId),
-            eq(moveChapters.chapterId, link.chapterId),
+            eq(moveVariations.moveId, moveId),
+            eq(moveVariations.variationId, link.variationId),
           ),
         );
   }
 }
 
-async function deleteChapters(
+async function deleteVariations(
   tx: Executor,
   repertoireId: string,
-  chapterIds: readonly string[],
+  variationIds: readonly string[],
 ): Promise<void> {
-  if (chapterIds.length === 0) return;
+  if (variationIds.length === 0) return;
   await tx
-    .delete(chapters)
+    .delete(variations)
     .where(
       and(
-        eq(chapters.repertoireId, repertoireId),
-        inArray(chapters.chapterId, [...chapterIds]),
+        eq(variations.repertoireId, repertoireId),
+        inArray(variations.variationId, [...variationIds]),
       ),
     );
 }
 
-async function insertChapters(
+async function insertVariations(
   tx: Executor,
   repertoireId: string,
-  added: readonly Chapter[],
+  added: readonly Variation[],
 ): Promise<void> {
   if (added.length === 0) return;
-  const first = await nextChapterOrd(tx, repertoireId);
-  await tx.insert(chapters).values(
+  const first = await nextVariationOrd(tx, repertoireId);
+  await tx.insert(variations).values(
     added.map((c, i) => ({
       repertoireId,
-      chapterId: c.id,
+      variationId: c.id,
       rootKey: c.rootKey,
       nameSource: c.nameSource,
       intro: c.intro,
@@ -146,19 +146,19 @@ async function insertChapters(
   );
 }
 
-async function updateChapters(
+async function updateVariations(
   tx: Executor,
   repertoireId: string,
-  changed: readonly Chapter[],
+  changed: readonly Variation[],
 ): Promise<void> {
   for (const c of changed)
     await tx
-      .update(chapters)
+      .update(variations)
       .set({ nameSource: c.nameSource, intro: c.intro })
       .where(
         and(
-          eq(chapters.repertoireId, repertoireId),
-          eq(chapters.chapterId, c.id),
+          eq(variations.repertoireId, repertoireId),
+          eq(variations.variationId, c.id),
         ),
       );
 }
@@ -234,24 +234,24 @@ async function insertLinks(
     const moveId = ids.get(l.moveKey);
     return moveId === undefined
       ? []
-      : [{ moveId, repertoireId, chapterId: l.chapterId }];
+      : [{ moveId, repertoireId, variationId: l.variationId }];
   });
   for (const batch of batches(rows))
-    await tx.insert(moveChapters).values(batch);
+    await tx.insert(moveVariations).values(batch);
 }
 
 const linksOf = (moves: readonly RepertoireMove[]): MoveLink[] =>
   moves.flatMap((m) =>
-    m.chapters.map((chapterId) => ({
+    m.variations.map((variationId) => ({
       moveKey: moveKey(m.from, m.san),
-      chapterId,
+      variationId,
     })),
   );
 
 /**
- * Deletes first (moves, then the links of kept moves, then chapters, whose
- * links cascade), then inserts chapters before the moves and links that
- * point at them, so one save can add a repertoire's first chapter with its
+ * Deletes first (moves, then the links of kept moves, then variations, whose
+ * links cascade), then inserts variations before the moves and links that
+ * point at them, so one save can add a repertoire's first variation with its
  * first move (R-111).
  */
 export async function writeChanges(
@@ -261,9 +261,9 @@ export async function writeChanges(
 ): Promise<void> {
   await deleteMoves(tx, repertoireId, changes.removedMoveKeys);
   await deleteLinks(tx, repertoireId, changes.removedLinks);
-  await deleteChapters(tx, repertoireId, changes.removedChapterIds);
-  await insertChapters(tx, repertoireId, changes.addedChapters);
-  await updateChapters(tx, repertoireId, changes.changedChapters);
+  await deleteVariations(tx, repertoireId, changes.removedVariationIds);
+  await insertVariations(tx, repertoireId, changes.addedVariations);
+  await updateVariations(tx, repertoireId, changes.changedVariations);
   const newIds = await insertMoves(tx, repertoireId, changes.addedMoves);
   await updateMoves(tx, repertoireId, changes.commentChanges);
   const keptIds = await moveIds(

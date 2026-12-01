@@ -28,7 +28,7 @@ A move can carry up to three texts, and nobody may mistake one for another:
 - **Coach's view (#381 part 5):** the coach's own note on the current move
   sits with the comment strip, directly under it in the fixed slot between
   the board row and the scroller, never after the move list. None at a
-  chapter root: a coach note belongs to a move.
+  variation root: a coach note belongs to a move.
   The switch is at `lg`, where `RepertoireFrame` turns two-column, so the
   one-column layout (phone and tablet) always has the strip and its height
   budget.
@@ -109,10 +109,10 @@ at 1280px), with:
 - No mode switch, no rename, delete, import or download anywhere.
 - **Panel:** board row (navigation, typed move), the screen status line,
   the comment strip with the coach note under it (above), then in the
-  scroller: chapters, the move list, and the position's marks as text. No
+  scroller: variations, the move list, and the position's marks as text. No
   Personal note: the coach has none here, and the owner's are never shown
   (R-42).
-- A move the chapter lacks, played or typed, is refused in the status line
+- A move the variation lacks, played or typed, is refused in the status line
   as on the owner's page and changes nothing.
 
 ### States
@@ -120,7 +120,7 @@ at 1280px), with:
 | State                                                  | What shows                                                                                                                                                                                                                                                                                                                        |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Loading                                                | `loading.tsx`: the repertoire page's loading shell (`RepertoireLoadingShell`) with this page's panel basis (`noteStrip`, 18.5rem), so the board does not jump: a top-bar skeleton (way back and the name; the real bar adds the tag line under the name and Progress), the board frame without pieces, panel lines, and "Loading" after about a second (CSS-revealed, `animate-reveal-late`) |
-| Empty                                                  | a repertoire without chapters: "This repertoire has no moves yet." in the panel; no coach note                                                                                                                                                                                                                                    |
+| Empty                                                  | a repertoire without variations: "This repertoire has no moves yet." in the panel; no coach note                                                                                                                                                                                                                                    |
 | Not shared / unlinked / bad id                         | 404 (plan decision 4)                                                                                                                                                                                                                                                                                                             |
 | Note saved / deleted                                   | from `lg`: the card's status line ("Saved" / "Note deleted") in the success tone; below `lg`: the sheet closes, the strip shows the note (or "Add a note") and its polite line says "Saved" / "Note deleted"; the pen mark appears / disappears |
 | Note refused (blank, too long, move gone, share ended) | the card's or the sheet's status line in the error tone; the field stays open, `aria-invalid` and described by it                                                                                                                                                                                                                 |
@@ -149,7 +149,7 @@ sizes were measured on the current build (production, persona coach,
 | Board row (`py-2` + 44)                    | 60          |
 | Comment strip, one line / two lines / none | 36 / 56 / 0 |
 | Scroller top padding (`pt-2`)              | 8           |
-| Chapter line (closed) + gap                | 44 + 12     |
+| Variation line (closed) + gap                | 44 + 12     |
 | Move row (pitch)                           | 44          |
 
 ### Shared repertoire page, phone
@@ -165,14 +165,14 @@ sizes were measured on the current build (production, persona coach,
   usually two. Extra name lines come out of the board, not the panel (as on
   the owner's page).
 - **The summary row leaves the scroller** (the player's name and Progress
-  are now in the top bar), so the scroller is: 8 + chapter line 44 + 12 +
+  are now in the top bar), so the scroller is: 8 + variation line 44 + 12 +
   move rows.
 - **Coach note strip:** one 44px row (`min-h-touch`, no extra padding),
   directly under the comment strip in the fixed region. The whole strip is
   one button: pen glyph, the note cut to one line (`line-clamp-1`), then "Edit"
   (or "Add a note") as its visible end; accessible name "Edit my coach note
   on 5... Qc7" / "Add a coach note on 5... Qc7". It opens the bottom sheet,
-  which overlays and moves nothing. At the chapter root (no move) there is
+  which overlays and moves nothing. At the variation root (no move) there is
   no strip, since a coach note belongs to a move.
 - **Board cap:** the panel cell's basis on this page is **18.5rem (296px)**
   instead of the owner's 16.5rem: board row 60 + one-line comment 36 + note
@@ -192,10 +192,10 @@ Results (scroller rows = whole move rows visible above the tab bar):
 | 390 x 844 | 1          | 52      | 390   | 346   | 242 (4 rows) / 206 (3.2 rows) / 186 (2.8 rows)                       |
 | 390 x 844 | 2          | 64      | 390   | 334   | 230 (3.8 rows) / 194 (2.95 rows) / 174 (2.5 rows)                    |
 
-- At the chapter root (no note strip, a two-line intro) at 375 x 667: 179px,
+- At the variation root (no note strip, a two-line intro) at 375 x 667: 179px,
   2.6 rows.
 - Against today's coach page at 375 x 667 (board 296, scroller 147: the
-  summary row, the chapter line and part of one move row), the coach gives
+  summary row, the variation line and part of one move row), the coach gives
   32 to 44px of board for two full move rows and the note in view. A
   two-line comment leaves 1.6 rows there; selecting a move scrolls its row
   into view (`block: 'nearest'`), so the current move is always visible.

@@ -1,7 +1,7 @@
 // What a move played on the board means for the repertoire page: which
-// legal moves join two squares, and whether the chapter has it.
+// legal moves join two squares, and whether the variation has it.
 import {
-  chapterChildren,
+  variationChildren,
   type BoardMove,
   type Marks,
   type RepertoireGraph,
@@ -17,41 +17,41 @@ export function movesBetween(
   return legal.filter((m) => m.orig === orig && m.dest === dest);
 }
 
-/** The chapter's move `san` from position `key`, if the chapter has it. */
+/** The variation's move `san` from position `key`, if the variation has it. */
 export function childBySan(
   graph: RepertoireGraph,
-  chapterId: string,
+  variationId: string,
   key: string,
   san: string,
 ): RepertoireMove | undefined {
-  return chapterChildren(graph)(chapterId)(key).find((m) => m.san === san);
+  return variationChildren(graph)(variationId)(key).find((m) => m.san === san);
 }
 
-/** A chapter and the moves from its root. */
+/** A variation and the moves from its root. */
 export interface Place {
-  readonly chapterId: string | null;
+  readonly variationId: string | null;
   readonly path: readonly RepertoireMove[];
 }
 
-/** Where the screen goes after a move is added: on to it, in its chapter. */
+/** Where the screen goes after a move is added: on to it, in its variation. */
 export function placeAdded(
   graph: RepertoireGraph,
   at: Place,
   played: { readonly from: string; readonly san: string },
 ): Place {
   const { from, san } = played;
-  const { chapterId, path } = at;
-  // A first move started the only chapter (R-111).
-  const chapter = chapterId ?? graph.chapters.at(-1)?.id ?? null;
+  const { variationId, path } = at;
+  // A first move started the only variation (R-111).
+  const variation = variationId ?? graph.variations.at(-1)?.id ?? null;
   const added = graph.moves.find(
     (m) =>
       m.from === from &&
       m.san === san &&
-      chapter !== null &&
-      m.chapters.includes(chapter),
+      variation !== null &&
+      m.variations.includes(variation),
   );
   return {
-    chapterId: chapter,
+    variationId: variation,
     path: added === undefined ? path : [...path, added],
   };
 }

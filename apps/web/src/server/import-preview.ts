@@ -58,7 +58,7 @@ import {
   type RepertoireLimitRefusal,
 } from '@mychess/domain';
 import { z } from 'zod';
-import { chapterLabelOf } from './chapter-names';
+import { variationLabelOf } from './variation-names';
 import { getDb } from './db';
 import { refusalOf } from './parse-refusal';
 import { ownRepertoire } from './repertoires';
@@ -70,11 +70,11 @@ export interface ImportTarget {
   /** The version the merge was computed from; the confirm sends it back. */
   readonly version: number;
   /**
-   * What the merge adds to it: chapters, moves, and the moves already
+   * What the merge adds to it: variations, moves, and the moves already
    * there that gain a comment or NAGs (R-176).
    */
   readonly added: {
-    readonly chapters: number;
+    readonly variations: number;
     readonly moves: number;
     /** The moves listed in `annotations`: those whose addition shows. */
     readonly annotated: number;
@@ -106,8 +106,8 @@ export interface SkippedGame {
   readonly moveText: string | null;
 }
 
-/** An existing chapter whose title a merge changes (R-159). */
-export interface RenamedChapter {
+/** An existing variation whose title a merge changes (R-159). */
+export interface RenamedVariation {
   readonly from: string;
   readonly to: string;
 }
@@ -117,15 +117,15 @@ export interface ImportPreview {
   /** What the file holds, alone: for a merge too, not the merged repertoire. */
   readonly summary: RepertoireSummary;
   /**
-   * The titles of the chapters the upload brings, in order, as the
+   * The titles of the variations the upload brings, in order, as the
    * repertoire page will show them after the import (R-158).
    */
-  readonly chapters: readonly string[];
+  readonly variations: readonly string[];
   /**
-   * The target's chapters whose title the merge changes, because a chapter
+   * The target's variations whose title the merge changes, because a variation
    * of the same name joins them (R-158, R-159); empty for a new repertoire.
    */
-  readonly renamed: readonly RenamedChapter[];
+  readonly renamed: readonly RenamedVariation[];
   readonly skipped: readonly SkippedGame[];
   /**
    * The comments and NAGs a merge adds that show (R-175, R-176); empty for
@@ -206,11 +206,11 @@ type PreviewBody = Omit<ImportPreview, 'suggestedSide' | 'suggestedName'>;
 type BodyOutcome =
   { readonly ok: true; readonly preview: PreviewBody } | ImportRefused;
 
-/** An import done: the repertoire, and the first chapter it brought. */
+/** An import done: the repertoire, and the first variation it brought. */
 interface Imported {
   readonly ok: true;
   readonly id: string;
-  readonly chapterId: string | null;
+  readonly variationId: string | null;
 }
 
 export type ConfirmOutcome = Imported | ImportRefused;
@@ -314,25 +314,25 @@ function importFile(file: z.infer<typeof previewRequestSchema>): ImportedFile {
 }
 
 /**
- * The titles of `graph`'s chapters from the `from`th on: each
+ * The titles of `graph`'s variations from the `from`th on: each
  * as the repertoire page will name it once `graph` is saved, told apart
- * from any chapter of the same name (R-158).
+ * from any variation of the same name (R-158).
  */
 const titlesFrom = (graph: RepertoireGraph, from: number): string[] =>
-  graph.chapters.slice(from).map(chapterLabelOf(graph));
+  graph.variations.slice(from).map(variationLabelOf(graph));
 
 /**
- * `before`'s chapters whose title differs in `after`, the
+ * `before`'s variations whose title differs in `after`, the
  * repertoire a merge made of it (R-159): each with its old and new title.
  */
 function renamedBy(
   before: RepertoireGraph,
   after: RepertoireGraph,
-): RenamedChapter[] {
-  const was = chapterLabelOf(before);
-  const becomes = chapterLabelOf(after);
-  return before.chapters
-    .map((chapter) => ({ from: was(chapter), to: becomes(chapter) }))
+): RenamedVariation[] {
+  const was = variationLabelOf(before);
+  const becomes = variationLabelOf(after);
+  return before.variations
+    .map((variation) => ({ from: was(variation), to: becomes(variation) }))
     .filter(({ from, to }) => from !== to);
 }
 
@@ -361,7 +361,7 @@ const listedSkips = (skipped: readonly Skipped[], side: Side): SkippedGame[] =>
 function newPreview(imported: ImportedRepertoire): PreviewBody {
   return {
     summary: summarize(imported.graph),
-    chapters: titlesFrom(imported.graph, 0),
+    variations: titlesFrom(imported.graph, 0),
     renamed: [],
     skipped: listedSkips(imported.skipped, imported.graph.side),
     annotations: [],
@@ -390,7 +390,7 @@ function listedAnnotations(
 
 /**
  * The preview of adding `imported` to `loaded`: what the file holds, and
- * the chapters, renames and annotations the merge brings.
+ * the variations, renames and annotations the merge brings.
  */
 function mergedPreview(
   loaded: LoadedRepertoire,
@@ -406,7 +406,7 @@ function mergedPreview(
   );
   return {
     summary: summarize(imported.graph),
-    chapters: titlesFrom(after, before.chapters.length),
+    variations: titlesFrom(after, before.variations.length),
     renamed: renamedBy(before, after),
     skipped: listedSkips(
       [...imported.skipped, ...merged.skipped],
@@ -418,7 +418,7 @@ function mergedPreview(
       name,
       version,
       added: {
-        chapters: addition.ok ? addition.value.chapters : 0,
+        variations: addition.ok ? addition.value.variations : 0,
         moves: addition.ok ? addition.value.moves : 0,
         annotated: annotations.length,
       },
@@ -540,7 +540,11 @@ async function importInto(
     now,
   });
   if (!edited.ok) return refused(edited.refusal);
-  return { ok: true, id: target.id, chapterId: edited.value.firstChapterId };
+  return {
+    ok: true,
+    id: target.id,
+    variationId: edited.value.firstVariationId,
+  };
 }
 
 /**
@@ -574,6 +578,6 @@ export async function confirmImport(
   return {
     ok: true,
     id: created.value,
-    chapterId: imported.value.graph.chapters[0]?.id ?? null,
+    variationId: imported.value.graph.variations[0]?.id ?? null,
   };
 }

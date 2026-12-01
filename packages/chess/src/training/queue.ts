@@ -1,6 +1,6 @@
 /**
  * The review queue (R-53, R-62): Due Reviews across every active
- * repertoire. A move held by several repertoires or chapters has one
+ * repertoire. A move held by several repertoires or variations has one
  * Review, so it is offered once. New moves are the learn plan's
  * (`learn-plan.ts`), each within its repertoire's allowance (R-238).
  */
@@ -10,7 +10,7 @@ import {
   type RepertoireGraph,
   type RepertoireMove,
 } from '../repertoire/graph';
-import { chapterWalks } from '../repertoire/walk';
+import { variationWalks } from '../repertoire/walk';
 import type { Result } from '../result';
 import { isDue, type ReviewState } from './schedule';
 import type { TrainingRepertoire } from './scope';
@@ -72,13 +72,13 @@ export interface Queue {
 }
 
 /**
- * The player moves of every chapter in line order: depth first from the root,
- * children in insertion order, each move of a chapter once (the chapter walk),
- * so a transposing chapter costs its size, not its number of lines.
+ * The player moves of every variation in line order: depth first from the root,
+ * children in insertion order, each move of a variation once (the variation walk),
+ * so a transposing variation costs its size, not its number of lines.
  */
 function playerMoves(graph: RepertoireGraph): RepertoireMove[] {
-  const walks = chapterWalks(graph);
-  return graph.chapters
+  const walks = variationWalks(graph);
+  return graph.variations
     .flatMap((c) => walks(c.id).moves())
     .filter((m) => isPlayerMove(graph, m));
 }
@@ -89,7 +89,7 @@ interface Due {
 }
 
 /**
- * The moves training holds: every player move a chapter walk of the active
+ * The moves training holds: every player move a variation walk of the active
  * repertoires reaches, each key once, named by the first repertoire that
  * holds it. Paused repertoires (R-46) hold none. The one definition of a held
  * move that the queue and the training day read.
@@ -98,7 +98,7 @@ export const heldMoves = (
   repertoires: readonly TrainingRepertoire[],
 ): QueueItem[] => walkedMoves(repertoires.filter((r) => r.active));
 
-/** Every player move the repertoires' chapter walks reach, each key once. */
+/** Every player move the repertoires' variation walks reach, each key once. */
 export function walkedMoves(
   repertoires: readonly TrainingRepertoire[],
 ): QueueItem[] {

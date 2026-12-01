@@ -43,7 +43,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/repertoires/r-1',
 }));
 
-/** Rokas's London (two chapters) as the loader gives it. */
+/** Rokas's London (two variations) as the loader gives it. */
 const LONDON_DATA: RepertoirePageData = {
   repertoire: { id: ID, side: 'white', name: 'Londono sistema', version: 2 },
   graph: graphOf(LONDON),
@@ -75,20 +75,20 @@ beforeEach(() => {
 });
 
 describe('the repertoire page', () => {
-  it('opens on the chapter the query names, else on the chapter list (screen note, R-275)', async () => {
-    /** The open chapter's number, or `list` on the chapter list. */
-    const open = async (chapter?: string | string[]) => {
+  it('opens on the variation the query names, else on the variation list (screen note, R-275)', async () => {
+    /** The open variation's number, or `list` on the variation list. */
+    const open = async (variation?: string | string[]) => {
       const { unmount } = render(
         <NextIntlClientProvider locale="en" messages={MESSAGES}>
           {await RepertoirePage({
             params: Promise.resolve({ id: ID }),
-            searchParams: Promise.resolve({ chapter }),
+            searchParams: Promise.resolve({ variation }),
           })}
         </NextIntlClientProvider>,
       );
       const heading = screen.queryByRole('heading', { level: 2 });
       const list = screen.queryByRole('list', {
-        name: MESSAGES.repertoires.chapters.title,
+        name: MESSAGES.repertoires.variations.title,
       });
       const said =
         heading === null
@@ -129,7 +129,7 @@ describe('the repertoire page', () => {
     expect(
       screen.getByRole('link', { name: 'Review 4' }).getAttribute('href'),
     ).toBe(`/training?mode=review&r=${ID}`);
-    // Learning starts from a chapter (R-272).
+    // Learning starts from a variation (R-272).
     expect(screen.queryByRole('link', { name: /today/u })).toBeNull();
   });
 

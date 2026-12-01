@@ -23,15 +23,15 @@ interface Repertoire {
 const pgnOf = (lines: readonly Line[]): string =>
   lines.map(([label, moves]) => `{${label}} ${moves} *`).join('\n\n');
 
-/** The doc lines whose chapter's main line leaves the family, with the code. */
+/** The doc lines whose variation's main line leaves the family, with the code. */
 function outOfFamily(
   imported: ImportedRepertoire,
   lines: readonly Line[],
 ): string[] {
   const { graph } = imported;
-  return graph.chapters.flatMap((chapter, i) => {
+  return graph.variations.flatMap((variation, i) => {
     const [label, , family] = lines[i] ?? ['?', '', /^$/];
-    const sans = mainLine(graph, chapter.id).map((m) => m.san);
+    const sans = mainLine(graph, variation.id).map((m) => m.san);
     const eco = classify(sans)?.code ?? 'none';
     return family.test(eco) ? [] : [`${label}: ${eco}`];
   });
@@ -483,7 +483,7 @@ describe.each([
     if (!r.ok) throw new Error(r.refusal.reason);
     // Soft, so a second answer (a persona-doc defect) still shows the rest.
     expect.soft(r.value.skipped).toEqual([]);
-    expect(r.value.graph.chapters).toHaveLength(lines.length);
+    expect(r.value.graph.variations).toHaveLength(lines.length);
     expect(outOfFamily(r.value, lines)).toEqual([]);
   });
 });

@@ -24,9 +24,9 @@ import {
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import type { ChapterNames } from '../../../lib/chapter-label';
+import type { VariationNames } from '../../../lib/variation-label';
 import { repertoireDeletedRoute } from '../../../lib/routes';
-import { chapterNamesOf } from '../../../server/chapter-names';
+import { variationNamesOf } from '../../../server/variation-names';
 import { getDb } from '../../../server/db';
 import { refusalOf } from '../../../server/parse-refusal';
 import { refusalState } from '../../../server/refusal-state';
@@ -127,7 +127,7 @@ export interface DeleteState {
 }
 
 /**
- * Deletes the owner's repertoire with its chapters, moves and the notes on
+ * Deletes the owner's repertoire with its variations, moves and the notes on
  * it, then goes to My repertoires, which says it was deleted.
  */
 export async function deleteRepertoireAction(
@@ -156,8 +156,8 @@ export type EditOutcome =
       readonly ok: true;
       readonly graph: RepertoireGraph;
       readonly version: number;
-      /** What titles the edited chapters now (R-104, R-158). */
-      readonly names: ChapterNames;
+      /** What titles the edited variations now (R-104, R-158). */
+      readonly names: VariationNames;
     }
   | {
       readonly ok: false;
@@ -166,8 +166,8 @@ export type EditOutcome =
     };
 
 const EDIT_ISSUES = [
-  REPERTOIRE_ISSUES.chapterNameBlank,
-  REPERTOIRE_ISSUES.chapterNameTooLong,
+  REPERTOIRE_ISSUES.variationNameBlank,
+  REPERTOIRE_ISSUES.variationNameTooLong,
   REPERTOIRE_ISSUES.commentTooLong,
 ] as const;
 
@@ -214,6 +214,6 @@ export async function editRepertoireAction(
     ok: true,
     graph,
     version: edited.value.version,
-    names: chapterNamesOf(graph),
+    names: variationNamesOf(graph),
   };
 }

@@ -1,9 +1,9 @@
 import {
-  CHAPTER_REFUSALS,
+  VARIATION_REFUSALS,
   ok,
   refuse,
   START_KEY,
-  type Chapter,
+  type Variation,
   type Standing,
 } from '@mychess/chess';
 import {
@@ -18,32 +18,32 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
 import {
-  ChapterList,
-  type ChapterBuilder,
-  type ChapterListProps,
-} from './chapter-list';
+  VariationList,
+  type VariationBuilder,
+  type VariationListProps,
+} from './variation-list';
 import type { FieldOutcome } from './field-save';
 
-const at = (id: string, nameSource: Chapter['nameSource']): Chapter => ({
+const at = (id: string, nameSource: Variation['nameSource']): Variation => ({
   id,
   rootKey: START_KEY,
   intro: null,
   nameSource,
 });
 
-const CHAPTERS: readonly Chapter[] = [
+const VARIATIONS: readonly Variation[] = [
   at('c1', { kind: 'eco', eco: 'D02' }),
   at('c2', { kind: 'custom', name: 'Prieš karaliaus indą' }),
   at('c3', { kind: 'index', number: 3 }),
 ];
 
-function renderList(over: Partial<ChapterListProps> = {}) {
-  const onSelect = vi.fn<(chapterId: string) => void>();
+function renderList(over: Partial<VariationListProps> = {}) {
+  const onSelect = vi.fn<(variationId: string) => void>();
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <ChapterList
-        chapters={CHAPTERS}
-        chapterId="c2"
+      <VariationList
+        variations={VARIATIONS}
+        variationId="c2"
         names={{
           taxonomyNames: { c1: 'London System' },
           distinctions: {},
@@ -62,20 +62,20 @@ const NBSP = ' ';
 const rowButtons = () =>
   within(screen.getByRole('list')).getAllByRole('button');
 
-describe('ChapterList (R-275)', () => {
-  it('lists every chapter by its title, always open, with no scroller of its own', () => {
+describe('VariationList (R-275)', () => {
+  it('lists every variation by its title, always open, with no scroller of its own', () => {
     renderList();
-    const list = screen.getByRole('list', { name: 'Chapters' });
+    const list = screen.getByRole('list', { name: 'Variations' });
     expect(rowButtons().map((row) => row.textContent)).toEqual([
       'London System',
       'Prieš karaliaus indą',
-      'Chapter 3',
+      'Variation 3',
     ]);
     expect(screen.queryByRole('button', { expanded: false })).toBeNull();
     expect(list.className).not.toMatch(/max-h-|overflow-y-auto/);
   });
 
-  it('marks the chapter it names current, tinting its whole row', () => {
+  it('marks the variation it names current, tinting its whole row', () => {
     renderList();
     const rows = rowButtons();
     expect(rows[1]?.getAttribute('aria-current')).toBe('true');
@@ -86,8 +86,8 @@ describe('ChapterList (R-275)', () => {
     expect(wrapperOf(rows[0])).not.toContain('bg-sunken');
   });
 
-  it('marks no row current without a chapter named (the first load, R-275)', () => {
-    renderList({ chapterId: null });
+  it('marks no row current without a variation named (the first load, R-275)', () => {
+    renderList({ variationId: null });
     for (const row of rowButtons())
       expect(row.getAttribute('aria-current')).toBeNull();
   });
@@ -116,14 +116,14 @@ describe('ChapterList (R-275)', () => {
     expect(column?.textContent).toContain('40% learned · 4 due');
   });
 
-  it('tells apart chapters named after the same opening (R-158)', () => {
+  it('tells apart variations named after the same opening (R-158)', () => {
     renderList({
-      chapters: [
+      variations: [
         at('c1', { kind: 'eco', eco: 'B12' }),
         at('c2', { kind: 'custom', name: 'Mano' }),
         at('c5', { kind: 'eco', eco: 'B11' }),
       ],
-      chapterId: 'c5',
+      variationId: 'c5',
       names: {
         taxonomyNames: { c1: 'Caro-Kann Defense', c5: 'Caro-Kann Defense' },
         distinctions: {
@@ -149,9 +149,9 @@ describe('ChapterList (R-275)', () => {
     ]);
   });
 
-  it('opens a chapter by its row', () => {
+  it('opens a variation by its row', () => {
     const onSelect = renderList();
-    fireEvent.click(screen.getByRole('button', { name: 'Chapter 3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Variation 3' }));
     expect(onSelect).toHaveBeenCalledWith('c3');
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
@@ -168,8 +168,8 @@ describe('ChapterList (R-275)', () => {
     expect(listRef.current).toBe(screen.getByRole('list'));
   });
 
-  it('shows nothing for a repertoire without chapters', () => {
-    renderList({ chapters: [], chapterId: 'c1' });
+  it('shows nothing for a repertoire without variations', () => {
+    renderList({ variations: [], variationId: 'c1' });
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('list')).toBeNull();
   });
@@ -186,8 +186,8 @@ const STANDINGS: Readonly<Record<string, Standing>> = {
   c3: standing({ notStarted: 0, skipped: 0, due: 0, learned: 6 }, true),
 };
 
-describe('ChapterList’s progress rows (R-225)', () => {
-  it('shows each chapter’s standing under its title, with its due count', () => {
+describe('VariationList’s progress rows (R-225)', () => {
+  it('shows each variation’s standing under its title, with its due count', () => {
     renderList({ standings: STANDINGS });
     const rows = rowButtons();
     expect(
@@ -216,7 +216,7 @@ describe('ChapterList’s progress rows (R-225)', () => {
   });
 });
 
-const tc = MESSAGES.training.chapter;
+const tc = MESSAGES.training.variation;
 
 /** The texts a row's aria-describedby points at, in order. */
 const descriptionOf = (row: HTMLElement | undefined): string[] =>
@@ -224,19 +224,19 @@ const descriptionOf = (row: HTMLElement | undefined): string[] =>
     .split(' ')
     .map((id) => document.getElementById(id)?.textContent ?? '');
 
-describe('ChapterList’s chapter in progress (R-270)', () => {
-  it('marks the chapter in progress and names it on each refused row, as Learn chapter does', () => {
+describe('VariationList’s variation in progress (R-270)', () => {
+  it('marks the variation in progress and names it on each refused row, as Learn variation does', () => {
     renderList({
       standings: STANDINGS,
       learnStates: {
         c1: ok({ kind: 'continue', count: 3 }),
-        c2: refuse(CHAPTER_REFUSALS.inProgress, { chapterId: 'c1' }),
-        c3: refuse(CHAPTER_REFUSALS.inProgress, { chapterId: 'c1' }),
+        c2: refuse(VARIATION_REFUSALS.inProgress, { variationId: 'c1' }),
+        c3: refuse(VARIATION_REFUSALS.inProgress, { variationId: 'c1' }),
       },
     });
     const rows = rowButtons();
     expect(descriptionOf(rows[0])).toEqual(['40% learned · 4 due', tc.current]);
-    // The chapter to finish by its title, as the row names it (R-158).
+    // The variation to finish by its title, as the row names it (R-158).
     expect(descriptionOf(rows[1])).toEqual([
       'New · 18 moves',
       'Finish London System first',
@@ -252,13 +252,13 @@ describe('ChapterList’s chapter in progress (R-270)', () => {
     expect(note.className).toContain('text-fg-muted');
   });
 
-  it('says nothing more on a chapter that may start, has nothing new, or waits for tomorrow: the summary’s one limit line says that', () => {
+  it('says nothing more on a variation that may start, has nothing new, or waits for tomorrow: the summary’s one limit line says that', () => {
     renderList({
       standings: STANDINGS,
       learnStates: {
         c1: ok({ kind: 'start', count: 3 }),
-        c2: refuse(CHAPTER_REFUSALS.nothingNew),
-        c3: refuse(CHAPTER_REFUSALS.noneLeftToday),
+        c2: refuse(VARIATION_REFUSALS.nothingNew),
+        c3: refuse(VARIATION_REFUSALS.noneLeftToday),
       },
     });
     const rows = rowButtons();
@@ -270,30 +270,33 @@ describe('ChapterList’s chapter in progress (R-270)', () => {
   });
 });
 
-const c = MESSAGES.repertoires.chapters;
+const c = MESSAGES.repertoires.variations;
 
-function renderBuilder(over: Partial<ChapterBuilder> = {}, chapterId = 'c2') {
-  const builder: ChapterBuilder = {
+function renderBuilder(
+  over: Partial<VariationBuilder> = {},
+  variationId = 'c2',
+) {
+  const builder: VariationBuilder = {
     disabled: false,
     onAdd: vi.fn(),
     onRename: vi
-      .fn<(chapterId: string, name: string) => Promise<FieldOutcome>>()
+      .fn<(variationId: string, name: string) => Promise<FieldOutcome>>()
       .mockResolvedValue({ ok: true }),
     onDelete: vi.fn(),
     ...over,
   };
-  renderList({ builder, chapterId });
+  renderList({ builder, variationId });
   return builder;
 }
 
 const named = (name: string) => screen.getByRole('button', { name });
 
-/** The chapter row's edits, named by its title. */
+/** The variation row's edits, named by its title. */
 const editsOf = (title: string) =>
   within(screen.getByRole('group', { name: title }));
 
-describe('ChapterList in builder mode', () => {
-  it('tints the current chapter’s title and its edits together, with no chevron', () => {
+describe('VariationList in builder mode', () => {
+  it('tints the current variation’s title and its edits together, with no chevron', () => {
     renderBuilder();
     const current = named('Prieš karaliaus indą');
     const wrapper = current.parentElement;
@@ -308,7 +311,7 @@ describe('ChapterList in builder mode', () => {
     expect(current.querySelector('svg')).toBeNull();
   });
 
-  it('puts labelled Rename chapter and Delete chapter under every chapter’s title', () => {
+  it('puts labelled Rename variation and Delete variation under every variation’s title', () => {
     renderBuilder();
     expect(screen.getAllByRole('button', { name: c.renameShort })).toHaveLength(
       3,
@@ -316,29 +319,29 @@ describe('ChapterList in builder mode', () => {
     expect(screen.getAllByRole('button', { name: c.deleteShort })).toHaveLength(
       3,
     );
-    const rename = editsOf('Chapter 3').getByRole('button', {
+    const rename = editsOf('Variation 3').getByRole('button', {
       name: c.renameShort,
     });
-    expect(precedes(named('Chapter 3'), rename)).toBe(true);
+    expect(precedes(named('Variation 3'), rename)).toBe(true);
     expect(rename.textContent).toBe(c.renameShort);
   });
 
-  it('adds a chapter from the end of the list', () => {
+  it('adds a variation from the end of the list', () => {
     const builder = renderBuilder();
-    expect(precedes(named('Chapter 3'), named(c.add))).toBe(true);
+    expect(precedes(named('Variation 3'), named(c.add))).toBe(true);
     fireEvent.click(named(c.add));
     expect(builder.onAdd).toHaveBeenCalledTimes(1);
   });
 
-  it('renames in place, and Escape cancels back to Rename chapter', async () => {
+  it('renames in place, and Escape cancels back to Rename variation', async () => {
     const builder = renderBuilder({}, 'c3');
     const renameOf3 = () =>
-      editsOf('Chapter 3').getByRole('button', { name: c.renameShort });
+      editsOf('Variation 3').getByRole('button', { name: c.renameShort });
     fireEvent.click(renameOf3());
     const field = screen.getByRole<HTMLInputElement>('textbox', {
       name: c.renameLabel,
     });
-    expect(field.value).toBe('Chapter 3');
+    expect(field.value).toBe('Variation 3');
     fireEvent.keyDown(field, { key: 'Escape' });
     expect(document.activeElement).toBe(renameOf3());
     fireEvent.click(renameOf3());
@@ -352,16 +355,16 @@ describe('ChapterList in builder mode', () => {
     expect(builder.onRename).toHaveBeenCalledWith('c3', 'Sistema su h3');
   });
 
-  it('starts renaming one of two same-named chapters from its own name (R-158)', async () => {
+  it('starts renaming one of two same-named variations from its own name (R-158)', async () => {
     const onRename = vi
-      .fn<(chapterId: string, name: string) => Promise<FieldOutcome>>()
+      .fn<(variationId: string, name: string) => Promise<FieldOutcome>>()
       .mockResolvedValue({ ok: true });
     renderList({
-      chapters: [
+      variations: [
         at('c1', { kind: 'eco', eco: 'B12' }),
         at('c5', { kind: 'eco', eco: 'B11' }),
       ],
-      chapterId: 'c1',
+      variationId: 'c1',
       names: {
         taxonomyNames: { c1: 'Caro-Kann Defense', c5: 'Caro-Kann Defense' },
         distinctions: {
@@ -396,14 +399,14 @@ describe('ChapterList in builder mode', () => {
     renderBuilder({
       onRename: vi.fn().mockResolvedValue({
         ok: false,
-        refusal: 'chapter.nameBlank',
+        refusal: 'variation.nameBlank',
       }),
     });
     fireEvent.click(
-      editsOf('Chapter 3').getByRole('button', { name: c.renameShort }),
+      editsOf('Variation 3').getByRole('button', { name: c.renameShort }),
     );
     fireEvent.click(named(c.renameSubmit));
-    expect(await screen.findByText(MESSAGES.chapter.nameBlank)).toBeDefined();
+    expect(await screen.findByText(MESSAGES.variation.nameBlank)).toBeDefined();
     expect(
       screen
         .getByRole('textbox', { name: c.renameLabel })
@@ -418,7 +421,7 @@ describe('ChapterList in builder mode', () => {
     fireEvent.click(deleteOf1());
     expect(
       screen.getByText(
-        'Delete chapter London System? Its moves that no other chapter uses are deleted with it.',
+        'Delete variation London System? Its moves that no other variation uses are deleted with it.',
       ),
     ).toBeDefined();
     expect(document.activeElement).toBe(named(c.deleteCancel));
@@ -427,7 +430,7 @@ describe('ChapterList in builder mode', () => {
     expect(document.activeElement).toBe(deleteOf1());
     fireEvent.click(deleteOf1());
     const confirmation = within(
-      screen.getByText(/^Delete chapter London System\?/u).parentElement ??
+      screen.getByText(/^Delete variation London System\?/u).parentElement ??
         document.body,
     );
     fireEvent.click(
@@ -437,7 +440,7 @@ describe('ChapterList in builder mode', () => {
     expect(builder.onDelete).toHaveBeenCalledTimes(1);
   });
 
-  it('disables every chapter edit while saving', () => {
+  it('disables every variation edit while saving', () => {
     renderBuilder({ disabled: true });
     expect(named(c.add)).toHaveProperty('disabled', true);
     for (const button of screen.getAllByRole('button', {

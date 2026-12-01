@@ -564,7 +564,7 @@ describe('sharedRepertoireData', () => {
     player: ROKAS,
     shared: {
       repertoire: TAIMANOV,
-      graph: { side: 'black', chapters: [], moves: [] },
+      graph: { side: 'black', variations: [], moves: [] },
       notes: [{ moveKey: 'k|e4', text: 'Pirmiau Nf3' }],
     },
     forkOf,

@@ -12,13 +12,13 @@ const i = MESSAGES.repertoires.import;
 
 const PREVIEW: ImportPreview = {
   summary: {
-    chapters: 6,
+    variations: 6,
     lines: 13,
     positions: 88,
     transpositions: 1,
     moves: 123,
   },
-  chapters: ['Sicilian Defense: Taimanov Variation', 'Chapter 2'],
+  variations: ['Sicilian Defense: Taimanov Variation', 'Variation 2'],
   renamed: [],
   skipped: [
     { game: 7, reason: 'pgn.illegalMove', moveText: 'Nxe4' },
@@ -32,7 +32,7 @@ const PREVIEW: ImportPreview = {
   suggestedName: '',
 };
 
-/** An existing chapter a merge tells apart from a namesake (R-159). */
+/** An existing variation a merge tells apart from a namesake (R-159). */
 const RENAMED = {
   from: 'Caro-Kann Defense',
   to: 'Caro-Kann Defense (B12, 2.\u00A0d4)',
@@ -53,7 +53,7 @@ describe('ImportSummary', () => {
       screen.getByRole('heading', { level: 2, name: i.summaryTitle }),
     ).toBeDefined();
     const line = screen.getByText(
-      '6 chapters · 13 lines · 123 moves · 1 transposition',
+      '6 variations · 13 lines · 123 moves · 1 transposition',
     );
     expect(line.tagName).toBe('P');
     expect(screen.queryByText(/88 positions/)).toBeNull();
@@ -63,7 +63,7 @@ describe('ImportSummary', () => {
     renderSummary({
       ...PREVIEW,
       summary: {
-        chapters: 1,
+        variations: 1,
         lines: 1,
         positions: 3,
         transpositions: 2,
@@ -71,7 +71,7 @@ describe('ImportSummary', () => {
       },
     });
     expect(
-      screen.getByText('1 chapter · 1 line · 1 move · 2 transpositions'),
+      screen.getByText('1 variation · 1 line · 1 move · 2 transpositions'),
     ).toBeDefined();
   });
 
@@ -80,17 +80,19 @@ describe('ImportSummary', () => {
       ...PREVIEW,
       summary: { ...PREVIEW.summary, transpositions: 0 },
     });
-    expect(screen.getByText('6 chapters · 13 lines · 123 moves')).toBeDefined();
+    expect(
+      screen.getByText('6 variations · 13 lines · 123 moves'),
+    ).toBeDefined();
   });
 
-  it('lists the chapters, translating an untitled one', () => {
+  it('lists the variations, translating an untitled one', () => {
     renderSummary(PREVIEW);
-    const list = screen.getByRole('list', { name: i.chaptersTitle });
+    const list = screen.getByRole('list', { name: i.variationsTitle });
     expect(
       within(list)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Sicilian Defense: Taimanov Variation', 'Chapter 2']);
+    ).toEqual(['Sicilian Defense: Taimanov Variation', 'Variation 2']);
   });
 
   it('titles the list as what a merge adds, the stats line being the file’s', () => {
@@ -100,14 +102,14 @@ describe('ImportSummary', () => {
         id: 'r-1',
         name: 'Sicilijos gynyba',
         version: 3,
-        added: { chapters: 2, moves: 41, annotated: 0 },
+        added: { variations: 2, moves: 41, annotated: 0 },
       },
     });
-    expect(screen.getByRole('list', { name: i.chaptersAdded })).toBeDefined();
-    expect(screen.queryByRole('list', { name: i.chaptersTitle })).toBeNull();
+    expect(screen.getByRole('list', { name: i.variationsAdded })).toBeDefined();
+    expect(screen.queryByRole('list', { name: i.variationsTitle })).toBeNull();
   });
 
-  it('lists the existing chapters a merge renames, old title and new (R-159)', () => {
+  it('lists the existing variations a merge renames, old title and new (R-159)', () => {
     renderSummary({
       ...PREVIEW,
       renamed: [RENAMED],
@@ -167,29 +169,29 @@ describe('ImportSummary', () => {
         id: 'r-1',
         name: 'Sicilijos gynyba',
         version: 3,
-        added: { chapters: 2, moves: 41, annotated: 0 },
+        added: { variations: 2, moves: 41, annotated: 0 },
       },
     });
     expect(screen.getByText('All 6 games are valid')).toBeDefined();
     expect(screen.queryByText('All 2 games are valid')).toBeNull();
   });
 
-  it('leaves out an empty chapter list', () => {
-    renderSummary({ ...PREVIEW, chapters: [] });
-    expect(screen.queryByRole('list', { name: i.chaptersTitle })).toBeNull();
+  it('leaves out an empty variation list', () => {
+    renderSummary({ ...PREVIEW, variations: [] });
+    expect(screen.queryByRole('list', { name: i.variationsTitle })).toBeNull();
   });
 
   it('shows what the file holds and its skipped games when nothing can be added (R-115)', () => {
     renderSummary({
       ...PREVIEW,
-      chapters: [],
+      variations: [],
       skipped: [{ game: 1, reason: 'pgn.secondAnswer', moveText: '2... d6' }],
       refusal: 'pgn.nothingToAdd',
     });
     expect(
-      screen.getByText('6 chapters · 13 lines · 123 moves · 1 transposition'),
+      screen.getByText('6 variations · 13 lines · 123 moves · 1 transposition'),
     ).toBeDefined();
-    expect(screen.queryByRole('list', { name: i.chaptersTitle })).toBeNull();
+    expect(screen.queryByRole('list', { name: i.variationsTitle })).toBeNull();
     expect(
       screen.getByText('Game 1: a second answer in the same position, 2... d6'),
     ).toBeDefined();
@@ -198,7 +200,7 @@ describe('ImportSummary', () => {
   it('says nothing about valid games when nothing can be added (R-115)', () => {
     renderSummary({
       ...PREVIEW,
-      chapters: [],
+      variations: [],
       skipped: [],
       refusal: 'pgn.nothingToAdd',
     });

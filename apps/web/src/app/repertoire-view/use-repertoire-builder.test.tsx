@@ -1,8 +1,8 @@
 import {
-  addChapter,
+  addVariation,
   addMove,
   moveKey,
-  removeChapter,
+  removeVariation,
   removeMove,
   START_KEY,
   type RepertoireGraph,
@@ -20,7 +20,7 @@ import type { JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
-import type { ChapterNames } from '../../lib/chapter-label';
+import type { VariationNames } from '../../lib/variation-label';
 import type { BuilderSave, BuilderSaved } from './builder-edit';
 import { SAVING } from './screen-state';
 import {
@@ -30,11 +30,11 @@ import {
 
 const GRAPH = graphOf(LONDON);
 const AFTER_D4 = GRAPH.moves[0]?.to ?? '';
-const NAMES: ChapterNames = {
+const NAMES: VariationNames = {
   taxonomyNames: {},
   distinctions: {},
 };
-const SAVED_NAMES: ChapterNames = {
+const SAVED_NAMES: VariationNames = {
   taxonomyNames: { c1: 'London System' },
   distinctions: {},
 };
@@ -80,7 +80,7 @@ function renderBuilder(
 }
 
 /**
- * The builder in builder mode, with `graph`'s first chapter opened from
+ * The builder in builder mode, with `graph`'s first variation opened from
  * the list (R-275), after `steps` moves.
  */
 function building(
@@ -92,10 +92,10 @@ function building(
   act(() => {
     builder().setBuilding(true);
   });
-  const first = graph.chapters[0];
+  const first = graph.variations[0];
   if (first !== undefined)
     act(() => {
-      builder().view.dispatch({ type: 'chapter', chapterId: first.id });
+      builder().view.dispatch({ type: 'variation', variationId: first.id });
     });
   for (let i = 0; i < steps; i += 1)
     act(() => {
@@ -122,7 +122,7 @@ describe('useRepertoireBuilder: browsing', () => {
     expect(builder().panel).toEqual({});
   });
 
-  it('says a move the chapter lacks is not in it, without saving', () => {
+  it('says a move the variation lacks is not in it, without saving', () => {
     const save = vi.fn<BuilderSave>();
     const builder = renderBuilder(save);
     act(() => {
@@ -134,8 +134,8 @@ describe('useRepertoireBuilder: browsing', () => {
     );
   });
 
-  it('opens building in a repertoire without chapters (R-111)', () => {
-    const empty: RepertoireGraph = { side: 'white', chapters: [], moves: [] };
+  it('opens building in a repertoire without variations (R-111)', () => {
+    const empty: RepertoireGraph = { side: 'white', variations: [], moves: [] };
     expect(renderBuilder(vi.fn<BuilderSave>(), empty)().building).toBe(true);
   });
 
@@ -152,7 +152,7 @@ describe('useRepertoireBuilder: browsing', () => {
 });
 
 describe('useRepertoireBuilder: adding a move', () => {
-  it('saves a move the chapter lacks with its version and goes on to it', async () => {
+  it('saves a move the variation lacks with its version and goes on to it', async () => {
     const save = fakeSave(savedAs(addMove(GRAPH, 'c1', AFTER_D4, 'e5')));
     const builder = building(save, 1);
     act(() => {
@@ -160,7 +160,7 @@ describe('useRepertoireBuilder: adding a move', () => {
     });
     expect(save).toHaveBeenCalledWith({
       version: 3,
-      op: { kind: 'addMove', chapterId: 'c1', from: AFTER_D4, san: 'e5' },
+      op: { kind: 'addMove', variationId: 'c1', from: AFTER_D4, san: 'e5' },
     });
     await waitFor(() => {
       expect(sanPath(builder())).toEqual(['d4', 'e5']);
@@ -186,7 +186,7 @@ describe('useRepertoireBuilder: adding a move', () => {
     );
   });
 
-  it('goes to a move the chapter has without saving', () => {
+  it('goes to a move the variation has without saving', () => {
     const save = vi.fn<BuilderSave>();
     const builder = building(save);
     act(() => {
@@ -273,7 +273,7 @@ describe('useRepertoireBuilder: a refused save', () => {
       expect(builder().view.state.stale).toBe(true);
     });
     expect(builder().panel.comment?.editor?.disabled).toBe(true);
-    expect(builder().panel.chapterBuilder?.disabled).toBe(true);
+    expect(builder().panel.variationBuilder?.disabled).toBe(true);
     expect(
       screen.getByRole('button', { name: b.remove }).hasAttribute('disabled'),
     ).toBe(true);
@@ -281,7 +281,7 @@ describe('useRepertoireBuilder: a refused save', () => {
 });
 
 describe('useRepertoireBuilder: the comment field', () => {
-  it('has none at a chapter root', () => {
+  it('has none at a variation root', () => {
     expect(
       building(vi.fn<BuilderSave>())().panel.comment?.editor,
     ).toBeUndefined();
@@ -330,109 +330,109 @@ describe('useRepertoireBuilder: the comment field', () => {
   });
 });
 
-describe('useRepertoireBuilder: chapters', () => {
-  it('adds a chapter and opens it at its root', async () => {
-    const added = addChapter(GRAPH, START_KEY);
+describe('useRepertoireBuilder: variations', () => {
+  it('adds a variation and opens it at its root', async () => {
+    const added = addVariation(GRAPH, START_KEY);
     const builder = building(
       fakeSave(savedAs({ ok: true, value: added.graph })),
       1,
     );
     act(() => {
-      builder().panel.chapterBuilder?.onAdd();
+      builder().panel.variationBuilder?.onAdd();
     });
     await waitFor(() => {
-      expect(builder().view.state.chapterId).toBe(added.chapterId);
+      expect(builder().view.state.variationId).toBe(added.variationId);
     });
     expect(sanPath(builder())).toEqual([]);
   });
 
-  it('renames a chapter, and leaves a refused name to its field', async () => {
+  it('renames a variation, and leaves a refused name to its field', async () => {
     const save = fakeSave({
       ok: false,
-      refusal: REPERTOIRE_ISSUES.chapterNameBlank,
+      refusal: REPERTOIRE_ISSUES.variationNameBlank,
     });
     const builder = building(save);
     let outcome: unknown;
     await act(async () => {
-      outcome = await builder().panel.chapterBuilder?.onRename('c2', ' ');
+      outcome = await builder().panel.variationBuilder?.onRename('c2', ' ');
     });
     expect(save).toHaveBeenCalledWith({
       version: 3,
-      op: { kind: 'renameChapter', chapterId: 'c2', name: ' ' },
+      op: { kind: 'renameVariation', variationId: 'c2', name: ' ' },
     });
     expect(outcome).toEqual({
       ok: false,
-      refusal: REPERTOIRE_ISSUES.chapterNameBlank,
+      refusal: REPERTOIRE_ISSUES.variationNameBlank,
     });
     expect(builder().view.state.message).toBeNull();
   });
 
-  /** Deletes `chapterId` while on c1 (at d4); where the screen goes after. */
+  /** Deletes `variationId` while on c1 (at d4); where the screen goes after. */
   async function afterDelete(
-    chapterId: string,
+    variationId: string,
     after: RepertoireGraph,
-  ): Promise<{ chapterId: string | null; path: string[] }> {
+  ): Promise<{ variationId: string | null; path: string[] }> {
     const save = fakeSave(savedAs({ ok: true, value: after }));
     const builder = building(save, 1);
     act(() => {
-      builder().panel.chapterBuilder?.onDelete(chapterId);
+      builder().panel.variationBuilder?.onDelete(variationId);
     });
     expect(save).toHaveBeenCalledWith({
       version: 3,
-      op: { kind: 'removeChapter', chapterId },
+      op: { kind: 'removeVariation', variationId },
     });
     await waitFor(() => {
       expect(builder().view.state.saving).toBe(false);
     });
     return {
-      chapterId: builder().view.state.chapterId,
+      variationId: builder().view.state.variationId,
       path: sanPath(builder()),
     };
   }
 
-  it('opens the first chapter left at its root when the open one goes', async () => {
-    const after = removeChapter(GRAPH, 'c1');
+  it('opens the first variation left at its root when the open one goes', async () => {
+    const after = removeVariation(GRAPH, 'c1');
     if (!after.ok) throw new Error('refused');
     expect(await afterDelete('c1', after.value)).toEqual({
-      chapterId: 'c2',
+      variationId: 'c2',
       path: [],
     });
   });
 
-  it('opens no chapter when the open one was the last', async () => {
-    expect(await afterDelete('c1', { ...GRAPH, chapters: [] })).toEqual({
-      chapterId: null,
+  it('opens no variation when the open one was the last', async () => {
+    expect(await afterDelete('c1', { ...GRAPH, variations: [] })).toEqual({
+      variationId: null,
       path: [],
     });
   });
 
-  it('stays where it is when another chapter goes', async () => {
-    const after = removeChapter(GRAPH, 'c2');
+  it('stays where it is when another variation goes', async () => {
+    const after = removeVariation(GRAPH, 'c2');
     if (!after.ok) throw new Error('refused');
     expect(await afterDelete('c2', after.value)).toEqual({
-      chapterId: 'c1',
+      variationId: 'c1',
       path: ['d4'],
     });
   });
 });
 
 describe('useRepertoireBuilder: the builder row', () => {
-  it('has no row without a chapter', () => {
-    const empty: RepertoireGraph = { side: 'white', chapters: [], moves: [] };
+  it('has no row without a variation', () => {
+    const empty: RepertoireGraph = { side: 'white', variations: [], moves: [] };
     renderBuilder(vi.fn<BuilderSave>(), empty);
     expect(screen.queryByRole('button', { name: b.draw })).toBeNull();
   });
 
-  it('has no row on the chapter list, only in an open chapter (R-275)', () => {
+  it('has no row on the variation list, only in an open variation (R-275)', () => {
     const builder = renderBuilder(vi.fn<BuilderSave>());
     act(() => {
       builder().setBuilding(true);
     });
     expect(builder().view.state.view).toBe('list');
     expect(builder().toolbar).toBeNull();
-    expect(builder().panel.chapterBuilder).toBeDefined();
+    expect(builder().panel.variationBuilder).toBeDefined();
     act(() => {
-      builder().view.dispatch({ type: 'chapter', chapterId: 'c1' });
+      builder().view.dispatch({ type: 'variation', variationId: 'c1' });
     });
     expect(screen.getByRole('button', { name: b.draw })).toBeDefined();
   });
@@ -446,7 +446,7 @@ describe('useRepertoireBuilder: the builder row', () => {
     fireEvent.click(screen.getByRole('button', { name: b.removeSubmit }));
     expect(save).toHaveBeenCalledWith({
       version: 3,
-      op: { kind: 'removeMove', chapterId: 'c1', from: START_KEY, san: 'd4' },
+      op: { kind: 'removeMove', variationId: 'c1', from: START_KEY, san: 'd4' },
     });
     await waitFor(() => {
       expect(builder().view.state.message).toEqual({
@@ -503,7 +503,7 @@ describe('useRepertoireBuilder: drawing', () => {
       version: 3,
       op: {
         kind: 'setMarks',
-        chapterId: 'c1',
+        variationId: 'c1',
         from: START_KEY,
         san: 'd4',
         marks: {
@@ -531,7 +531,7 @@ describe('useRepertoireBuilder: drawing', () => {
       version: 3,
       op: {
         kind: 'setMarks',
-        chapterId: 'c1',
+        variationId: 'c1',
         from: START_KEY,
         san: 'd4',
         marks: { arrows: [], circles: [{ square: 'd4', color: 'R' }] },

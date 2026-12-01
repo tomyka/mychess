@@ -24,5 +24,5 @@ export function sideToMove(key: string): 'w' | 'b' {
   return key.split(' ')[1] === 'b' ? 'b' : 'w';
 }
 
-/** The standard start position's key: where builder chapters start. */
+/** The standard start position's key: where builder variations start. */
 export const START_KEY = positionKey(DEFAULT_POSITION);

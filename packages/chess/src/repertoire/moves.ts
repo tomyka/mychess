@@ -2,7 +2,7 @@
  * The moves of a repertoire while it is built or edited, under the
  * repertoire's two storage rules: a move is stored once per position (its
  * move key), and the player keeps at most one answer per position across all
- * of the repertoire's chapters (R-54). The builder (`edit.ts`) and the PGN
+ * of the repertoire's variations (R-54). The builder (`edit.ts`) and the PGN
  * import both put their moves through it, so the rules live here only.
  *
  * Mutable and indexed, so each move costs about the same however large the
@@ -26,13 +26,13 @@ export interface PlayedMove {
   readonly uci: string;
 }
 
-/** A stored move whose marks and chapters can still grow, and whose comment and NAGs can be set. */
+/** A stored move whose marks and variations can still grow, and whose comment and NAGs can be set. */
 export interface DraftMove extends PlayedMove {
   readonly arrows: Arrow[];
   readonly circles: Circle[];
   comment: string | null;
   nags: readonly number[];
-  readonly chapters: string[];
+  readonly variations: string[];
 }
 
 export interface SecondAnswer {
@@ -43,7 +43,7 @@ const draftOf = (
   { from, to, san, uci }: PlayedMove,
   rest: Pick<
     RepertoireMove,
-    'arrows' | 'circles' | 'comment' | 'nags' | 'chapters'
+    'arrows' | 'circles' | 'comment' | 'nags' | 'variations'
   >,
 ): DraftMove => ({
   from,
@@ -54,7 +54,7 @@ const draftOf = (
   circles: [...rest.circles],
   comment: rest.comment,
   nags: [...rest.nags],
-  chapters: [...rest.chapters],
+  variations: [...rest.variations],
 });
 
 export class RepertoireMoves {
@@ -74,15 +74,15 @@ export class RepertoireMoves {
   }
 
   /**
-   * Puts `move` into a chapter. A move the repertoire already has gains the
-   * chapter; a new move is added, unless it would give the player a second
+   * Puts `move` into a variation. A move the repertoire already has gains the
+   * variation; a new move is added, unless it would give the player a second
    * answer in its position. Returns the stored move.
    */
-  put(move: PlayedMove, chapterId: string): Result<DraftMove, SecondAnswer> {
+  put(move: PlayedMove, variationId: string): Result<DraftMove, SecondAnswer> {
     const existing = this.byKey.get(moveKey(move.from, move.san));
     if (existing !== undefined) {
-      if (!existing.chapters.includes(chapterId))
-        existing.chapters.push(chapterId);
+      if (!existing.variations.includes(variationId))
+        existing.variations.push(variationId);
       return { ok: true, value: existing };
     }
     if (this.refuses(move)) {
@@ -93,9 +93,9 @@ export class RepertoireMoves {
       circles: [],
       comment: null,
       nags: [],
-      chapters: [],
+      variations: [],
     });
-    draft.chapters.push(chapterId);
+    draft.variations.push(variationId);
     this.store(draft);
     return { ok: true, value: draft };
   }

@@ -97,7 +97,7 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
         side: 'white',
         kind: 'own',
         active: true,
-        chapterTitles: {},
+        variationTitles: {},
         graph: SHORT,
       },
     ],
@@ -107,8 +107,12 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     knownWithoutLearning: [],
     coachNotes: [],
     limits: { reviews: 20 },
-    allowance: { chaptersPerDay: 1, ownChaptersPerDay: [], startedToday: [] },
-    openChapters: [],
+    allowance: {
+      variationsPerDay: 1,
+      ownVariationsPerDay: [],
+      startedToday: [],
+    },
+    openVariations: [],
     learnArrows: true,
     now: NOW,
     ...overrides,
@@ -273,7 +277,7 @@ describe('the learn drill, arrows round', () => {
             side: 'black',
             kind: 'own',
             active: true,
-            chapterTitles: {},
+            variationTitles: {},
             graph: graphOf('1. e4 c5 *', 'black'),
           },
         ],
@@ -389,7 +393,7 @@ describe('the learn drill, blind round', () => {
         kind: 'learned',
         moveKey: D4,
         repertoireId: REP_ID,
-        chapterId: SHORT.chapters[0]?.id,
+        variationId: SHORT.variations[0]?.id,
         answeredAt: NOW,
       },
     ]);
@@ -425,7 +429,7 @@ describe('the learn drill, blind round', () => {
 
 describe('the learn drill’s done summary', () => {
   it('shows the moves learned and the progress, with no way to learn more today', () => {
-    // 2. Bf4 is learned already, due tomorrow: the chapter teaches 1. d4.
+    // 2. Bf4 is learned already, due tomorrow: the variation teaches 1. d4.
     renderDrill(
       data({
         reviews: [startReview(BF4, NOW)],
@@ -487,7 +491,7 @@ describe('the learn drill over a whole plan', () => {
           side: 'white',
           kind: 'own',
           active: true,
-          chapterTitles: {},
+          variationTitles: {},
           graph: TWO_LINES,
         },
       ],
@@ -527,7 +531,7 @@ describe('the learn drill in a Black repertoire', () => {
             kind: 'assigned',
             coachName: 'Ona',
             active: true,
-            chapterTitles: {},
+            variationTitles: {},
             graph: graphOf(TAIMANOV, 'black'),
           },
         ],
@@ -555,7 +559,7 @@ describe('the learn drill and coach notes (#322, R-174)', () => {
           side: 'white',
           ...(kind === 'assigned' ? { kind, coachName: 'Rasa' } : { kind }),
           active: true,
-          chapterTitles: {},
+          variationTitles: {},
           graph: NOTED,
         },
       ],
@@ -710,7 +714,7 @@ describe('the learn drill with arrows off (R-205, #330 decision 1)', () => {
             kind: 'assigned',
             coachName: 'Rasa',
             active: true,
-            chapterTitles: {},
+            variationTitles: {},
             graph: NOTED,
           },
         ],

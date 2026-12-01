@@ -39,7 +39,7 @@ import { en, format, test } from './support/journey';
 import {
   backToRepertoire,
   chip,
-  chooseChapterAt,
+  chooseVariationAt,
   openRepertoireOptions,
   typeMove,
 } from './support/repertoires';
@@ -50,7 +50,7 @@ const ITALIAN = 'Itališkoji partija';
 /**
  * The five Caro-Kann lines of docs/personas/coach.md (Black) and Rokas's
  * eight Italian lines of docs/personas/u1400.md (White), with the coach's
- * Lithuanian comments on 3.Bc4 and 4.c3 of the first chapter. Both import
+ * Lithuanian comments on 3.Bc4 and 4.c3 of the first variation. Both import
  * with no game skipped (checked with @mychess/chess `importPgn`).
  */
 const KARO_KAN_PGN = fixture('karo-kan.pgn');
@@ -69,8 +69,8 @@ async function expectCoachNote(page: Page, cast: Cast): Promise<void> {
   const { messages } = cast;
   const r = messages.repertoires;
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(ITALIAN);
-  // The page opens on the chapter list (R-275): the Pianissimo is the first.
-  await chooseChapterAt(page, 0);
+  // The page opens on the variation list (R-275): the Pianissimo is the first.
+  await chooseVariationAt(page, 0);
   await chip(page, `4. c3, ${r.moves.hasComment}`).click();
   const note = page.getByRole('region', {
     name: format(messages.coachNote.byCoach, { name: COACH }),
@@ -219,7 +219,7 @@ async function leaveAndRejoin(
 
 /**
  * From the Italian's Repertoire screen, the coach goes back to its page
- * and adds 9.h3 after 8...Ba7 in its first chapter.
+ * and adds 9.h3 after 8...Ba7 in its first variation.
  */
 async function coachAddsMove(coach: Page, cast: Cast): Promise<void> {
   const { messages } = cast;
@@ -227,11 +227,11 @@ async function coachAddsMove(coach: Page, cast: Cast): Promise<void> {
   await coach
     .getByRole('switch', { name: messages.repertoires.mode.build })
     .click();
-  await chooseChapterAt(coach, 0);
+  await chooseVariationAt(coach, 0);
   await chip(coach, '8... Ba7').click();
   await typeMove(coach, messages, 'h3');
   await coach.reload();
-  await chooseChapterAt(coach, 0);
+  await chooseVariationAt(coach, 0);
   await expect(chip(coach, '9. h3')).toBeVisible();
 }
 
@@ -300,7 +300,7 @@ async function pauseAndResume(
 
 /**
  * R-47, R-128: "Make my own copy", reached from the board's "not in the
- * chapter" (#320) or on the assigned Repertoire screen, asks, then opens
+ * variation" (#320) or on the assigned Repertoire screen, asks, then opens
  * the copy, where the coach's comment
  * is a read-only note under his name; on Today the row is his copy, and the
  * coach sees "Own copy".
@@ -315,14 +315,16 @@ async function makeOwnCopy(
   const r = messages.repertoires;
   const assigned = rokas.url();
   const question = rokas.getByText(format(t.question, { name: ITALIAN }));
-  // A move the chapter lacks (1.d4 for 1.e4): the board says it is the
+  // A move the variation lacks (1.d4 for 1.e4): the board says it is the
   // coach's, with the way to a copy; it opens the Repertoire screen with
   // the copy's question asked (?fork=1). Played on the board: the page
-  // has no typed-move field while browsing (R-240). In the first chapter:
-  // the page opens on the chapter list (R-275).
-  await chooseChapterAt(rokas, 0);
+  // has no typed-move field while browsing (R-240). In the first variation:
+  // the page opens on the variation list (R-275).
+  await chooseVariationAt(rokas, 0);
   await playOnBoard({ page: rokas, isMobile: false }, 'd2', 'd4');
-  await expect(rokas.getByText(messages.assignment.notInChapter)).toBeVisible();
+  await expect(
+    rokas.getByText(messages.assignment.notInVariation),
+  ).toBeVisible();
   await rokas.getByRole('link', { name: t.label, exact: true }).click();
   await expect(rokas).toHaveURL(
     /\/repertoires\/assigned\/[0-9a-f-]{36}\/manage\?fork=1$/,
@@ -337,7 +339,7 @@ async function makeOwnCopy(
   await expect(rokas).toHaveURL(/\/repertoires\/[0-9a-f-]{36}$/);
   await expect(rokas.getByRole('heading', { level: 1 })).toHaveText(ITALIAN);
   // The fork's 4.c3 has no comment of its own, only the kept note's mark.
-  await chooseChapterAt(rokas, 0);
+  await chooseVariationAt(rokas, 0);
   await chip(rokas, `4. c3, ${r.moves.hasKeptCoachNote}`).click();
   const kept = rokas.getByRole('list', { name: messages.coachNote.list });
   const byCoach = format(messages.coachNote.byCoach, { name: COACH });

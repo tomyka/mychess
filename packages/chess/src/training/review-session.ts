@@ -14,7 +14,7 @@ import {
   moveKey,
   type RepertoireMove,
 } from '../repertoire/graph';
-import { chapterChildren } from '../repertoire/walk';
+import { variationChildren } from '../repertoire/walk';
 import { linesTo, type LineTo } from './line-to';
 import type { QueueItem } from './queue';
 import {
@@ -30,7 +30,7 @@ export type ReviewPhase = 'ask' | 'replay' | 'correct';
 
 export interface ReviewItemView {
   readonly item: QueueItem;
-  /** From the chapter's root; the asked move is last. */
+  /** From the variation's root; the asked move is last. */
   readonly line: LineTo;
   /** The chained opponent reply, shown before asking. */
   readonly reply: RepertoireMove | null;
@@ -263,7 +263,7 @@ function openAfter(
 }
 
 /**
- * R-143: the first opponent reply, in the chapter's insertion order, that a
+ * R-143: the first opponent reply, in the variation's insertion order, that a
  * Due move answers; that move is asked next, its line the current one played on.
  */
 function chainFrom(
@@ -274,7 +274,7 @@ function chainFrom(
   const graph = graphOf(repertoires, view.item.repertoireId);
   const answered = view.line.moves.at(-1);
   if (graph === undefined || answered === undefined) return undefined;
-  const children = chapterChildren(graph)(view.line.chapterId);
+  const children = variationChildren(graph)(view.line.variationId);
   const isPlayer = (m: RepertoireMove) => isPlayerMove(graph, m);
   for (const reply of children(answered.to)) {
     const chained = openAfter(

@@ -95,14 +95,14 @@ describe('the assigned repertoire page', () => {
       );
   });
 
-  it('opens on the chapter the query names, else on the chapter list (R-270, R-275)', async () => {
+  it('opens on the variation the query names, else on the variation list (R-270, R-275)', async () => {
     loader.data.mockResolvedValue(london(false));
-    /** The open chapter's number, or `list` on the chapter list. */
-    const open = async (chapter?: string | string[]) => {
+    /** The open variation's number, or `list` on the variation list. */
+    const open = async (variation?: string | string[]) => {
       const { unmount } = renderLt(
         await AssignedRepertoirePageView({
           params: Promise.resolve({ id: ID }),
-          searchParams: Promise.resolve({ chapter }),
+          searchParams: Promise.resolve({ variation }),
         }),
       );
       const heading = screen.queryByRole('heading', { level: 2 });
@@ -145,7 +145,7 @@ describe('the assigned repertoire page', () => {
     expect(
       screen.getByRole('link', { name: 'Review 3' }).getAttribute('href'),
     ).toBe(`/training?mode=review&r=${ID}`);
-    // Learning starts from a chapter (R-272).
+    // Learning starts from a variation (R-272).
     expect(screen.queryByRole('link', { name: /today/u })).toBeNull();
   });
 

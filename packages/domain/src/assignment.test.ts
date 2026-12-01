@@ -1117,10 +1117,11 @@ describe('assignmentStatusOf decides done (R-129, R-181)', () => {
   });
 
   it('is not done again after a coach edit adds a player move', () => {
-    const [chapter] = GRAPH.chapters;
+    const [variation] = GRAPH.variations;
     const last = GRAPH.moves.find((m) => m.san === 'Nc6');
-    if (chapter === undefined || last === undefined) throw new Error('fixture');
-    const edited = addMove(GRAPH, chapter.id, last.to, 'Bb5');
+    if (variation === undefined || last === undefined)
+      throw new Error('fixture');
+    const edited = addMove(GRAPH, variation.id, last.to, 'Bb5');
     if (!edited.ok) throw new Error(edited.refusal.reason);
     expect(statusOf(GRAPH, PLAYER_KEYS).done).toBe(true);
     expect(statusOf(edited.value, PLAYER_KEYS)).toMatchObject({

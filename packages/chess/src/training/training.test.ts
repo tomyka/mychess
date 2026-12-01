@@ -35,14 +35,14 @@ function must<T>(value: T | undefined): T {
   return value;
 }
 
-/** Two chapters: an Italian with a Philidor branch, and a Sicilian. */
+/** Two variations: an Italian with a Philidor branch, and a Sicilian. */
 const white = graph(
   '1. e4 e5 2. Nf3 Nc6 (2... d6 3. d4) 3. Bc4 *\n\n1. e4 c5 2. Nf3 d6 3. d4 *',
   'white',
 );
-const [italian, sicilian] = white.chapters.map((c) => c.id).map(must);
-const lineOf = (chapterId: string, index: number): RepertoireMove[] =>
-  must(lines(white, chapterId)[index]);
+const [italian, sicilian] = white.variations.map((c) => c.id).map(must);
+const lineOf = (variationId: string, index: number): RepertoireMove[] =>
+  must(lines(white, variationId)[index]);
 const keyOfSan = (line: readonly RepertoireMove[], san: string) => {
   const move = must(line.find((m) => m.san === san));
   return moveKey(move.from, move.san);
@@ -82,7 +82,7 @@ describe('learn pass (R-55)', () => {
   });
 });
 
-describe('mastery of a line and a chapter (R-56, R-178)', () => {
+describe('mastery of a line and a variation (R-56, R-178)', () => {
   /** Twelve hours after learning: in review, not yet due (R-58). */
   const evening = later(12 * 3_600_000);
   const viaLearn = (
@@ -103,10 +103,10 @@ describe('mastery of a line and a chapter (R-56, R-178)', () => {
     graph: white,
     line,
   });
-  const chapterScope = (chapterId: string): Scope => ({
-    kind: 'chapter',
+  const variationScope = (variationId: string): Scope => ({
+    kind: 'variation',
     graph: white,
-    chapterId,
+    variationId,
   });
   const playerKeysOf = (line: readonly RepertoireMove[]) =>
     ['e4', 'Nf3', 'Bc4', 'd4']
@@ -119,24 +119,26 @@ describe('mastery of a line and a chapter (R-56, R-178)', () => {
     expect(mastered(lineScope(philidor), reviews, evening)).toBe(false);
   });
 
-  it('masters a chapter only when every line of it is mastered', () => {
+  it('masters a variation only when every line of it is mastered', () => {
     const someLines = learnedTracked(playerKeysOf(italianMain), now);
-    expect(mastered(chapterScope(must(italian)), someLines, evening)).toBe(
+    expect(mastered(variationScope(must(italian)), someLines, evening)).toBe(
       false,
     );
     const allLines = learnedTracked(
       [...playerKeysOf(italianMain), ...playerKeysOf(philidor)],
       now,
     );
-    expect(mastered(chapterScope(must(italian)), allLines, evening)).toBe(true);
+    expect(mastered(variationScope(must(italian)), allLines, evening)).toBe(
+      true,
+    );
   });
 
-  it("does not need another chapter's moves", () => {
+  it("does not need another variation's moves", () => {
     const reviews = learnedTracked(
       [...playerKeysOf(italianMain), ...playerKeysOf(philidor)],
       now,
     );
-    expect(mastered(chapterScope(must(sicilian)), reviews, evening)).toBe(
+    expect(mastered(variationScope(must(sicilian)), reviews, evening)).toBe(
       false,
     );
     const sicilianLine = lineOf(must(sicilian), 0);
@@ -147,7 +149,7 @@ describe('mastery of a line and a chapter (R-56, R-178)', () => {
         now,
       ),
     ]);
-    expect(mastered(chapterScope(must(sicilian)), both, evening)).toBe(true);
+    expect(mastered(variationScope(must(sicilian)), both, evening)).toBe(true);
   });
 
   it('is lost when recall fades', () => {
@@ -164,22 +166,22 @@ describe('mastery of a line and a chapter (R-56, R-178)', () => {
     );
   });
 
-  it('is not mastered for an unknown chapter or an empty line', () => {
+  it('is not mastered for an unknown variation or an empty line', () => {
     const reviews = learnedTracked(
       [...playerKeysOf(italianMain), ...playerKeysOf(philidor)],
       now,
     );
-    expect(mastered(chapterScope('nope'), reviews, now)).toBe(false);
+    expect(mastered(variationScope('nope'), reviews, now)).toBe(false);
     expect(mastered(lineScope([]), reviews, now)).toBe(false);
   });
 
-  it('walks a transposing chapter, each move once', () => {
+  it('walks a transposing variation, each move once', () => {
     const transposing = graph(
       '1. d4 Nf6 (1... e6 2. c4 Nf6 3. Nc3) 2. c4 e6 3. Nc3 *',
       'white',
     );
-    const chapterId = must(transposing.chapters[0]).id;
-    const scope: Scope = { kind: 'chapter', graph: transposing, chapterId };
+    const variationId = must(transposing.variations[0]).id;
+    const scope: Scope = { kind: 'variation', graph: transposing, variationId };
     const reviews = scopeKeys(scope).map((key) => startReview(key, now));
     expect(reviews).toHaveLength(4);
     const known = (states: readonly ReviewState[]) =>

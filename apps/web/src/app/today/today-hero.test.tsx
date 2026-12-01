@@ -22,10 +22,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** The hero's Learn teaches chapter c1 of r-2. */
-const LEARN_C1 = { learn: { repertoireId: 'r-2', chapterId: 'c1' } } as const;
+/** The hero's Learn teaches variation c1 of r-2. */
+const LEARN_C1 = { learn: { repertoireId: 'r-2', variationId: 'c1' } } as const;
 
-/** A summary whose Learn names no repertoire nor chapter unless the test says which. */
+/** A summary whose Learn names no repertoire nor variation unless the test says which. */
 type HeroSummary = Omit<TodaySummary, 'learn'> & {
   readonly learn?: TodaySummary['learn'];
 };
@@ -81,20 +81,22 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
     });
     expect(screen.getByText('12 due')).toBeDefined();
     expect(screen.getByText('about 2 min')).toBeDefined();
-    expect(linkNames()).toEqual([t.start, 'Learn 1 chapter']);
+    expect(linkNames()).toEqual([t.start, 'Learn 1 variation']);
     expect(href(t.start)).toBe('/training?mode=review');
-    expect(href('Learn 1 chapter')).toBe(learnPath('r-2', { chapterId: 'c1' }));
+    expect(href('Learn 1 variation')).toBe(
+      learnPath('r-2', { variationId: 'c1' }),
+    );
     // The next review time is for when nothing is due.
     expect(screen.queryByText(/Next review/u)).toBeNull();
   });
 
-  it('offers no chapter when none may be learned today (R-273)', () => {
-    // The new moves count is the day's; only the chapter decides Learn.
+  it('offers no variation when none may be learned today (R-273)', () => {
+    // The new moves count is the day's; only the variation decides Learn.
     renderHero('due', { due: 4, minutes: 1, nextDue: NEXT });
     expect(linkNames()).toEqual([t.start]);
   });
 
-  it('offers a chapter when nothing is due, with the next review time', () => {
+  it('offers a variation when nothing is due, with the next review time', () => {
     at('2026-10-27T03:30:00Z');
     renderHero('learn', {
       due: 0,
@@ -104,18 +106,18 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
     });
     expect(screen.getByText(t.nothingDue)).toBeDefined();
     expect(screen.getByText('Next review: in 3 h')).toBeDefined();
-    expect(linkNames()).toEqual(['Learn 1 chapter']);
+    expect(linkNames()).toEqual(['Learn 1 variation']);
   });
 
-  it('starts the chapter the next repertoire in learn order teaches (R-145, R-273)', () => {
+  it('starts the variation the next repertoire in learn order teaches (R-145, R-273)', () => {
     renderHero('learn', {
       due: 0,
       minutes: 0,
       nextDue: null,
-      learn: { repertoireId: 'r-3', chapterId: 'c7' },
+      learn: { repertoireId: 'r-3', variationId: 'c7' },
     });
-    expect(href('Learn 1 chapter')).toBe(
-      '/training?mode=learn&r=r-3&chapter=c7',
+    expect(href('Learn 1 variation')).toBe(
+      '/training?mode=learn&r=r-3&variation=c7',
     );
   });
 

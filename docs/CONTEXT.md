@@ -57,8 +57,8 @@ _Avoid_: Moderator, superuser
 ### Repertoires
 
 **Repertoire**:
-A Player's or Coach's prepared moves for one side (White or Black), organised into Chapters. An Account may own several Repertoires for the same side.
-_Avoid_: Opening (an opening is a Chapter's subject, not the repertoire), course, study
+A Player's or Coach's prepared moves for one side (White or Black), organised into Variations. An Account may own several Repertoires for the same side.
+_Avoid_: Opening (an opening is a Variation's subject, not the repertoire), course, study
 
 **Repertoire screen**:
 The page of a Repertoire's own actions, apart from studying it: rename, download, add from PGN, share and delete for its owner (with the Coach's assignees), or pause, download and make a Fork for an assigned Player (R-226). The route segment and code name are `manage`.
@@ -67,13 +67,14 @@ The page of a Repertoire's own actions, apart from studying it: rename, download
 The colour a Repertoire is played from: White or Black. Fixed per Repertoire.
 _Avoid_: Colour (in prose fine), perspective
 
-**Chapter**:
-A named part of a Repertoire covering one opening. A chapter named by the taxonomy takes, in English, the name of the deepest named line of lichess-org/chess-openings its main line reaches (by position, derived whenever titles are built; R-216). The site is English only (R-217).
-_Avoid_: Section, study chapter, folder
+**Variation**:
+A named part of a Repertoire covering one opening. A variation named by the taxonomy takes, in English, the name of the deepest named line of lichess-org/chess-openings its main line reaches (by position, derived whenever titles are built; R-216). The site is English only (R-217).
+Called Chapter until 2026-12-01, when the owner renamed it everywhere: screens, code, database, URL and these docs (Learn variation, Variations a day, "Variation N"). It is not a PGN side line (see **Sideline**) and not the "variation" part of an opening name such as "Najdorf Variation" (see **Opening family**). A Line is the path of Moves inside one. Dated specs, plans and rulings still say Chapter.
+_Avoid_: Chapter (the old name), Section, folder
 
 **PGN game**:
-One game in an uploaded PGN file. On import each valid PGN game becomes one Chapter (R-63, R-64); a broken one is listed as skipped by its 1-based number in the file. Code inside `packages/chess/src/pgn/` may say "game" for it.
-_Avoid_: Game (outside PGN import code), chapter (before import)
+One game in an uploaded PGN file. On import each valid PGN game becomes one Variation (R-63, R-64); a broken one is listed as skipped by its 1-based number in the file. Code inside `packages/chess/src/pgn/` may say "game" for it.
+_Avoid_: Game (outside PGN import code), variation (before import)
 
 **Answer**:
 The single own-side Move a Repertoire plays in a Position. A Repertoire has at most one answer per Position; a second answer belongs in another Repertoire (R-54) and is refused or skipped on import (`repertoire.secondAnswer`, `pgn.secondAnswer`).
@@ -89,22 +90,26 @@ _Avoid_: FEN (as an identity), hash
 
 **Move** (repertoire move):
 One edge of a Repertoire: from a Position, the move the Repertoire plays or expects. Own-side Moves (in code and specs: **player moves**, `isPlayerMove`) are the ones a Player is drilled on; opponent Moves are the replies the Repertoire prepares against.
-_Avoid_: Ply (fine as a count), node, variation (a Move is not a line)
+_Avoid_: Ply (fine as a count), node, sideline (a Move is not a line)
 
 **Line**:
-A path of Moves from a Chapter's starting Position to a leaf, or to a Move that returns to a Position already on the path; that Move ends the line and belongs to it (R-79). The main line follows the first Move added at each Position. A prose and reporting unit (progress per line, mastery of a line), not the unit of storage or scheduling.
-_Avoid_: Variation (retired v1 identity unit)
+A path of Moves from a Variation's starting Position to a leaf, or to a Move that returns to a Position already on the path; that Move ends the line and belongs to it (R-79). The main line follows the first Move added at each Position. A prose and reporting unit (progress per line, mastery of a line), not the unit of storage or scheduling.
+_Avoid_: v1's "variation" (the retired identity unit)
+
+**Sideline**:
+A branch written in parentheses in PGN movetext (PGN's own word is "variation"), and the indented block that shows it in the move list. Code, messages and docs say sideline for it so that **Variation** means one thing. The opening-name word in "Najdorf Variation" is neither: see **Opening family**.
+_Avoid_: Variation (that is a part of a Repertoire)
 
 **Transposition**:
 Two different move orders in a Repertoire reaching the same Position key, which therefore merge into one Position.
 _Avoid_: Duplicate, merge (as a noun)
 
 **Split position**:
-The Position a Repertoire's card shows: following Chapter 1's main line from its starting Position, the first Position where Chapter 1 holds more than one Move; its last Position when the line never branches; the start Position for an empty Repertoire (R-241, R-245).
+The Position a Repertoire's card shows: following Variation 1's main line from its starting Position, the first Position where Variation 1 holds more than one Move; its last Position when the line never branches; the start Position for an empty Repertoire (R-241, R-245).
 _Avoid_: Key position, signature position, thumbnail position
 
 **Needs you today**:
-A Repertoire whose card offers a training action today: Review N (Moves due) or Learn 1 chapter (a Chapter it may learn today) (R-242, R-243, R-246, R-273). The rest are "Up to date".
+A Repertoire whose card offers a training action today: Review N (Moves due) or Learn 1 variation (a Variation it may learn today) (R-242, R-243, R-246, R-273). The rest are "Up to date".
 _Avoid_: Pending, active
 
 **Starter repertoire**:
@@ -173,17 +178,17 @@ The first encounter with a Move: shown with arrows, then retested blind. A Move 
 _Avoid_: Practice, lesson, teach mode
 
 **Learn order**:
-The order new Moves are taught in by default: the Player's Repertoires in their order, then each Chapter's walk (R-145).
+The order new Moves are taught in by default: the Player's Repertoires in their order, then each Variation's walk (R-145).
 
 **Focus**:
-The one Chapter a learn session teaches (R-206, R-272); a Line is no longer a focus. Without one, the session teaches the Chapter to learn (R-273).
+The one Variation a learn session teaches (R-206, R-272); a Line is no longer a focus. Without one, the session teaches the Variation to learn (R-273).
 
-**Chapter in progress**:
-The one Chapter of a Repertoire whose learning a Player started (its first Move taught by a Learn pass) and that still has untracked own-side new Moves (R-270). While it exists, no other Chapter of that Repertoire starts learning. A Move tracked through a transposition never starts one.
-_Avoid_: active chapter, current chapter (that is the Chapter open on the page)
+**Variation in progress**:
+The one Variation of a Repertoire whose learning a Player started (its first Move taught by a Learn pass) and that still has untracked own-side new Moves (R-270). While it exists, no other Variation of that Repertoire starts learning. A Move tracked through a transposition never starts one.
+_Avoid_: active variation, current variation (that is the Variation open on the page)
 
-**Chapters a day**:
-The daily learning limit (R-269): how many Chapters a Player may start learning per Repertoire per day, the Repertoire's own number from Settings, else the Player's default. Continuing the Chapter in progress uses none. A learn session teaches the whole Chapter.
+**Variations a day**:
+The daily learning limit (R-269): how many Variations a Player may start learning per Repertoire per day, the Repertoire's own number from Settings, else the Player's default. Continuing the Variation in progress uses none. A learn session teaches the whole Variation.
 
 **Review**:
 The spaced-repetition schedule for one own-side Move, started by its Learn pass (or, before R-274, "I know this"), one per (Player, Repertoire Move). Also the session in which due Reviews are drilled.
@@ -201,11 +206,11 @@ _Avoid_: Overdue (unless meaning past due by a stated margin), pending
 The earliest time after now at which a Review of an active Repertoire becomes Due; none when no such Review is waiting. Shown when nothing is Due.
 
 **Allowance**:
-How many Chapters the Player may still start learning today in one Repertoire: its Chapters a day less the Chapters started there since midnight in the Player's time zone, never below zero (R-269). Continuing the Chapter in progress needs none. An unscoped learn session teaches the first Repertoire in the Learn order that has a Chapter to learn (R-239, R-273).
+How many Variations the Player may still start learning today in one Repertoire: its Variations a day less the Variations started there since midnight in the Player's time zone, never below zero (R-269). Continuing the Variation in progress needs none. An unscoped learn session teaches the first Repertoire in the Learn order that has a Variation to learn (R-239, R-273).
 _Avoid_: quota, budget
 
 **Training day**:
-Everything one day's training decides from: the Repertoires in scope (paused ones included), the Player's Reviews, the Moves learned or skipped, the Chapters each Repertoire started today and its open Chapter, the session limit and each Repertoire's Chapters a day. Due counts, Next due, the Allowance and what the training screen starts with are all read from it.
+Everything one day's training decides from: the Repertoires in scope (paused ones included), the Player's Reviews, the Moves learned or skipped, the Variations each Repertoire started today and its open Variation, the session limit and each Repertoire's Variations a day. Due counts, Next due, the Allowance and what the training screen starts with are all read from it.
 
 **Lapse**:
 A failed Review: the Player played a wrong Move in a drill, or a Player mistake in a real game was detected. A Lapse makes the Move Due now and shortens its schedule.
@@ -262,7 +267,7 @@ A broadcast not marked official; never in the dumps. Where a community game and 
 **Goal**:
 A target a Coach or Player sets for a Player. Three kinds:
 - **Habit goal**: a training-frequency target (for example, review every day).
-- **Mastery goal**: a Line or Chapter mastered by a date.
+- **Mastery goal**: a Line or Variation mastered by a date.
 - **Results goal**: no Player mistake Deviations in the next N Imported games.
 _Avoid_: Target, objective, quest (v1 gamification)
 
@@ -283,11 +288,11 @@ A Move or Line where a Player keeps lapsing, surfaced on the Coach dashboard.
 _Avoid_: Problem area, blunder
 
 **Move state**:
-Where one own-side Move of a Repertoire stands for a Player, as the Coach sees it, in exactly one of four (R-151): not started (no Review), skipped ("I know this" before R-274, never graded since), Due, learned. Counted for a Repertoire, a Chapter and a Line; Mastered is a badge on those, not a fifth state. A Review counts wherever the Player trained the Move (R-156).
+Where one own-side Move of a Repertoire stands for a Player, as the Coach sees it, in exactly one of four (R-151): not started (no Review), skipped ("I know this" before R-274, never graded since), Due, learned. Counted for a Repertoire, a Variation and a Line; Mastered is a badge on those, not a fifth state. A Review counts wherever the Player trained the Move (R-156).
 _Avoid_: Status, progress level
 
 **Standing**:
-A set of Moves' counts per Move state (not started, skipped, Due, learned) and whether that set is Mastered: what the Coach sees for a Repertoire, a Chapter or a Line.
+A set of Moves' counts per Move state (not started, skipped, Due, learned) and whether that set is Mastered: what the Coach sees for a Repertoire, a Variation or a Line.
 _Avoid_: Stats, summary
 
 **Coach view**:
@@ -317,7 +322,7 @@ _Avoid_: Phase, release, sprint
 - An **Account** is always a **Player**; it may also have the **Coach** capability and the **Admin** capability.
 - A **Coach link** joins one **Coach** to one **Player**; it is created when the Player accepts an **Invite**. A Player may have many Coach links.
 - A **Group** belongs to one **Coach** and contains Players the Coach is linked to.
-- A **Repertoire** has one **Side**, one owning Account, and many **Chapters**. Its **Moves** connect **Positions**, identified by **Position key**, so **Transpositions** merge.
+- A **Repertoire** has one **Side**, one owning Account, and many **Variations**. Its **Moves** connect **Positions**, identified by **Position key**, so **Transpositions** merge.
 - An **Assignment** links one Repertoire to a Player or a Group, live. A **Fork** turns an Assignment into a Player-owned Repertoire.
 - Each own-side **Move** a Player trains has a **Learn pass** and then one **Review**, which becomes **Due** on schedule and records **Lapses**.
 - A Coach editing an assigned Repertoire triggers **Reconciliation** for every affected Player and a **Notification**.
@@ -349,9 +354,9 @@ These come from v1 (`archive/v1/mychess/CONTEXT.md`) and are not used in v2. FSR
 - **Learn unit**: replaced by the per-Move **Learn pass**.
 - **Band** (Bronze/Silver/Gold/Platinum): retired; there is no depth gating. Do not confuse with **Tier**.
 - **Practice pool** / **Practice**: replaced by **Review** (FSRS schedule).
-- **Variation** (as the identified, addressable unit): replaced by **Move** for storage and scheduling; use **Line** in prose.
+- **v1 Variation** (as the identified, addressable unit, before this word named a part of a Repertoire): replaced by **Move** for storage and scheduling; use **Line** in prose.
 - **Solved / learned / mastered plies**: replaced by Review state.
 - **Attempt**: no longer a domain unit; a drill outcome is either a pass or a **Lapse**.
 - **Mastery** (as the name of the v1 teaching module): retired; "mastery" now only appears in **Mastery goal**.
 - **Student**: use **Player**.
-- Kept with a new meaning: **Repertoire** (now one Side, many Chapters, position-keyed), **Chapter** (now one opening), **Reconciliation** (now triggered by any Coach edit to a live-linked Repertoire, not only chapter removal).
+- Kept with a new meaning: **Repertoire** (now one Side, many Variations, position-keyed), **Variation** (now one opening), **Reconciliation** (now triggered by any Coach edit to a live-linked Repertoire, not only variation removal).

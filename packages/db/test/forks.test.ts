@@ -310,7 +310,7 @@ describe('acceptForkOffer', () => {
     ).toEqual(OK);
     const { repertoire, graph } = must(await loadRepertoire(db, rep, 'c'));
     const nf6 = must(graph.moves.find((m) => m.san === 'Nf6'));
-    const chapterId = must(graph.chapters[0]).id;
+    const variationId = must(graph.variations[0]).id;
     expect(
       await editRepertoire(db, {
         id: rep,
@@ -318,7 +318,7 @@ describe('acceptForkOffer', () => {
         expectedVersion: repertoire.version,
         change: {
           kind: 'edit',
-          op: { kind: 'addMove', chapterId, from: nf6.to, san: 'e3' },
+          op: { kind: 'addMove', variationId, from: nf6.to, san: 'e3' },
         },
         now: NOW,
       }),

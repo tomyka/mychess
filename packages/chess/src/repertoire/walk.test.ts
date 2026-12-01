@@ -4,10 +4,10 @@ import { importPgn } from '../pgn/import-pgn';
 import { positionKey } from '../position-key';
 import { moveKey, type RepertoireGraph, type RepertoireMove } from './graph';
 import {
-  chapterChildren,
-  chapterPlies,
-  chapterTree,
-  chapterWalks,
+  variationChildren,
+  variationPlies,
+  variationTree,
+  variationWalks,
   lines,
   mainLine,
   type WalkedMove,
@@ -33,7 +33,7 @@ const move = (
   from: string,
   to: string,
   san: string,
-  chapters: readonly string[] = ['c1'],
+  variations: readonly string[] = ['c1'],
 ): RepertoireMove => ({
   from,
   to,
@@ -43,10 +43,10 @@ const move = (
   circles: [],
   comment: null,
   nags: [],
-  chapters,
+  variations,
 });
 
-const chapter = (id: string, rootKey: string) => ({
+const variation = (id: string, rootKey: string) => ({
   id,
   rootKey,
   intro: null,
@@ -56,7 +56,7 @@ const chapter = (id: string, rootKey: string) => ({
 /** 1. e4 e5 (1... c5) 2. Nf3, in insertion order e4, e5, c5, Nf3. */
 const italian: RepertoireGraph = {
   side: 'white',
-  chapters: [chapter('c1', START)],
+  variations: [variation('c1', START)],
   moves: [
     move(START, AFTER_E4, 'e4'),
     move(AFTER_E4, AFTER_E5, 'e5'),
@@ -66,17 +66,17 @@ const italian: RepertoireGraph = {
 };
 
 /**
- * A chapter over abstract positions `p0`, `p1`, ...; `p0` is the root of
- * both chapters. The walks never read a position key, so any edges will do.
+ * A variation over abstract positions `p0`, `p1`, ...; `p0` is the root of
+ * both variations. The walks never read a position key, so any edges will do.
  */
 const synthetic = (
   edges: readonly (readonly [number, number, string])[],
-  chapterOfEdge: (index: number) => string = () => 'c1',
+  variationOfEdge: (index: number) => string = () => 'c1',
 ): RepertoireGraph => ({
   side: 'white',
-  chapters: [chapter('c1', 'p0'), chapter('c2', 'p0')],
+  variations: [variation('c1', 'p0'), variation('c2', 'p0')],
   moves: edges.map(([from, to, san], i) =>
-    move(`p${String(from)}`, `p${String(to)}`, san, [chapterOfEdge(i)]),
+    move(`p${String(from)}`, `p${String(to)}`, san, [variationOfEdge(i)]),
   ),
 });
 
@@ -104,8 +104,8 @@ const shape = (walked: readonly WalkedMove[]): Shape[] =>
 const flatten = (walked: readonly WalkedMove[]): RepertoireMove[] =>
   walked.flatMap((w) => [w.move, ...flatten(w.next)]);
 
-const walkOf = (graph: RepertoireGraph, chapterId = 'c1') =>
-  chapterWalks(graph)(chapterId);
+const walkOf = (graph: RepertoireGraph, variationId = 'c1') =>
+  variationWalks(graph)(variationId);
 
 describe('lines', () => {
   it('enumerates every start-to-leaf line, children in insertion order', () => {
@@ -115,12 +115,12 @@ describe('lines', () => {
     ]);
   });
 
-  it('has no lines for an unknown chapter or a chapter without moves', () => {
+  it('has no lines for an unknown variation or a variation without moves', () => {
     expect(lines(italian, 'nope')).toEqual([]);
     expect(lines(synthetic([[0, 1, 'x']]), 'c2')).toEqual([]);
   });
 
-  it('leaves out the moves of other chapters', () => {
+  it('leaves out the moves of other variations', () => {
     const g = synthetic(
       [
         [0, 1, 'x'],
@@ -162,18 +162,18 @@ describe('mainLine', () => {
     expect(sans(mainLine(italian, 'c1'))).toEqual(['e4', 'e5', 'Nf3']);
   });
 
-  it('is empty for an unknown chapter or a chapter without moves', () => {
+  it('is empty for an unknown variation or a variation without moves', () => {
     expect(mainLine(italian, 'nope')).toEqual([]);
     expect(mainLine(synthetic([[0, 1, 'x']]), 'c2')).toEqual([]);
   });
 
-  it('walks a heavily transposing chapter without enumerating its lines', () => {
+  it('walks a heavily transposing variation without enumerating its lines', () => {
     expect(sans(mainLine(diamond, 'c1'))).toEqual(
       Array.from({ length: 40 }, (_, i) => `a${String(i)}`),
     );
   }, 60_000);
 
-  it('skips a child of another chapter', () => {
+  it('skips a child of another variation', () => {
     const g = synthetic(
       [
         [0, 1, 'x'],
@@ -231,7 +231,7 @@ describe('the walk that takes each move once', () => {
     expect(shape(walkOf(g).tree())).toEqual([['x', [['back', []]]]]);
   });
 
-  it('is empty for an unknown chapter', () => {
+  it('is empty for an unknown variation', () => {
     expect(walkOf(italian, 'nope').moves()).toEqual([]);
     expect(walkOf(italian, 'nope').tree()).toEqual([]);
     expect(walkOf(italian, 'nope').paths()).toEqual([]);
@@ -253,7 +253,7 @@ describe('the walk that takes each move once', () => {
     expect(sansOfLines(walkOf(g).paths())).toEqual([['a', 'c'], ['b']]);
   });
 
-  it('takes a heavily transposing chapter in its size, not its lines', () => {
+  it('takes a heavily transposing variation in its size, not its lines', () => {
     const walk = walkOf(diamond);
     expect(walk.moves()).toHaveLength(80);
     expect(flatten(walk.tree())).toHaveLength(80);
@@ -261,9 +261,9 @@ describe('the walk that takes each move once', () => {
   }, 60_000);
 });
 
-/** The chapter's moves its root reaches, found breadth first. */
-function reachable(graph: RepertoireGraph, chapterId: string): Set<string> {
-  const moves = graph.moves.filter((m) => m.chapters.includes(chapterId));
+/** The variation's moves its root reaches, found breadth first. */
+function reachable(graph: RepertoireGraph, variationId: string): Set<string> {
+  const moves = graph.moves.filter((m) => m.variations.includes(variationId));
   const seen = new Set(['p0']);
   const out = new Set<string>();
   for (let grew = true; grew;) {
@@ -287,7 +287,8 @@ function endsRightly(graph: RepertoireGraph, line: readonly RepertoireMove[]) {
   const repeated = positions.slice(0, -1).includes(last.to);
   const leaf = !graph.moves.some(
     (m) =>
-      m.from === last.to && m.chapters.some((c) => last.chapters.includes(c)),
+      m.from === last.to &&
+      m.variations.some((c) => last.variations.includes(c)),
   );
   return (
     new Set(positions.slice(0, -1)).size === positions.length - 1 &&
@@ -303,7 +304,7 @@ describe('the walks agree on random small graphs', () => {
       (i) => (raw[i]?.[2] === true ? 'c2' : 'c1'),
     ),
   );
-  /** Asserts `check` for both chapters of random graphs; throws on a counterexample. */
+  /** Asserts `check` for both variations of random graphs; throws on a counterexample. */
   const forBoth =
     (check: (g: RepertoireGraph, id: string) => boolean) => (): void => {
       fc.assert(
@@ -356,7 +357,7 @@ describe('the walks agree on random small graphs', () => {
     ).not.toThrow();
   });
 
-  it('the lines cover every move the chapter reaches, and only those', () => {
+  it('the lines cover every move the variation reaches, and only those', () => {
     expect(
       forBoth((g, id) => {
         const inLines = new Set(sans(lines(g, id).flat()));
@@ -375,12 +376,12 @@ describe('the walks agree on random small graphs', () => {
   });
 });
 
-describe('chapterPlies', () => {
+describe('variationPlies', () => {
   const entries = (plies: ReadonlyMap<string, number>) =>
     [...plies].map(([key, ply]) => [key.split('|')[1], ply]);
 
-  it('numbers each move by its depth in the chapter tree, keyed by move key', () => {
-    const plies = chapterPlies(italian, 'c1');
+  it('numbers each move by its depth in the variation tree, keyed by move key', () => {
+    const plies = variationPlies(italian, 'c1');
     expect(plies.get(moveKey(START, 'e4'))).toBe(0);
     expect(plies.get(moveKey(AFTER_E4, 'e5'))).toBe(1);
     expect(plies.get(moveKey(AFTER_E4, 'c5'))).toBe(1);
@@ -398,7 +399,7 @@ describe('chapterPlies', () => {
       [0, 3, 'd'],
       [3, 4, 'e'],
     ]);
-    expect(entries(chapterPlies(g, 'c1'))).toEqual([
+    expect(entries(variationPlies(g, 'c1'))).toEqual([
       ['a', 0],
       ['b', 1],
       ['c', 2],
@@ -413,14 +414,14 @@ describe('chapterPlies', () => {
       [0, 1, 'b'],
       [1, 2, 'c'],
     ]);
-    expect(entries(chapterPlies(g, 'c1'))).toEqual([
+    expect(entries(variationPlies(g, 'c1'))).toEqual([
       ['a', 0],
       ['c', 1],
       ['b', 0],
     ]);
   });
 
-  it('leaves out other chapters and is empty for an unknown chapter', () => {
+  it('leaves out other variations and is empty for an unknown variation', () => {
     const g = synthetic(
       [
         [0, 1, 'x'],
@@ -428,11 +429,11 @@ describe('chapterPlies', () => {
       ],
       (i) => (i === 1 ? 'c2' : 'c1'),
     );
-    expect(entries(chapterPlies(g, 'c1'))).toEqual([['x', 0]]);
-    expect(chapterPlies(italian, 'nope').size).toBe(0);
+    expect(entries(variationPlies(g, 'c1'))).toEqual([['x', 0]]);
+    expect(variationPlies(italian, 'nope').size).toBe(0);
   });
 
-  it('agrees with the chapter tree on random small graphs', () => {
+  it('agrees with the variation tree on random small graphs', () => {
     const depths = (
       walked: readonly WalkedMove[],
       ply: number,
@@ -447,21 +448,21 @@ describe('chapterPlies', () => {
         const g = synthetic(
           raw.map(([from, to], i) => [from, to, `m${String(i)}`] as const),
         );
-        expect([...chapterPlies(g, 'c1')]).toEqual(
-          depths(chapterTree(g, 'c1'), 0),
+        expect([...variationPlies(g, 'c1')]).toEqual(
+          depths(variationTree(g, 'c1'), 0),
         );
       }),
     );
   });
 
-  it('takes a heavily transposing chapter in its size', () => {
-    expect(chapterPlies(diamond, 'c1').get(moveKey('p39', 'b39'))).toBe(39);
+  it('takes a heavily transposing variation in its size', () => {
+    expect(variationPlies(diamond, 'c1').get(moveKey('p39', 'b39'))).toBe(39);
   }, 60_000);
 });
 
-describe('chapterTree and chapterChildren', () => {
-  it('chapterTree is the walk that takes each move once', () => {
-    expect(shape(chapterTree(italian, 'c1'))).toEqual([
+describe('variationTree and variationChildren', () => {
+  it('variationTree is the walk that takes each move once', () => {
+    expect(shape(variationTree(italian, 'c1'))).toEqual([
       [
         'e4',
         [
@@ -470,10 +471,10 @@ describe('chapterTree and chapterChildren', () => {
         ],
       ],
     ]);
-    expect(chapterTree(italian, 'c9')).toEqual([]);
+    expect(variationTree(italian, 'c9')).toEqual([]);
   });
 
-  it('chapterChildren gives a chapter its moves from a position, in insertion order', () => {
+  it('variationChildren gives a variation its moves from a position, in insertion order', () => {
     const g = synthetic(
       [
         [0, 1, 'a'],
@@ -482,7 +483,7 @@ describe('chapterTree and chapterChildren', () => {
       ],
       (i) => (i === 1 ? 'c2' : 'c1'),
     );
-    const children = chapterChildren(g);
+    const children = variationChildren(g);
     expect(sans(children('c1')('p0'))).toEqual(['a', 'c']);
     expect(sans(children('c2')('p0'))).toEqual(['b']);
     expect(children('c9')('p0')).toEqual([]);
@@ -498,14 +499,14 @@ describe('a walked move that transposes (#331)', () => {
       ...flags(w.next),
     ]);
 
-  it('marks a move whose line goes on elsewhere in the chapter, not a plain leaf', () => {
+  it('marks a move whose line goes on elsewhere in the variation, not a plain leaf', () => {
     const r = importPgn(
       '1. d4 d5 (1... e6 2. c4 d5) 2. c4 e6 3. Nc3 *',
       'white',
     );
     if (!r.ok) throw new Error(r.refusal.reason);
     expect(
-      flags(walkOf(r.value.graph, r.value.graph.chapters[0]?.id).tree()),
+      flags(walkOf(r.value.graph, r.value.graph.variations[0]?.id).tree()),
     ).toEqual([
       'd4:false',
       'd5:false',
@@ -518,7 +519,7 @@ describe('a walked move that transposes (#331)', () => {
     ]);
   });
 
-  it('marks a move into a walked position only if the chapter moves on from it', () => {
+  it('marks a move into a walked position only if the variation moves on from it', () => {
     const g = synthetic([
       [0, 1, 'a'],
       [0, 1, 'b'],
@@ -535,7 +536,7 @@ describe('a walked move that transposes (#331)', () => {
     ]);
   });
 
-  it('counts only the moves of this chapter from the position', () => {
+  it('counts only the moves of this variation from the position', () => {
     const g = synthetic(
       [
         [0, 1, 'a'],

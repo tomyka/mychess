@@ -1,4 +1,4 @@
-import { DEFAULT_CHAPTERS_PER_DAY, QUEUE_LIMITS } from '@mychess/chess';
+import { DEFAULT_VARIATIONS_PER_DAY, QUEUE_LIMITS } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_TRAINING_SETTINGS,
@@ -11,7 +11,7 @@ import {
   clampAnsweredAt,
   learnOrder,
   parseTrainingSettings,
-  repertoireChaptersPerDaySchema,
+  repertoireVariationsPerDaySchema,
   trainingSettingsSchema,
   type StoredFacts,
   type TrainingEntry,
@@ -30,50 +30,50 @@ describe('trainingSettingsSchema', () => {
     expect(
       trainingSettingsSchema.parse({
         sessionSize,
-        chaptersPerDay: 1,
+        variationsPerDay: 1,
         learnArrows,
       }),
-    ).toEqual({ sessionSize, chaptersPerDay: 1, learnArrows });
+    ).toEqual({ sessionSize, variationsPerDay: 1, learnArrows });
   });
 
   it.each([9, 101, 20.5])('refuses a session size of %d', (sessionSize) => {
-    expect(issuesOf({ sessionSize, chaptersPerDay: 1, learnArrows })).toEqual([
-      'training.settings.sessionSize',
-    ]);
+    expect(issuesOf({ sessionSize, variationsPerDay: 1, learnArrows })).toEqual(
+      ['training.settings.sessionSize'],
+    );
   });
 
   it.each([0, 5, '0', '5'])(
-    'accepts %j chapters a day (R-269)',
-    (chaptersPerDay) => {
+    'accepts %j variations a day (R-269)',
+    (variationsPerDay) => {
       expect(
         trainingSettingsSchema.parse({
           sessionSize: 20,
-          chaptersPerDay,
+          variationsPerDay,
           learnArrows,
         }),
       ).toEqual({
         sessionSize: 20,
-        chaptersPerDay: Number(chaptersPerDay),
+        variationsPerDay: Number(variationsPerDay),
         learnArrows,
       });
     },
   );
 
   it.each([-1, 6, 1.5, '-1', '6', '1.5'])(
-    'refuses %j chapters a day',
-    (chaptersPerDay) => {
+    'refuses %j variations a day',
+    (variationsPerDay) => {
       expect(
-        issuesOf({ sessionSize: 20, chaptersPerDay, learnArrows }),
-      ).toEqual(['training.settings.chaptersPerDay']);
+        issuesOf({ sessionSize: 20, variationsPerDay, learnArrows }),
+      ).toEqual(['training.settings.variationsPerDay']);
     },
   );
 
   it('refuses a value that is not a number with its key', () => {
     expect(
-      issuesOf({ sessionSize: 'many', chaptersPerDay: 'some', learnArrows }),
+      issuesOf({ sessionSize: 'many', variationsPerDay: 'some', learnArrows }),
     ).toEqual([
       'training.settings.sessionSize',
-      'training.settings.chaptersPerDay',
+      'training.settings.variationsPerDay',
     ]);
   });
 
@@ -81,35 +81,35 @@ describe('trainingSettingsSchema', () => {
     expect(
       trainingSettingsSchema.parse({
         sessionSize: '20',
-        chaptersPerDay: '3',
+        variationsPerDay: '3',
         learnArrows,
       }),
-    ).toEqual({ sessionSize: 20, chaptersPerDay: 3, learnArrows });
+    ).toEqual({ sessionSize: 20, variationsPerDay: 3, learnArrows });
   });
 
   it.each([true, false])('takes arrows %s (R-205)', (arrows) => {
     expect(
       trainingSettingsSchema.parse({
         sessionSize: 20,
-        chaptersPerDay: 1,
+        variationsPerDay: 1,
         learnArrows: arrows,
       }),
-    ).toEqual({ sessionSize: 20, chaptersPerDay: 1, learnArrows: arrows });
+    ).toEqual({ sessionSize: 20, variationsPerDay: 1, learnArrows: arrows });
   });
 
   it.each(['on', 'false', 1, undefined])(
     'refuses arrows given as %s',
     (arrows) => {
       expect(
-        issuesOf({ sessionSize: 20, chaptersPerDay: 1, learnArrows: arrows }),
+        issuesOf({ sessionSize: 20, variationsPerDay: 1, learnArrows: arrows }),
       ).toEqual(['training.settings.learnArrows']);
     },
   );
 
-  it('defaults to 20 a session, 1 chapter a day and arrows on, within the limits', () => {
+  it('defaults to 20 a session, 1 variation a day and arrows on, within the limits', () => {
     expect(DEFAULT_TRAINING_SETTINGS).toEqual({
       sessionSize: 20,
-      chaptersPerDay: 1,
+      variationsPerDay: 1,
       learnArrows: true,
     });
     expect(trainingSettingsSchema.parse(DEFAULT_TRAINING_SETTINGS)).toEqual(
@@ -120,7 +120,7 @@ describe('trainingSettingsSchema', () => {
   it("takes its limits' defaults from the chess queue and the Allowance", () => {
     expect(DEFAULT_TRAINING_SETTINGS).toEqual({
       sessionSize: QUEUE_LIMITS.reviews,
-      chaptersPerDay: DEFAULT_CHAPTERS_PER_DAY,
+      variationsPerDay: DEFAULT_VARIATIONS_PER_DAY,
       learnArrows: true,
     });
   });
@@ -128,8 +128,9 @@ describe('trainingSettingsSchema', () => {
   it('names each issue by its catalogue key', () => {
     expect(TRAINING_ISSUES).toStrictEqual({
       sessionSize: 'training.settings.sessionSize',
-      chaptersPerDay: 'training.settings.chaptersPerDay',
-      repertoireChaptersPerDay: 'training.settings.repertoireChaptersPerDay',
+      variationsPerDay: 'training.settings.variationsPerDay',
+      repertoireVariationsPerDay:
+        'training.settings.repertoireVariationsPerDay',
       learnArrows: 'training.settings.learnArrows',
     });
   });
@@ -375,9 +376,9 @@ describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
     over: Partial<TrainingSettingsInput> = {},
   ): TrainingSettingsInput => ({
     sessionSize: '20',
-    chaptersPerDay: '1',
+    variationsPerDay: '1',
     learnArrows: false,
-    ownChaptersPerDay: [],
+    ownVariationsPerDay: [],
     ...over,
   });
 
@@ -386,9 +387,9 @@ describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
       parseTrainingSettings(
         input({
           sessionSize: ' 40 ',
-          chaptersPerDay: '0',
+          variationsPerDay: '0',
           learnArrows: true,
-          ownChaptersPerDay: [
+          ownVariationsPerDay: [
             ['r-1', ''],
             ['r-2', '3'],
             ['r-3', ' 0 '],
@@ -400,9 +401,9 @@ describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
       ok: true,
       value: {
         sessionSize: 40,
-        chaptersPerDay: 0,
+        variationsPerDay: 0,
         learnArrows: true,
-        ownChaptersPerDay: new Map([
+        ownVariationsPerDay: new Map([
           ['r-1', null],
           ['r-2', 3],
           ['r-3', 0],
@@ -412,14 +413,14 @@ describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
     });
   });
 
-  it('reads 5 chapters a day as the default', () => {
-    const parsed = parseTrainingSettings(input({ chaptersPerDay: '5' }));
-    expect(parsed.ok && parsed.value.chaptersPerDay).toBe(5);
+  it('reads 5 variations a day as the default', () => {
+    const parsed = parseTrainingSettings(input({ variationsPerDay: '5' }));
+    expect(parsed.ok && parsed.value.variationsPerDay).toBe(5);
   });
 
   it('reads no repertoire’s number when none is given', () => {
     const parsed = parseTrainingSettings(input());
-    expect(parsed.ok && parsed.value.ownChaptersPerDay).toEqual(new Map());
+    expect(parsed.ok && parsed.value.ownVariationsPerDay).toEqual(new Map());
   });
 
   it.each([
@@ -430,38 +431,41 @@ describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
     ['no session', undefined, '1'],
     ['a session not sent', null, '1'],
     ['a session and a default both out of range', '9', '6'],
-  ])('refuses %s as the session size', (_name, sessionSize, chaptersPerDay) => {
-    expect(
-      parseTrainingSettings(
-        input({
-          sessionSize,
-          chaptersPerDay,
-          ownChaptersPerDay: [['r-1', '6']],
-        }),
-      ),
-    ).toEqual({
-      ok: false,
-      refusal: { reason: TRAINING_ISSUES.sessionSize },
-    });
-  });
+  ])(
+    'refuses %s as the session size',
+    (_name, sessionSize, variationsPerDay) => {
+      expect(
+        parseTrainingSettings(
+          input({
+            sessionSize,
+            variationsPerDay,
+            ownVariationsPerDay: [['r-1', '6']],
+          }),
+        ),
+      ).toEqual({
+        ok: false,
+        refusal: { reason: TRAINING_ISSUES.sessionSize },
+      });
+    },
+  );
 
   it.each([
-    ['6 chapters a day', '6'],
-    ['-1 chapters a day', '-1'],
-    ['1.5 chapters a day', '1.5'],
+    ['6 variations a day', '6'],
+    ['-1 variations a day', '-1'],
+    ['1.5 variations a day', '1.5'],
     ['a blank default, which is not 0', ''],
     ['no default', undefined],
     ['a default not sent, which is not 0', null],
   ])(
     'refuses %s as the default, before any repertoire',
-    (_name, chaptersPerDay) => {
+    (_name, variationsPerDay) => {
       expect(
         parseTrainingSettings(
-          input({ chaptersPerDay, ownChaptersPerDay: [['r-1', '6']] }),
+          input({ variationsPerDay, ownVariationsPerDay: [['r-1', '6']] }),
         ),
       ).toEqual({
         ok: false,
-        refusal: { reason: TRAINING_ISSUES.chaptersPerDay },
+        refusal: { reason: TRAINING_ISSUES.variationsPerDay },
       });
     },
   );
@@ -472,7 +476,7 @@ describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
       expect(
         parseTrainingSettings(
           input({
-            ownChaptersPerDay: [
+            ownVariationsPerDay: [
               ['r-1', '4'],
               ['r-2', value],
               ['r-3', '99'],
@@ -482,7 +486,7 @@ describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
       ).toEqual({
         ok: false,
         refusal: {
-          reason: TRAINING_ISSUES.repertoireChaptersPerDay,
+          reason: TRAINING_ISSUES.repertoireVariationsPerDay,
           repertoireId: 'r-2',
         },
       });
@@ -490,7 +494,7 @@ describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
   );
 });
 
-describe('repertoireChaptersPerDaySchema (R-238, R-269)', () => {
+describe('repertoireVariationsPerDaySchema (R-238, R-269)', () => {
   it.each([
     ['', null],
     ['  ', null],
@@ -499,16 +503,16 @@ describe('repertoireChaptersPerDaySchema (R-238, R-269)', () => {
     ['2', 2],
     ['5', 5],
   ])('reads %j as %j', (input, expected) => {
-    expect(repertoireChaptersPerDaySchema.parse(input)).toBe(expected);
+    expect(repertoireVariationsPerDaySchema.parse(input)).toBe(expected);
   });
 
   it.each(['-1', '6', '1.5', 'abc'])(
     'refuses %j with the catalogue key',
     (input) => {
-      const parsed = repertoireChaptersPerDaySchema.safeParse(input);
+      const parsed = repertoireVariationsPerDaySchema.safeParse(input);
       expect(parsed.success).toBe(false);
       expect(parsed.error?.issues[0]?.message).toBe(
-        TRAINING_ISSUES.repertoireChaptersPerDay,
+        TRAINING_ISSUES.repertoireVariationsPerDay,
       );
     },
   );

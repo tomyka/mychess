@@ -89,7 +89,7 @@ describe('createRepertoire and loadRepertoire', () => {
 });
 
 describe('listRepertoires, renameRepertoire, deleteRepertoire', () => {
-  it("lists only the owner's repertoires with chapter and move counts", async () => {
+  it("lists only the owner's repertoires with variation and move counts", async () => {
     await seedAccount(db, 'rokas', 'rokas@example.lt');
     await seedAccount(db, 'rimantas', 'rimantas@example.lt');
     const id = await london();
@@ -99,7 +99,7 @@ describe('listRepertoires, renameRepertoire, deleteRepertoire', () => {
         id,
         side: 'white',
         name: 'Londono sistema',
-        chapters: 2,
+        variations: 2,
         moves: graphOf(LONDON).moves.length,
         updatedAt: T0,
         forkedFrom: null,
@@ -151,8 +151,8 @@ describe('listRepertoires, renameRepertoire, deleteRepertoire', () => {
     await london();
     await deleteAccount(db, 'rokas');
     const { rows } = await client.query(`select
-      (select count(*) from repertoires)::int + (select count(*) from chapters)::int +
-      (select count(*) from repertoire_moves)::int + (select count(*) from move_chapters)::int as n`);
+      (select count(*) from repertoires)::int + (select count(*) from variations)::int +
+      (select count(*) from repertoire_moves)::int + (select count(*) from move_variations)::int as n`);
     expect(rows).toEqual([{ n: 0 }]);
   });
 });

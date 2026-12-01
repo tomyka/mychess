@@ -1,7 +1,7 @@
 import type { LoadedRepertoire } from '@mychess/db';
 import { describe, expect, it } from 'vitest';
 import { graphOf, LONDON } from '../../test/fixtures/repertoires';
-import { chapterNamesOf } from './chapter-names';
+import { variationNamesOf } from './variation-names';
 import {
   repertoireForViewer,
   versionedRepertoireForViewer,
@@ -26,11 +26,11 @@ const LOADED: LoadedRepertoire = {
 };
 
 describe('repertoireForViewer', () => {
-  it('keeps the repertoire’s id, name and side, its graph, its chapter names and the viewer’s notes', () => {
+  it('keeps the repertoire’s id, name and side, its graph, its variation names and the viewer’s notes', () => {
     expect(repertoireForViewer(LOADED, { 'k|d4': 'Mano planas' })).toEqual({
       repertoire: { id: ID, name: 'Londono sistema', side: 'white' },
       graph: GRAPH,
-      names: chapterNamesOf(GRAPH),
+      names: variationNamesOf(GRAPH),
       notes: { 'k|d4': 'Mano planas' },
     });
   });

@@ -67,7 +67,7 @@ describe('BuilderBar: removing a move', () => {
     expect(props.onRemove).not.toHaveBeenCalled();
   });
 
-  it('offers no removal at a chapter root, and draw is unavailable with the reason', () => {
+  it('offers no removal at a variation root, and draw is unavailable with the reason', () => {
     const { props } = renderBar({ move: null });
     expect(screen.queryByRole('button', { name: b.remove })).toBeNull();
     const draw = button(b.draw);

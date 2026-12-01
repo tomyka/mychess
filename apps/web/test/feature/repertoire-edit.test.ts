@@ -1,7 +1,7 @@
 import {
-  addChapter,
+  addVariation,
   addMove,
-  chapterChildren,
+  variationChildren,
   legalMoves,
   moveKey,
   sideToMove,
@@ -12,7 +12,7 @@ import {
 import { deleteRepertoire, loadRepertoire } from '@mychess/db';
 import { describe, expect, it, vi } from 'vitest';
 import { editRepertoireAction } from '../../src/app/repertoires/[id]/actions';
-import { chapterNamesOf } from '../../src/server/chapter-names';
+import { variationNamesOf } from '../../src/server/variation-names';
 import { actAs, person, type Person } from './support/coaching';
 import { useRequestHarness } from './support/harness';
 import { outcomeOf, request, testDb } from './support/request';
@@ -39,9 +39,9 @@ const { sql } = useRequestHarness();
 interface Cast {
   readonly rokas: Person;
   readonly rimantas: Person;
-  /** Rokas's London (two chapters). */
+  /** Rokas's London (two variations). */
   readonly london: string;
-  /** Rokas's empty repertoire, without chapters. */
+  /** Rokas's empty repertoire, without variations. */
   readonly empty: string;
 }
 
@@ -71,13 +71,13 @@ async function stored(
   return { graph: loaded.graph, version: loaded.repertoire.version };
 }
 
-/** The chapter's move `san` reached by playing `sans` from the start. */
+/** The variation's move `san` reached by playing `sans` from the start. */
 function moveAt(
   graph: RepertoireGraph,
-  chapterId: string,
+  variationId: string,
   sans: readonly string[],
 ): RepertoireMove {
-  const children = chapterChildren(graph)(chapterId);
+  const children = variationChildren(graph)(variationId);
   let key = START_KEY;
   let found: RepertoireMove | undefined;
   for (const san of sans) {
@@ -89,24 +89,26 @@ function moveAt(
   return found;
 }
 
-const sansIn = (graph: RepertoireGraph, chapterId: string): string[] =>
-  graph.moves.filter((m) => m.chapters.includes(chapterId)).map((m) => m.san);
+const sansIn = (graph: RepertoireGraph, variationId: string): string[] =>
+  graph.moves
+    .filter((m) => m.variations.includes(variationId))
+    .map((m) => m.san);
 
 const edit = (repertoireId: string, version: number, op: unknown) =>
   editRepertoireAction({ repertoireId, version, op });
 
 describe('editRepertoireAction: moves', () => {
-  it('starts the first chapter with the first move, in one save (R-111)', async () => {
+  it('starts the first variation with the first move, in one save (R-111)', async () => {
     const { rokas, empty } = await cast();
     actAs(rokas);
     const outcome = await edit(empty, 1, {
       kind: 'addMove',
-      chapterId: null,
+      variationId: null,
       from: START_KEY,
       san: 'd4',
     });
-    const started = addChapter(
-      { side: 'white', chapters: [], moves: [] },
+    const started = addVariation(
+      { side: 'white', variations: [], moves: [] },
       START_KEY,
     );
     const expected = addMove(started.graph, 'c1', START_KEY, 'd4');
@@ -115,38 +117,38 @@ describe('editRepertoireAction: moves', () => {
       ok: true,
       version: 2,
       graph: expected.value,
-      names: chapterNamesOf(expected.value),
+      names: variationNamesOf(expected.value),
     });
     const now = await stored(empty, rokas);
     expect(now.version).toBe(2);
-    expect(now.graph.chapters.map((c) => c.id)).toEqual(['c1']);
+    expect(now.graph.variations.map((c) => c.id)).toEqual(['c1']);
     expect(sansIn(now.graph, 'c1')).toEqual(['d4']);
   });
 
-  it('adds the next chapter to a repertoire that has chapters', async () => {
+  it('adds the next variation to a repertoire that has variations', async () => {
     const { rokas, london } = await cast();
     actAs(rokas);
-    const outcome = await edit(london, 1, { kind: 'addChapter' });
+    const outcome = await edit(london, 1, { kind: 'addVariation' });
     expect(outcome).toMatchObject({ ok: true, version: 2 });
     const now = await stored(london, rokas);
-    expect(now.graph.chapters.map((c) => c.id)).toEqual(['c1', 'c2', 'c3']);
-    expect(now.graph.chapters[2]).toMatchObject({
+    expect(now.graph.variations.map((c) => c.id)).toEqual(['c1', 'c2', 'c3']);
+    expect(now.graph.variations[2]).toMatchObject({
       rootKey: START_KEY,
       nameSource: { kind: 'index', number: 3 },
     });
   });
 
-  it('refuses a first move without a chapter where chapters exist', async () => {
+  it('refuses a first move without a variation where variations exist', async () => {
     const { rokas, london } = await cast();
     actAs(rokas);
     expect(
       await edit(london, 1, {
         kind: 'addMove',
-        chapterId: null,
+        variationId: null,
         from: START_KEY,
         san: 'e4',
       }),
-    ).toEqual({ ok: false, refusal: 'repertoire.unknownChapter' });
+    ).toEqual({ ok: false, refusal: 'repertoire.unknownVariation' });
     expect((await stored(london, rokas)).version).toBe(1);
   });
 
@@ -156,7 +158,7 @@ describe('editRepertoireAction: moves', () => {
     expect(
       await edit(london, 1, {
         kind: 'addMove',
-        chapterId: 'c1',
+        variationId: 'c1',
         from: START_KEY,
         san: 'Ke2',
       }),
@@ -170,14 +172,14 @@ describe('editRepertoireAction: moves', () => {
     expect(
       await edit(london, 1, {
         kind: 'addMove',
-        chapterId: 'c1',
+        variationId: 'c1',
         from: START_KEY,
         san: 'e4',
       }),
     ).toEqual({ ok: false, refusal: 'repertoire.secondAnswer' });
   });
 
-  it('removes Bf4 and what only it reached, keeping the KID chapter’s Bf4', async () => {
+  it('removes Bf4 and what only it reached, keeping the KID variation’s Bf4', async () => {
     const { rokas, london } = await cast();
     actAs(rokas);
     const before = await stored(london, rokas);
@@ -186,7 +188,7 @@ describe('editRepertoireAction: moves', () => {
     expect(
       await edit(london, 1, {
         kind: 'removeMove',
-        chapterId: 'c1',
+        variationId: 'c1',
         from: bf4.from,
         san: 'Bf4',
       }),
@@ -198,12 +200,12 @@ describe('editRepertoireAction: moves', () => {
     ).toBe(false);
     expect(
       now.graph.moves.find((m) => m.from === kidBf4.from && m.san === 'Bf4')
-        ?.chapters,
+        ?.variations,
     ).toEqual(['c2']);
   });
 });
 
-describe('editRepertoireAction: marks, comments and chapters', () => {
+describe('editRepertoireAction: marks, comments and variations', () => {
   it('stores marks and the normalised comment', async () => {
     const { rokas, london } = await cast();
     actAs(rokas);
@@ -214,7 +216,7 @@ describe('editRepertoireAction: marks, comments and chapters', () => {
     expect(
       await edit(london, 1, {
         kind: 'setMarks',
-        chapterId: 'c1',
+        variationId: 'c1',
         from: START_KEY,
         san: 'd4',
         marks,
@@ -248,40 +250,40 @@ describe('editRepertoireAction: marks, comments and chapters', () => {
     expect((await stored(london, rokas)).version).toBe(1);
   });
 
-  it('renames a chapter and removes one with the moves only it used', async () => {
+  it('renames a variation and removes one with the moves only it used', async () => {
     const { rokas, london } = await cast();
     actAs(rokas);
     expect(
       await edit(london, 1, {
-        kind: 'renameChapter',
-        chapterId: 'c2',
+        kind: 'renameVariation',
+        variationId: 'c2',
         name: ' Prieš KID ',
       }),
     ).toMatchObject({ ok: true, version: 2 });
-    expect((await stored(london, rokas)).graph.chapters[1]?.nameSource).toEqual(
-      { kind: 'custom', name: 'Prieš KID' },
-    );
     expect(
-      await edit(london, 2, { kind: 'removeChapter', chapterId: 'c1' }),
+      (await stored(london, rokas)).graph.variations[1]?.nameSource,
+    ).toEqual({ kind: 'custom', name: 'Prieš KID' });
+    expect(
+      await edit(london, 2, { kind: 'removeVariation', variationId: 'c1' }),
     ).toMatchObject({ ok: true, version: 3 });
     const now = await stored(london, rokas);
-    expect(now.graph.chapters.map((c) => c.id)).toEqual(['c2']);
+    expect(now.graph.variations.map((c) => c.id)).toEqual(['c2']);
     expect(now.graph.moves.map((m) => m.san).sort()).toEqual(
       sansIn(now.graph, 'c2').sort(),
     );
     expect(now.graph.moves.some((m) => m.san === 'd5')).toBe(false);
   });
 
-  it('refuses a blank chapter name with its catalogue key', async () => {
+  it('refuses a blank variation name with its catalogue key', async () => {
     const { rokas, london } = await cast();
     actAs(rokas);
     expect(
       await edit(london, 1, {
-        kind: 'renameChapter',
-        chapterId: 'c1',
+        kind: 'renameVariation',
+        variationId: 'c1',
         name: '  ',
       }),
-    ).toEqual({ ok: false, refusal: 'chapter.nameBlank' });
+    ).toEqual({ ok: false, refusal: 'variation.nameBlank' });
   });
 });
 
@@ -289,31 +291,31 @@ describe('editRepertoireAction: refusals that change nothing', () => {
   it('refuses a version older than the last save', async () => {
     const { rokas, london } = await cast();
     actAs(rokas);
-    await edit(london, 1, { kind: 'addChapter' });
+    await edit(london, 1, { kind: 'addVariation' });
     expect(
-      await edit(london, 1, { kind: 'removeChapter', chapterId: 'c1' }),
+      await edit(london, 1, { kind: 'removeVariation', variationId: 'c1' }),
     ).toEqual({ ok: false, refusal: 'repertoire.stale' });
     const now = await stored(london, rokas);
     expect(now.version).toBe(2);
-    expect(now.graph.chapters).toHaveLength(3);
+    expect(now.graph.variations).toHaveLength(3);
   });
 
   it('refuses another account, as not found, and changes nothing', async () => {
     const { rokas, rimantas, london } = await cast();
     actAs(rimantas);
     expect(
-      await edit(london, 1, { kind: 'removeChapter', chapterId: 'c1' }),
+      await edit(london, 1, { kind: 'removeVariation', variationId: 'c1' }),
     ).toEqual({ ok: false, refusal: 'repertoire.notFound' });
     const now = await stored(london, rokas);
     expect(now.version).toBe(1);
-    expect(now.graph.chapters).toHaveLength(2);
+    expect(now.graph.variations).toHaveLength(2);
   });
 
   it('refuses a repertoire deleted since the client loaded it as not found, not stale (#276)', async () => {
     const { rokas, london } = await cast();
     actAs(rokas);
     await deleteRepertoire(testDb(), london, rokas.id, new Date());
-    expect(await edit(london, 1, { kind: 'addChapter' })).toEqual({
+    expect(await edit(london, 1, { kind: 'addVariation' })).toEqual({
       ok: false,
       refusal: 'repertoire.notFound',
     });
@@ -344,7 +346,7 @@ describe('editRepertoireAction: refusals that change nothing', () => {
       expect(
         await edit(full, 1, {
           kind: 'addMove',
-          chapterId: graph.chapters[0]?.id,
+          variationId: graph.variations[0]?.id,
           from: leaf.to,
           san,
         }),
@@ -372,7 +374,7 @@ describe('editRepertoireAction: refusals that change nothing', () => {
   it('sends a signed-out visitor to sign-in', async () => {
     const { rokas, london } = await cast();
     request.cookie = '';
-    expect(await outcomeOf(edit(london, 1, { kind: 'addChapter' }))).toEqual({
+    expect(await outcomeOf(edit(london, 1, { kind: 'addVariation' }))).toEqual({
       redirectedTo: '/sign-in',
     });
     expect((await stored(london, rokas)).version).toBe(1);

@@ -12,7 +12,7 @@ export type { ScreenMessage } from './screen-state';
 export { useBrowseView } from './use-browse-view';
 
 // The owner's builder: given the repertoire and the owner's save, the
-// screen state, the board's adding and drawing, the chapter and comment
+// screen state, the board's adding and drawing, the variation and comment
 // fields and the builder row (#387).
 export {
   useRepertoireBuilder,

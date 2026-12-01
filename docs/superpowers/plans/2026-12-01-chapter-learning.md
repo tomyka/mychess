@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Learning new moves happens one chapter at a time with a "chapters a day" limit, the repertoire page opens on a move-free chapter list, the desktop bar carries Learn chapter, and "I know this" is gone (#425, spec `docs/superpowers/specs/2026-12-01-chapter-learning-design.md`).
+**Goal:** Learning new moves happens one chapter at a time with a "chapters a day" limit, the repertoire page opens on a move-free chapter list, the desktop bar carries Learn variation, and "I know this" is gone (#425, spec `docs/superpowers/specs/2026-12-01-chapter-learning-design.md`).
 
 **Architecture:** A new pure module `packages/chess/src/training/chapter-learning.ts` owns R-269 to R-271 (which chapter is in progress, whether a chapter may start, continue or is refused). The training day (`LearnDay`) gains the player's open chapter per repertoire, and its `Allowance` counts chapters started today instead of moves taught. The database keeps one `chapter_learning` row per started chapter; the row is written in the same transaction that records a learned move (so a chapter is "in progress from its first taught move", Section 1 of the brainstorm, and no GET has a side effect). The web layer reads one answer per chapter (`chapterLearnStates`) and renders it.
 
@@ -60,11 +60,11 @@
 ```markdown
 - **R-269** (#425, 2026-12-01): The daily new-move limit becomes "Chapters a day": 0-5, default 1, a player default plus an optional number per repertoire (the R-238 shape); 0 means review only for that repertoire. Starting a chapter uses one; continuing the chapter in progress uses none. Existing "new moves a day" values are not carried over. A learn session teaches the whole chapter's new moves, with no daily cut. Supersedes the new-move limit of R-62, R-146 and R-238's number, and R-144's daily cut.
 - **R-270** (#425, 2026-12-01): Per player and repertoire at most one chapter is in progress: from its first move taught by a learn pass until it has no untracked own-side new moves (R-181). While one is in progress no other chapter of that repertoire can start learning; the page names the chapter to finish. A move tracked through a transposition never starts or locks a chapter.
-- **R-271** (#425, 2026-12-01): A coach edit that adds moves to a completed chapter does not reopen it; Learn chapter starts it again and uses a chapter of the day's limit. An edit that removes a chapter's last untracked moves completes it.
+- **R-271** (#425, 2026-12-01): A coach edit that adds moves to a completed chapter does not reopen it; Learn variation starts it again and uses a chapter of the day's limit. An edit that removes a chapter's last untracked moves completes it.
 - **R-272** (#425, 2026-12-01): Learning starts at chapter scope only: "Learn N today" and "Learn this line" are removed. Supersedes R-206's line half and R-264's Learn today.
 - **R-273** (#425, 2026-12-01): Today's hero, Today's rows and the repertoire cards keep a Learn button, "Learn 1 chapter": it starts the repertoire's chapter in progress, else its next chapter in chapter order with untracked new moves, when the day's limit allows; R-145 still picks the hero's repertoire. The learn session's header names the chapter. Refines R-221, R-239, R-243.
 - **R-274** (#425, 2026-12-01): "I know this" is removed everywhere (move, line and chapter choices, the confirmation, "Learn again"). Supersedes R-58, R-147, R-227. Moves already skipped keep their Reviews and count as skipped for the coach until first graded (R-151, R-178).
-- **R-275** (#425, 2026-12-01): The repertoire page opens on the chapter list (summary, then chapter rows with progress) with no move list; opening a chapter shows "All chapters", its title and progress, then its moves. Review N for the whole repertoire stays the panel's one filled button (R-264). On a desktop the bar under the board holds the step buttons and "Learn chapter (N)" only. Below `lg` the layout is unchanged but for these rules; Learn chapter sits under the move list. Build mode navigates the same way. Amends R-253, supersedes R-263.
+- **R-275** (#425, 2026-12-01): The repertoire page opens on the chapter list (summary, then chapter rows with progress) with no move list; opening a chapter shows "All chapters", its title and progress, then its moves. Review N for the whole repertoire stays the panel's one filled button (R-264). On a desktop the bar under the board holds the step buttons and "Learn variation (N)" only. Below `lg` the layout is unchanged but for these rules; Learn variation sits under the move list. Build mode navigates the same way. Amends R-253, supersedes R-263.
 ```
 
 Strike through superseded rulings the way the file already does for superseded ones (`~~**R-n**~~` form, check an existing example with `grep -n "~~\*\*R-" docs/owner-rulings.md`) only where fully superseded: R-58, R-147, R-227, R-263. Add "(amended by R-269)" style notes to R-62, R-144, R-146, R-206, R-238, R-239, R-243, R-253, R-264.
@@ -986,7 +986,7 @@ git commit -m "feat(chess): the training day learns one chapter, a whole chapter
 Run: `grep -rn "knowThis\|learnAgainKeys\|KnowThis\|KnowChoice\|know-actions\|canMarkKnown\|knowScopeSchema\|KnowScope\|training\.know\." packages apps/web/src apps/web/e2e --include=*.ts --include=*.tsx`
 Expected: the files listed above only.
 
-- [ ] **Step 2: Delete and unwire.** Remove the files; remove their exports; in `repertoire-shell.tsx` delete `barActionOf` and pass no `barAction` (Task 8 adds the Learn chapter button); in `train-here.tsx` drop `KnowThisInline`/`useKnowChoices` and the line link (it keeps only `LearnLink` for the chapter until Task 8). Keep `knownWithoutLearning` everywhere (R-274: old skipped Reviews still read as skipped). Keep `reviews.skipped_at` and the `reviews_entered_once` check.
+- [ ] **Step 2: Delete and unwire.** Remove the files; remove their exports; in `repertoire-shell.tsx` delete `barActionOf` and pass no `barAction` (Task 8 adds the Learn variation button); in `train-here.tsx` drop `KnowThisInline`/`useKnowChoices` and the line link (it keeps only `LearnLink` for the chapter until Task 8). Keep `knownWithoutLearning` everywhere (R-274: old skipped Reviews still read as skipped). Keep `reviews.skipped_at` and the `reviews_entered_once` check.
 
 - [ ] **Step 3: Remove the catalogue keys** under `training.know` (all but `section`). Run the catalogue check the web tests use (`pnpm test:component` covers unused/missing keys if the repo has such a test; `grep -rn "training.know" apps/web/src` must print only `section`).
 
@@ -1169,7 +1169,7 @@ git commit -m "feat(web): the repertoire page opens on its chapter list (R-275, 
 
 ---
 
-### Task 8: Learn chapter in the bar; Review only in the summary (owner: web-dev)
+### Task 8: Learn variation in the bar; Review only in the summary (owner: web-dev)
 
 **Files:**
 - Create: `apps/web/src/app/repertoire-view/learn-chapter-button.tsx` (+ test)
@@ -1181,7 +1181,7 @@ git commit -m "feat(web): the repertoire page opens on its chapter list (R-275, 
 - [ ] **Step 1: Server data.** In `apps/web/src/server/training.ts`, `TrainNow` loses `learn` and `limitReached` and gains
 
 ```ts
-  /** Each chapter's Learn chapter state (R-270, R-275), by chapter id. */
+  /** Each chapter's Learn variation state (R-270, R-275), by chapter id. */
   readonly chapters: Readonly<Record<string, ChapterLearnState>>;
   /** The repertoire's chapters a day (R-269), for the limit line. */
   readonly chaptersPerDay: number;
@@ -1193,9 +1193,9 @@ filled in `trainNow` with `chapterLearnStates(day, id)` and `dailyLimit(day.allo
 
 ```tsx
 // learn-chapter-button.test.tsx (cases)
-// 1. state ok start, count 10 -> a link named "Learn chapter (10)" to learnPath(r, { chapterId })
-// 2. state ok continue, count 3 -> "Learn chapter (3)"
-// 3. refusal inProgress naming chapter c1 titled "Italian" -> a disabled button "Learn chapter"
+// 1. state ok start, count 10 -> a link named "Learn variation (10)" to learnPath(r, { chapterId })
+// 2. state ok continue, count 3 -> "Learn variation (3)"
+// 3. refusal inProgress naming chapter c1 titled "Italian" -> a disabled button "Learn variation"
 //    described by "Finish Italian first"
 // 4. refusal noneLeftToday -> disabled, described by "No chapters left today"
 // 5. refusal nothingNew -> renders nothing
@@ -1217,7 +1217,7 @@ import { learnPath } from '../../lib/routes';
 import { COMPACT_PRIMARY, COMPACT_DISABLED } from '../buttons';
 
 /**
- * Learn chapter (N) (R-272, R-275): a link that starts or continues the
+ * Learn variation (N) (R-272, R-275): a link that starts or continues the
  * open chapter's learning; disabled, with its reason, while another
  * chapter is in progress or the day's chapters are used; nothing when the
  * chapter has nothing new.
@@ -1263,8 +1263,8 @@ Check `apps/web/src/app/buttons.ts` for the compact disabled style name; if ther
 
 ```json
 "chapter": {
-  "learn": "Learn chapter ({count})",
-  "learnPlain": "Learn chapter",
+  "learn": "Learn variation ({count})",
+  "learnPlain": "Learn variation",
   "finishFirst": "Finish {title} first",
   "noneLeftToday": "No chapters left today",
   "inProgress": "Finish the chapter in progress first",
@@ -1286,7 +1286,7 @@ Check `apps/web/src/app/buttons.ts` for the compact disabled style name; if ther
 
 ```bash
 git add -A apps/web/src
-git commit -m "feat(web): Learn chapter in the bar, Review only in the summary (R-272, R-275, #425)"
+git commit -m "feat(web): Learn variation in the bar, Review only in the summary (R-272, R-275, #425)"
 ```
 
 ---
@@ -1340,11 +1340,11 @@ Expected: the specs above.
 
 - [ ] **Step 2: Write the journeys** (each its own `test`, desktop; tag `@mobile` where the phone layout matters):
   1. A player opens a repertoire: the chapter list shows, no move list (`getByRole('list')` of moves absent); clicking a chapter shows "All chapters", its heading and its moves; "All chapters" returns.
-  2. Learn chapter (N) in the bar starts a learn session of that chapter; finishing one line and leaving; the page shows the chapter "In progress" and another chapter's row says "Finish <title> first" and its Learn chapter is disabled.
-  3. With 1 chapter a day (the default), after starting chapter 1 and completing it, chapter 2's Learn chapter is disabled with "No chapters left today" (use a short two-chapter persona repertoire or a fixture PGN).
+  2. Learn variation (N) in the bar starts a learn session of that chapter; finishing one line and leaving; the page shows the chapter "In progress" and another chapter's row says "Finish <title> first" and its Learn variation is disabled.
+  3. With 1 chapter a day (the default), after starting chapter 1 and completing it, chapter 2's Learn variation is disabled with "No chapters left today" (use a short two-chapter persona repertoire or a fixture PGN).
   4. Today: the hero and the row say "Learn 1 chapter" and start the session on the repertoire's next chapter.
   5. Settings: "Chapters a day (default)" saves 2; refused 6 shows the message.
-  6. `@mobile`: on Pixel 7 the chapter list shows first; opening a chapter shows Learn chapter under the move list.
+  6. `@mobile`: on Pixel 7 the chapter list shows first; opening a chapter shows Learn variation under the move list.
   Clean up any `e2e-*@mychess.test` accounts the specs create, as the existing support helpers do.
 
 - [ ] **Step 3: Run** `cd apps/web && pnpm exec playwright test training-learn repertoire-clarity today repertoire-cards settings training-per-repertoire repertoire-screen` against the local stack (see `docs/quality-gates.md` / `apps/web/e2e/README` for the local E2E command). Expected: PASS.
@@ -1363,7 +1363,7 @@ git commit -m "test(e2e): chapter learning journeys (#425)"
 **Files:**
 - Modify: `docs/design/repertoire-screen.md`
 
-- [ ] **Step 1:** Rewrite the sections that describe the chapter line (closed disclosure), the desktop bar (R-253, R-263) and Train here (R-206, R-227, R-264): the list view, the chapter view with "All chapters", the bar with steps and Learn chapter only, the summary with Review only, locked rows. Replace the ASCII mock-ups at lines ~374 and ~477 with the list and chapter states.
+- [ ] **Step 1:** Rewrite the sections that describe the chapter line (closed disclosure), the desktop bar (R-253, R-263) and Train here (R-206, R-227, R-264): the list view, the chapter view with "All chapters", the bar with steps and Learn variation only, the summary with Review only, locked rows. Replace the ASCII mock-ups at lines ~374 and ~477 with the list and chapter states.
 - [ ] **Step 2:** Screenshots at 393px and 1280px, light and dark, of the list view and the chapter view (with a locked row), using the persona stack; attach them to #425.
 - [ ] **Step 3: Commit**
 

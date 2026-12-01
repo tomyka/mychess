@@ -72,7 +72,7 @@ const anyDay: fc.Arbitrary<TrainingDay> = fc
     tracked: fc.subarray(KEYS),
     reviewed: fc.array(reviewShape),
     known: fc.array(fc.boolean()),
-    chaptersPerDay: fc.nat(5),
+    variationsPerDay: fc.nat(5),
     own: byRepertoire(fc.nat(5)),
     started: byRepertoire(fc.nat(9)),
     open: byRepertoire(fc.constantFrom('c1', 'c2', 'c9')),
@@ -94,11 +94,11 @@ const anyDay: fc.Arbitrary<TrainingDay> = fc
       tracked: new Set(p.tracked),
       knownWithoutLearning: new Set(p.tracked.filter((_, i) => p.known[i])),
       allowance: allowanceOf({
-        chaptersPerDay: p.chaptersPerDay,
+        variationsPerDay: p.variationsPerDay,
         own: p.own,
         started: p.started,
       }),
-      openChapters: new Map(p.open),
+      openVariations: new Map(p.open),
       limits: { reviews: p.reviews },
     };
   });
@@ -131,7 +131,7 @@ describe('a training day as plain data and back (#408)', () => {
     if (day === undefined) throw new Error('a day');
     const plain = dayToPlain({
       ...day,
-      focus: { repertoireId: 'r1', chapterId: 'c1' },
+      focus: { repertoireId: 'r1', variationId: 'c1' },
     });
     expect(plain).not.toHaveProperty('repertoires');
     expect(plain).not.toHaveProperty('focus');
@@ -144,7 +144,7 @@ describe('a training day as plain data and back (#408)', () => {
     const plain = dayToPlain(day);
     const broken = {
       ...plain,
-      allowance: { ...plain.allowance, chaptersPerDay: -1 },
+      allowance: { ...plain.allowance, variationsPerDay: -1 },
     };
     expect(() => dayFromPlain(broken, REPERTOIRES)).toThrow();
   });

@@ -33,13 +33,13 @@ import { lockAccountById } from '../accounts';
 import { REPEATABLE_READ, type Executor, type Tx } from '../client';
 import { countSchema } from '../coach-queries';
 import {
-  chapters,
-  moveChapters,
+  variations,
+  moveVariations,
   repertoireMoves,
   repertoires,
 } from '../schema';
 import {
-  chapterRowsSchema,
+  variationRowsSchema,
   graphOf,
   linkRowsSchema,
   moveRowsSchema,
@@ -182,17 +182,17 @@ export async function graphRows(
   id: string,
   side: Side,
 ): Promise<RepertoireGraph> {
-  const chapterRows = chapterRowsSchema.parse(
+  const variationRows = variationRowsSchema.parse(
     await tx
       .select({
-        chapterId: chapters.chapterId,
-        rootKey: chapters.rootKey,
-        nameSource: chapters.nameSource,
-        intro: chapters.intro,
+        variationId: variations.variationId,
+        rootKey: variations.rootKey,
+        nameSource: variations.nameSource,
+        intro: variations.intro,
       })
-      .from(chapters)
-      .where(eq(chapters.repertoireId, id))
-      .orderBy(asc(chapters.ord)),
+      .from(variations)
+      .where(eq(variations.repertoireId, id))
+      .orderBy(asc(variations.ord)),
   );
   const moveRows = moveRowsSchema.parse(
     await tx
@@ -214,13 +214,13 @@ export async function graphRows(
   const links = linkRowsSchema.parse(
     await tx
       .select({
-        moveId: moveChapters.moveId,
-        chapterId: moveChapters.chapterId,
+        moveId: moveVariations.moveId,
+        variationId: moveVariations.variationId,
       })
-      .from(moveChapters)
-      .where(eq(moveChapters.repertoireId, id)),
+      .from(moveVariations)
+      .where(eq(moveVariations.repertoireId, id)),
   );
-  return graphOf(side, chapterRows, moveRows, links);
+  return graphOf(side, variationRows, moveRows, links);
 }
 
 /**
@@ -367,7 +367,7 @@ export interface RepertoireListItem {
   readonly id: string;
   readonly side: Side;
   readonly name: string;
-  readonly chapters: number;
+  readonly variations: number;
   readonly moves: number;
   readonly updatedAt: Date;
   /** Whose assignment a fork copies (#328); null when it is no fork. */
@@ -379,7 +379,7 @@ export interface RepertoireListItem {
  * qualified by hand: drizzle renders a select field's column unqualified,
  * and a bare "id" would bind to the counted table's own id.
  */
-const rowsOf = (table: typeof chapters | typeof repertoireMoves) =>
+const rowsOf = (table: typeof variations | typeof repertoireMoves) =>
   sql<number>`(select count(*)::int from ${table} x where x.repertoire_id = ${repertoires}.id)`;
 
 const listRowsSchema = z.array(
@@ -387,7 +387,7 @@ const listRowsSchema = z.array(
     id: z.uuid(),
     side: sideSchema,
     name: z.string(),
-    chapters: z.number().int(),
+    variations: z.number().int(),
     moves: z.number().int(),
     updatedAt: z.date(),
     forkedFromRepertoireId: z.uuid().nullable(),
@@ -396,7 +396,7 @@ const listRowsSchema = z.array(
 );
 
 /**
- * The owner's repertoires, oldest first, with their chapter and move
+ * The owner's repertoires, oldest first, with their variation and move
  * counts and, on a fork, its origin (forkOriginOf).
  */
 export async function listRepertoires(
@@ -409,7 +409,7 @@ export async function listRepertoires(
         id: repertoires.id,
         side: repertoires.side,
         name: repertoires.name,
-        chapters: rowsOf(chapters),
+        variations: rowsOf(variations),
         moves: rowsOf(repertoireMoves),
         updatedAt: repertoires.updatedAt,
         forkedFromRepertoireId: repertoires.forkedFromRepertoireId,

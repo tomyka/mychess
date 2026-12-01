@@ -54,7 +54,7 @@ const drills = vi.hoisted(() => {
     ({ data, links, frame }: DrillProps) =>
       frame({
         // The drill reports the item by its ids; the screen names it.
-        item: { repertoireId: ID, chapterId: 'main' },
+        item: { repertoireId: ID, variationId: 'main' },
         progress: { done: 2, total: 5 },
         board: <div data-testid="live-board" />,
         panel: (
@@ -81,7 +81,7 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
         side: 'white',
         kind: 'own',
         active: true,
-        chapterTitles: { main: 'Main line' },
+        variationTitles: { main: 'Main line' },
         graph: graphOf(LONDON),
       },
     ],
@@ -91,8 +91,12 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     knownWithoutLearning: [],
     coachNotes: [],
     limits: { reviews: 20 },
-    allowance: { chaptersPerDay: 1, ownChaptersPerDay: [], startedToday: [] },
-    openChapters: [],
+    allowance: {
+      variationsPerDay: 1,
+      ownVariationsPerDay: [],
+      startedToday: [],
+    },
+    openVariations: [],
     learnArrows: true,
     now: NOW,
     ...overrides,
@@ -136,21 +140,21 @@ describe('the training screen with nothing due', () => {
     );
     expect(heading(T.empty.nothingDue.title)).toBeDefined();
     expect(screen.getByText('Next review: tomorrow at 10:00')).toBeDefined();
-    // The first chapter's own moves but 1. d4: the whole chapter (R-269).
-    // A learn session of the repertoire: its next chapter (R-273).
-    expect(href('Learn 1 chapter')).toBe(`/training?mode=learn&r=${ID}`);
+    // The first variation's own moves but 1. d4: the whole variation (R-269).
+    // A learn session of the repertoire: its next variation (R-273).
+    expect(href('Learn 1 variation')).toBe(`/training?mode=learn&r=${ID}`);
     expect(
       screen.getByRole('heading', { level: 1, name: 'Londono sistema' }),
     ).toBeDefined();
     expect(href(T.back)).toBe(`/repertoires/${ID}`);
   });
 
-  it('offers no new moves when today’s chapters are started', () => {
+  it('offers no new moves when today’s variations are started', () => {
     renderScreen(
       data({
         allowance: {
-          chaptersPerDay: 1,
-          ownChaptersPerDay: [],
+          variationsPerDay: 1,
+          ownVariationsPerDay: [],
           startedToday: [[ID, 1]],
         },
       }),
@@ -171,7 +175,7 @@ describe('the training screen with nothing due', () => {
     const card = heading(T.empty.nothingDue.title).closest('section');
     expect(card?.className).toContain('bg-accent');
     expect(card?.className).toContain('text-accent-fg');
-    const learn = screen.getByRole('link', { name: 'Learn 1 chapter' });
+    const learn = screen.getByRole('link', { name: 'Learn 1 variation' });
     expect(learn.className).toContain('bg-surface');
     expect(learn.className).toContain('text-accent');
   });
@@ -208,34 +212,36 @@ describe('the training screen with nothing due', () => {
 });
 
 describe('the training screen with nothing to learn', () => {
-  const NO_CHAPTERS = {
-    chaptersPerDay: 0,
-    ownChaptersPerDay: [],
+  const NO_VARIATIONS = {
+    variationsPerDay: 0,
+    ownVariationsPerDay: [],
     startedToday: [],
   } as const;
 
-  it('says today’s chapters are done (R-269)', () => {
-    renderScreen(data({ mode: 'learn', allowance: NO_CHAPTERS }));
-    expect(heading("Today's chapters are done")).toBeDefined();
+  it('says today’s variations are done (R-269)', () => {
+    renderScreen(data({ mode: 'learn', allowance: NO_VARIATIONS }));
+    expect(heading("Today's variations are done")).toBeDefined();
     expect(
-      screen.getByText('You can start a new chapter tomorrow.'),
+      screen.getByText('You can start a new variation tomorrow.'),
     ).toBeDefined();
   });
 
-  describe('for a focus on a chapter that waits on another (R-270)', () => {
-    const [first = '', second = ''] = graphOf(LONDON).chapters.map((c) => c.id);
+  describe('for a focus on a variation that waits on another (R-270)', () => {
+    const [first = '', second = ''] = graphOf(LONDON).variations.map(
+      (c) => c.id,
+    );
     const waiting = (kind: 'own' | 'assigned'): TrainingData => {
       const base = data({
         mode: 'learn',
-        openChapters: [[ID, first]],
-        focus: { repertoireId: ID, chapterId: second },
+        openVariations: [[ID, first]],
+        focus: { repertoireId: ID, variationId: second },
       });
       return {
         ...base,
         entries: base.entries.map((e) => {
           const titled = {
             ...e,
-            chapterTitles: { [first]: 'Main line', [second]: 'Sidelines' },
+            variationTitles: { [first]: 'Main line', [second]: 'Sidelines' },
           };
           return kind === 'own'
             ? titled
@@ -244,26 +250,26 @@ describe('the training screen with nothing to learn', () => {
       };
     };
 
-    it('names the chapter in progress and opens it on its repertoire page', () => {
+    it('names the variation in progress and opens it on its repertoire page', () => {
       renderScreen(waiting('own'));
       expect(heading('Finish Main line first')).toBeDefined();
-      expect(screen.getByText(T.empty.chapterInProgress.body)).toBeDefined();
-      expect(href(T.empty.chapterInProgress.open)).toBe(
-        `/repertoires/${ID}?chapter=${first}`,
+      expect(screen.getByText(T.empty.variationInProgress.body)).toBeDefined();
+      expect(href(T.empty.variationInProgress.open)).toBe(
+        `/repertoires/${ID}?variation=${first}`,
       );
     });
 
-    it('opens the chapter on an assigned repertoire’s own page', () => {
+    it('opens the variation on an assigned repertoire’s own page', () => {
       renderScreen(waiting('assigned'));
       expect(heading('Finish Main line first')).toBeDefined();
-      expect(href(T.empty.chapterInProgress.open)).toBe(
-        `/repertoires/assigned/${ID}?chapter=${first}`,
+      expect(href(T.empty.variationInProgress.open)).toBe(
+        `/repertoires/assigned/${ID}?variation=${first}`,
       );
     });
   });
 
   it('shows the notice on a plain surface card', () => {
-    renderScreen(data({ mode: 'learn', allowance: NO_CHAPTERS }));
+    renderScreen(data({ mode: 'learn', allowance: NO_VARIATIONS }));
     const card = heading(T.empty.limitReached.title).closest('section');
     expect(card?.className).toContain('bg-surface');
     expect(card?.className).not.toContain('bg-accent');
@@ -292,7 +298,7 @@ describe('the training screen with no moves of the player’s side', () => {
         side: 'black',
         kind: 'own',
         active: true,
-        chapterTitles: {},
+        variationTitles: {},
         graph: graphOf('1. e4 *', 'black'),
       },
     ],
@@ -414,7 +420,7 @@ describe('the header: the session named, the item under it (R-224)', () => {
   const due = data({ reviews: [startReview(D4, new Date(0))], tracked: [D4] });
   const title = () => screen.getByRole('heading', { level: 1 });
 
-  it('titles a session over every repertoire by its name, the item’s repertoire, side and chapter under it', () => {
+  it('titles a session over every repertoire by its name, the item’s repertoire, side and variation under it', () => {
     renderScreen({ ...due, entries: two(true) }, null);
     expect(title().textContent).toBe(T.title.review);
     expect(title().nextElementSibling?.textContent).toBe(
@@ -430,13 +436,13 @@ describe('the header: the session named, the item under it (R-224)', () => {
     );
   });
 
-  it('titles a scoped session by its repertoire, the side and chapter under it', () => {
+  it('titles a scoped session by its repertoire, the side and variation under it', () => {
     renderScreen({ ...due, entries: two(true) }, ID);
     expect(title().textContent).toBe('Londono sistema');
     expect(title().nextElementSibling?.textContent).toBe('White · Main line');
   });
 
-  it('names the chapter a scoped learn session teaches under its repertoire (R-273)', () => {
+  it('names the variation a scoped learn session teaches under its repertoire (R-273)', () => {
     renderScreen({ ...due, mode: 'learn', entries: two(true) }, ID);
     expect(title().textContent).toBe('Londono sistema');
     expect(title().nextElementSibling?.textContent).toBe('White · Main line');
@@ -462,7 +468,7 @@ describe('the training screen and the results still queued (#330 decision 2)', (
       side: 'white',
       kind: 'own',
       active: true,
-      chapterTitles: {},
+      variationTitles: {},
       graph: graphOf('1. d4 *'),
     },
   ] as const;

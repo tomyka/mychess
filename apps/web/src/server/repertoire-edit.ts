@@ -1,9 +1,13 @@
-import { chapterIdSchema, marksInputSchema, type EditOp } from '@mychess/chess';
-import { chapterNameSchema, commentSchema } from '@mychess/domain';
+import {
+  variationIdSchema,
+  marksInputSchema,
+  type EditOp,
+} from '@mychess/chess';
+import { variationNameSchema, commentSchema } from '@mychess/domain';
 import { z } from 'zod';
 
-// A chapter id has one shape (chess's chapterIdSchema), the one a page's
-// `?chapter=` and a learned result are read with too.
+// A variation id has one shape (chess's variationIdSchema), the one a page's
+// `?variation=` and a learned result are read with too.
 const from = z.string().min(1).max(100);
 const san = z.string().min(1).max(10);
 
@@ -12,22 +16,22 @@ const san = z.string().min(1).max(10);
  * `editRepertoire` decides it, through chess's `applyChange`.
  */
 const editOpSchema = z.discriminatedUnion('kind', [
-  // A null chapter is the first move of a repertoire without chapters (R-111).
+  // A null variation is the first move of a repertoire without variations (R-111).
   z.object({
     kind: z.literal('addMove'),
-    chapterId: chapterIdSchema.nullable(),
+    variationId: variationIdSchema.nullable(),
     from,
     san,
   }),
   z.object({
     kind: z.literal('removeMove'),
-    chapterId: chapterIdSchema,
+    variationId: variationIdSchema,
     from,
     san,
   }),
   z.object({
     kind: z.literal('setMarks'),
-    chapterId: chapterIdSchema,
+    variationId: variationIdSchema,
     from,
     san,
     marks: marksInputSchema,
@@ -37,18 +41,21 @@ const editOpSchema = z.discriminatedUnion('kind', [
     moveKey: z.string().min(1).max(120),
     comment: commentSchema,
   }),
-  z.object({ kind: z.literal('addChapter') }),
+  z.object({ kind: z.literal('addVariation') }),
   z.object({
-    kind: z.literal('renameChapter'),
-    chapterId: chapterIdSchema,
-    name: chapterNameSchema,
+    kind: z.literal('renameVariation'),
+    variationId: variationIdSchema,
+    name: variationNameSchema,
   }),
-  z.object({ kind: z.literal('removeChapter'), chapterId: chapterIdSchema }),
+  z.object({
+    kind: z.literal('removeVariation'),
+    variationId: variationIdSchema,
+  }),
 ]) satisfies z.ZodType<EditOp>;
 
 /**
  * The catalogue key a malformed edit request reads as, unless its first
- * issue is one the domain names (a chapter name or a comment).
+ * issue is one the domain names (a variation name or a comment).
  */
 export const INVALID_EDIT = 'repertoire.invalidEdit';
 

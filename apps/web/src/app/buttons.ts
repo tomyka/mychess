@@ -5,7 +5,7 @@
 // keeps 4.5:1 in both themes (docs/design/README.md, contrast table). The
 // primary button does not fade, as a faded accent still reads as enabled:
 // disabled, it turns to muted text on the sunken surface. A secondary or
-// tonal control that is unavailable rather than pending (Draw at a chapter
+// tonal control that is unavailable rather than pending (Draw at a variation
 // root, a Hint already used) carries aria-disabled instead, which fades it
 // to half: it has no pending label to keep readable, and at 85% it still
 // read as enabled (#381 part 4). Its click is guarded in code, and it stays

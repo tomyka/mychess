@@ -1,6 +1,6 @@
 import {
-  addChapter,
-  chapterChildren,
+  addVariation,
+  variationChildren,
   editComment,
   moveKey,
   removeMove,
@@ -21,13 +21,13 @@ import {
 
 const GRAPH = graphOf(LONDON);
 
-/** The moves of chapter `chapterId` played from its root, by SAN. */
+/** The moves of variation `variationId` played from its root, by SAN. */
 function line(
   sans: readonly string[],
   graph: RepertoireGraph = GRAPH,
-  chapterId = 'c1',
+  variationId = 'c1',
 ): RepertoireMove[] {
-  const children = chapterChildren(graph)(chapterId);
+  const children = variationChildren(graph)(variationId);
   const moves: RepertoireMove[] = [];
   let key = START_KEY;
   for (const san of sans) {
@@ -54,11 +54,11 @@ function edited(
 }
 
 describe('initialState', () => {
-  it('opens the first chapter at its root, browsing', () => {
+  it('opens the first variation at its root, browsing', () => {
     expect(START).toEqual({
       graph: GRAPH,
       version: 4,
-      chapterId: 'c1',
+      variationId: 'c1',
       view: 'list',
       path: [],
       mode: 'browse',
@@ -72,49 +72,49 @@ describe('initialState', () => {
     });
   });
 
-  it('opens a repertoire without chapters in builder mode (decision 18)', () => {
-    const empty = initialState({ side: 'black', chapters: [], moves: [] }, 1);
+  it('opens a repertoire without variations in builder mode (decision 18)', () => {
+    const empty = initialState({ side: 'black', variations: [], moves: [] }, 1);
     expect(empty.mode).toBe('build');
-    expect(empty.chapterId).toBeNull();
+    expect(empty.variationId).toBeNull();
     expect(currentKey(empty)).toBeNull();
   });
 
-  it('opens the chapter asked for, browsing, at its root', () => {
+  it('opens the variation asked for, browsing, at its root', () => {
     const second = initialState(GRAPH, 4, 'c2');
-    expect(second.chapterId).toBe('c2');
+    expect(second.variationId).toBe('c2');
     expect(second.mode).toBe('browse');
     expect(currentKey(second)).toBe(START_KEY);
   });
 
-  it('opens on the chapter list when none is named (R-275)', () => {
+  it('opens on the variation list when none is named (R-275)', () => {
     expect(initialState(GRAPH, 4).view).toBe('list');
     expect(initialState(GRAPH, 4, null).view).toBe('list');
   });
 
-  it('opens the named chapter in the chapter view (an import, R-275)', () => {
-    expect(initialState(GRAPH, 4, 'c2').view).toBe('chapter');
+  it('opens the named variation in the variation view (an import, R-275)', () => {
+    expect(initialState(GRAPH, 4, 'c2').view).toBe('variation');
   });
 
-  it('opens on the list for a chapter it does not have', () => {
+  it('opens on the list for a variation it does not have', () => {
     expect(initialState(GRAPH, 4, 'c9').view).toBe('list');
   });
 
-  it('shows the chapter view for a repertoire without chapters (R-111)', () => {
-    const empty = initialState({ side: 'white', chapters: [], moves: [] }, 1);
-    expect(empty.view).toBe('chapter');
+  it('shows the variation view for a repertoire without variations (R-111)', () => {
+    const empty = initialState({ side: 'white', variations: [], moves: [] }, 1);
+    expect(empty.view).toBe('variation');
   });
 
-  it('falls back to the first chapter for a chapter it does not have', () => {
-    expect(initialState(GRAPH, 4, 'c9').chapterId).toBe('c1');
-    expect(initialState(GRAPH, 4, null).chapterId).toBe('c1');
-    const empty = initialState({ side: 'white', chapters: [], moves: [] }, 1);
+  it('falls back to the first variation for a variation it does not have', () => {
+    expect(initialState(GRAPH, 4, 'c9').variationId).toBe('c1');
+    expect(initialState(GRAPH, 4, null).variationId).toBe('c1');
+    const empty = initialState({ side: 'white', variations: [], moves: [] }, 1);
     expect(
-      initialState({ side: 'white', chapters: [], moves: [] }, 1, 'c1'),
+      initialState({ side: 'white', variations: [], moves: [] }, 1, 'c1'),
     ).toEqual(empty);
   });
 });
 
-describe('screenReducer: moving through a chapter', () => {
+describe('screenReducer: moving through a variation', () => {
   it('goes to a path and back one move at a time', () => {
     const there = run(START, { type: 'goto', path: line(['d4', 'd5', 'Bf4']) });
     expect(sansOf(there)).toEqual(['d4', 'd5', 'Bf4']);
@@ -144,13 +144,13 @@ describe('screenReducer: moving through a chapter', () => {
     expect(run(leaf, { type: 'forward' })).toEqual(leaf);
   });
 
-  it('opens another chapter at its root', () => {
+  it('opens another variation at its root', () => {
     const there = run(
       START,
       { type: 'goto', path: line(['d4', 'd5']) },
-      { type: 'chapter', chapterId: 'c2' },
+      { type: 'variation', variationId: 'c2' },
     );
-    expect(there.chapterId).toBe('c2');
+    expect(there.variationId).toBe('c2');
     expect(there.path).toEqual([]);
     expect(
       sansOf(run(there, { type: 'forward' }, { type: 'forward' })),
@@ -158,70 +158,70 @@ describe('screenReducer: moving through a chapter', () => {
   });
 });
 
-describe('screenReducer: the chapter list and a chapter (R-275)', () => {
-  it('choosing a chapter opens it at its root; All chapters returns to the list', () => {
-    const opened = run(START, { type: 'chapter', chapterId: 'c2' });
+describe('screenReducer: the variation list and a variation (R-275)', () => {
+  it('choosing a variation opens it at its root; All variations returns to the list', () => {
+    const opened = run(START, { type: 'variation', variationId: 'c2' });
     expect(opened).toMatchObject({
-      view: 'chapter',
-      chapterId: 'c2',
+      view: 'variation',
+      variationId: 'c2',
       path: [],
     });
-    const back = run(opened, { type: 'forward' }, { type: 'chapters' });
-    expect(back).toMatchObject({ view: 'list', chapterId: 'c2', path: [] });
+    const back = run(opened, { type: 'forward' }, { type: 'variations' });
+    expect(back).toMatchObject({ view: 'list', variationId: 'c2', path: [] });
   });
 
   it('ends draw mode on the way back to the list', () => {
     const back = run(
       START,
-      { type: 'chapter', chapterId: 'c1' },
+      { type: 'variation', variationId: 'c1' },
       { type: 'forward' },
       { type: 'draw', on: true },
       { type: 'drawFrom', square: 'e2' },
-      { type: 'chapters' },
+      { type: 'variations' },
     );
     expect(back).toMatchObject({ drawMode: false, drawFrom: null });
   });
 
-  it('opens a chapter a save just created', () => {
-    const added = addChapter(GRAPH, START_KEY);
+  it('opens a variation a save just created', () => {
+    const added = addVariation(GRAPH, START_KEY);
     const saved = run(START, {
       type: 'saved',
       graph: added.graph,
       version: 5,
-      chapterId: added.chapterId,
+      variationId: added.variationId,
       path: [],
     });
     expect(saved).toMatchObject({
-      view: 'chapter',
-      chapterId: added.chapterId,
+      view: 'variation',
+      variationId: added.variationId,
     });
   });
 
-  it('stays on the list when a save names a chapter it already had', () => {
+  it('stays on the list when a save names a variation it already had', () => {
     const saved = run(START, {
       type: 'saved',
       graph: GRAPH,
       version: 5,
-      chapterId: 'c2',
+      variationId: 'c2',
     });
     expect(saved.view).toBe('list');
   });
 
-  it('stays in the chapter on a save that keeps it', () => {
-    const opened = run(START, { type: 'chapter', chapterId: 'c1' });
+  it('stays in the variation on a save that keeps it', () => {
+    const opened = run(START, { type: 'variation', variationId: 'c1' });
     expect(run(opened, { type: 'saved', graph: GRAPH, version: 5 }).view).toBe(
-      'chapter',
+      'variation',
     );
   });
 
-  it('shows the chapter view once the last chapter went (R-111)', () => {
+  it('shows the variation view once the last variation went (R-111)', () => {
     const saved = run(START, {
       type: 'saved',
-      graph: { side: 'white', chapters: [], moves: [] },
+      graph: { side: 'white', variations: [], moves: [] },
       version: 5,
-      chapterId: null,
+      variationId: null,
     });
-    expect(saved.view).toBe('chapter');
+    expect(saved.view).toBe('variation');
   });
 });
 
@@ -251,22 +251,22 @@ describe('screenReducer: saves', () => {
     });
   });
 
-  it('keeps the longest start of the path still in the chapter', () => {
+  it('keeps the longest start of the path still in the variation', () => {
     const d5 = line(['d4', 'd5'])[1];
     const graph = edited(removeMove(GRAPH, 'c1', d5?.to ?? '', 'Bf4'));
     const saved = run(atBf4, { type: 'saved', graph, version: 5 });
     expect(sansOf(saved)).toEqual(['d4', 'd5']);
   });
 
-  it('takes the chapter and path a save names', () => {
+  it('takes the variation and path a save names', () => {
     const saved = run(START, {
       type: 'saved',
       graph: GRAPH,
       version: 5,
-      chapterId: 'c2',
+      variationId: 'c2',
       path: line(['d4', 'Nf6'], GRAPH, 'c2'),
     });
-    expect(saved.chapterId).toBe('c2');
+    expect(saved.variationId).toBe('c2');
     expect(sansOf(saved)).toEqual(['d4', 'Nf6']);
   });
 
@@ -370,10 +370,10 @@ describe('screenReducer: builder controls', () => {
     });
   });
 
-  it('leaves draw mode at a chapter root (marks belong to a move) and in browse mode', () => {
+  it('leaves draw mode at a variation root (marks belong to a move) and in browse mode', () => {
     expect(run(drawingAtD5, { type: 'goto', path: [] }).drawMode).toBe(false);
     expect(
-      run(drawingAtD5, { type: 'chapter', chapterId: 'c2' }).drawMode,
+      run(drawingAtD5, { type: 'variation', variationId: 'c2' }).drawMode,
     ).toBe(false);
     expect(run(drawingAtD5, { type: 'mode', mode: 'browse' })).toMatchObject({
       mode: 'browse',
@@ -410,15 +410,15 @@ describe('screenReducer: builder saves', () => {
     ).toEqual(removed);
   });
 
-  it('can leave the repertoire without a chapter after the last one went', () => {
-    const empty: RepertoireGraph = { side: 'white', chapters: [], moves: [] };
+  it('can leave the repertoire without a variation after the last one went', () => {
+    const empty: RepertoireGraph = { side: 'white', variations: [], moves: [] };
     const saved = run(run(START, { type: 'goto', path: line(['d4']) }), {
       type: 'saved',
       graph: empty,
       version: 5,
-      chapterId: null,
+      variationId: null,
     });
-    expect(saved).toMatchObject({ chapterId: null, path: [] });
+    expect(saved).toMatchObject({ variationId: null, path: [] });
   });
 
   it('settles a save a field shows itself, keeping the message', () => {
@@ -449,11 +449,11 @@ describe('screenReducer: builder saves', () => {
 });
 
 describe('keepPath', () => {
-  it('keeps nothing without a chapter', () => {
+  it('keeps nothing without a variation', () => {
     expect(keepPath(GRAPH, null, line(['d4']))).toEqual([]);
   });
 
-  it('stops at the first move the chapter no longer holds', () => {
+  it('stops at the first move the variation no longer holds', () => {
     expect(keepPath(GRAPH, 'c2', line(['d4', 'd5']))).toEqual(
       line(['d4'], GRAPH, 'c2'),
     );

@@ -36,7 +36,7 @@ function graphOf(pgn: string, side: Side = 'white'): RepertoireGraph {
   return imported.value.graph;
 }
 
-// One chapter, two lines for White: 1.e4 e5 2.Nf3 (Nc6 3.Bb5 | Nf6 3.Nxe5).
+// One variation, two lines for White: 1.e4 e5 2.Nf3 (Nc6 3.Bb5 | Nf6 3.Nxe5).
 const GRAPH = graphOf('1. e4 e5 2. Nf3 Nc6 (2... Nf6 3. Nxe5) 3. Bb5 *');
 const KEYS = playerKeys(GRAPH);
 
@@ -141,11 +141,11 @@ describe('standingOf', () => {
       counts: progress.counts,
       mastered: progress.mastered,
     });
-    const [chapter] = progress.chapters;
-    if (chapter === undefined) throw new Error('fixture');
-    expect(standingOf(chapter)).toStrictEqual({
-      counts: chapter.counts,
-      mastered: chapter.mastered,
+    const [variation] = progress.variations;
+    if (variation === undefined) throw new Error('fixture');
+    expect(standingOf(variation)).toStrictEqual({
+      counts: variation.counts,
+      mastered: variation.mastered,
     });
   });
 
@@ -156,11 +156,11 @@ describe('standingOf', () => {
 });
 
 describe('progressOf (R-152)', () => {
-  it('drills down to each chapter and its lines with player moves', () => {
+  it('drills down to each variation and its lines with player moves', () => {
     const progress = progressOf(GRAPH, new Map(), NOW);
-    expect(progress.chapters).toHaveLength(GRAPH.chapters.length);
-    const lines = progress.chapters.flatMap((chapter) => chapter.lines);
-    // Each written from where it leaves the chapter's trunk.
+    expect(progress.variations).toHaveLength(GRAPH.variations.length);
+    const lines = progress.variations.flatMap((variation) => variation.lines);
+    // Each written from where it leaves the variation's trunk.
     expect(lines.map((line) => line.text)).toEqual([
       '… 2... Nc6 3. Bb5',
       '… 2... Nf6 3. Nxe5',
@@ -172,7 +172,7 @@ describe('progressOf (R-152)', () => {
     const imported = importPgn('1. e4 (1. d4) 1... e5 *', 'black');
     if (!imported.ok) throw new Error(imported.refusal.reason);
     const progress = progressOf(imported.value.graph, new Map(), NOW);
-    const lines = progress.chapters.flatMap((chapter) => chapter.lines);
+    const lines = progress.variations.flatMap((variation) => variation.lines);
     expect(lines.map((line) => line.text)).toEqual(['1. e4 e5']);
     expect(progress.counts.notStarted).toBe(1);
   });
@@ -180,17 +180,25 @@ describe('progressOf (R-152)', () => {
   it('writes each line with its signs (R-268)', () => {
     const imported = importPgn('1. e4 $1 e5 $14 *', 'white');
     if (!imported.ok) throw new Error(imported.refusal.reason);
-    const [chapter] = progressOf(imported.value.graph, new Map(), NOW).chapters;
-    expect(chapter?.lines.map((line) => line.text)).toEqual(['1. e4! e5 ⩲']);
+    const [variation] = progressOf(
+      imported.value.graph,
+      new Map(),
+      NOW,
+    ).variations;
+    expect(variation?.lines.map((line) => line.text)).toEqual(['1. e4! e5 ⩲']);
   });
 
-  it('numbers from the chapter root: Black moves first from a FEN root', () => {
+  it('numbers from the variation root: Black moves first from a FEN root', () => {
     const afterE4 =
       'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
     const imported = importPgn(`[FEN "${afterE4}"]\n\n1... c5 *`, 'black');
     if (!imported.ok) throw new Error(imported.refusal.reason);
-    const [chapter] = progressOf(imported.value.graph, new Map(), NOW).chapters;
-    expect(chapter?.lines.map((line) => line.text)).toEqual(['1... c5']);
+    const [variation] = progressOf(
+      imported.value.graph,
+      new Map(),
+      NOW,
+    ).variations;
+    expect(variation?.lines.map((line) => line.text)).toEqual(['1... c5']);
   });
 
   it('puts every player move of the repertoire in exactly one state', () => {
@@ -210,7 +218,7 @@ describe('progressOf (R-152)', () => {
   });
 });
 
-// A Black repertoire whose two chapters diverge on White's first move, so
+// A Black repertoire whose two variations diverge on White's first move, so
 // they share no player move (a White one could not: one answer per position).
 const DISJOINT = graphOf(
   '[Event "Sicilian"]\n\n1. e4 c5 2. Nf3 d6 3. d4 cxd4 *\n\n' +
@@ -218,9 +226,9 @@ const DISJOINT = graphOf(
   'black',
 );
 
-const chapterKeys = (graph: RepertoireGraph, chapterId: string): string[] =>
+const variationKeys = (graph: RepertoireGraph, variationId: string): string[] =>
   graph.moves
-    .filter((m) => m.chapters.includes(chapterId) && isPlayerMove(graph, m))
+    .filter((m) => m.variations.includes(variationId) && isPlayerMove(graph, m))
     .map((m) => moveKey(m.from, m.san));
 
 const makers = [learned, dueNow, skippedNotDue, reviewedToday];
@@ -247,22 +255,24 @@ const reviewsOver = (
 describe('progressOf properties', () => {
   const keys = playerKeys(DISJOINT);
 
-  it('has two chapters sharing no player move', () => {
-    const [a, b] = DISJOINT.chapters.map((c) => chapterKeys(DISJOINT, c.id));
+  it('has two variations sharing no player move', () => {
+    const [a, b] = DISJOINT.variations.map((c) =>
+      variationKeys(DISJOINT, c.id),
+    );
     expect([a?.length, b?.length]).toEqual([3, 2]);
     expect(a?.filter((k) => b?.includes(k))).toEqual([]);
   });
 
-  it('is mastered exactly when `mastered` says so, for the repertoire and each chapter', () => {
+  it('is mastered exactly when `mastered` says so, for the repertoire and each variation', () => {
     fc.assert(
       fc.property(reviewsOver(keys), (reviews) => {
         const progress = progressOf(DISJOINT, reviews, NOW);
         expect(progress.mastered).toBe(
           mastered({ kind: 'moves', keys }, reviews, NOW),
         );
-        for (const chapter of progress.chapters) {
-          const own = chapterKeys(DISJOINT, chapter.chapter.id);
-          expect(chapter.mastered).toBe(
+        for (const variation of progress.variations) {
+          const own = variationKeys(DISJOINT, variation.variation.id);
+          expect(variation.mastered).toBe(
             mastered({ kind: 'moves', keys: own }, reviews, NOW),
           );
         }
@@ -270,12 +280,12 @@ describe('progressOf properties', () => {
     );
   });
 
-  it('sums chapter counts to the repertoire counts when no player move is shared', () => {
+  it('sums variation counts to the repertoire counts when no player move is shared', () => {
     fc.assert(
       fc.property(reviewsOver(keys), (reviews) => {
         const progress = progressOf(DISJOINT, reviews, NOW);
         const sum = (state: MoveState): number =>
-          progress.chapters.reduce((n, c) => n + c.counts[state], 0);
+          progress.variations.reduce((n, c) => n + c.counts[state], 0);
         expect({
           notStarted: sum('notStarted'),
           skipped: sum('skipped'),
@@ -287,15 +297,15 @@ describe('progressOf properties', () => {
   });
 });
 
-describe('a move shared by two chapters', () => {
-  // 1.e4 opens both chapters; each 2.Nf3 starts from its own position.
+describe('a move shared by two variations', () => {
+  // 1.e4 opens both variations; each 2.Nf3 starts from its own position.
   const shared = graphOf(
     '[Event "Open"]\n\n1. e4 e5 2. Nf3 *\n\n' +
       '[Event "Sicilian"]\n\n1. e4 c5 2. Nf3 *',
   );
   const e4 = playerKeys(shared).find((k) => k.endsWith('|e4'));
 
-  it('counts in each chapter and once for the repertoire', () => {
+  it('counts in each variation and once for the repertoire', () => {
     if (e4 === undefined) throw new Error('fixture');
     const progress = progressOf(shared, new Map([[e4, learned(e4)]]), NOW);
     expect(progress.counts).toEqual({
@@ -304,7 +314,7 @@ describe('a move shared by two chapters', () => {
       due: 0,
       learned: 1,
     });
-    expect(progress.chapters.map((c) => c.counts)).toEqual([
+    expect(progress.variations.map((c) => c.counts)).toEqual([
       { notStarted: 1, skipped: 0, due: 0, learned: 1 },
       { notStarted: 1, skipped: 0, due: 0, learned: 1 },
     ]);
@@ -354,8 +364,8 @@ describe('percentLearned (R-177)', () => {
   });
 });
 
-describe('a chapter learned yesterday (#321, R-177, R-178)', () => {
-  // Ten White moves of the Ruy Lopez, one chapter.
+describe('a variation learned yesterday (#321, R-177, R-178)', () => {
+  // Ten White moves of the Ruy Lopez, one variation.
   const ruy = graphOf(
     '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 ' +
       '7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 *',
@@ -384,15 +394,15 @@ describe('a chapter learned yesterday (#321, R-177, R-178)', () => {
 
   it('counts none learned and is not mastered once all are due', () => {
     const progress = progressOf(ruy, yesterday, NOW);
-    const [chapter] = progress.chapters;
-    expect(chapter?.counts).toEqual({
+    const [variation] = progress.variations;
+    expect(variation?.counts).toEqual({
       notStarted: 0,
       skipped: 0,
       due: 10,
       learned: 0,
     });
     expect(percentLearned(progress.counts)).toBe(0);
-    expect(chapter?.mastered).toBe(false);
+    expect(variation?.mastered).toBe(false);
     expect(progress.mastered).toBe(false);
   });
 
@@ -401,15 +411,15 @@ describe('a chapter learned yesterday (#321, R-177, R-178)', () => {
       [...reviewed.values()].every((t) => retrievability(t.review, NOW) >= 0.9),
     ).toBe(true);
     const progress = progressOf(ruy, reviewed, NOW);
-    const [chapter] = progress.chapters;
-    expect(chapter?.counts).toEqual({
+    const [variation] = progress.variations;
+    expect(variation?.counts).toEqual({
       notStarted: 0,
       skipped: 0,
       due: 0,
       learned: 10,
     });
     expect(percentLearned(progress.counts)).toBe(100);
-    expect(chapter?.mastered).toBe(true);
+    expect(variation?.mastered).toBe(true);
     expect(progress.mastered).toBe(true);
   });
 
@@ -429,7 +439,7 @@ describe('a chapter learned yesterday (#321, R-177, R-178)', () => {
       learned: 9,
     });
     expect(percentLearned(progress.counts)).toBe(90);
-    expect(progress.chapters[0]?.mastered).toBe(false);
+    expect(progress.variations[0]?.mastered).toBe(false);
     expect(progress.mastered).toBe(false);
   });
 });

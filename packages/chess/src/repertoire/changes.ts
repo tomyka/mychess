@@ -1,31 +1,31 @@
 /**
  * What an edit changes in a repertoire. `graphChanges` gives the rows an edit
- * changes (spec: "writes only the moves, chapters and comments that
+ * changes (spec: "writes only the moves, variations and comments that
  * changed"); `playerMoveChanges` and `netMoveChanges` give what it changes
  * for a player who trains the repertoire (R-121, R-133). A move is identified
  * by its move key; its `to` and `uci` follow from that key, so only its
- * comment, NAGs and marks can change. A move's chapters are a set.
+ * comment, NAGs and marks can change. A move's variations are a set.
  */
 import {
   isPlayerMove,
   moveKey,
-  type Chapter,
+  type Variation,
   type RepertoireGraph,
   type RepertoireMove,
 } from './graph';
 
-/** One move in one chapter: a `move_chapters` row. */
+/** One move in one variation: a `move_variations` row. */
 export interface MoveLink {
   readonly moveKey: string;
-  readonly chapterId: string;
+  readonly variationId: string;
 }
 
 export interface GraphChanges {
-  readonly addedChapters: readonly Chapter[];
-  readonly removedChapterIds: readonly string[];
-  /** Kept chapters whose name or intro changed. */
-  readonly changedChapters: readonly Chapter[];
-  /** New moves; their links are their `chapters`. */
+  readonly addedVariations: readonly Variation[];
+  readonly removedVariationIds: readonly string[];
+  /** Kept variations whose name or intro changed. */
+  readonly changedVariations: readonly Variation[];
+  /** New moves; their links are their `variations`. */
   readonly addedMoves: readonly RepertoireMove[];
   readonly removedMoveKeys: readonly string[];
   /**
@@ -36,24 +36,25 @@ export interface GraphChanges {
   readonly commentChanges: readonly RepertoireMove[];
   /** Links added to kept moves. */
   readonly addedLinks: readonly MoveLink[];
-  /** Links removed from kept moves of kept chapters (others go by cascade). */
+  /** Links removed from kept moves of kept variations (others go by cascade). */
   readonly removedLinks: readonly MoveLink[];
 }
 
 const keyOf = (m: RepertoireMove): string => moveKey(m.from, m.san);
 const commentOf = (m: RepertoireMove): string =>
   JSON.stringify([m.comment, m.nags, m.arrows, m.circles]);
-const faceOf = (c: Chapter): string => JSON.stringify([c.nameSource, c.intro]);
+const faceOf = (c: Variation): string =>
+  JSON.stringify([c.nameSource, c.intro]);
 
-/** The links of `move` whose chapter `other` lacks and `keep` accepts. */
+/** The links of `move` whose variation `other` lacks and `keep` accepts. */
 function linksBeyond(
   move: RepertoireMove,
   other: RepertoireMove,
-  keep: (chapterId: string) => boolean,
+  keep: (variationId: string) => boolean,
 ): MoveLink[] {
-  return move.chapters
-    .filter((c) => !other.chapters.includes(c) && keep(c))
-    .map((chapterId) => ({ moveKey: keyOf(move), chapterId }));
+  return move.variations
+    .filter((c) => !other.variations.includes(c) && keep(c))
+    .map((variationId) => ({ moveKey: keyOf(move), variationId }));
 }
 
 interface Pair {
@@ -69,15 +70,15 @@ function keptPairs(before: RepertoireGraph, after: RepertoireGraph): Pair[] {
   });
 }
 
-function chapterChanges(before: RepertoireGraph, after: RepertoireGraph) {
-  const old = new Map(before.chapters.map((c) => [c.id, c]));
-  const now = new Set(after.chapters.map((c) => c.id));
+function variationChanges(before: RepertoireGraph, after: RepertoireGraph) {
+  const old = new Map(before.variations.map((c) => [c.id, c]));
+  const now = new Set(after.variations.map((c) => c.id));
   return {
-    addedChapters: after.chapters.filter((c) => !old.has(c.id)),
-    removedChapterIds: before.chapters
+    addedVariations: after.variations.filter((c) => !old.has(c.id)),
+    removedVariationIds: before.variations
       .filter((c) => !now.has(c.id))
       .map((c) => c.id),
-    changedChapters: after.chapters.filter((c) => {
+    changedVariations: after.variations.filter((c) => {
       const was = old.get(c.id);
       return was !== undefined && faceOf(was) !== faceOf(c);
     }),
@@ -88,7 +89,7 @@ function moveChanges(before: RepertoireGraph, after: RepertoireGraph) {
   const oldKeys = new Set(before.moves.map(keyOf));
   const newKeys = new Set(after.moves.map(keyOf));
   const kept = keptPairs(before, after);
-  const stillThere = new Set(after.chapters.map((c) => c.id));
+  const stillThere = new Set(after.variations.map((c) => c.id));
   return {
     addedMoves: after.moves.filter((m) => !oldKeys.has(keyOf(m))),
     removedMoveKeys: before.moves
@@ -109,11 +110,11 @@ export function graphChanges(
   before: RepertoireGraph,
   after: RepertoireGraph,
 ): GraphChanges {
-  return { ...chapterChanges(before, after), ...moveChanges(before, after) };
+  return { ...variationChanges(before, after), ...moveChanges(before, after) };
 }
 
 /**
- * Player moves an edit added or removed, each once per chapter it is in, and
+ * Player moves an edit added or removed, each once per variation it is in, and
  * how many moves' Comment or marks changed (R-121, R-133).
  */
 export interface MoveChanges {
@@ -124,7 +125,7 @@ export interface MoveChanges {
 
 /**
  * True when an edit changed nothing a player trains: no move added or
- * removed and no move's Comment or marks changed (a chapter rename alone).
+ * removed and no move's Comment or marks changed (a variation rename alone).
  */
 export const nothingChanged = (changes: MoveChanges): boolean =>
   changes.added.length + changes.removed.length + changes.commentsChanged === 0;
@@ -136,7 +137,7 @@ const playerLinks = (
   moves
     .filter((m) => isPlayerMove(graph, m))
     .flatMap((m) =>
-      m.chapters.map((chapterId) => ({ moveKey: keyOf(m), chapterId })),
+      m.variations.map((variationId) => ({ moveKey: keyOf(m), variationId })),
     );
 
 /** What an edit from `before` to `after` changes for a player who trains it. */

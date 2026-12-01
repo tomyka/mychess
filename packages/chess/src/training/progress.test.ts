@@ -279,10 +279,10 @@ describe('reconcile', () => {
 
   it('after a coach replaces a player move of an assigned repertoire, queues the new move and parks the old (C-M2-1)', () => {
     const d4 = must(italian.moves.find((m) => m.san === 'd4'));
-    const chapterId = must(italian.chapters[0]).id;
-    const removed = removeMove(italian, chapterId, d4.from, 'd4');
+    const variationId = must(italian.variations[0]).id;
+    const removed = removeMove(italian, variationId, d4.from, 'd4');
     if (!removed.ok) throw new Error(removed.refusal.reason);
-    const edited = addMove(removed.value, chapterId, d4.from, 'd3');
+    const edited = addMove(removed.value, variationId, d4.from, 'd3');
     if (!edited.ok) throw new Error(edited.refusal.reason);
     const reviews = new Map(keys.map((k) => [k, fresh(k)]));
     const d4Key = moveKey(d4.from, 'd4');

@@ -21,7 +21,7 @@ function oneMove(
         side: 'white',
         active: true,
         graph,
-        chapterTitles: {},
+        variationTitles: {},
         ...entry,
       },
     ],

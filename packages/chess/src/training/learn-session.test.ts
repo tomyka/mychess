@@ -17,22 +17,24 @@ function graph(pgn: string): RepertoireGraph {
   return r.value.graph;
 }
 
-// Two chapters sharing 1. e4 e5 2. Nf3 Nc6 3. Bc4.
+// Two variations sharing 1. e4 e5 2. Nf3 Nc6 3. Bc4.
 const italian = graph(
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 *',
 );
 const now = new Date('2026-10-25T10:00:00Z');
 const italianRepertoire = { id: 'r', graph: italian, active: true };
-const [chapterOne = '', chapterTwo = ''] = italian.chapters.map((c) => c.id);
-// Chapter one whole, then chapter two once chapter one is learned: its
+const [variationOne = '', variationTwo = ''] = italian.variations.map(
+  (c) => c.id,
+);
+// Variation one whole, then variation two once variation one is learned: its
 // shared moves known, 4. d3 new.
-const firstChapter = learnPlan(italianRepertoire, new Set(), chapterOne);
+const firstVariation = learnPlan(italianRepertoire, new Set(), variationOne);
 const plan = [
-  ...firstChapter,
+  ...firstVariation,
   ...learnPlan(
     italianRepertoire,
-    new Set(firstChapter.flatMap((l) => l.steps.map((s) => s.key))),
-    chapterTwo,
+    new Set(firstVariation.flatMap((l) => l.steps.map((s) => s.key))),
+    variationTwo,
   ),
 ];
 function lineAt(i: number): LearnLine {

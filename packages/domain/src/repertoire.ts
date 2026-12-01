@@ -12,7 +12,7 @@ import { entitlementLimits, type Account } from './account';
 import { canUseAssignment, type AssignmentFacts } from './assignment';
 
 export const REPERTOIRE_NAME_MAX = 80;
-export const CHAPTER_NAME_MAX = 80;
+export const VARIATION_NAME_MAX = 80;
 export const COMMENT_MAX = 2000;
 export const PERSONAL_NOTE_MAX = 2000;
 
@@ -20,8 +20,8 @@ export const PERSONAL_NOTE_MAX = 2000;
 export const REPERTOIRE_ISSUES = {
   nameBlank: 'repertoire.nameBlank',
   nameTooLong: 'repertoire.nameTooLong',
-  chapterNameBlank: 'chapter.nameBlank',
-  chapterNameTooLong: 'chapter.nameTooLong',
+  variationNameBlank: 'variation.nameBlank',
+  variationNameTooLong: 'variation.nameTooLong',
   commentTooLong: 'comment.tooLong',
   personalNoteTooLong: 'personalNote.tooLong',
   sideInvalid: 'repertoire.sideInvalid',
@@ -47,11 +47,11 @@ export const repertoireNameSchema = boundedName(
   REPERTOIRE_ISSUES.nameTooLong,
 );
 
-/** A chapter's custom name: trimmed, never blank, at most 80 characters. */
-export const chapterNameSchema = boundedName(
-  CHAPTER_NAME_MAX,
-  REPERTOIRE_ISSUES.chapterNameBlank,
-  REPERTOIRE_ISSUES.chapterNameTooLong,
+/** A variation's custom name: trimmed, never blank, at most 80 characters. */
+export const variationNameSchema = boundedName(
+  VARIATION_NAME_MAX,
+  REPERTOIRE_ISSUES.variationNameBlank,
+  REPERTOIRE_ISSUES.variationNameTooLong,
 );
 
 /** A typed move comment in the form PGN carries; '' removes it (R-102, decision 2). */
@@ -211,7 +211,7 @@ export function canWritePersonalNote(
 }
 
 /**
- * Who may change a repertoire's moves, chapters and comments: its owner
+ * Who may change a repertoire's moves, variations and comments: its owner
  * only, as no other scope edits (canUseScope).
  */
 export const canEditRepertoire: typeof ownerOnly = ownerOnly;

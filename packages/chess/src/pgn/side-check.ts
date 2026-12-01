@@ -18,7 +18,7 @@ function gamesLosingAnswers(skipped: readonly Skipped[]): Set<number> {
 }
 
 /**
- * The games read: each that became a chapter, and each that lost all its
+ * The games read: each that became a variation, and each that lost all its
  * moves as second answers and so became none.
  */
 const gamesRead = (

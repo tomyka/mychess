@@ -44,7 +44,7 @@ Port with tests, never copy blindly:
 
 - Test first with `superpowers:test-driven-development`. Chess tests use real
   positions: transpositions, and castling rights, en passant and promotion in
-  position keys; PGNs with nested variations, comments, NAGs and chapters.
+  position keys; PGNs with nested sidelines, comments, NAGs and variations.
 - Use property tests where they pay off (for example, export then import
   gives the same graph).
 - Starter repertoires (Q36) are drafts until the owner approves them; mark

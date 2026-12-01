@@ -1,8 +1,8 @@
 // The repertoire page's client state as one pure reducer: where the board
-// is (chapter and path), the mode, and the outcome of the last save.
+// is (variation and path), the mode, and the outcome of the last save.
 import {
-  chapterChildren,
-  chapterOf,
+  variationChildren,
+  variationOf,
   moveKey,
   type MarkColor,
   type RepertoireGraph,
@@ -19,20 +19,20 @@ export interface ScreenMessage {
 /** What the status line says while a save takes long (docs/design, Saving). */
 export const SAVING = 'repertoires.builder.saving';
 
-/** What the panel shows: the chapter list, or one chapter (R-275). */
-export type ScreenView = 'list' | 'chapter';
+/** What the panel shows: the variation list, or one variation (R-275). */
+export type ScreenView = 'list' | 'variation';
 
 export interface ScreenState {
   readonly graph: RepertoireGraph;
   readonly version: number;
-  readonly chapterId: string | null;
+  readonly variationId: string | null;
   /**
-   * The chapter list, or the chapter `chapterId` names with its moves
-   * (R-275). Not `chapterId: null`: that is a repertoire without chapters,
-   * always in the chapter view, where the first move starts one (R-111).
+   * The variation list, or the variation `variationId` names with its moves
+   * (R-275). Not `variationId: null`: that is a repertoire without variations,
+   * always in the variation view, where the first move starts one (R-111).
    */
   readonly view: ScreenView;
-  /** The moves from the chapter's root to the shown position. */
+  /** The moves from the variation's root to the shown position. */
   readonly path: readonly RepertoireMove[];
   readonly mode: 'browse' | 'build';
   readonly drawMode: boolean;
@@ -53,9 +53,9 @@ export const editsBlocked = (
 ): boolean => state.saving || state.stale;
 
 type NavigationAction =
-  | { readonly type: 'chapter'; readonly chapterId: string }
-  /** "All chapters": back to the list. */
-  | { readonly type: 'chapters' }
+  | { readonly type: 'variation'; readonly variationId: string }
+  /** "All variations": back to the list. */
+  | { readonly type: 'variations' }
   | { readonly type: 'goto'; readonly path: readonly RepertoireMove[] }
   | { readonly type: 'back' }
   | { readonly type: 'forward' };
@@ -73,8 +73,8 @@ type SaveAction =
       readonly graph: RepertoireGraph;
       readonly version: number;
       readonly path?: readonly RepertoireMove[];
-      /** The chapter to show; null when the last chapter went. */
-      readonly chapterId?: string | null;
+      /** The variation to show; null when the last variation went. */
+      readonly variationId?: string | null;
       /** What to say; the status line clears without one. */
       readonly message?: ScreenMessage;
     }
@@ -90,16 +90,16 @@ type SaveAction =
 
 export type ScreenAction = NavigationAction | BuilderAction | SaveAction;
 
-/** The longest start of `path` still in the chapter, with today's move objects. */
+/** The longest start of `path` still in the variation, with today's move objects. */
 export function keepPath(
   graph: RepertoireGraph,
-  chapterId: string | null,
+  variationId: string | null,
   path: readonly RepertoireMove[],
 ): RepertoireMove[] {
-  if (chapterId === null) return [];
+  if (variationId === null) return [];
   const held = new Map(
     graph.moves
-      .filter((m) => m.chapters.includes(chapterId))
+      .filter((m) => m.variations.includes(variationId))
       .map((m) => [moveKey(m.from, m.san), m]),
   );
   const kept: RepertoireMove[] = [];
@@ -111,33 +111,33 @@ export function keepPath(
   return kept;
 }
 
-/** The position the screen shows: after the path, or the chapter's root. */
+/** The position the screen shows: after the path, or the variation's root. */
 export function currentKey(
-  state: Pick<ScreenState, 'graph' | 'chapterId' | 'path'>,
+  state: Pick<ScreenState, 'graph' | 'variationId' | 'path'>,
 ): string | null {
   const last = state.path.at(-1);
   if (last !== undefined) return last.to;
-  if (state.chapterId === null) return null;
-  return chapterOf(state.graph, state.chapterId)?.rootKey ?? null;
+  if (state.variationId === null) return null;
+  return variationOf(state.graph, state.variationId)?.rootKey ?? null;
 }
 
 /**
- * The page as it opens: the chapter asked for (a link from an import) in
- * the chapter view, else the chapter list with the first chapter on the
- * board, at its root (R-275); builder mode without a chapter (R-111).
+ * The page as it opens: the variation asked for (a link from an import) in
+ * the variation view, else the variation list with the first variation on the
+ * board, at its root (R-275); builder mode without a variation (R-111).
  */
 export function initialState(
   graph: RepertoireGraph,
   version: number,
-  chapterId: string | null = null,
+  variationId: string | null = null,
 ): ScreenState {
-  const named = graph.chapters.find((c) => c.id === chapterId);
-  const opened = named ?? graph.chapters[0];
+  const named = graph.variations.find((c) => c.id === variationId);
+  const opened = named ?? graph.variations[0];
   return {
     graph,
     version,
-    chapterId: opened?.id ?? null,
-    view: named === undefined && opened !== undefined ? 'list' : 'chapter',
+    variationId: opened?.id ?? null,
+    view: named === undefined && opened !== undefined ? 'list' : 'variation',
     path: [],
     mode: opened === undefined ? 'build' : 'browse',
     drawMode: false,
@@ -153,8 +153,8 @@ export function initialState(
 /** One step along the main line (R-79: the first move added), if there is one. */
 function forward(state: ScreenState): ScreenState {
   const key = currentKey(state);
-  if (key === null || state.chapterId === null) return state;
-  const [next] = chapterChildren(state.graph)(state.chapterId)(key);
+  if (key === null || state.variationId === null) return state;
+  const [next] = variationChildren(state.graph)(state.variationId)(key);
   return next === undefined ? state : { ...state, path: [...state.path, next] };
 }
 
@@ -170,14 +170,14 @@ function navigate(state: ScreenState, action: NavigationAction): ScreenState {
 
 function moved(state: ScreenState, action: NavigationAction): ScreenState {
   switch (action.type) {
-    case 'chapter':
+    case 'variation':
       return {
         ...state,
-        chapterId: action.chapterId,
-        view: 'chapter',
+        variationId: action.variationId,
+        view: 'variation',
         path: [],
       };
-    case 'chapters':
+    case 'variations':
       return { ...state, view: 'list', path: [] };
     case 'goto':
       return { ...state, path: action.path };
@@ -216,34 +216,34 @@ function builder(state: ScreenState, action: BuilderAction): ScreenState {
 }
 
 /**
- * The view after a save: a chapter the save created opens (Add chapter,
- * or the first move of a repertoire without chapters), none left is the
- * chapter view (R-111), else it stays.
+ * The view after a save: a variation the save created opens (Add variation,
+ * or the first move of a repertoire without variations), none left is the
+ * variation view (R-111), else it stays.
  */
 function viewAfterSave(
   state: ScreenState,
   graph: RepertoireGraph,
-  chapterId: string | null,
+  variationId: string | null,
 ): ScreenView {
-  if (graph.chapters.length === 0) return 'chapter';
+  if (graph.variations.length === 0) return 'variation';
   const created =
-    chapterId !== null && chapterOf(state.graph, chapterId) === undefined;
-  return created ? 'chapter' : state.view;
+    variationId !== null && variationOf(state.graph, variationId) === undefined;
+  return created ? 'variation' : state.view;
 }
 
 function saved(
   state: ScreenState,
   action: Extract<SaveAction, { type: 'saved' }>,
 ): ScreenState {
-  const chapterId =
-    action.chapterId === undefined ? state.chapterId : action.chapterId;
+  const variationId =
+    action.variationId === undefined ? state.variationId : action.variationId;
   return stepped({
     ...state,
     graph: action.graph,
     version: action.version,
-    chapterId,
-    view: viewAfterSave(state, action.graph, chapterId),
-    path: keepPath(action.graph, chapterId, action.path ?? state.path),
+    variationId,
+    view: viewAfterSave(state, action.graph, variationId),
+    path: keepPath(action.graph, variationId, action.path ?? state.path),
     saving: false,
     message: action.message ?? null,
   });
@@ -287,8 +287,8 @@ function save(state: ScreenState, action: SaveAction): ScreenState {
 }
 
 const NAVIGATION: ReadonlySet<string> = new Set([
-  'chapter',
-  'chapters',
+  'variation',
+  'variations',
   'goto',
   'back',
   'forward',

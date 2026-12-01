@@ -4,7 +4,7 @@
 // input to the import use cases, which parse it, re-import the text and
 // check access. The owner is always the session account.
 import { redirect } from 'next/navigation';
-import { repertoireChapterRoute, repertoireRoute } from '../../../lib/routes';
+import { repertoireVariationRoute, repertoireRoute } from '../../../lib/routes';
 import {
   confirmImport,
   previewImport,
@@ -13,7 +13,7 @@ import {
 } from '../../../server/import-preview';
 import { requireOnboarded } from '../../../server/session';
 
-/** What the upload would import: the summary, chapters and skipped games (R-64). */
+/** What the upload would import: the summary, variations and skipped games (R-64). */
 export async function previewImportAction(
   input: unknown,
 ): Promise<PreviewOutcome> {
@@ -22,7 +22,7 @@ export async function previewImportAction(
 }
 
 /**
- * Imports the upload and opens the repertoire on the first chapter it
+ * Imports the upload and opens the repertoire on the first variation it
  * brought; a refusal is returned.
  */
 export async function confirmImportAction(
@@ -32,8 +32,8 @@ export async function confirmImportAction(
   const done = await confirmImport(account, input, new Date());
   if (!done.ok) return done;
   redirect(
-    done.chapterId === null
+    done.variationId === null
       ? repertoireRoute(done.id)
-      : repertoireChapterRoute(done.id, done.chapterId),
+      : repertoireVariationRoute(done.id, done.variationId),
   );
 }

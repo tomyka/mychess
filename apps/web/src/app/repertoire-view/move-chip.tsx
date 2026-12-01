@@ -25,19 +25,19 @@ function useTransposesHint(transposes: boolean): string | undefined {
 }
 
 /**
- * A chip's size, weight and tone: the main line in full, a variation
+ * A chip's size, weight and tone: the main line in full, a sideline
  * block smaller and muted with the player's moves a step stronger (R-260);
  * the current move on the accent.
  */
 function chipLook(
   playerMove: boolean,
   current: boolean,
-  inVariationBlock: boolean,
+  inSidelineBlock: boolean,
 ): string {
-  const size = inVariationBlock ? 'text-sm' : 'text-base';
+  const size = inSidelineBlock ? 'text-sm' : 'text-base';
   const weight = playerMove ? 'font-semibold' : '';
   if (current) return `${size} ${weight} bg-accent text-accent-fg`;
-  if (!inVariationBlock) return `${size} ${weight} text-fg`;
+  if (!inSidelineBlock) return `${size} ${weight} text-fg`;
   return `${size} ${weight} ${playerMove ? 'text-fg/80' : 'text-fg-muted'}`;
 }
 
@@ -66,7 +66,7 @@ function MoveChip({
   const look = chipLook(
     isPlayerMove(context.graph, move),
     isCurrent,
-    context.inVariationBlock,
+    context.inSidelineBlock,
   );
   return (
     <button

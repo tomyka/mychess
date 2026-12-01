@@ -30,7 +30,7 @@ describe('the coach’s progress page', () => {
         counts: { notStarted: 1, skipped: 0, due: 0, learned: 0 },
         mastered: false,
       },
-      chapters: [],
+      variations: [],
     });
     render(
       <NextIntlClientProvider locale="en" messages={MESSAGES}>

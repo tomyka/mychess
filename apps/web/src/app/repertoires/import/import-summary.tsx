@@ -6,7 +6,7 @@ import { useId, useState, type JSX, type RefObject } from 'react';
 import type {
   AddedAnnotation,
   ImportPreview,
-  RenamedChapter,
+  RenamedVariation,
   SkippedGame,
 } from '../../../server/import-preview';
 import { SECONDARY_BUTTON } from '../../buttons';
@@ -22,7 +22,7 @@ const ADDED_SHOWN = 10;
 
 /** The counts the summary line reads, in order; positions only repeat moves. */
 const COUNTS = [
-  'chapters',
+  'variations',
   'lines',
   'moves',
   'transpositions',
@@ -31,7 +31,7 @@ const COUNTS = [
 const SUBTITLE = 'text-base font-semibold';
 
 /**
- * What the file holds as one line: "6 chapters · 13 lines · 123 moves ·
+ * What the file holds as one line: "6 variations · 13 lines · 123 moves ·
  * 1 transposition", leaving out transpositions when there are none.
  */
 function CountsLine({
@@ -51,11 +51,11 @@ function CountsLine({
 }
 
 /**
- * The chapters it brings. Merged into a repertoire they are only those the
+ * The variations it brings. Merged into a repertoire they are only those the
  * merge adds, fewer than the stats line's (the file's), and the title says
  * so (sign-off #381 part 4).
  */
-function ChapterNames({
+function VariationNames({
   names,
   merge,
 }: {
@@ -67,7 +67,7 @@ function ChapterNames({
   return (
     <div className="flex flex-col gap-2">
       <h3 id={titleId} className={SUBTITLE}>
-        {t(merge ? 'chaptersAdded' : 'chaptersTitle')}
+        {t(merge ? 'variationsAdded' : 'variationsTitle')}
       </h3>
       <ol aria-labelledby={titleId} className="list-decimal space-y-1 pl-6">
         {names.map((name, index) => (
@@ -83,13 +83,13 @@ function ChapterNames({
 }
 
 /**
- * The target's chapters the merge renames, old title and new (R-159), each
- * wrapped in full like the chapter list.
+ * The target's variations the merge renames, old title and new (R-159), each
+ * wrapped in full like the variation list.
  */
-function RenamedChapters({
+function RenamedVariations({
   renamed,
 }: {
-  readonly renamed: readonly RenamedChapter[];
+  readonly renamed: readonly RenamedVariation[];
 }): JSX.Element {
   const t = useTranslations('repertoires.import');
   const titleId = useId();
@@ -251,7 +251,7 @@ export interface ImportSummaryProps {
 }
 
 /**
- * The chapters it brings, the existing ones it renames, the comments and
+ * The variations it brings, the existing ones it renames, the comments and
  * NAGs it adds, and how many games were read.
  */
 function Accepted({
@@ -262,23 +262,23 @@ function Accepted({
   const t = useTranslations('repertoires.import');
   return (
     <>
-      {preview.chapters.length === 0 ? null : (
-        <ChapterNames
-          names={preview.chapters}
+      {preview.variations.length === 0 ? null : (
+        <VariationNames
+          names={preview.variations}
           merge={preview.target !== null}
         />
       )}
       {preview.renamed.length === 0 ? null : (
-        <RenamedChapters renamed={preview.renamed} />
+        <RenamedVariations renamed={preview.renamed} />
       )}
       {preview.annotations.length === 0 ? null : (
         <AddedAnnotations added={preview.annotations} />
       )}
       {preview.skipped.length === 0 ? (
         // The file's games, as the stats line counts them, whichever the
-        // destination: the merge's own count is "Chapters it adds".
+        // destination: the merge's own count is "Variations it adds".
         <StatusLine
-          text={t('skippedNone', { count: preview.summary.chapters })}
+          text={t('skippedNone', { count: preview.summary.variations })}
           tone="success"
         />
       ) : null}

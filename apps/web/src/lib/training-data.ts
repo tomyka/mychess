@@ -22,8 +22,8 @@ interface EntryBase {
   /** False while its assignment is paused: no new Moves from it. */
   readonly active: boolean;
   readonly graph: RepertoireGraph;
-  /** Each chapter's title by id, for the header's context line (R-224). */
-  readonly chapterTitles: Readonly<Record<string, string>>;
+  /** Each variation's title by id, for the header's context line (R-224). */
+  readonly variationTitles: Readonly<Record<string, string>>;
 }
 
 /**
@@ -77,6 +77,6 @@ export interface TrainingData extends PlainDay {
    * read before they reached the server. Never sent by the server.
    */
   readonly queued?: readonly LearnedMove[];
-  /** The one chapter or line a learn session teaches (R-206), when the URL names one. */
+  /** The one variation or line a learn session teaches (R-206), when the URL names one. */
   readonly focus?: LearnFocus;
 }

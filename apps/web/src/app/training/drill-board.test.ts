@@ -32,7 +32,7 @@ function frame(
 ): DrillFrame {
   const asked: Asked = {
     repertoireId: undefined,
-    chapterId: undefined,
+    variationId: undefined,
     key: START_KEY,
     last: undefined,
     playable: true,
@@ -160,7 +160,7 @@ const data: TrainingData = {
       side: 'white',
       kind: 'own',
       active: true,
-      chapterTitles: {},
+      variationTitles: {},
       graph: graphOf(LONDON),
     },
     {
@@ -169,7 +169,7 @@ const data: TrainingData = {
       side: 'black',
       kind: 'own',
       active: true,
-      chapterTitles: { c1: 'Najdorfas' },
+      variationTitles: { c1: 'Najdorfas' },
       graph: graphOf(LONDON),
     },
   ],
@@ -179,8 +179,8 @@ const data: TrainingData = {
   knownWithoutLearning: [],
   coachNotes: [],
   limits: { reviews: 20 },
-  allowance: { chaptersPerDay: 1, ownChaptersPerDay: [], startedToday: [] },
-  openChapters: [],
+  allowance: { variationsPerDay: 1, ownVariationsPerDay: [], startedToday: [] },
+  openVariations: [],
   learnArrows: true,
   now: new Date('2026-10-25T08:00:00Z'),
 };
@@ -194,7 +194,7 @@ const renderBoard = (f: DrillFrame) =>
 describe('the drill board hook', () => {
   it('shows the board from the side of the repertoire drilled', () => {
     const { result } = renderBoard(
-      frame({ repertoireId: SICILIAN_ID, chapterId: 'c1' }),
+      frame({ repertoireId: SICILIAN_ID, variationId: 'c1' }),
     );
     expect(result.current.view.orientation).toBe('black');
     const london = renderBoard(frame({ repertoireId: LONDON_ID }));
@@ -202,7 +202,7 @@ describe('the drill board hook', () => {
   });
 
   it('shows the board from White without a known repertoire', () => {
-    const none = renderBoard(frame({ chapterId: 'c1' }));
+    const none = renderBoard(frame({ variationId: 'c1' }));
     expect(none.result.current.view.orientation).toBe('white');
     const unknown = renderBoard(frame({ repertoireId: 'gone' }));
     expect(unknown.result.current.view.orientation).toBe('white');

@@ -72,10 +72,10 @@ import {
   type PersonaTraining,
 } from './definitions';
 import {
-  chapterKeys,
-  importChapters,
+  variationKeys,
+  importVariations,
   moveKeyAt,
-  type ImportedChapters,
+  type ImportedVariations,
   type PersonaRepertoire,
 } from './lines';
 import { importPersonaRepertoire } from './pgn-files';
@@ -100,7 +100,7 @@ interface Seeded {
   readonly id: string;
   readonly owner: PersonaKey;
   readonly side: Side;
-  readonly chapters: ImportedChapters;
+  readonly variations: ImportedVariations;
 }
 
 /** What the account step needs: the database, the seed date, the ids so far. */
@@ -231,16 +231,16 @@ async function createPersonaRepertoire(
   s: Seeding,
   r: PersonaRepertoire,
 ): Promise<void> {
-  const chapters = importPersonaRepertoire(r);
+  const variations = importPersonaRepertoire(r);
   const created = await createRepertoire(s.db, {
     ownerId: lookup(s.ids, r.owner),
     side: r.side,
     name: repertoireNameSchema.parse(r.name),
-    graph: chapters.graph,
+    graph: variations.graph,
     now: personaAccount(r.owner).since,
   });
   const id = expectOk(created, r.name);
-  s.repertoires.set(r.handle, { id, owner: r.owner, side: r.side, chapters });
+  s.repertoires.set(r.handle, { id, owner: r.owner, side: r.side, variations });
 }
 
 const targetOf = (s: Seeding, to: PersonaAssignment['to']): AssignmentTarget =>
@@ -259,7 +259,7 @@ async function assignOne(s: Seeding, a: PersonaAssignment): Promise<void> {
   expectOk(await assign(s.db, request, a.at), `assign ${a.repertoire}`);
 }
 
-/** The fork, then the player's own chapters imported into it. */
+/** The fork, then the player's own variations imported into it. */
 async function fork(s: Seeding, f: PersonaFork): Promise<void> {
   const source = lookup(s.repertoires, f.source);
   const playerId = lookup(s.ids, f.player);
@@ -275,7 +275,7 @@ async function fork(s: Seeding, f: PersonaFork): Promise<void> {
   ];
   if (player === undefined || loaded === undefined)
     throw new Error(`persona seed: fork ${f.handle} not found`);
-  const added = importChapters(source.side, f.added);
+  const added = importVariations(source.side, f.added);
   const edited = await editRepertoire(s.db, {
     id: forkId,
     viewer: player,
@@ -283,13 +283,13 @@ async function fork(s: Seeding, f: PersonaFork): Promise<void> {
     change: { kind: 'import', imported: added.imported },
     now: f.at,
   });
-  expectOk(edited, `chapters of ${f.handle}`);
-  const all = personaRepertoire(f.source).chapters;
+  expectOk(edited, `variations of ${f.handle}`);
+  const all = personaRepertoire(f.source).variations;
   s.repertoires.set(f.handle, {
     id: forkId,
     owner: f.player,
     side: source.side,
-    chapters: importChapters(source.side, [...all, ...f.added]),
+    variations: importVariations(source.side, [...all, ...f.added]),
   });
 }
 
@@ -310,7 +310,7 @@ async function note(s: Seeding, n: PersonaNote): Promise<void> {
   const input = {
     playerId: lookup(s.ids, n.player),
     repertoireId: repertoire.id,
-    moveKey: moveKeyAt(repertoire.chapters, n.chapter, n.move),
+    moveKey: moveKeyAt(repertoire.variations, n.variation, n.move),
     text: personalNoteSchema.parse(n.text),
     now: n.at,
   };
@@ -322,8 +322,8 @@ async function note(s: Seeding, n: PersonaNote): Promise<void> {
 }
 
 const moveKeyOf = (s: Seeding, t: PersonaComment): string => {
-  const { chapters } = lookup(s.repertoires, t.repertoire);
-  return moveKeyAt(chapters, t.chapter, t.move);
+  const { variations } = lookup(s.repertoires, t.repertoire);
+  return moveKeyAt(variations, t.variation, t.move);
 };
 
 /** The owner's move comment, written as the builder writes it (R-102). */
@@ -365,9 +365,10 @@ async function coachNote(s: Seeding, n: PersonaCoachNote): Promise<void> {
   expectOk(written, `coach note on ${n.move}`);
 }
 
-/** A training definition as the planner takes it: chapters made move keys. */
+/** A training definition as the planner takes it: variations made move keys. */
 function scriptOf(s: Seeding, t: PersonaTraining): TrainingScript {
-  const chaptersOf = (handle: string) => lookup(s.repertoires, handle).chapters;
+  const variationsOf = (handle: string) =>
+    lookup(s.repertoires, handle).variations;
   return {
     // One session a day at the default size: personas keep the defaults.
     reviewsPerDay: DEFAULT_TRAINING_SETTINGS.sessionSize,
@@ -375,11 +376,11 @@ function scriptOf(s: Seeding, t: PersonaTraining): TrainingScript {
     learn: t.learned.map((l) => ({
       daysAgo: l.daysAgo,
       repertoire: l.repertoire,
-      keys: chapterKeys(chaptersOf(l.repertoire), l.chapter),
+      keys: variationKeys(variationsOf(l.repertoire), l.variation),
     })),
     lapses: new Map(
       t.lapses.map((l) => [
-        moveKeyAt(chaptersOf(l.repertoire), l.chapter, l.move),
+        moveKeyAt(variationsOf(l.repertoire), l.variation, l.move),
         l.count,
       ]),
     ),

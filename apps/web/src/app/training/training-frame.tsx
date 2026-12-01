@@ -90,7 +90,7 @@ function ProgressBar({
 
 /**
  * The item under the title (R-224): read whole, once, by a screen reader;
- * shown in parts on one line, the name and the chapter each cut short and
+ * shown in parts on one line, the name and the variation each cut short and
  * the side never, so all three stay in view.
  */
 function ContextLine({
@@ -99,7 +99,7 @@ function ContextLine({
   readonly context: HeaderContext;
 }): JSX.Element {
   const t = useTranslations('training.context');
-  const { name, side, chapter } = context;
+  const { name, side, variation } = context;
   return (
     <>
       <p className="sr-only">{context.text}</p>
@@ -109,10 +109,10 @@ function ContextLine({
       >
         {name === null ? null : <span className="truncate">{name}</span>}
         <span className="shrink-0">{side}</span>
-        {chapter === null ? null : (
+        {variation === null ? null : (
           <>
             <span className="shrink-0">{t('separator')}</span>
-            <span className="truncate">{chapter}</span>
+            <span className="truncate">{variation}</span>
           </>
         )}
       </div>
@@ -158,7 +158,7 @@ export interface TrainingFrameProps extends FrameParts {
   readonly backHref: string;
   /** The session's name (R-224). */
   readonly title: string;
-  /** Under the title: the item's repertoire, side and chapter, if any (R-224). */
+  /** Under the title: the item's repertoire, side and variation, if any (R-224). */
   readonly context: HeaderContext | null;
   /** The side the still board is seen from. */
   readonly side: Side;

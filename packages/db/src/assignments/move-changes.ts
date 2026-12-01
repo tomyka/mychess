@@ -17,7 +17,7 @@ export interface RecordedEdit {
 
 /**
  * Stores what an edit changed for players, if anything: a player move
- * added or removed, or a move's comment or marks changed. A chapter
+ * added or removed, or a move's comment or marks changed. A variation
  * rename alone writes nothing (plan decision 3). Call it in the saving
  * transaction.
  */

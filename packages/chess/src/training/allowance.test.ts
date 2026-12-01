@@ -3,23 +3,23 @@ import { describe, expect, it } from 'vitest';
 import {
   allowanceLeft,
   allowanceOf,
-  CHAPTERS_PER_DAY,
+  VARIATIONS_PER_DAY,
   dailyLimit,
-  DEFAULT_CHAPTERS_PER_DAY,
+  DEFAULT_VARIATIONS_PER_DAY,
   startedTodayIn,
   withStarted,
 } from './allowance';
 
-describe('the chapters-a-day setting (R-269)', () => {
-  it('defaults to one chapter a day, 0 to 5', () => {
-    expect(DEFAULT_CHAPTERS_PER_DAY).toBe(1);
-    expect(CHAPTERS_PER_DAY).toEqual({ min: 0, max: 5 });
+describe('the variations-a-day setting (R-269)', () => {
+  it('defaults to one variation a day, 0 to 5', () => {
+    expect(DEFAULT_VARIATIONS_PER_DAY).toBe(1);
+    expect(VARIATIONS_PER_DAY).toEqual({ min: 0, max: 5 });
   });
 });
 
 describe('Allowance (R-269)', () => {
   const a = allowanceOf({
-    chaptersPerDay: 1,
+    variationsPerDay: 1,
     own: [
       ['b', 3],
       ['z', 0],
@@ -33,7 +33,7 @@ describe('Allowance (R-269)', () => {
     expect(dailyLimit(a, 'z')).toBe(0);
   });
 
-  it('counts chapters started today and never goes below zero', () => {
+  it('counts variations started today and never goes below zero', () => {
     expect(startedTodayIn(a, 'a')).toBe(1);
     expect(startedTodayIn(a, 'b')).toBe(0);
     expect(allowanceLeft(a, 'a')).toBe(0);
@@ -51,13 +51,13 @@ describe('Allowance (R-269)', () => {
       ]),
     );
     expect(a.startedToday).toEqual(new Map([['a', 1]]));
-    expect(next.ownChaptersPerDay).toBe(a.ownChaptersPerDay);
-    expect(next.chaptersPerDay).toBe(1);
+    expect(next.ownVariationsPerDay).toBe(a.ownVariationsPerDay);
+    expect(next.variationsPerDay).toBe(1);
   });
 
   it('is empty of own numbers and starts when given none', () => {
-    const plain = allowanceOf({ chaptersPerDay: 2 });
-    expect(plain.ownChaptersPerDay).toEqual(new Map());
+    const plain = allowanceOf({ variationsPerDay: 2 });
+    expect(plain.ownVariationsPerDay).toEqual(new Map());
     expect(plain.startedToday).toEqual(new Map());
     expect(allowanceLeft(plain, 'a')).toBe(2);
   });
@@ -68,13 +68,13 @@ describe('Allowance (R-269)', () => {
         fc.nat(5),
         fc.option(fc.nat(5)),
         fc.nat(8),
-        (chaptersPerDay, own, started) => {
+        (variationsPerDay, own, started) => {
           const allowance = allowanceOf({
-            chaptersPerDay,
+            variationsPerDay,
             own: own === null ? [] : [['r', own]],
             started: [['r', started]],
           });
-          const limit = own ?? chaptersPerDay;
+          const limit = own ?? variationsPerDay;
           expect(allowanceLeft(allowance, 'r')).toBe(
             Math.max(0, limit - started),
           );

@@ -35,7 +35,7 @@ const { sql } = useRequestHarness();
 const repertoireRows = (): Promise<unknown[]> =>
   sql.rows(
     `select a.display_name as owner, r.name, r.side, r.version,
-            (select count(*)::int from chapters c where c.repertoire_id = r.id) as chapters
+            (select count(*)::int from variations c where c.repertoire_id = r.id) as variations
        from repertoires r join accounts a on a.id = r.owner_account_id
       order by 1, 2`,
   );
@@ -60,7 +60,7 @@ describe('createRepertoireAction', () => {
         name: 'Londono sistema',
         side: 'white',
         version: 1,
-        chapters: 0,
+        variations: 0,
       },
     ]);
   });
@@ -126,10 +126,10 @@ describe('My repertoires', () => {
     // The page's own read: the session account, then its cards.
     const cards = await repertoireCards(await requireOnboarded());
     expect(
-      cards.map(({ name, side, chapters, moves, facts }) => ({
+      cards.map(({ name, side, variations, moves, facts }) => ({
         name,
         side,
-        chapters,
+        variations,
         moves,
         kind: facts.kind,
       })),
@@ -137,7 +137,7 @@ describe('My repertoires', () => {
       {
         name: 'Londono sistema',
         side: 'white',
-        chapters: 2,
+        variations: 2,
         moves: 15,
         kind: 'own',
       },

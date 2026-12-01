@@ -42,7 +42,7 @@ const filterChoice = (page: Page, name: string): Locator =>
     .getByRole('navigation', { name: t.filter, exact: true })
     .getByRole('link', { name, exact: true });
 
-/** Any card button within `scope`: Review N or Learn 1 chapter. */
+/** Any card button within `scope`: Review N or Learn 1 variation. */
 const anyAction = (scope: Locator): Locator =>
   scope
     .getByRole('link', {
@@ -162,7 +162,7 @@ test(
   },
 );
 
-test('R-243, R-273: a card with a chapter left today offers Learn 1 chapter, which learns its next chapter; once the day’s chapter is used, none', async ({
+test('R-243, R-273: a card with a variation left today offers Learn 1 variation, which learns its next variation; once the day’s variation is used, none', async ({
   page,
   request,
   isMobile,
@@ -176,7 +176,7 @@ test('R-243, R-273: a card with a chapter left today offers Learn 1 chapter, whi
     `/training?mode=learn&r=${id}`,
   );
   await rowAction(card, en).click();
-  // The first chapter, whole: the default one chapter a day (R-269).
+  // The first variation, whole: the default one variation a day (R-269).
   await expectCounter(page, 0, LONDON_FIRST);
   await drillToDone({ page, messages: en, books: [london], isMobile });
   // From the training page, which has no tab bar.

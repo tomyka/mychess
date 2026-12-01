@@ -1,7 +1,7 @@
 /**
  * A player's training day (R-62, R-146, R-269): what their training
  * snapshot holds to drill now. Each repertoire's daily allowance of
- * chapters and its open chapter, the Reviews due among the moves the
+ * variations and its open variation, the Reviews due among the moves the
  * active repertoires hold, when the next one comes due, where the
  * repertoires stand, and the screen training starts on. The server (home's
  * counts, the snapshot) and the browser (the drills, graded Reviews in
@@ -9,7 +9,10 @@
  */
 import { withStarted } from './allowance';
 import type { RepertoireGraph } from '../repertoire/graph';
-import { chapterOpenedBy, completedOpenChapters } from './chapter-learning';
+import {
+  variationOpenedBy,
+  completedOpenVariations,
+} from './variation-learning';
 import {
   learnStart,
   toLearnCount,
@@ -143,10 +146,10 @@ type Narrowed<D extends Narrowable> = Omit<D, 'focus'> & Narrowable;
 /**
  * `day` narrowed to one repertoire: what training that repertoire alone
  * (its page, its row on Today) reads. Everything else the day holds (the
- * Reviews, tracked keys, the Allowance, open chapters, limits) stays the
+ * Reviews, tracked keys, the Allowance, open variations, limits) stays the
  * day's, kept by repertoire id, so moves shared with other repertoires
  * count as they do for the whole day and the repertoire keeps its own
- * allowance and open chapter (R-269, R-270). The focus stays only when it
+ * allowance and open variation (R-269, R-270). The focus stays only when it
  * names this repertoire. An id the day does not hold narrows to no
  * repertoire: nothing due, nothing left to learn.
  */
@@ -213,10 +216,10 @@ export interface LearnedMove {
   /** The repertoire whose learn pass taught it. */
   readonly repertoireId: string;
   /**
-   * The chapter whose learn pass taught it: the first one learned opens it
+   * The variation whose learn pass taught it: the first one learned opens it
    * (R-270); undefined from a tab that names none, which opens nothing.
    */
-  readonly chapterId: string | undefined;
+  readonly variationId: string | undefined;
   /** When it was learned: its Review starts then. */
   readonly at: Date;
 }
@@ -241,7 +244,7 @@ const graphIn =
     day.repertoires.find((r) => r.id === repertoireId)?.graph;
 
 /**
- * The chapter learning `move` opens (`chapterOpenedBy`, as recording it
+ * The variation learning `move` opens (`variationOpenedBy`, as recording it
  * does on the server); else null. `tracked` already holds the move.
  */
 function opened(
@@ -250,15 +253,15 @@ function opened(
   tracked: ReadonlySet<string>,
   move: LearnedMove,
 ): string | null {
-  const { chapterId, repertoireId, key } = move;
+  const { variationId, repertoireId, key } = move;
   const graph = graphOf(repertoireId);
-  if (chapterId === undefined || graph === undefined) return null;
-  return chapterOpenedBy({
+  if (variationId === undefined || graph === undefined) return null;
+  return variationOpenedBy({
     graph,
     repertoireId,
     open,
     tracked,
-    chapterId,
+    variationId,
     moveKey: key,
   }).start;
 }
@@ -266,11 +269,11 @@ function opened(
 /**
  * `day` caught up with moves learned since its snapshot was read (decision
  * 2), in the order they were learned: each is tracked, and one that opens
- * its chapter (`opened`, R-270) makes it the open chapter and, when
+ * its variation (`opened`, R-270) makes it the open variation and, when
  * learned at or after `dayStart` (R-146; an `at` in the future too), uses
- * one of its repertoire's chapters today (R-269). Then every open chapter
+ * one of its repertoire's variations today (R-269). Then every open variation
  * that now reads complete closes, whichever repertoire taught its last
- * moves (`completedOpenChapters`, as the server does, R-271). Its Review
+ * moves (`completedOpenVariations`, as the server does, R-271). Its Review
  * is seeded as `startReview(key, at)` only, so the plan and counts see it:
  * callers must not read it as the move's real FSRS state, which is the
  * server's once the result is posted. A move the snapshot already tracks
@@ -285,25 +288,25 @@ export function withLearned(
   if (fresh.length === 0) return day;
   const reviews = new Map(day.reviews);
   const tracked = new Set(day.tracked);
-  const openChapters = new Map(day.openChapters);
+  const openVariations = new Map(day.openVariations);
   const graphOf = graphIn(day);
   let { allowance } = day;
   for (const move of fresh) {
     reviews.set(move.key, startReview(move.key, move.at));
     tracked.add(move.key);
-    const chapterId = opened(graphOf, openChapters, tracked, move);
-    if (chapterId === null) continue;
-    openChapters.set(move.repertoireId, chapterId);
+    const variationId = opened(graphOf, openVariations, tracked, move);
+    if (variationId === null) continue;
+    openVariations.set(move.repertoireId, variationId);
     if (move.at.getTime() >= dayStart.getTime())
       allowance = withStarted(allowance, move.repertoireId);
   }
-  for (const repertoireId of completedOpenChapters(
-    openChapters,
+  for (const repertoireId of completedOpenVariations(
+    openVariations,
     graphOf,
     tracked,
   ))
-    openChapters.delete(repertoireId);
-  return { ...day, reviews, tracked, openChapters, allowance };
+    openVariations.delete(repertoireId);
+  return { ...day, reviews, tracked, openVariations, allowance };
 }
 
 /** The due count of `day` at `now`. */

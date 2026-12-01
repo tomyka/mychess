@@ -30,7 +30,7 @@ const own = (training: Partial<CardTraining> = {}): RepertoireCardData => ({
   side: 'white',
   splitKey: START_KEY,
   opening: null,
-  chapters: 2,
+  variations: 2,
   moves: 100,
   facts: { kind: 'own', updatedAt: NOW, forkCoachName: null, assignedTo: 0 },
   training: { ...IDLE, ...training },
@@ -43,7 +43,7 @@ const PAUSED: RepertoireCardData = {
   side: 'black',
   splitKey: START_KEY,
   opening: null,
-  chapters: 1,
+  variations: 1,
   moves: 40,
   facts: {
     kind: 'assigned',
@@ -133,11 +133,11 @@ describe('TodayCards (R-221, R-244, R-251)', () => {
     ).toBe(`/training?mode=review&r=${OWN_ID}`);
   });
 
-  it('offers Learn 1 chapter on a card that may learn one today (R-243, R-273)', () => {
-    renderRows([own({ action: { kind: 'learn', chapterId: 'c1' } })]);
+  it('offers Learn 1 variation on a card that may learn one today (R-243, R-273)', () => {
+    renderRows([own({ action: { kind: 'learn', variationId: 'c1' } })]);
     expect(
       screen
-        .getByRole('link', { name: 'Learn 1 chapter' })
+        .getByRole('link', { name: 'Learn 1 variation' })
         .getAttribute('href'),
     ).toBe(`/training?mode=learn&r=${OWN_ID}`);
   });

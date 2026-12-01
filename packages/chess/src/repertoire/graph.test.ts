@@ -38,12 +38,12 @@ const move = (from: string, to: string, san: string, uci: string) => ({
   circles: [],
   comment: null,
   nags: [],
-  chapters: ['c1'],
+  variations: ['c1'],
 });
 
 const graph: RepertoireGraph = {
   side: 'white',
-  chapters: [
+  variations: [
     {
       id: 'c1',
       rootKey: START,
@@ -96,9 +96,9 @@ describe('repertoire graph', () => {
   });
 
   it.each(['white', 'black'] as const)(
-    'starts an empty %s repertoire with no chapters and no moves',
+    'starts an empty %s repertoire with no variations and no moves',
     (side) => {
-      expect(emptyGraph(side)).toEqual({ side, chapters: [], moves: [] });
+      expect(emptyGraph(side)).toEqual({ side, variations: [], moves: [] });
     },
   );
 

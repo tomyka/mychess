@@ -8,7 +8,7 @@ import { en, format, newOnboardedAccount, test } from './support/journey';
 import {
   backToRepertoire,
   createRepertoire,
-  learnChapter,
+  learnVariation,
   openRepertoireOptions,
   openRepertoires,
 } from './support/repertoires';
@@ -61,7 +61,7 @@ async function expectEmptyBrowse(page: Page, id: string): Promise<void> {
   await expect(
     page.getByRole('link', { name: t.manage.importInto, exact: true }),
   ).toHaveAttribute('href', `/repertoires/import?i=${id}`);
-  await expect(learnChapter(page, en)).toHaveCount(0);
+  await expect(learnVariation(page, en)).toHaveCount(0);
   const train = /^(Review|Learn)\b/;
   await expect(page.getByRole('button', { name: train })).toHaveCount(0);
   await expect(page.getByRole('link', { name: train })).toHaveCount(0);

@@ -269,7 +269,7 @@ describe('exportAccount', () => {
       repertoires: [],
       personalNotes: [],
       forkCoachNotes: [],
-      training: { reviews: [], results: [], chapters: [] },
+      training: { reviews: [], results: [], variations: [] },
     });
     expect(JSON.stringify(data)).not.toMatch(/encrypted|jonas|t-a1/);
   });
@@ -370,7 +370,7 @@ describe('exportAccount', () => {
       now: RT0,
     });
     const data = await exportAccount(db, 'a1', NOW, {
-      chapterTitle: () => (c) => c.id,
+      variationTitle: () => (c) => c.id,
     });
     expect(data?.repertoires.map((r) => [r.name, r.side, r.createdAt])).toEqual(
       [['Londono sistema', 'white', '2026-10-17T08:00:00.000Z']],
@@ -487,11 +487,11 @@ describe('exportAccount', () => {
           applied: false,
         },
       ],
-      chapters: [],
+      variations: [],
     });
   });
 
-  it("exports the account's own chapter learning, by repertoire name and plain chapter title, oldest start first (R-276)", async () => {
+  it("exports the account's own variation learning, by repertoire name and plain variation title, oldest start first (R-276)", async () => {
     await seedAccount(db, 'a1', 'ruta@example.lt');
     await seedAccount(db, 'a2', 'jonas@example.lt');
     const london = await newRepertoire(db, {
@@ -508,15 +508,15 @@ describe('exportAccount', () => {
       graph: graphOf('1. e4 c5 *', 'black'),
       now: RT0,
     });
-    const chapterIds = async (id: string) =>
+    const variationIds = async (id: string) =>
       (
         await client.query(
-          'select chapter_id from chapters where repertoire_id = $1 order by ord',
+          'select variation_id from variations where repertoire_id = $1 order by ord',
           [id],
         )
-      ).rows.map((row: { chapter_id: string }) => row.chapter_id);
-    const [first = '', second = ''] = await chapterIds(london);
-    const [theirs = ''] = await chapterIds(sicilian);
+      ).rows.map((row: { variation_id: string }) => row.variation_id);
+    const [first = '', second = ''] = await variationIds(london);
+    const [theirs = ''] = await variationIds(sicilian);
     const rows = [
       ['a1', london, second, NOW, null],
       ['a1', london, first, T0, NOW],
@@ -525,24 +525,24 @@ describe('exportAccount', () => {
     ] as const;
     for (const row of rows)
       await client.query(
-        `insert into chapter_learning (player_id, repertoire_id, chapter_id, started_at, completed_at)
+        `insert into variation_learning (player_id, repertoire_id, variation_id, started_at, completed_at)
          values ($1, $2, $3, $4, $5)`,
         [...row],
       );
     const data = await exportAccount(db, 'a1', NOW, {
-      chapterTitle: (graph) => (chapter) =>
-        `Skyrius ${String(graph.chapters.findIndex((c) => c.id === chapter.id) + 1)}`,
+      variationTitle: (graph) => (variation) =>
+        `Skyrius ${String(graph.variations.findIndex((c) => c.id === variation.id) + 1)}`,
     });
-    expect(data?.training.chapters).toEqual([
+    expect(data?.training.variations).toEqual([
       {
         repertoire: 'Londono sistema',
-        chapter: 'Skyrius 1',
+        variation: 'Skyrius 1',
         startedAt: T0.toISOString(),
         completedAt: NOW.toISOString(),
       },
       {
         repertoire: 'Londono sistema',
-        chapter: 'Skyrius 2',
+        variation: 'Skyrius 2',
         startedAt: NOW.toISOString(),
         completedAt: null,
       },
@@ -551,9 +551,9 @@ describe('exportAccount', () => {
       new RegExp(`Jono Sicilija|${london}|${sicilian}`),
     );
     const untitled = await exportAccount(db, 'a1', NOW);
-    // With no titles given, chapters are called as exportPgn calls them:
+    // With no titles given, variations are called as exportPgn calls them:
     // by their name source, here the ECO code the import derived.
-    expect(untitled?.training.chapters.map((c) => c.chapter)).toEqual([
+    expect(untitled?.training.variations.map((c) => c.variation)).toEqual([
       'D00',
       'A48',
     ]);

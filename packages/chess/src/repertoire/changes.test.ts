@@ -10,9 +10,9 @@ import {
 import {
   addMove,
   editComment,
-  removeChapter,
+  removeVariation,
   removeMove,
-  renameChapter,
+  renameVariation,
   setMarks,
   type EditRefusal,
 } from './edit';
@@ -31,7 +31,7 @@ function ok(r: Result<RepertoireGraph, EditRefusal>): RepertoireGraph {
 const base = graphOf(
   '[Event "A"]\n\n1. e4 e5 2. Nf3 *\n\n[Event "B"]\n\n1. e4 c5 *',
 );
-const START = base.chapters[0]?.rootKey ?? '';
+const START = base.variations[0]?.rootKey ?? '';
 const keyOf = (san: string) => {
   const m = base.moves.find((x) => x.san === san);
   if (m === undefined) throw new Error(san);
@@ -41,9 +41,9 @@ const toOf = (graph: RepertoireGraph, san: string) =>
   graph.moves.find((m) => m.san === san)?.to ?? '';
 
 const EMPTY = {
-  addedChapters: [],
-  removedChapterIds: [],
-  changedChapters: [],
+  addedVariations: [],
+  removedVariationIds: [],
+  changedVariations: [],
   addedMoves: [],
   removedMoveKeys: [],
   commentChanges: [],
@@ -56,17 +56,17 @@ describe('graphChanges', () => {
     expect(graphChanges(base, base)).toEqual(EMPTY);
   });
 
-  it('finds an added move with its chapters, and the chapter its moves renamed', () => {
+  it('finds an added move with its variations, and the variation its moves renamed', () => {
     const after = ok(addMove(base, 'c1', toOf(base, 'Nf3'), 'Nc6'));
     const d = graphChanges(base, after);
-    expect(d.addedMoves.map((m) => [m.san, m.chapters])).toEqual([
+    expect(d.addedMoves.map((m) => [m.san, m.variations])).toEqual([
       ['Nc6', ['c1']],
     ]);
-    // R-104: an ECO-named chapter follows its moves (C40 -> C44).
-    expect(d.changedChapters.map((c) => [c.id, c.nameSource])).toEqual([
+    // R-104: an ECO-named variation follows its moves (C40 -> C44).
+    expect(d.changedVariations.map((c) => [c.id, c.nameSource])).toEqual([
       ['c1', { kind: 'eco', eco: 'C44' }],
     ]);
-    expect({ ...d, addedMoves: [], changedChapters: [] }).toEqual(EMPTY);
+    expect({ ...d, addedMoves: [], changedVariations: [] }).toEqual(EMPTY);
   });
 
   it('finds a changed comment and changed marks as comment changes, nothing else', () => {
@@ -100,44 +100,46 @@ describe('graphChanges', () => {
     ]);
   });
 
-  it('finds a removed move, and a link removed from a move another chapter keeps', () => {
+  it('finds a removed move, and a link removed from a move another variation keeps', () => {
     const after = ok(removeMove(base, 'c2', START, 'e4'));
     const d = graphChanges(base, after);
     expect(d.removedMoveKeys).toEqual([keyOf('c5')]);
-    expect(d.removedLinks).toEqual([{ moveKey: keyOf('e4'), chapterId: 'c2' }]);
+    expect(d.removedLinks).toEqual([
+      { moveKey: keyOf('e4'), variationId: 'c2' },
+    ]);
   });
 
-  it('finds a removed chapter without listing the links its removal cascades', () => {
-    const d = graphChanges(base, ok(removeChapter(base, 'c2')));
-    expect(d.removedChapterIds).toEqual(['c2']);
+  it('finds a removed variation without listing the links its removal cascades', () => {
+    const d = graphChanges(base, ok(removeVariation(base, 'c2')));
+    expect(d.removedVariationIds).toEqual(['c2']);
     expect(d.removedMoveKeys).toEqual([keyOf('c5')]);
     expect(d.removedLinks).toEqual([]);
   });
 
-  it('finds a renamed chapter', () => {
-    const d = graphChanges(base, ok(renameChapter(base, 'c1', 'Open')));
-    expect(d.changedChapters.map((c) => c.nameSource)).toEqual([
+  it('finds a renamed variation', () => {
+    const d = graphChanges(base, ok(renameVariation(base, 'c1', 'Open')));
+    expect(d.changedVariations.map((c) => c.nameSource)).toEqual([
       { kind: 'custom', name: 'Open' },
     ]);
   });
 
-  it('finds a chapter whose intro alone changed', () => {
+  it('finds a variation whose intro alone changed', () => {
     const after = {
       ...base,
-      chapters: base.chapters.map((c) =>
+      variations: base.variations.map((c) =>
         c.id === 'c2' ? { ...c, intro: 'Sicilian' } : c,
       ),
     };
-    expect(graphChanges(base, after).changedChapters.map((c) => c.id)).toEqual([
-      'c2',
-    ]);
+    expect(
+      graphChanges(base, after).changedVariations.map((c) => c.id),
+    ).toEqual(['c2']);
   });
 
   it('finds a link added to an existing move', () => {
     const withC3 = {
       ...base,
-      chapters: [
-        ...base.chapters,
+      variations: [
+        ...base.variations,
         {
           id: 'c3',
           rootKey: START,
@@ -148,27 +150,27 @@ describe('graphChanges', () => {
     };
     const after = ok(addMove(withC3, 'c3', START, 'e4'));
     const d = graphChanges(withC3, after);
-    expect(d.addedLinks).toEqual([{ moveKey: keyOf('e4'), chapterId: 'c3' }]);
-    expect(d.addedChapters).toEqual([]);
+    expect(d.addedLinks).toEqual([{ moveKey: keyOf('e4'), variationId: 'c3' }]);
+    expect(d.addedVariations).toEqual([]);
   });
 
-  it('finds an added chapter', () => {
+  it('finds an added variation', () => {
     const c3 = {
       id: 'c3',
       rootKey: START,
       intro: null,
       nameSource: { kind: 'index', number: 3 } as const,
     };
-    const after = { ...base, chapters: [...base.chapters, c3] };
+    const after = { ...base, variations: [...base.variations, c3] };
     expect(graphChanges(base, after)).toEqual({
       ...EMPTY,
-      addedChapters: [c3],
+      addedVariations: [c3],
     });
   });
 });
 
 describe('playerMoveChanges', () => {
-  it('lists added and removed player moves with their chapters, and counts comment changes', () => {
+  it('lists added and removed player moves with their variations, and counts comment changes', () => {
     let after = ok(addMove(base, 'c1', toOf(base, 'Nf3'), 'Nc6'));
     after = ok(addMove(after, 'c1', toOf(after, 'Nc6'), 'Bb5'));
     after = ok(removeMove(after, 'c2', START, 'e4'));
@@ -176,9 +178,9 @@ describe('playerMoveChanges', () => {
     const c = playerMoveChanges(base, after);
     // White's repertoire: Bb5 is a player move, Nc6 is not.
     expect(
-      c.added.map((l) => [splitMoveKey(l.moveKey).san, l.chapterId]),
+      c.added.map((l) => [splitMoveKey(l.moveKey).san, l.variationId]),
     ).toEqual([['Bb5', 'c1']]);
-    expect(c.removed).toEqual([]); // e4 stays: chapter c1 still holds it
+    expect(c.removed).toEqual([]); // e4 stays: variation c1 still holds it
     expect(c.commentsChanged).toBe(1);
   });
 
@@ -197,19 +199,19 @@ describe('playerMoveChanges', () => {
     });
   });
 
-  it('lists a removed player move once per chapter it was in', () => {
+  it('lists a removed player move once per variation it was in', () => {
     const after = ok(removeMove(base, 'c1', toOf(base, 'e5'), 'Nf3'));
     expect(playerMoveChanges(base, after).removed).toEqual([
-      { moveKey: keyOf('Nf3'), chapterId: 'c1' },
+      { moveKey: keyOf('Nf3'), variationId: 'c1' },
     ]);
   });
 
-  it('lists a player move removed from two chapters under both', () => {
-    const after = ok(removeChapter(ok(removeChapter(base, 'c2')), 'c1'));
+  it('lists a player move removed from two variations under both', () => {
+    const after = ok(removeVariation(ok(removeVariation(base, 'c2')), 'c1'));
     expect(playerMoveChanges(base, after).removed).toEqual([
-      { moveKey: keyOf('e4'), chapterId: 'c1' },
-      { moveKey: keyOf('e4'), chapterId: 'c2' },
-      { moveKey: keyOf('Nf3'), chapterId: 'c1' },
+      { moveKey: keyOf('e4'), variationId: 'c1' },
+      { moveKey: keyOf('e4'), variationId: 'c2' },
+      { moveKey: keyOf('Nf3'), variationId: 'c1' },
     ]);
   });
 
@@ -224,7 +226,7 @@ describe('playerMoveChanges', () => {
     ]);
     const without = ok(removeMove(g, 'c1', toOf(g, 'e4'), 'c5'));
     expect(playerMoveChanges(g, without).removed).toEqual([
-      { moveKey: moveKey(c5?.from ?? '', 'c5'), chapterId: 'c1' },
+      { moveKey: moveKey(c5?.from ?? '', 'c5'), variationId: 'c1' },
     ]);
   });
 
@@ -238,7 +240,10 @@ describe('playerMoveChanges', () => {
 });
 
 describe('netMoveChanges', () => {
-  const link = (moveKey: string, chapterId = 'c1') => ({ moveKey, chapterId });
+  const link = (moveKey: string, variationId = 'c1') => ({
+    moveKey,
+    variationId,
+  });
 
   it('drops a move added and then removed, and a move removed and then added back', () => {
     expect(
@@ -253,7 +258,7 @@ describe('netMoveChanges', () => {
     ).toEqual({ added: [link('c')], removed: [], commentsChanged: 3 });
   });
 
-  it('keeps every chapter link of a move, from its last step', () => {
+  it('keeps every variation link of a move, from its last step', () => {
     expect(
       netMoveChanges([
         {
@@ -292,11 +297,11 @@ describe('netMoveChanges', () => {
 });
 
 describe('nothingChanged', () => {
-  const link = { moveKey: 'k', chapterId: 'c1' };
+  const link = { moveKey: 'k', variationId: 'c1' };
   const NONE = { added: [], removed: [], commentsChanged: 0 };
 
-  it('holds for a chapter rename, which changes no player move', () => {
-    const renamed = ok(renameChapter(base, 'c1', 'Pagrindai'));
+  it('holds for a variation rename, which changes no player move', () => {
+    const renamed = ok(renameVariation(base, 'c1', 'Pagrindai'));
     expect(nothingChanged(playerMoveChanges(base, renamed))).toBe(true);
   });
 

@@ -35,7 +35,7 @@ const assignment = (
   repertoireId: `r-${name}`,
   name,
   side: 'white',
-  chapters: 1,
+  variations: 1,
   moves: 10,
   coachId,
   coachName: `Coach ${coachId}`,

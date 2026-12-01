@@ -43,19 +43,19 @@ describe('splitPosition (R-241)', () => {
     expect(splitPosition(g)).toBe(after(g, 'Nf3'));
   });
 
-  it('reads chapter 1 only, whatever another chapter holds there (R-245)', () => {
-    // Chapter 2 plays 1... c5 from the position after 1.e4, which chapter 1
-    // reaches with a single move: chapter 1 has no branch.
+  it('reads variation 1 only, whatever another variation holds there (R-245)', () => {
+    // Variation 2 plays 1... c5 from the position after 1.e4, which variation 1
+    // reaches with a single move: variation 1 has no branch.
     const g = graph(
       '[Event "A"]\n\n1. e4 e5 2. Nf3 *\n\n[Event "B"]\n\n1. e4 c5 *',
       'white',
     );
-    expect(g.chapters).toHaveLength(2);
+    expect(g.variations).toHaveLength(2);
     expect(splitPosition(g)).toBe(after(g, 'Nf3'));
   });
 
-  it('walks from chapter 1’s own first position when it starts from a FEN', () => {
-    // After 1. e4, Black to move: the chapter's root, not the start position.
+  it('walks from variation 1’s own first position when it starts from a FEN', () => {
+    // After 1. e4, Black to move: the variation's root, not the start position.
     const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
     const branching = graph(
       `[FEN "${fen}"]\n[SetUp "1"]\n\n1... e5 (1... c5 2. Nf3) 2. Nf3 *`,
@@ -70,10 +70,10 @@ describe('splitPosition (R-241)', () => {
     expect(splitPosition(single)).toBe(after(single, 'Bc4'));
   });
 
-  it('is the root of chapter 1 when it has no move', () => {
+  it('is the root of variation 1 when it has no move', () => {
     const g: RepertoireGraph = {
       ...emptyGraph('white'),
-      chapters: [
+      variations: [
         {
           id: 'c1',
           rootKey: START_KEY,

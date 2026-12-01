@@ -84,11 +84,15 @@ describe('trainingSnapshot', () => {
     await writeReview(db, 'p', startReview(BF4, hoursAgo(30)), {
       skippedAt: hoursAgo(30),
     });
-    const settings = { sessionSize: 30, chaptersPerDay: 3, learnArrows: false };
+    const settings = {
+      sessionSize: 30,
+      variationsPerDay: 3,
+      learnArrows: false,
+    };
     await saveTrainingSettings(
       db,
       'p',
-      { ...settings, ownChaptersPerDay: new Map() },
+      { ...settings, ownVariationsPerDay: new Map() },
       NOW,
     );
     const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);
@@ -96,12 +100,12 @@ describe('trainingSnapshot', () => {
       entries: [{ kind: 'own', name: 'Mano', repertoire: { id: own } }],
       tracked: new Set([D4, BF4]),
       // The player's default of 3, no own number, nothing started.
-      allowance: allowanceOf({ chaptersPerDay: 3 }),
-      openChapters: new Map(),
+      allowance: allowanceOf({ variationsPerDay: 3 }),
+      openVariations: new Map(),
       settings: { sessionSize: 30, learnArrows: false },
     });
-    // Chapters a day is the Allowance's alone.
-    expect(snapshot?.settings).not.toHaveProperty('chaptersPerDay');
+    // Variations a day is the Allowance's alone.
+    expect(snapshot?.settings).not.toHaveProperty('variationsPerDay');
     expect(snapshot?.reviews.get(D4)).toEqual(d4);
   });
 
@@ -320,53 +324,53 @@ describe('trainingSnapshot', () => {
     });
   });
 
-  describe('startedToday and openChapters (R-269, R-270)', () => {
-    /** A chapter_learning row of `player`, started at `startedAt`, completed at `completedAt`. */
-    const chapterRow = (
+  describe('startedToday and openVariations (R-269, R-270)', () => {
+    /** A variation_learning row of `player`, started at `startedAt`, completed at `completedAt`. */
+    const variationRow = (
       player: string,
       repertoireId: string,
       startedAt: Date,
       completedAt: Date | null = null,
     ) =>
       client.query(
-        `insert into chapter_learning (player_id, repertoire_id, chapter_id, started_at, completed_at)
+        `insert into variation_learning (player_id, repertoire_id, variation_id, started_at, completed_at)
          values ($1, $2, 'c1', $3, $4)`,
         [player, repertoireId, startedAt, completedAt],
       );
 
-    it("counts the chapters started in the player's Vilnius day: 21:30Z the evening before is today, 20:59Z is not", async () => {
+    it("counts the variations started in the player's Vilnius day: 21:30Z the evening before is today, 20:59Z is not", async () => {
       const own = await repertoireOf('p', 'Mano');
-      await chapterRow(
+      await variationRow(
         'p',
         own,
         new Date('2026-10-22T20:59:00Z'),
         new Date('2026-10-22T21:00:00Z'),
       );
-      await chapterRow('p', own, new Date('2026-10-22T21:30:00Z'));
+      await variationRow('p', own, new Date('2026-10-22T21:30:00Z'));
       const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);
       expect(snapshot?.allowance.startedToday).toEqual(new Map([[own, 1]]));
     });
 
-    it("carries the player's open chapters of every repertoire, in a scoped snapshot too", async () => {
+    it("carries the player's open variations of every repertoire, in a scoped snapshot too", async () => {
       await seedPlayer(db, 'q', 'q@example.lt');
       const own = await repertoireOf('p', 'Mano');
       const kings = await repertoireOf('c', 'Trenerio', KINGS);
       await assignToP(kings);
-      await chapterRow('p', own, hoursAgo(30), hoursAgo(29));
-      await chapterRow('p', kings, hoursAgo(1));
-      await chapterRow('q', own, hoursAgo(1));
+      await variationRow('p', own, hoursAgo(30), hoursAgo(29));
+      await variationRow('p', kings, hoursAgo(1));
+      await variationRow('q', own, hoursAgo(1));
       const snapshot = await trainingSnapshot(
         db,
         'p',
         { kind: 'repertoire', repertoireId: own },
         NOW,
       );
-      expect(snapshot?.openChapters).toEqual(new Map([[kings, 'c1']]));
+      expect(snapshot?.openVariations).toEqual(new Map([[kings, 'c1']]));
       expect(snapshot?.allowance.startedToday).toEqual(new Map([[kings, 1]]));
     });
   });
 
-  describe('the Allowance’s own chapters a day (R-238, R-269)', () => {
+  describe('the Allowance’s own variations a day (R-238, R-269)', () => {
     it('carries the numbers the player set for the repertoires they train', async () => {
       const own = await repertoireOf('p', 'Mano');
       const kings = await repertoireOf('c', 'Trenerio', KINGS);
@@ -377,7 +381,7 @@ describe('trainingSnapshot', () => {
         'p',
         {
           ...DEFAULT_TRAINING_SETTINGS,
-          ownChaptersPerDay: new Map([
+          ownVariationsPerDay: new Map([
             [own, 0],
             [kings, 4],
           ]),
@@ -385,15 +389,15 @@ describe('trainingSnapshot', () => {
         NOW,
       );
       const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);
-      expect(snapshot?.allowance.ownChaptersPerDay).toEqual(
+      expect(snapshot?.allowance.ownVariationsPerDay).toEqual(
         new Map([
           [own, 0],
           [kings, 4],
         ]),
       );
-      expect(snapshot?.allowance.ownChaptersPerDay.has(other)).toBe(false);
-      expect(snapshot?.allowance.chaptersPerDay).toBe(
-        DEFAULT_TRAINING_SETTINGS.chaptersPerDay,
+      expect(snapshot?.allowance.ownVariationsPerDay.has(other)).toBe(false);
+      expect(snapshot?.allowance.variationsPerDay).toBe(
+        DEFAULT_TRAINING_SETTINGS.variationsPerDay,
       );
     });
   });

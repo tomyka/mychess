@@ -1,13 +1,13 @@
 // Today (#381 part 2, R-221, R-222): a new player's empty hero, then the
 // learn hero and the card of the repertoire they import (R-244), whose
-// Learn 1 chapter trains that repertoire's next chapter alone (R-273);
+// Learn 1 variation trains that repertoire's next variation alone (R-273);
 // the tab bar stays on Today.
 import { expect, type Page } from '@playwright/test';
 import { learnPath } from '../src/lib/routes';
 import { importRepertoire } from './support/assignments';
 import { en, newOnboardedAccount, test } from './support/journey';
 import { mainNav } from './support/nav';
-import { metaLine, openChapters, plural } from './support/repertoires';
+import { metaLine, openVariations, plural } from './support/repertoires';
 import {
   drillToDone,
   expectCounter,
@@ -22,12 +22,12 @@ import {
   LONDON_FIRST,
   LONDON_SECOND,
   rokasWithLondon,
-  startChapter,
+  startVariation,
 } from './support/training-cast';
-import { chapterIdsOf } from './support/training-db';
+import { variationIdsOf } from './support/training-db';
 import { rowAction, today, todayList, todayRow } from './support/today';
 
-/** The Italian's first chapter, the Pianissimo: eight White moves. */
+/** The Italian's first variation, the Pianissimo: eight White moves. */
 const PIANISSIMO_MOVES = 8;
 
 test(
@@ -63,15 +63,15 @@ test(
     });
     const id = /\/repertoires\/([0-9a-f-]{36})/.exec(url)?.[1] ?? '';
     await page.goto('/');
-    // Nothing due, the day's chapter to learn: the Italian's first
+    // Nothing due, the day's variation to learn: the Italian's first
     // (R-273).
     await expect(
       hero.getByText(en.training.today.nothingDue, { exact: true }),
     ).toBeVisible();
-    const [first = ''] = await chapterIdsOf(id);
+    const [first = ''] = await variationIdsOf(id);
     await expect(
       hero.getByRole('link', { name: en.training.today.learn, exact: true }),
-    ).toHaveAttribute('href', learnPath(id, { chapterId: first }));
+    ).toHaveAttribute('href', learnPath(id, { variationId: first }));
     await expect(
       hero.getByRole('link', { name: en.training.today.start }),
     ).toHaveCount(0);
@@ -87,8 +87,8 @@ test(
       ),
     ).toBeVisible();
     const action = rowAction(row, en);
-    await expect(action).toHaveText(en.repertoireCard.learnChapter);
-    // It learns the repertoire's next chapter, the first, with its eight
+    await expect(action).toHaveText(en.repertoireCard.learnVariation);
+    // It learns the repertoire's next variation, the first, with its eight
     // moves (R-273).
     await action.click();
     await expect(page).toHaveURL(`/training?mode=learn&r=${id}`);
@@ -98,17 +98,17 @@ test(
 );
 
 test(
-  'R-273: Today’s Learn 1 chapter opens the repertoire’s next chapter: the one after a learned chapter',
+  'R-273: Today’s Learn 1 variation opens the repertoire’s next variation: the one after a learned variation',
   { tag: '@mobile' },
   async ({ page, request, isMobile }) => {
     test.setTimeout(180_000);
     const { id } = await rokasWithLondon(page, request);
-    const [, second = ''] = await chapterIdsOf(id);
-    const secondTitle = await chapterTitleAt(page, 1);
-    // The first chapter learned today; a second chapter a day.
-    await startChapter(page, 0, LONDON_FIRST);
+    const [, second = ''] = await variationIdsOf(id);
+    const secondTitle = await variationTitleAt(page, 1);
+    // The first variation learned today; a second variation a day.
+    await startVariation(page, 0, LONDON_FIRST);
     await drillToDone({ page, messages: en, books: [london], isMobile });
-    await setTrainingLimits(page, en, { chaptersPerDay: 2 });
+    await setTrainingLimits(page, en, { variationsPerDay: 2 });
     await page.goto('/');
     const learn = today(page, en).getByRole('link', {
       name: en.training.today.learn,
@@ -116,10 +116,10 @@ test(
     });
     await expect(learn).toHaveAttribute(
       'href',
-      learnPath(id, { chapterId: second }),
+      learnPath(id, { variationId: second }),
     );
     await learn.click();
-    await expect(page).toHaveURL(learnPath(id, { chapterId: second }));
+    await expect(page).toHaveURL(learnPath(id, { variationId: second }));
     await expectCounter(page, 0, LONDON_SECOND);
     await expect(
       page
@@ -129,9 +129,9 @@ test(
   },
 );
 
-/** The title of the chapter list's row `index` (from 0), as the page titles it. */
-async function chapterTitleAt(page: Page, index: number): Promise<string> {
-  const list = await openChapters(page);
+/** The title of the variation list's row `index` (from 0), as the page titles it. */
+async function variationTitleAt(page: Page, index: number): Promise<string> {
+  const list = await openVariations(page);
   const row = list.getByRole('listitem').nth(index).getByRole('button').first();
   return (await row.getAttribute('aria-label')) ?? '';
 }

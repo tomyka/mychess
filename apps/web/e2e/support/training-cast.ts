@@ -9,7 +9,7 @@ import {
   type Page,
 } from '@playwright/test';
 import { fixture, importRepertoire } from './assignments';
-import { chooseChapterAt } from './repertoires';
+import { chooseVariationAt } from './repertoires';
 import { en, format, newOnboardedAccount, type Messages } from './journey';
 import {
   bookOf,
@@ -25,7 +25,7 @@ export const CATALAN = 'Katalonų pradžia';
 export const BACKLOG = 'Visas repertuaras';
 export const KARO_KAN = 'Karo-Kan gynyba: pagrindai';
 export const LONDON = 'Londono sistema';
-const LONG_CHAPTER = 'Ilgas skyrius';
+const LONG_VARIATION = 'Ilgas skyrius';
 
 /**
  * Rokas's eight Italian lines (docs/personas/u1400.md): the Giuoco
@@ -41,25 +41,25 @@ export const CATALAN_PGN = fixture('katalonu.pgn');
  */
 export const BACKLOG_PGN = fixture('backlog.pgn');
 /**
- * One chapter of Dovydas's (White, 1.b4): a 30-move main line with one
+ * One variation of Dovydas's (White, 1.b4): a 30-move main line with one
  * Black alternative at each move from 3... on, 144 moves in 29 lines
  * (generated with chess.js, proven legal by bookOf), long enough to
  * overflow the desktop move list written inline (R-254).
  */
-const LONG_CHAPTER_PGN = fixture('ilgas-skyrius.pgn');
+const LONG_VARIATION_PGN = fixture('ilgas-skyrius.pgn');
 /**
- * Rokas's London cut to two chapters for chapter learning (R-269 to
+ * Rokas's London cut to two variations for variation learning (R-269 to
  * R-271): against 1...d5 with 3...c5 as a second line (six White moves:
  * five on the main line, then 4.c3), then against the King's Indian
  * setup (three new White moves, 1.d4 being learned with the first).
  * Proven legal by bookOf.
  */
 const LONDON_PGN = fixture('londono-skyriai.pgn');
-/** The first chapter's new moves: the main line, then 4.c3. */
+/** The first variation's new moves: the main line, then 4.c3. */
 export const LONDON_FIRST = 6;
-/** The first chapter's main line, learned before its second line. */
+/** The first variation's main line, learned before its second line. */
 export const LONDON_MAIN_LINE = 5;
-/** The second chapter's new moves once the first is learned. */
+/** The second variation's new moves once the first is learned. */
 export const LONDON_SECOND = 3;
 /** The coach's five Caro-Kann lines (Black, docs/personas/coach.md). */
 export const KARO_KAN_PGN = fixture('karo-kan.pgn');
@@ -68,12 +68,16 @@ export const italian = bookOf(ITALIAN_PGN, 'white', ITALIAN);
 export const catalan = bookOf(CATALAN_PGN, 'white', CATALAN);
 export const backlog = bookOf(BACKLOG_PGN, 'white', BACKLOG);
 export const karoKan = bookOf(KARO_KAN_PGN, 'black', KARO_KAN);
-export const longChapter = bookOf(LONG_CHAPTER_PGN, 'white', LONG_CHAPTER);
+export const longVariation = bookOf(
+  LONG_VARIATION_PGN,
+  'white',
+  LONG_VARIATION,
+);
 export const london = bookOf(LONDON_PGN, 'white', LONDON);
 
 /**
  * The repertoire page's "Review n" link (summary line) and the open
- * chapter's "Learn chapter (n)" (R-275; "Learn n today" is gone, R-272).
+ * variation's "Learn variation (n)" (R-275; "Learn n today" is gone, R-272).
  */
 export const trainLink = (
   page: Page,
@@ -84,7 +88,7 @@ export const trainLink = (
   page.getByRole('link', {
     name: format(
       kind === 'learn'
-        ? messages.training.chapter.learn
+        ? messages.training.variation.learn
         : messages.repertoires.summary.review,
       { count: String(count) },
     ),
@@ -100,7 +104,7 @@ export const arrow = (page: Page): Locator =>
   page.locator('cg-container svg.cg-shapes line');
 
 /**
- * A new Rokas with five chapters a day (R-269, the most), so the day's
+ * A new Rokas with five variations a day (R-269, the most), so the day's
  * allowance never stops a journey, and the Italian imported; his email.
  */
 export async function rokasWithItalian(
@@ -108,7 +112,7 @@ export async function rokasWithItalian(
   request: APIRequestContext,
 ): Promise<string> {
   const email = await newOnboardedAccount(page, request, 'Rokas Petrauskas');
-  await setTrainingLimits(page, en, { chaptersPerDay: 5 });
+  await setTrainingLimits(page, en, { variationsPerDay: 5 });
   await importRepertoire(page, en, {
     file: ITALIAN_PGN,
     side: 'white',
@@ -118,8 +122,8 @@ export async function rokasWithItalian(
 }
 
 /**
- * A new Rokas on the default chapters a day (R-269) with the two-chapter
- * London imported, on its page's chapter list; his email and its id.
+ * A new Rokas on the default variations a day (R-269) with the two-variation
+ * London imported, on its page's variation list; his email and its id.
  */
 export async function rokasWithLondon(
   page: Page,
@@ -133,47 +137,47 @@ export async function rokasWithLondon(
   });
   const id = /\/repertoires\/([0-9a-f-]{36})/.exec(url)?.[1];
   if (id === undefined) throw new Error(`no repertoire id in ${url}`);
-  // Its page as it opens, not the chapter the import links to.
+  // Its page as it opens, not the variation the import links to.
   await page.goto(`/repertoires/${id}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(LONDON);
   return { email, id };
 }
 
-/** Dovydas, new, with his long chapter imported, on its page. */
-export async function dovydasWithLongChapter(
+/** Dovydas, new, with his long variation imported, on its page. */
+export async function dovydasWithLongVariation(
   page: Page,
   request: APIRequestContext,
 ): Promise<void> {
   await newOnboardedAccount(page, request, 'Dovydas Jankauskas');
   await importRepertoire(page, en, {
-    file: LONG_CHAPTER_PGN,
+    file: LONG_VARIATION_PGN,
     side: 'white',
-    name: LONG_CHAPTER,
+    name: LONG_VARIATION,
   });
 }
 
 /**
- * On a repertoire's page: opens its chapter `index` (from 0) and starts
- * learning it with Learn chapter (`count`) (R-272, R-275).
+ * On a repertoire's page: opens its variation `index` (from 0) and starts
+ * learning it with Learn variation (`count`) (R-272, R-275).
  */
-export async function startChapter(
+export async function startVariation(
   page: Page,
   index: number,
   count: number,
 ): Promise<void> {
-  await chooseChapterAt(page, index);
+  await chooseVariationAt(page, index);
   await trainLink(page, en, 'learn', count).click();
-  await expect(page).toHaveURL(/\/training\?mode=learn&r=.+&chapter=.+$/);
+  await expect(page).toHaveURL(/\/training\?mode=learn&r=.+&variation=.+$/);
   await expectCounter(page, 0, count);
 }
 
 /**
- * On the Italian's page: learns its first chapter, the Pianissimo (one
+ * On the Italian's page: learns its first variation, the Pianissimo (one
  * line of eight White moves), played on the board, to the done summary.
  */
 export async function learnPianissimo(drill: Drill): Promise<Asked[]> {
   const { page } = drill;
-  await startChapter(page, 0, 8);
+  await startVariation(page, 0, 8);
   const asked = await drillToDone(drill);
   await expect(stat(page, en.training.done.learned)).toHaveText('8');
   return asked;

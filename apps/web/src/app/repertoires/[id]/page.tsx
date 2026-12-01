@@ -6,8 +6,8 @@ import { RepertoireScreen } from './repertoire-screen';
 // One repertoire (docs/design/repertoire-screen.md, section 2). Anything the
 // account may not view, a malformed id included, is 404 (decision 12). The
 // screen is keyed by version, so a reload after a stale save starts afresh.
-// It opens on the chapter list (R-275); `?chapter=` opens that chapter
-// instead (after an import, its first new one), and a chapter it does not
+// It opens on the variation list (R-275); `?variation=` opens that variation
+// instead (after an import, its first new one), and a variation it does not
 // have leaves it on the list. The owner trains it:
 // the summary line has Review and Learn with its counts (R-142). Sharing,
 // assigning and the other actions are on its Repertoire screen (R-226).
@@ -19,7 +19,7 @@ export default async function RepertoirePage({
   readonly searchParams: Promise<SearchParams>;
 }): Promise<JSX.Element> {
   const { id } = await params;
-  const { chapterId } = readRepertoireQuery(await searchParams);
+  const { variationId } = readRepertoireQuery(await searchParams);
   const { repertoire, graph, notes, names, coachNotes, forkNotes, training } =
     await repertoirePageData(id);
   return (
@@ -29,7 +29,7 @@ export default async function RepertoirePage({
       graph={graph}
       notes={notes}
       names={names}
-      chapterId={chapterId}
+      variationId={variationId}
       coachNotes={coachNotes}
       forkNotes={forkNotes}
       training={training}

@@ -1,4 +1,4 @@
-import { chapterTree, START_NUMBERING, type Side } from '@mychess/chess';
+import { variationTree, START_NUMBERING, type Side } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import { graphOf, pathOf, TAIMANOV } from '../../../test/fixtures/repertoires';
 import {
@@ -9,7 +9,7 @@ import {
 } from './move-layout';
 import { lineTokens } from './move-rows';
 
-// The chapters below all start from the initial position: White moves first.
+// The variations below all start from the initial position: White moves first.
 
 /** A move as the list writes it: its number where the line needs one, then its badge. */
 function moveText({ token, badge }: MoveItem): string {
@@ -21,7 +21,7 @@ function moveText({ token, badge }: MoveItem): string {
   return `${number}${token.move.san}${after}`;
 }
 
-/** An item of a variation block as text: a block in "(...)", a control in "[...]". */
+/** An item of a sideline block as text: a block in "(...)", a control in "[...]". */
 function inlineText(item: InlineItem): string {
   switch (item.kind) {
     case 'move':
@@ -66,7 +66,7 @@ function listAfter({
   clicks = [],
 }: Row): string[] {
   const graph = graphOf(pgn, side);
-  const tokens = lineTokens(chapterTree(graph, 'c1'), 0, []);
+  const tokens = lineTokens(variationTree(graph, 'c1'), 0, []);
   const path = pathOf(graph, current);
   const open = new Set<string>();
   for (const click of clicks) {
@@ -80,12 +80,12 @@ function listAfter({
   return layoutText(moveListLayout(tokens, path, open));
 }
 
-/** A White repertoire with a three-line run nested inside the 1... c5 variation. */
+/** A White repertoire with a three-line run nested inside the 1... c5 sideline. */
 const NESTED =
   '1. e4 e5 (1... c5 2. Nf3 d6 (2... Nc6 3. d4 cxd4 (3... e6)) (2... e6) 3. d4) 2. Nf3 *';
 
 /**
- * A White repertoire whose 1... c5 variation runs 11 half-moves on its own
+ * A White repertoire whose 1... c5 sideline runs 11 half-moves on its own
  * line, with a run after its 5th move and one after its 9th.
  */
 const LONG =
@@ -199,9 +199,9 @@ const ROWS: readonly Row[] = [
     current,
     list: ['1. e4 e5', '(1... c5 2. Nf3 d6 [+3] 3. d4)', '2. Nf3'],
   })),
-  // R-261: a long first-level variation shows its first 6 half-moves.
+  // R-261: a long first-level sideline shows its first 6 half-moves.
   {
-    name: 'shortens a long first-level variation to 6 half-moves, its runs among them kept',
+    name: 'shortens a long first-level sideline to 6 half-moves, its runs among them kept',
     pgn: LONG,
     list: [
       '1. e4 e5',
@@ -220,7 +220,7 @@ const ROWS: readonly Row[] = [
     ],
   },
   {
-    name: 'shortens the variation again on its fold control',
+    name: 'shortens the sideline again on its fold control',
     pgn: LONG,
     clicks: ['[... 5 more]', '[fold]'],
     list: [
@@ -240,7 +240,7 @@ const ROWS: readonly Row[] = [
     ],
   },
   {
-    name: 'writes the whole variation as one line while the current move is in the rest',
+    name: 'writes the whole sideline as one line while the current move is in the rest',
     pgn: LONG,
     current: [...C5_LINE, 'Nxd4', 'Nf6'],
     list: [
@@ -250,7 +250,7 @@ const ROWS: readonly Row[] = [
     ],
   },
   {
-    name: 'writes the whole variation as one line while the current move is its last hidden one',
+    name: 'writes the whole sideline as one line while the current move is its last hidden one',
     pgn: LONG,
     current: [...C5_LINE, 'Nxd4', 'Nf6', 'Nc3', 'a6', 'Be3', 'e5'],
     list: [
@@ -260,7 +260,7 @@ const ROWS: readonly Row[] = [
     ],
   },
   {
-    name: 'writes the whole variation while the current move is in a run of the rest',
+    name: 'writes the whole sideline while the current move is in a run of the rest',
     pgn: LONG,
     current: [...C5_LINE, 'Nxd4', 'Nf6', 'Nc3', 'Nc6'],
     list: [
@@ -270,7 +270,7 @@ const ROWS: readonly Row[] = [
     ],
   },
   {
-    name: 'keeps the variation shortened with the current move at its last shown move',
+    name: 'keeps the sideline shortened with the current move at its last shown move',
     pgn: LONG,
     current: [...C5_LINE, 'Nxd4'],
     list: [
@@ -290,7 +290,7 @@ const ROWS: readonly Row[] = [
     ],
   },
   {
-    name: 'shows a variation of 7 half-moves as 6 and 1 more',
+    name: 'shows a sideline of 7 half-moves as 6 and 1 more',
     pgn: '1. e4 e5 (1... c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6) 2. Nf3 *',
     list: [
       '1. e4 e5',
@@ -299,7 +299,7 @@ const ROWS: readonly Row[] = [
     ],
   },
   {
-    name: 'hides nothing of a variation of 6 half-moves, its runs not counted',
+    name: 'hides nothing of a sideline of 6 half-moves, its runs not counted',
     pgn: '1. e4 e5 (1... c5 2. Nf3 d6 3. d4 cxd4 (3... Nf6) 4. Nxd4) 2. Nf3 *',
     list: ['1. e4 e5', '(1... c5 2. Nf3 d6 3. d4 cxd4 [+1] 4. Nxd4)', '2. Nf3'],
   },
@@ -310,13 +310,13 @@ describe('moveListLayout', () => {
     expect(listAfter(row)).toEqual(row.list);
   });
 
-  it('has no items for an empty chapter', () => {
+  it('has no items for an empty variation', () => {
     expect(moveListLayout([], [], new Set())).toEqual([]);
   });
 
   it('gives each block its depth: 0 off the main line, one more per nesting', () => {
     const graph = graphOf(NESTED);
-    const tokens = lineTokens(chapterTree(graph, 'c1'), 0, []);
+    const tokens = lineTokens(variationTree(graph, 'c1'), 0, []);
     const current = pathOf(graph, ['e4', 'c5', 'Nf3', 'Nc6', 'd4', 'e6']);
     /** Each block, nested ones after it, as its depth and its first item. */
     const depths = (items: readonly InlineItem[]): string[] =>
@@ -337,9 +337,9 @@ describe('moveListLayout', () => {
     ]);
   });
 
-  it('keys a shortened variation and the runs inside it apart', () => {
+  it('keys a shortened sideline and the runs inside it apart', () => {
     const graph = graphOf(LONG);
-    const tokens = lineTokens(chapterTree(graph, 'c1'), 0, []);
+    const tokens = lineTokens(variationTree(graph, 'c1'), 0, []);
     const [, run] = moveListLayout(tokens, [], new Set());
     const keys =
       run?.kind === 'run' ? controlsOf(run.blocks).map(([, key]) => key) : [];

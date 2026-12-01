@@ -26,7 +26,7 @@ import {
 import {
   backToRepertoire,
   chip,
-  chooseChapter,
+  chooseVariation,
   distinctTitle,
   openRepertoireOptions,
   plural,
@@ -42,8 +42,8 @@ const TAIMANOV = fileURLToPath(
   new URL('fixtures/taimanov.pgn', import.meta.url),
 );
 /**
- * The first chapter (6.Be3), whose 9...Ne5 carries the comment below, by
- * its opening name. Its 3.Nc3 chapter shares the name, so the title carries
+ * The first variation (6.Be3), whose 9...Ne5 carries the comment below, by
+ * its opening name. Its 3.Nc3 variation shares the name, so the title carries
  * the ECO code and the move it parts at (R-158).
  */
 const TAIMANOV_B48 = distinctTitle(en, {
@@ -94,7 +94,7 @@ async function playerImports(page: Page, link: string): Promise<string> {
     .getByRole('button', { name: t.import.confirm, exact: true })
     .click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(REPERTOIRE);
-  await chooseChapter(page, TAIMANOV_B48);
+  await chooseVariation(page, TAIMANOV_B48);
   await ne5(page, en).click();
   await page.getByRole('button', { name: t.note.label }).click();
   await page
@@ -159,7 +159,7 @@ async function coachOpensShared(coach: Page): Promise<void> {
   await expect(coach).toHaveURL(/\/repertoires\/[0-9a-f-]{36}$/);
   await expect(coach.getByRole('heading', { level: 1 })).toHaveText(REPERTOIRE);
   await expect(coach.getByText(t.tag)).toBeVisible();
-  await chooseChapter(coach, TAIMANOV_B48);
+  await chooseVariation(coach, TAIMANOV_B48);
   await ne5(coach, en).click();
   await expect(coach.getByText(COMMENT)).toBeVisible();
   const r = en.repertoires;
@@ -192,7 +192,7 @@ async function coachWritesNote(coach: Page): Promise<void> {
   const marked = ne5(coach, en, en.repertoires.moves.hasCoachNote);
   await expect(marked.locator('svg[data-note="coach"]')).toBeAttached();
   await coach.reload();
-  await chooseChapter(coach, TAIMANOV_B48);
+  await chooseVariation(coach, TAIMANOV_B48);
   await marked.click();
   await expect(noteCard(coach).getByText(COACH_NOTE)).toBeVisible();
 }
@@ -201,7 +201,7 @@ async function coachWritesNote(coach: Page): Promise<void> {
 async function expectCoachNote(page: Page, shown: boolean): Promise<void> {
   const messages = en;
   await page.reload();
-  await chooseChapter(page, TAIMANOV_B48);
+  await chooseVariation(page, TAIMANOV_B48);
   await ne5(page, messages, messages.repertoires.moves.hasNote).click();
   await expect(page.getByText(PERSONAL_NOTE)).toBeVisible();
   const byCoach = page.getByText(
@@ -279,7 +279,7 @@ test(`G-M1-3: a shared repertoire, its coach note, and how unshare and unlink en
     // Shared again: the old note does not come back.
     await setShared(gabija, messages, true);
     await coach.goto(shared);
-    await chooseChapter(coach, TAIMANOV_B48);
+    await chooseVariation(coach, TAIMANOV_B48);
     await ne5(coach, en).click();
     await expect(
       noteCard(coach).getByRole('button', { name: en.coach.shared.addNote }),

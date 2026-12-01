@@ -47,7 +47,7 @@ export async function updateProfileAction(
 /** What the training form shows after a submit. */
 export interface TrainingSettingsState {
   readonly refusal?: TrainingSettingsRefusal['reason'];
-  /** The repertoire whose own chapters a day was refused (R-238, R-269). */
+  /** The repertoire whose own variations a day was refused (R-238, R-269). */
   readonly repertoireId?: string;
   readonly saved?: boolean;
 }
@@ -65,10 +65,10 @@ export async function updateTrainingSettingsAction(
   const account = await requireOnboarded();
   const parsed = parseTrainingSettings({
     sessionSize: form.get('sessionSize'),
-    chaptersPerDay: form.get('chaptersPerDay'),
+    variationsPerDay: form.get('variationsPerDay'),
     // A checkbox is sent only when ticked, and then as "on" (R-205).
     learnArrows: form.get('learnArrows') === 'on',
-    ownChaptersPerDay: repertoireFields(form),
+    ownVariationsPerDay: repertoireFields(form),
   });
   if (!parsed.ok) {
     const { reason, ...named } = parsed.refusal;

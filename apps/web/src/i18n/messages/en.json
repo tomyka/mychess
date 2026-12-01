@@ -115,7 +115,7 @@
       "items": {
         "account": "your account, display name and email address;",
         "providers": "your connected Google and Lichess accounts;",
-        "repertoires": "your repertoires, their chapters, moves, comments and personal notes;",
+        "repertoires": "your repertoires, their variations, moves, comments and personal notes;",
         "sessions": "your sign-ins on every device."
       },
       "irreversible": "A deleted account cannot be restored. We will email you a confirmation.",
@@ -240,7 +240,7 @@
     },
     "shared": {
       "tag": "Shared with you · read-only",
-      "notInChapter": "This repertoire is your player's. You can read it and write coach notes, but you cannot change it.",
+      "notInVariation": "This repertoire is your player's. You can read it and write coach notes, but you cannot change it.",
       "noteOn": "My coach note on {move} · you and {name} see this",
       "noteTitle": "Coach note",
       "editNote": "Edit",
@@ -260,7 +260,7 @@
       "percent": "{percent}% learned",
       "mastered": "Mastered",
       "nothing": "Nothing to learn",
-      "chapters": "Chapters",
+      "variations": "Variations",
       "lines": "Lines",
       "lineNotStarted": "Not started",
       "ownCopyTitle": "{name}’s own copy of {repertoire}",
@@ -381,9 +381,9 @@
     "sideInvalid": "Choose White or Black.",
     "notFound": "This repertoire does not exist or is not yours.",
     "stale": "This repertoire changed in another window. Reload to see the latest version.",
-    "unknownChapter": "This chapter no longer exists.",
+    "unknownVariation": "This variation no longer exists.",
     "illegalMove": "That move is not legal.",
-    "unknownPosition": "This position is not in the chapter.",
+    "unknownPosition": "This position is not in the variation.",
     "secondAnswer": "This repertoire already has a move here. To play another move, put it in a different repertoire.",
     "unknownMove": "This move no longer exists.",
     "invalidEdit": "This change could not be saved.",
@@ -391,25 +391,25 @@
     "limit": "You can have up to {limit, number} repertoires. Delete one to add another.",
     "tooManyMoves": "A repertoire can hold up to {limit, number} moves."
   },
-  "chapter": {
-    "untitled": "Chapter {number}",
+  "variation": {
+    "untitled": "Variation {number}",
     "distinct": "{name} ({eco}, {move})",
     "distinctMove": "{name} ({move})",
     "distinctEco": "{name} ({eco})",
-    "nameBlank": "Enter a name for the chapter.",
+    "nameBlank": "Enter a name for the variation.",
     "nameTooLong": "The name is too long: at most 80 characters."
   },
   "pgn": {
     "unreadable": "part of the file could not be read",
     "illegalMove": "illegal move",
-    "unbalancedVariation": "unbalanced variation brackets",
-    "variationWithoutMove": "a variation with no move before it",
+    "unbalancedSideline": "unbalanced sideline brackets",
+    "sidelineWithoutMove": "a sideline with no move before it",
     "invalidFen": "invalid starting position (FEN)",
     "noMoves": "the game has no moves",
     "secondAnswer": "a second answer in the same position",
     "tooLarge": "The file is larger than {limit} MB.",
     "tooManyGames": "The file has more than {limit} games.",
-    "tooDeep": "Variations are nested too deep: at most {limit} levels.",
+    "tooDeep": "Sidelines are nested too deep: at most {limit} levels.",
     "tooManyMoves": "The file has more than {limit, number} half-moves.",
     "tooManyImports": "Too many import attempts: at most {limit} a minute. Wait a minute and try again.",
     "tooManyPreviews": "Too many previews: at most {limit} a minute. Wait a minute and try again.",
@@ -429,7 +429,7 @@
       "emptyWhite": "No White repertoire yet.",
       "emptyBlack": "No Black repertoire yet.",
       "empty": "You have no repertoires yet.",
-      "meta": "{chapters, plural, one {# chapter} other {# chapters}} · {moves, plural, one {# move} other {# moves}}",
+      "meta": "{variations, plural, one {# variation} other {# variations}} · {moves, plural, one {# move} other {# moves}}",
       "changed": "changed {date}",
       "due": "due {date}",
       "noDeadline": "no deadline",
@@ -466,24 +466,24 @@
       "download": "Download PGN",
       "importInto": "Add from PGN",
       "delete": "Delete",
-      "deleteQuestion": "Delete {name}? Its chapters, moves, comments and your notes on it will be deleted. This cannot be undone.",
+      "deleteQuestion": "Delete {name}? Its variations, moves, comments and your notes on it will be deleted. This cannot be undone.",
       "deleteConfirm": "Delete permanently",
       "deleteCancel": "Cancel",
       "deleted": "The repertoire was deleted."
     },
-    "chapters": {
-      "title": "Chapters",
-      "all": "All chapters",
-      "empty": "No chapters yet.",
+    "variations": {
+      "title": "Variations",
+      "all": "All variations",
+      "empty": "No variations yet.",
       "line": "Ch {index}/{count} · {title}",
-      "add": "Add chapter",
-      "renameShort": "Rename chapter",
-      "renameLabel": "Chapter name",
+      "add": "Add variation",
+      "renameShort": "Rename variation",
+      "renameLabel": "Variation name",
       "renameSubmit": "Save",
       "renameCancel": "Cancel",
-      "deleteShort": "Delete chapter",
-      "deleteQuestion": "Delete chapter {title}? Its moves that no other chapter uses are deleted with it.",
-      "deleteConfirm": "Delete chapter",
+      "deleteShort": "Delete variation",
+      "deleteQuestion": "Delete variation {title}? Its moves that no other variation uses are deleted with it.",
+      "deleteConfirm": "Delete variation",
       "deleteCancel": "Cancel"
     },
     "nav": {
@@ -493,7 +493,7 @@
       "endOfLine": "{move}, end of line"
     },
     "panel": {
-      "intro": "Chapter intro",
+      "intro": "Variation intro",
       "comment": "Comment",
       "more": "More",
       "less": "Less",
@@ -531,9 +531,9 @@
       "saved": "Saved"
     },
     "board": {
-      "label": "Chess board, {name}, {chapter}",
-      "labelNoChapter": "Chess board, {name}",
-      "notInRepertoire": "This move is not in the chapter. Turn on Edit to add it."
+      "label": "Chess board, {name}, {variation}",
+      "labelNoVariation": "Chess board, {name}",
+      "notInRepertoire": "This move is not in the variation. Turn on Edit to add it."
     },
     "stale": {
       "reload": "Reload"
@@ -546,7 +546,7 @@
       "review": "Review {count}",
       "dueIn": "due {date} · {days, plural, one {in # day} other {in # days}}",
       "dueToday": "due today",
-      "limitDone": "{count, plural, =0 {Review only: no new chapters.} other {No chapters left today.}}",
+      "limitDone": "{count, plural, =0 {Review only: no new variations.} other {No variations left today.}}",
       "limitChange": "Change"
     },
     "mode": {
@@ -593,14 +593,14 @@
       "sideWarning": "Most games were skipped as second answers. Did you mean {side, select, white {White} other {Black}}?",
       "sideSwitch": "Preview as {side, select, white {White} other {Black}}",
       "summary": {
-        "chapters": "{count, plural, one {# chapter} other {# chapters}}",
+        "variations": "{count, plural, one {# variation} other {# variations}}",
         "lines": "{count, plural, one {# line} other {# lines}}",
         "transpositions": "{count, plural, one {# transposition} other {# transpositions}}",
         "moves": "{count, plural, one {# move} other {# moves}}"
       },
-      "chaptersTitle": "Chapters",
-      "chaptersAdded": "Chapters it adds",
-      "renamedTitle": "Existing chapters that will be renamed",
+      "variationsTitle": "Variations",
+      "variationsAdded": "Variations it adds",
+      "renamedTitle": "Existing variations that will be renamed",
       "renamedItem": "“{from}” will be called “{to}”",
       "annotationsTitle": "Comments and symbols added to moves already there ({count})",
       "annotationItem": "{move}: {comment}",
@@ -615,7 +615,7 @@
       "targetExisting": "Add to an existing one",
       "name": "Name",
       "existing": "Repertoire",
-      "added": "Adds {chapters, plural, one {# chapter} other {# chapters}} and {moves, plural, one {# move} other {# moves}} to {name}.",
+      "added": "Adds {variations, plural, one {# variation} other {# variations}} and {moves, plural, one {# move} other {# moves}} to {name}.",
       "addedAnnotations": "{count, plural, one {Adds comments or symbols to # move already there.} other {Adds comments or symbols to # moves already there.}}",
       "updating": "Updating",
       "confirm": "Import",
@@ -681,10 +681,10 @@
       "added": "Added: {moves}",
       "removed": "Removed: {moves}",
       "commentsChanged": "{count, plural, one {Comments or marks changed on # move} other {Comments or marks changed on # moves}}",
-      "deletedChapters": "Deleted chapters",
-      "chapter": "Chapter {number} — {name}"
+      "deletedVariations": "Deleted variations",
+      "variation": "Variation {number} — {name}"
     },
-    "notInChapter": "This repertoire is your coach's, so you cannot change it. To add your own moves, make your own copy.",
+    "notInVariation": "This repertoire is your coach's, so you cannot change it. To add your own moves, make your own copy.",
     "deadlineOn": "Deadline: {date}",
     "noDeadline": "No deadline",
     "badge": {
@@ -741,7 +741,7 @@
     },
     "context": {
       "repertoire": "{name} ({side})",
-      "chapter": "{item} · {chapter}",
+      "variation": "{item} · {variation}",
       "side": "({side})",
       "separator": "·"
     },
@@ -756,19 +756,19 @@
       "nothingDue": {
         "title": "Nothing due now",
         "next": "Next review: {when}",
-        "learn": "Learn 1 chapter"
+        "learn": "Learn 1 variation"
       },
       "limitReached": {
-        "title": "Today's chapters are done",
-        "body": "You can start a new chapter tomorrow."
+        "title": "Today's variations are done",
+        "body": "You can start a new variation tomorrow."
       },
       "nothingLeft": {
         "title": "Every move is learned",
         "body": "There are no new moves left to learn."
       },
-      "chapterInProgress": {
-        "body": "One chapter of a repertoire is learned at a time.",
-        "open": "Open the chapter"
+      "variationInProgress": {
+        "body": "One variation of a repertoire is learned at a time.",
+        "open": "Open the variation"
       },
       "noMoves": {
         "title": "Nothing to train",
@@ -791,7 +791,7 @@
       "dayDone": "Today's review is done.",
       "progress": "{learned} learned · {due} due · {toLearn} to learn",
       "continue": "Continue",
-      "learn": "Learn 1 chapter",
+      "learn": "Learn 1 variation",
       "review": "Start review",
       "done": "Done"
     },
@@ -829,7 +829,7 @@
     "today": {
       "title": "Today's review",
       "start": "Start review",
-      "learn": "Learn 1 chapter",
+      "learn": "Learn 1 variation",
       "nothingDue": "Nothing due now.",
       "next": "Next review: {when}"
     },
@@ -839,32 +839,32 @@
       "tomorrow": "tomorrow at {time}"
     },
     "repertoire": {
-      "limitReached": "{count, plural, =0 {Review only: no chapters a day for this repertoire.} one {Daily limit reached: # chapter a day.} other {Daily limit reached: # chapters a day.}}",
+      "limitReached": "{count, plural, =0 {Review only: no variations a day for this repertoire.} one {Daily limit reached: # variation a day.} other {Daily limit reached: # variations a day.}}",
       "limitSettings": "Change the limit"
     },
-    "chapter": {
-      "learn": "Learn chapter ({count})",
-      "learnPlain": "Learn chapter",
+    "variation": {
+      "learn": "Learn variation ({count})",
+      "learnPlain": "Learn variation",
       "finishFirst": "Finish {title} first",
-      "noneLeftToday": "No chapters left today",
-      "inProgress": "Finish the chapter in progress first",
-      "nothingNew": "Every move of this chapter is learned",
+      "noneLeftToday": "No variations left today",
+      "inProgress": "Finish the variation in progress first",
+      "nothingNew": "Every move of this variation is learned",
       "current": "In progress"
     },
     "settings": {
       "title": "Training",
       "sessionSizeLabel": "Reviews per session",
       "sessionSizeHint": "From 10 to 100, for Today's review. Reviewing one repertoire takes every due move.",
-      "chaptersPerDayLabel": "Chapters a day (default)",
-      "chaptersPerDayHint": "From 0 to 5; 0 means review only.",
+      "variationsPerDayLabel": "Variations a day (default)",
+      "variationsPerDayHint": "From 0 to 5; 0 means review only.",
       "perRepertoireTitle": "Per repertoire",
       "perRepertoireHint": "Empty uses the default.",
       "learnArrowsLabel": "Show arrows when learning new moves",
       "learnArrowsHint": "Off, a new move is asked without its arrow; a wrong move shows it.",
       "submit": "Save",
       "sessionSize": "Reviews per session must be a whole number from 10 to 100.",
-      "chaptersPerDay": "Chapters a day must be a whole number from 0 to 5.",
-      "repertoireChaptersPerDay": "A repertoire's chapters a day must be empty or a whole number from 0 to 5.",
+      "variationsPerDay": "Variations a day must be a whole number from 0 to 5.",
+      "repertoireVariationsPerDay": "A repertoire's variations a day must be empty or a whole number from 0 to 5.",
       "learnArrows": "Choose whether to show arrows."
     },
     "twoAnswers": {
@@ -873,7 +873,7 @@
   },
   "repertoireCard": {
     "review": "Review {count}",
-    "learnChapter": "Learn 1 chapter"
+    "learnVariation": "Learn 1 variation"
   },
   "standing": {
     "learned": "{percent}% learned",

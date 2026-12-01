@@ -113,33 +113,33 @@ async function coachEdit(edit: Edit, now = LATER): Promise<void> {
 
 const moveOf = (graph: RepertoireGraph, san: string): RepertoireMove =>
   must(graph.moves.find((m) => m.san === san));
-const chapterOf = (graph: RepertoireGraph): string =>
-  must(graph.chapters[0]).id;
+const variationOf = (graph: RepertoireGraph): string =>
+  must(graph.variations[0]).id;
 
 /** Adds 3. e3 after 2... Nf6: a new player move. */
 const addE3: Edit = (graph) => ({
   kind: 'addMove',
-  chapterId: chapterOf(graph),
+  variationId: variationOf(graph),
   from: moveOf(graph, 'Nf6').to,
   san: 'e3',
 });
 const removeE3: Edit = (graph) => ({
   kind: 'removeMove',
-  chapterId: chapterOf(graph),
+  variationId: variationOf(graph),
   from: moveOf(graph, 'e3').from,
   san: 'e3',
 });
 /** Removes 2. Bf4 and the moves after it. */
 const removeBf4: Edit = (graph) => ({
   kind: 'removeMove',
-  chapterId: chapterOf(graph),
+  variationId: variationOf(graph),
   from: moveOf(graph, 'Bf4').from,
   san: 'Bf4',
 });
 /** Adds 2. c4 where 2. Bf4 was: one answer per position (after removeBf4). */
 const addC4: Edit = (graph) => ({
   kind: 'addMove',
-  chapterId: chapterOf(graph),
+  variationId: variationOf(graph),
   from: moveOf(graph, 'd5').to,
   san: 'c4',
 });
@@ -186,7 +186,7 @@ describe('playerAssignments', () => {
         repertoireId: rep,
         name: 'Londono sistema',
         side: 'white',
-        chapters: 1,
+        variations: 1,
         moves: 4,
         coachId: 'c',
         coachName: 'Name c',
@@ -379,7 +379,7 @@ describe('a player who joins a group after its assignment (R-136)', () => {
         added: [
           {
             moveKey: moveKey(moveOf(graph, 'e3').from, 'e3'),
-            chapterId: chapterOf(graph),
+            variationId: variationOf(graph),
           },
         ],
         removed: [],
@@ -720,7 +720,7 @@ describe('markSeen', () => {
 });
 
 describe('changesSince', () => {
-  it('nets the edits since the assignment, by chapter (R-133)', async () => {
+  it('nets the edits since the assignment, by variation (R-133)', async () => {
     await assignTo(toGroup(g));
     await coachEdit(addE3);
     // Removing 2. Bf4 takes 3. e3 with it: added then removed, no change.
@@ -728,7 +728,7 @@ describe('changesSince', () => {
     await coachEdit(addC4);
     await coachEdit(commentD4);
     const { graph } = await coachCopy();
-    const chapter = must(graph.chapters[0]);
+    const variation = must(graph.variations[0]);
     const before = graphOf(PGN);
     expect(
       await changesSince(db, {
@@ -741,13 +741,13 @@ describe('changesSince', () => {
         added: [
           {
             moveKey: moveKey(moveOf(graph, 'c4').from, 'c4'),
-            chapterId: chapter.id,
+            variationId: variation.id,
           },
         ],
         removed: [
           {
             moveKey: moveKey(moveOf(before, 'Bf4').from, 'Bf4'),
-            chapterId: chapter.id,
+            variationId: variation.id,
           },
         ],
         commentsChanged: 1,
@@ -803,7 +803,7 @@ describe('changesSince', () => {
         added: [
           {
             moveKey: moveKey(moveOf(graph, 'e3').from, 'e3'),
-            chapterId: chapterOf(graph),
+            variationId: variationOf(graph),
           },
         ],
         removed: [],

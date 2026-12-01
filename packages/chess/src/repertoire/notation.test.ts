@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { positionKey, START_KEY } from '../position-key';
 import { emptyGraph, type RepertoireGraph, type RepertoireMove } from './graph';
 import {
-  chapterNumbering,
+  variationNumbering,
   lineText,
   lineTextsFromTrunk,
   numberedMove,
@@ -107,10 +107,10 @@ describe('numberedMoveText', () => {
   });
 });
 
-describe('chapterNumbering', () => {
+describe('variationNumbering', () => {
   const graph = (rootKey: string): RepertoireGraph => ({
     ...emptyGraph('white'),
-    chapters: [
+    variations: [
       {
         id: 'c1',
         rootKey,
@@ -120,16 +120,16 @@ describe('chapterNumbering', () => {
     ],
   });
 
-  it('numbers from the chapter’s root', () => {
-    expect(chapterNumbering(graph(BLACK_ROOT), 'c1').number(0)).toBe('1...');
-    expect(chapterNumbering(graph(START_KEY), 'c1').number(0)).toBe('1.');
+  it('numbers from the variation’s root', () => {
+    expect(variationNumbering(graph(BLACK_ROOT), 'c1').number(0)).toBe('1...');
+    expect(variationNumbering(graph(START_KEY), 'c1').number(0)).toBe('1.');
   });
 
-  it('numbers from the start position for a chapter the graph lacks', () => {
-    expect(chapterNumbering(graph(BLACK_ROOT), 'gone').number(0)).toBe('1.');
+  it('numbers from the start position for a variation the graph lacks', () => {
+    expect(variationNumbering(graph(BLACK_ROOT), 'gone').number(0)).toBe('1.');
   });
 
-  it('writes the last move of a path from the chapter’s root, with its signs', () => {
+  it('writes the last move of a path from the variation’s root, with its signs', () => {
     const move = (san: string, nags: number[] = []): RepertoireMove => ({
       from: BLACK_ROOT,
       to: BLACK_ROOT,
@@ -139,7 +139,7 @@ describe('chapterNumbering', () => {
       circles: [],
       comment: null,
       nags,
-      chapters: ['c1'],
+      variations: ['c1'],
     });
     const path = [move('c5'), move('Nf3', [1])];
     const last = path[1] ?? move('none');
@@ -196,7 +196,7 @@ describe('lineText', () => {
 });
 
 describe('lineTextsFromTrunk', () => {
-  it('writes each line from where it leaves the chapter trunk', () => {
+  it('writes each line from where it leaves the variation trunk', () => {
     const trunk = ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3', 'dxc4'];
     const lines = [moves(...trunk, 'a4', 'Bf5'), moves(...trunk, 'e4', 'b5')];
     expect(lineTextsFromTrunk(lines, START_NUMBERING)).toEqual([
@@ -216,7 +216,7 @@ describe('lineTextsFromTrunk', () => {
     ]);
   });
 
-  it('writes a one-line chapter in full', () => {
+  it('writes a one-line variation in full', () => {
     expect(lineTextsFromTrunk([moves('e4', 'e5')], START_NUMBERING)).toEqual([
       '1. e4 e5',
     ]);
@@ -233,7 +233,7 @@ describe('lineTextsFromTrunk', () => {
     ]);
   });
 
-  it('numbers a Black-first chapter from 1...', () => {
+  it('numbers a Black-first variation from 1...', () => {
     // 1... e5 2. Nf3 is the trunk; the lines part at Black's second move.
     const lines = [moves('e5', 'Nf3', 'Nc6'), moves('e5', 'Nf3', 'd6')];
     expect(lineTextsFromTrunk(lines, FROM_BLACK)).toEqual([

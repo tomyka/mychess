@@ -28,7 +28,7 @@ function graph(pgn: string): RepertoireGraph {
   return r.value.graph;
 }
 
-// Two chapters sharing 1. e4 e5 2. Nf3 Nc6 3. Bc4.
+// Two variations sharing 1. e4 e5 2. Nf3 Nc6 3. Bc4.
 const italian = graph(
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 *',
 );

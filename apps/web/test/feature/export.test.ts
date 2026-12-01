@@ -147,7 +147,8 @@ describe('the data export (R-40)', () => {
     await note(rokas.id, mine, 'Mano planas');
     await note(rimantas.id, theirs, 'Ne Roko');
     const eco = ecoOf(
-      (await loadRepertoire(db, mine, rokas.id))?.graph.chapters[0]?.nameSource,
+      (await loadRepertoire(db, mine, rokas.id))?.graph.variations[0]
+        ?.nameSource,
     );
 
     actAs(rokas);

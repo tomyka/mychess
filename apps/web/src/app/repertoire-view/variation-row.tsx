@@ -1,6 +1,6 @@
 'use client';
 
-import type { Chapter, Standing } from '@mychess/chess';
+import type { Variation, Standing } from '@mychess/chess';
 import { useMessages, useTranslations } from 'next-intl';
 import {
   useEffect,
@@ -20,30 +20,33 @@ import { StandingLine } from '../standing-line';
 import { StatusLine } from '../status-line';
 import type { FieldOutcome } from './field-save';
 
-/** What the chapter list can change in builder mode. */
-export interface ChapterBuilder {
+/** What the variation list can change in builder mode. */
+export interface VariationBuilder {
   /** Saving, or the repertoire changed elsewhere. */
   readonly disabled: boolean;
   readonly onAdd: () => void;
-  readonly onRename: (chapterId: string, name: string) => Promise<FieldOutcome>;
-  readonly onDelete: (chapterId: string) => void;
+  readonly onRename: (
+    variationId: string,
+    name: string,
+  ) => Promise<FieldOutcome>;
+  readonly onDelete: (variationId: string) => void;
 }
 
-export interface ChapterRowProps {
-  readonly chapter: Chapter;
-  /** The chapter on the board (the last one opened, else the first). */
+export interface VariationRowProps {
+  readonly variation: Variation;
+  /** The variation on the board (the last one opened, else the first). */
   readonly current: boolean;
-  /** What the row shows: told apart from a chapter of the same name (R-158). */
+  /** What the row shows: told apart from a variation of the same name (R-158). */
   readonly title: string;
   /** Its own name without that distinction, which renaming starts from. */
   readonly name: string;
-  readonly onChoose: (chapterId: string) => void;
-  readonly builder: ChapterBuilder | undefined;
-  /** The chapter's standing, for a player who trains it (R-225). */
+  readonly onChoose: (variationId: string) => void;
+  readonly builder: VariationBuilder | undefined;
+  /** The variation's standing, for a player who trains it (R-225). */
   readonly standing?: Standing | undefined;
   /**
-   * Under the standing: "In progress" on the chapter in progress, or the
-   * chapter to finish first on a refused one (R-270); null or absent:
+   * Under the standing: "In progress" on the variation in progress, or the
+   * variation to finish first on a refused one (R-270); null or absent:
    * nothing.
    */
   readonly learnNote?: string | null | undefined;
@@ -95,23 +98,23 @@ function useRename(
 
 /** The row as a name field with Save and Cancel; Escape cancels. */
 function RenameForm({
-  chapterId,
+  variationId,
   name: initial,
   builder,
   onDone,
 }: {
-  readonly chapterId: string;
-  /** The chapter's own name, without any distinction (R-158). */
+  readonly variationId: string;
+  /** The variation's own name, without any distinction (R-158). */
   readonly name: string;
-  readonly builder: ChapterBuilder;
+  readonly builder: VariationBuilder;
   readonly onDone: () => void;
 }): JSX.Element {
-  const t = useTranslations('repertoires.chapters');
+  const t = useTranslations('repertoires.variations');
   const fieldId = useId();
   const statusId = useId();
   const [name, setName] = useState(initial);
   const { refusal, pending, submit } = useRename(
-    (typed) => builder.onRename(chapterId, typed),
+    (typed) => builder.onRename(variationId, typed),
     onDone,
   );
   const said = useRefusalText(refusal);
@@ -155,7 +158,7 @@ function RenameForm({
   );
 }
 
-/** "Delete chapter {title}? ..." with Delete chapter and Cancel (focused). */
+/** "Delete variation {title}? ..." with Delete variation and Cancel (focused). */
 function DeleteConfirm({
   title,
   onDelete,
@@ -165,7 +168,7 @@ function DeleteConfirm({
   readonly onDelete: () => void;
   readonly onCancel: () => void;
 }): JSX.Element {
-  const t = useTranslations('repertoires.chapters');
+  const t = useTranslations('repertoires.variations');
   const cancel = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     cancel.current?.focus();
@@ -219,7 +222,7 @@ function useRowSteps() {
 }
 
 /**
- * The chapter's Rename chapter and Delete chapter, labelled, under its
+ * The variation's Rename variation and Delete variation, labelled, under its
  * title (spec, Builder), so titles do not squeeze beside icons.
  */
 function RowEdits({
@@ -234,7 +237,7 @@ function RowEdits({
   readonly refs: Readonly<Record<Back, RefObject<HTMLButtonElement | null>>>;
   readonly onStep: (step: Step) => void;
 }): JSX.Element {
-  const t = useTranslations('repertoires.chapters');
+  const t = useTranslations('repertoires.variations');
   return (
     <div
       role="group"
@@ -276,10 +279,10 @@ const describedBy = (
 };
 
 /**
- * The chapter's title in full (R-158), then its standing when given and
+ * The variation's title in full (R-158), then its standing when given and
  * its learn note under it, muted, in a column that may shrink; while
- * browsing a chevron ends the row, so it reads as a way into the chapter.
- * Choosing it opens the chapter.
+ * browsing a chevron ends the row, so it reads as a way into the variation.
+ * Choosing it opens the variation.
  */
 function ChooseButton({
   current,
@@ -332,22 +335,23 @@ function ChooseButton({
 }
 
 /**
- * One chapter of the list: choosing it opens it (R-275); with a standing
- * it shows the chapter's progress (R-225), then any learn note (the
- * chapter in progress, or the chapter to finish first, R-270). While
+ * One variation of the list: choosing it opens it (R-275); with a standing
+ * it shows the variation's progress (R-225), then any learn note (the
+ * variation in progress, or the variation to finish first, R-270). While
  * browsing a chevron ends
- * the row. In builder mode every chapter renames in place and deletes
- * after an inline confirmation; the current chapter's tint takes its
+ * the row. In builder mode every variation renames in place and deletes
+ * after an inline confirmation; the current variation's tint takes its
  * title and its edits together.
  */
-export function ChapterRow(props: ChapterRowProps): JSX.Element {
-  const { chapter, current, title, name, onChoose, builder, standing } = props;
+export function VariationRow(props: VariationRowProps): JSX.Element {
+  const { variation, current, title, name, onChoose, builder, standing } =
+    props;
   const learnNote = props.learnNote ?? null;
   const { step, setStep, refs, closeTo } = useRowSteps();
   if (builder !== undefined && step === 'renaming')
     return (
       <RenameForm
-        chapterId={chapter.id}
+        variationId={variation.id}
         name={name}
         builder={builder}
         onDone={closeTo('rename')}
@@ -359,7 +363,7 @@ export function ChapterRow(props: ChapterRowProps): JSX.Element {
         title={title}
         onDelete={() => {
           setStep('idle');
-          builder.onDelete(chapter.id);
+          builder.onDelete(variation.id);
         }}
         onCancel={closeTo('delete')}
       />
@@ -375,7 +379,7 @@ export function ChapterRow(props: ChapterRowProps): JSX.Element {
         learnNote={learnNote}
         chevron={builder === undefined}
         onChoose={() => {
-          onChoose(chapter.id);
+          onChoose(variation.id);
         }}
       />
       {builder === undefined ? null : (

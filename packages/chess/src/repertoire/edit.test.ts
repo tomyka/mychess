@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { positionKey } from '../position-key';
 import type { Result } from '../result';
 import {
-  addChapter,
+  addVariation,
   addFirstMove,
   addMove,
   applyEdit,
   editComment,
-  removeChapter,
+  removeVariation,
   removeMove,
-  renameChapter,
+  renameVariation,
   setMarks,
   type EditOp,
   type EditRefusal,
@@ -17,7 +17,7 @@ import {
 import {
   emptyGraph,
   moveKey,
-  type Chapter,
+  type Variation,
   type Marks,
   type RepertoireGraph,
 } from './graph';
@@ -38,16 +38,16 @@ function mustAdd(
 const START = positionKey(
   'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
 );
-const chapter = (id: string, rootKey: string, number: number): Chapter => ({
+const variation = (id: string, rootKey: string, number: number): Variation => ({
   id,
   rootKey,
   intro: null,
   nameSource: { kind: 'index', number },
 });
-const C2 = chapter('c2', START, 2);
+const C2 = variation('c2', START, 2);
 const empty: RepertoireGraph = {
   side: 'white',
-  chapters: [chapter('c1', START, 1)],
+  variations: [variation('c1', START, 1)],
   moves: [],
 };
 
@@ -63,15 +63,15 @@ function build(...sans: string[]): RepertoireGraph {
 
 const withC2 = (g: RepertoireGraph): RepertoireGraph => ({
   ...g,
-  chapters: [...g.chapters, C2],
+  variations: [...g.variations, C2],
 });
 
-const sansOf = (g: RepertoireGraph, chapterId: string) =>
-  lines(g, chapterId).map((l) => l.map((m) => m.san));
+const sansOf = (g: RepertoireGraph, variationId: string) =>
+  lines(g, variationId).map((l) => l.map((m) => m.san));
 
-const unknownChapter = {
+const unknownVariation = {
   ok: false,
-  refusal: { reason: 'repertoire.unknownChapter' },
+  refusal: { reason: 'repertoire.unknownVariation' },
 };
 
 describe('addMove', () => {
@@ -82,7 +82,7 @@ describe('addMove', () => {
         from: START,
         san: 'e4',
         uci: 'e2e4',
-        chapters: ['c1'],
+        variations: ['c1'],
       }),
     ]);
   });
@@ -101,11 +101,11 @@ describe('addMove', () => {
     });
   });
 
-  it('refuses an unknown chapter', () => {
-    expect(addMove(empty, 'nope', START, 'e4')).toEqual(unknownChapter);
+  it('refuses an unknown variation', () => {
+    expect(addMove(empty, 'nope', START, 'e4')).toEqual(unknownVariation);
   });
 
-  it('refuses a position the chapter does not reach', () => {
+  it('refuses a position the variation does not reach', () => {
     const elsewhere = positionKey('8/8/8/8/8/8/8/K6k w - - 0 1');
     expect(addMove(empty, 'c1', elsewhere, 'Kb1')).toEqual({
       ok: false,
@@ -121,7 +121,7 @@ describe('addMove', () => {
     });
   });
 
-  it('refuses a second answer from another chapter of the repertoire', () => {
+  it('refuses a second answer from another variation of the repertoire', () => {
     expect(addMove(withC2(build('e4')), 'c2', START, 'd4')).toEqual({
       ok: false,
       refusal: { reason: 'repertoire.secondAnswer' },
@@ -137,7 +137,7 @@ describe('addMove', () => {
     ).toHaveLength(2);
   });
 
-  it('returns the graph itself when the chapter already has the move', () => {
+  it('returns the graph itself when the variation already has the move', () => {
     const g = build('e4', 'e5');
     for (const san of ['e4', 'e2e4']) {
       const r = addMove(g, 'c1', START, san);
@@ -145,16 +145,19 @@ describe('addMove', () => {
     }
   });
 
-  it('adds the chapter to an existing move instead of duplicating it', () => {
+  it('adds the variation to an existing move instead of duplicating it', () => {
     const r = addMove(withC2(build('e4')), 'c2', START, 'e4');
     expect(r.ok && r.value.moves).toEqual([
-      expect.objectContaining({ chapters: ['c1', 'c2'] }),
+      expect.objectContaining({ variations: ['c1', 'c2'] }),
     ]);
   });
 
   it('stores the UCI of a promotion with its piece', () => {
     const root = positionKey('k7/4P3/8/8/8/8/8/K7 w - - 0 1');
-    const g: RepertoireGraph = { ...empty, chapters: [chapter('c1', root, 1)] };
+    const g: RepertoireGraph = {
+      ...empty,
+      variations: [variation('c1', root, 1)],
+    };
     const r = addMove(g, 'c1', root, 'e8=Q+');
     expect(r.ok && r.value.moves).toEqual([
       expect.objectContaining({
@@ -200,17 +203,17 @@ describe('removeMove', () => {
     expect(sansOf(g, 'c1')).toEqual([['d4', 'e6', 'c4', 'Nf6', 'Nc3']]);
   });
 
-  it('keeps a move another chapter still uses', () => {
+  it('keeps a move another variation still uses', () => {
     const g = mustAdd(addMove(withC2(build('e4', 'e5')), 'c2', START, 'e4'));
     const after = mustAdd(removeMove(g, 'c1', START, 'e4'));
     expect(after.moves).toEqual([
-      expect.objectContaining({ san: 'e4', chapters: ['c2'] }),
+      expect.objectContaining({ san: 'e4', variations: ['c2'] }),
     ]);
   });
 
-  it('refuses an unknown chapter', () => {
+  it('refuses an unknown variation', () => {
     expect(removeMove(build('e4'), 'nope', START, 'e4')).toEqual(
-      unknownChapter,
+      unknownVariation,
     );
   });
 });
@@ -247,7 +250,7 @@ describe('setMarks', () => {
     });
   });
 
-  it('refuses marks on a move outside the chapter', () => {
+  it('refuses marks on a move outside the variation', () => {
     expect(
       setMarks(withC2(build('e4')), 'c2', { from: START, san: 'e4' }, marks),
     ).toEqual({
@@ -256,10 +259,10 @@ describe('setMarks', () => {
     });
   });
 
-  it('refuses an unknown chapter', () => {
+  it('refuses an unknown variation', () => {
     expect(
       setMarks(build('e4'), 'nope', { from: START, san: 'e4' }, marks),
-    ).toEqual(unknownChapter);
+    ).toEqual(unknownVariation);
   });
 });
 
@@ -275,7 +278,7 @@ describe('editComment', () => {
     expect(edited.moves.find((m) => m.san === 'e5')).toBe(
       g.moves.find((m) => m.san === 'e5'),
     );
-    expect(edited.chapters).toBe(g.chapters);
+    expect(edited.variations).toBe(g.variations);
   });
 
   it('clears the comment with blank text', () => {
@@ -294,37 +297,37 @@ describe('editComment', () => {
   });
 });
 
-describe('removeChapter', () => {
-  it('removes the chapter and the moves only it used', () => {
+describe('removeVariation', () => {
+  it('removes the variation and the moves only it used', () => {
     let g = withC2(build('e4', 'e5', 'Nf3'));
     g = mustAdd(addMove(g, 'c2', START, 'e4'));
-    const after = mustAdd(removeChapter(g, 'c1'));
+    const after = mustAdd(removeVariation(g, 'c1'));
     expect(after.side).toBe('white');
-    expect(after.chapters.map((c) => c.id)).toEqual(['c2']);
-    expect(after.moves.map((m) => [m.san, m.chapters])).toEqual([
+    expect(after.variations.map((c) => c.id)).toEqual(['c2']);
+    expect(after.moves.map((m) => [m.san, m.variations])).toEqual([
       ['e4', ['c2']],
     ]);
   });
 
-  it('keeps another chapter untouched', () => {
+  it('keeps another variation untouched', () => {
     const g = withC2(build('e4'));
-    const after = mustAdd(removeChapter(g, 'c2'));
-    expect(after.chapters.map((c) => c.id)).toEqual(['c1']);
+    const after = mustAdd(removeVariation(g, 'c2'));
+    expect(after.variations.map((c) => c.id)).toEqual(['c1']);
     expect(after.moves).toEqual(g.moves);
   });
 
-  it('refuses an unknown chapter', () => {
-    expect(removeChapter(build('e4'), 'c9')).toEqual(unknownChapter);
+  it('refuses an unknown variation', () => {
+    expect(removeVariation(build('e4'), 'c9')).toEqual(unknownVariation);
   });
 });
 
-describe('addChapter', () => {
-  it('adds an empty chapter from a position with the next free id and number', () => {
+describe('addVariation', () => {
+  it('adds an empty variation from a position with the next free id and number', () => {
     const before = withC2(empty);
-    const { graph, chapterId } = addChapter(before, START);
-    expect(chapterId).toBe('c3');
-    expect(graph.chapters.slice(0, 2)).toEqual(before.chapters);
-    expect(graph.chapters.at(-1)).toEqual({
+    const { graph, variationId } = addVariation(before, START);
+    expect(variationId).toBe('c3');
+    expect(graph.variations.slice(0, 2)).toEqual(before.variations);
+    expect(graph.variations.at(-1)).toEqual({
       id: 'c3',
       rootKey: START,
       intro: null,
@@ -333,59 +336,61 @@ describe('addChapter', () => {
     expect(graph.moves).toBe(before.moves);
   });
 
-  it('never repeats a number after a chapter was removed', () => {
-    const g = mustAdd(removeChapter(withC2(empty), 'c1'));
-    const added = addChapter(g, START);
-    expect(added.chapterId).toBe('c3');
-    expect(added.graph.chapters.at(-1)?.nameSource).toEqual({
+  it('never repeats a number after a variation was removed', () => {
+    const g = mustAdd(removeVariation(withC2(empty), 'c1'));
+    const added = addVariation(g, START);
+    expect(added.variationId).toBe('c3');
+    expect(added.graph.variations.at(-1)?.nameSource).toEqual({
       kind: 'index',
       number: 3,
     });
   });
 
-  it('numbers past a custom-named chapter', () => {
-    const g = mustAdd(renameChapter(empty, 'c1', 'Mano'));
-    expect(addChapter(g, START).graph.chapters.at(-1)?.nameSource).toEqual({
+  it('numbers past a custom-named variation', () => {
+    const g = mustAdd(renameVariation(empty, 'c1', 'Mano'));
+    expect(addVariation(g, START).graph.variations.at(-1)?.nameSource).toEqual({
       kind: 'index',
       number: 2,
     });
   });
 
-  it('takes ids past any chapter id, ignoring ids of another form', () => {
+  it('takes ids past any variation id, ignoring ids of another form', () => {
     const odd = {
       ...empty,
-      chapters: [chapter('c7', START, 1), chapter('x', START, 2)],
+      variations: [variation('c7', START, 1), variation('x', START, 2)],
     };
-    expect(addChapter(odd, START).chapterId).toBe('c8');
-    expect(addChapter({ ...empty, chapters: [] }, START).chapterId).toBe('c1');
+    expect(addVariation(odd, START).variationId).toBe('c8');
+    expect(addVariation({ ...empty, variations: [] }, START).variationId).toBe(
+      'c1',
+    );
     const near = {
       ...empty,
-      chapters: ['c12', 'xc40', 'c50x'].map((id, i) =>
-        chapter(id, START, i + 1),
+      variations: ['c12', 'xc40', 'c50x'].map((id, i) =>
+        variation(id, START, i + 1),
       ),
     };
-    expect(addChapter(near, START).chapterId).toBe('c13');
+    expect(addVariation(near, START).variationId).toBe('c13');
   });
 });
 
-describe('renameChapter', () => {
-  it('gives the chapter a custom name', () => {
-    const g = mustAdd(renameChapter(withC2(empty), 'c1', 'Londono sistema'));
-    expect(g.chapters[0]?.nameSource).toEqual({
+describe('renameVariation', () => {
+  it('gives the variation a custom name', () => {
+    const g = mustAdd(renameVariation(withC2(empty), 'c1', 'Londono sistema'));
+    expect(g.variations[0]?.nameSource).toEqual({
       kind: 'custom',
       name: 'Londono sistema',
     });
-    expect(g.chapters[1]).toBe(C2);
+    expect(g.variations[1]).toBe(C2);
   });
 
-  it('refuses an unknown chapter', () => {
-    expect(renameChapter(empty, 'c9', 'x')).toEqual(unknownChapter);
+  it('refuses an unknown variation', () => {
+    expect(renameVariation(empty, 'c9', 'x')).toEqual(unknownVariation);
   });
 });
 
-describe('a built chapter takes its name from its moves (R-104)', () => {
+describe('a built variation takes its name from its moves (R-104)', () => {
   const nameOf = (g: RepertoireGraph, id = 'c1') =>
-    g.chapters.find((c) => c.id === id)?.nameSource;
+    g.variations.find((c) => c.id === id)?.nameSource;
 
   it('is numbered while it has no moves, then named from the taxonomy', () => {
     expect(nameOf(empty)).toEqual({ kind: 'index', number: 1 });
@@ -398,11 +403,11 @@ describe('a built chapter takes its name from its moves (R-104)', () => {
 
   it('stays numbered while its line matches no opening', () => {
     // Every line from the standard start reaches a named line (R-216), so
-    // the chapter starts from a set-up position, after 1. e4 e5.
+    // the variation starts from a set-up position, after 1. e4 e5.
     const afterE5 = must(build('e4', 'e5').moves[1]).to;
     const g: RepertoireGraph = {
       ...empty,
-      chapters: [chapter('c1', afterE5, 1)],
+      variations: [variation('c1', afterE5, 1)],
     };
     expect(nameOf(mustAdd(addMove(g, 'c1', afterE5, 'a3')))).toEqual({
       kind: 'index',
@@ -416,7 +421,7 @@ describe('a built chapter takes its name from its moves (R-104)', () => {
     expect(nameOf(g)).toEqual({ kind: 'eco', eco: 'C20' });
   });
 
-  it('goes back to a number past the other chapters when its moves go', () => {
+  it('goes back to a number past the other variations when its moves go', () => {
     const g = withC2(build('e4'));
     expect(nameOf(mustAdd(removeMove(g, 'c1', START, 'e4')))).toEqual({
       kind: 'index',
@@ -437,16 +442,16 @@ describe('a built chapter takes its name from its moves (R-104)', () => {
   });
 
   it('keeps a name its owner typed or its PGN header gave', () => {
-    const custom = mustAdd(renameChapter(empty, 'c1', 'Mano'));
+    const custom = mustAdd(renameVariation(empty, 'c1', 'Mano'));
     expect(nameOf(mustAdd(addMove(custom, 'c1', START, 'e4')))).toEqual({
       kind: 'custom',
       name: 'Mano',
     });
     const header: RepertoireGraph = {
       ...empty,
-      chapters: [
+      variations: [
         {
-          ...chapter('c1', START, 1),
+          ...variation('c1', START, 1),
           nameSource: { kind: 'header', name: 'H' },
         },
       ],
@@ -461,7 +466,7 @@ describe('a built chapter takes its name from its moves (R-104)', () => {
     const fromE4 = must(build('e4').moves[0]).to;
     const g: RepertoireGraph = {
       ...empty,
-      chapters: [chapter('c1', fromE4, 1)],
+      variations: [variation('c1', fromE4, 1)],
     };
     expect(nameOf(mustAdd(addMove(g, 'c1', fromE4, 'e5')))).toEqual({
       kind: 'index',
@@ -469,15 +474,15 @@ describe('a built chapter takes its name from its moves (R-104)', () => {
     });
   });
 
-  it('renames only the edited chapter', () => {
+  it('renames only the edited variation', () => {
     // Black's repertoire, so 1. a3 and 1. e4 are both the opponent's. c1's
     // 1. a3 classifies (A00), but c1 keeps the number it was given: only the
-    // edited chapter is named again.
+    // edited variation is named again.
     const a3 = withC2(build('a3'));
     const black: RepertoireGraph = {
       ...a3,
       side: 'black',
-      chapters: a3.chapters.map((c) =>
+      variations: a3.variations.map((c) =>
         c.id === 'c1' ? { ...c, nameSource: { kind: 'index', number: 1 } } : c,
       ),
     };
@@ -488,20 +493,20 @@ describe('a built chapter takes its name from its moves (R-104)', () => {
 });
 
 describe('addFirstMove (R-111)', () => {
-  it('starts chapter one from the standard start with the first move of an empty repertoire', () => {
+  it('starts variation one from the standard start with the first move of an empty repertoire', () => {
     const none = emptyGraph('black');
-    const started = addChapter(none, START);
+    const started = addVariation(none, START);
     const first = addFirstMove(none, START, 'e4');
     expect(first).toEqual(
-      addMove(started.graph, started.chapterId, START, 'e4'),
+      addMove(started.graph, started.variationId, START, 'e4'),
     );
     const g = mustAdd(first);
-    expect(g.chapters.map((c) => [c.id, c.rootKey])).toEqual([['c1', START]]);
+    expect(g.variations.map((c) => [c.id, c.rootKey])).toEqual([['c1', START]]);
     expect(sansOf(g, 'c1')).toEqual([['e4']]);
   });
 
-  it('refuses where the repertoire has chapters, an illegal first move and another position', () => {
-    expect(addFirstMove(build('e4'), START, 'd4')).toEqual(unknownChapter);
+  it('refuses where the repertoire has variations, an illegal first move and another position', () => {
+    expect(addFirstMove(build('e4'), START, 'd4')).toEqual(unknownVariation);
     expect(addFirstMove(emptyGraph('white'), START, 'e5')).toEqual({
       ok: false,
       refusal: { reason: 'repertoire.illegalMove' },
@@ -525,19 +530,19 @@ describe('applyEdit', () => {
   it('routes each edit to the function that decides it', () => {
     const cases: readonly [EditOp, Result<RepertoireGraph, EditRefusal>][] = [
       [
-        { kind: 'addMove', chapterId: 'c2', from: START, san: 'd4' },
+        { kind: 'addMove', variationId: 'c2', from: START, san: 'd4' },
         addMove(g, 'c2', START, 'd4'),
       ],
       [
-        { kind: 'addMove', chapterId: 'c1', from: afterD4, san: 'Nf6' },
+        { kind: 'addMove', variationId: 'c1', from: afterD4, san: 'Nf6' },
         addMove(g, 'c1', afterD4, 'Nf6'),
       ],
       [
-        { kind: 'removeMove', chapterId: 'c1', from: afterD4, san: 'd5' },
+        { kind: 'removeMove', variationId: 'c1', from: afterD4, san: 'd5' },
         removeMove(g, 'c1', afterD4, 'd5'),
       ],
       [
-        { kind: 'setMarks', chapterId: 'c1', from: START, san: 'd4', marks },
+        { kind: 'setMarks', variationId: 'c1', from: START, san: 'd4', marks },
         setMarks(g, 'c1', { from: START, san: 'd4' }, marks),
       ],
       [
@@ -545,10 +550,13 @@ describe('applyEdit', () => {
         editComment(g, moveKey(START, 'd4'), 'New'),
       ],
       [
-        { kind: 'renameChapter', chapterId: 'c2', name: 'KID' },
-        renameChapter(g, 'c2', 'KID'),
+        { kind: 'renameVariation', variationId: 'c2', name: 'KID' },
+        renameVariation(g, 'c2', 'KID'),
       ],
-      [{ kind: 'removeChapter', chapterId: 'c2' }, removeChapter(g, 'c2')],
+      [
+        { kind: 'removeVariation', variationId: 'c2' },
+        removeVariation(g, 'c2'),
+      ],
     ];
     for (const [op, expected] of cases) {
       const applied = applyEdit(g, op);
@@ -557,17 +565,17 @@ describe('applyEdit', () => {
     }
   });
 
-  it('adds a chapter from the standard start', () => {
-    const added = mustAdd(applyEdit(g, { kind: 'addChapter' }));
-    expect(added).toEqual(addChapter(g, START).graph);
-    expect(added.chapters.at(-1)?.rootKey).toBe(START);
+  it('adds a variation from the standard start', () => {
+    const added = mustAdd(applyEdit(g, { kind: 'addVariation' }));
+    expect(added).toEqual(addVariation(g, START).graph);
+    expect(added.variations.at(-1)?.rootKey).toBe(START);
   });
 
-  it('adds a move without a chapter as the first move (R-111)', () => {
+  it('adds a move without a variation as the first move (R-111)', () => {
     expect(
       applyEdit(emptyGraph('white'), {
         kind: 'addMove',
-        chapterId: null,
+        variationId: null,
         from: START,
         san: 'd4',
       }),
@@ -575,24 +583,24 @@ describe('applyEdit', () => {
     expect(
       applyEdit(g, {
         kind: 'addMove',
-        chapterId: null,
+        variationId: null,
         from: START,
         san: 'e4',
       }),
-    ).toEqual(unknownChapter);
+    ).toEqual(unknownVariation);
   });
 
   it('passes the refusals through', () => {
     expect(
       applyEdit(g, {
         kind: 'addMove',
-        chapterId: 'c1',
+        variationId: 'c1',
         from: START,
         san: 'Ke2',
       }),
     ).toEqual({ ok: false, refusal: { reason: 'repertoire.illegalMove' } });
-    expect(applyEdit(g, { kind: 'removeChapter', chapterId: 'c9' })).toEqual(
-      unknownChapter,
-    );
+    expect(
+      applyEdit(g, { kind: 'removeVariation', variationId: 'c9' }),
+    ).toEqual(unknownVariation);
   });
 });

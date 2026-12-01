@@ -119,14 +119,14 @@ vi.mock('@mychess/db', async (original) => ({
   trainingSettings: (_db: unknown, playerId: string) => {
     server.trainingOf.push(playerId);
     return Promise.resolve({
-      settings: { sessionSize: 30, chaptersPerDay: 3, learnArrows: false },
+      settings: { sessionSize: 30, variationsPerDay: 3, learnArrows: false },
       repertoires: [
         {
           id: 'r-1',
           name: 'Sicilian',
           side: 'black',
           paused: false,
-          chaptersPerDay: 2,
+          variationsPerDay: 2,
         },
       ],
     });
@@ -277,7 +277,7 @@ describe('the settings page', () => {
       screen.getByLabelText<HTMLInputElement>(t.sessionSizeLabel).value,
     ).toBe('30');
     expect(
-      screen.getByLabelText<HTMLInputElement>(t.chaptersPerDayLabel).value,
+      screen.getByLabelText<HTMLInputElement>(t.variationsPerDayLabel).value,
     ).toBe('3');
     expect(
       screen.getByRole<HTMLInputElement>('checkbox', {
@@ -417,7 +417,7 @@ describe('the settings page', () => {
         repertoireId: 'r-1',
         name: 'Caro-Kann basics',
         side: 'black',
-        chapters: 1,
+        variations: 1,
         moves: 12,
         coachId: 'c-1',
         coachName: 'Jonas',

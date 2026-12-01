@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { heroState } from './hero-state';
 
-/** `chapterId` of repertoire r-1 to learn, or none when null. */
-const s = (due: number, chapterId: string | null, cards: number) => ({
+/** `variationId` of repertoire r-1 to learn, or none when null. */
+const s = (due: number, variationId: string | null, cards: number) => ({
   due,
-  learn: chapterId === null ? null : { repertoireId: 'r-1', chapterId },
+  learn: variationId === null ? null : { repertoireId: 'r-1', variationId },
   cards,
 });
 
@@ -19,7 +19,7 @@ describe('heroState', () => {
     expect(heroState(s(1, null, 1))).toBe('due');
   });
 
-  it('is learn when nothing is due and a chapter may be learned (R-273)', () => {
+  it('is learn when nothing is due and a variation may be learned (R-273)', () => {
     expect(heroState(s(0, 'c1', 1))).toBe('learn');
   });
 

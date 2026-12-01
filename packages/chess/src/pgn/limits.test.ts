@@ -41,11 +41,11 @@ describe('checkLimits', () => {
     });
   });
 
-  it('accepts variations nested as deep as the limit', () => {
+  it('accepts sidelines nested as deep as the limit', () => {
     expect(checkLimits(nested(PGN_LIMITS.depth)).ok).toBe(true);
   });
 
-  it('refuses variations nested deeper than the limit', () => {
+  it('refuses sidelines nested deeper than the limit', () => {
     expect(checkLimits(nested(PGN_LIMITS.depth + 1))).toEqual({
       ok: false,
       refusal: { reason: 'pgn.tooDeep', limit: PGN_LIMITS.depth },
@@ -56,7 +56,7 @@ describe('checkLimits', () => {
     expect(checkLimits('e4 '.repeat(PGN_LIMITS.plies)).ok).toBe(true);
   });
 
-  it('refuses more half-moves than the limit, counting variations', () => {
+  it('refuses more half-moves than the limit, counting sidelines', () => {
     const text = `${'e4 '.repeat(PGN_LIMITS.plies - 1)}( d4 ) e5`;
     expect(checkLimits(text)).toEqual({
       ok: false,
@@ -108,7 +108,7 @@ describe('checkLimits', () => {
     });
   });
 
-  it('measures depth, not the number of variations', () => {
+  it('measures depth, not the number of sidelines', () => {
     const text = `1. e4 ${'( 1. d4 ) '.repeat(100)}*`;
     expect(checkLimits(text).ok).toBe(true);
   });

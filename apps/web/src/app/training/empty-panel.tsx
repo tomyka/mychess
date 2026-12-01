@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 import {
-  assignedChapterRoute,
+  assignedVariationRoute,
   importIntoRoute,
-  repertoireChapterRoute,
+  repertoireVariationRoute,
   repertoireRoute,
   ROUTES,
 } from '../../lib/routes';
@@ -17,23 +17,26 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from '../buttons';
-import { useChapterRefusalText } from '../chapter-refusal-text';
+import { useVariationRefusalText } from '../variation-refusal-text';
 import { CARD } from '../surfaces';
 import type { TrainingLinks } from './drill';
 import { useReviewTime } from './review-time';
 
-/** The repertoire a page is scoped to: which one, whose, and its chapters' titles. */
+/** The repertoire a page is scoped to: which one, whose, and its variations' titles. */
 export interface ScopedRepertoire {
   readonly id: string;
   readonly kind: RepertoireKind;
-  readonly chapterTitles: Readonly<Record<string, string>>;
+  readonly variationTitles: Readonly<Record<string, string>>;
 }
 
-/** The scoped repertoire's own page, opened on `chapterId`. */
-const chapterHref = (scoped: ScopedRepertoire, chapterId: string): string =>
+/** The scoped repertoire's own page, opened on `variationId`. */
+const variationHref = (
+  scoped: ScopedRepertoire,
+  variationId: string,
+): string =>
   scoped.kind === 'own'
-    ? repertoireChapterRoute(scoped.id, chapterId)
-    : assignedChapterRoute(scoped.id, chapterId);
+    ? repertoireVariationRoute(scoped.id, variationId)
+    : assignedVariationRoute(scoped.id, variationId);
 
 /** A start state with nothing to drill. */
 type EmptyState = Exclude<StartState, { readonly kind: 'drill' }>;
@@ -67,7 +70,7 @@ function Empty({
   );
 }
 
-/** Review with nothing due: when the next one is, and a chapter to learn if one may start. */
+/** Review with nothing due: when the next one is, and a variation to learn if one may start. */
 function NothingDue({
   toLearn,
   nextDue,
@@ -152,10 +155,10 @@ function Notice({
 }
 
 /**
- * The chapter asked for waits on another in progress (R-270): the chapter
+ * The variation asked for waits on another in progress (R-270): the variation
  * to finish, by its title, and the way to it on the repertoire's page.
  */
-function ChapterInProgress({
+function VariationInProgress({
   refusal,
   scoped,
 }: {
@@ -163,18 +166,18 @@ function ChapterInProgress({
   readonly scoped: ScopedRepertoire | null;
 }): JSX.Element {
   const t = useTranslations('training');
-  const refusalText = useChapterRefusalText(
-    (id) => scoped?.chapterTitles[id] ?? null,
+  const refusalText = useVariationRefusalText(
+    (id) => scoped?.variationTitles[id] ?? null,
   );
   return (
     <Empty title={refusalText(refusal)}>
-      <p className="text-fg-muted">{t('empty.chapterInProgress.body')}</p>
+      <p className="text-fg-muted">{t('empty.variationInProgress.body')}</p>
       {scoped === null ? null : (
         <Link
-          href={chapterHref(scoped, refusal.chapterId)}
+          href={variationHref(scoped, refusal.variationId)}
           className={`${PRIMARY_BUTTON} self-start`}
         >
-          {t('empty.chapterInProgress.open')}
+          {t('empty.variationInProgress.open')}
         </Link>
       )}
     </Empty>
@@ -210,7 +213,7 @@ export function EmptyPanel({
     case 'limitReached':
     case 'nothingLeft':
       return <Notice kind={state.kind} />;
-    case 'chapterInProgress':
-      return <ChapterInProgress refusal={state.refusal} scoped={scoped} />;
+    case 'variationInProgress':
+      return <VariationInProgress refusal={state.refusal} scoped={scoped} />;
   }
 }

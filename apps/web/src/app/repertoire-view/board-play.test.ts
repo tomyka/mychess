@@ -1,4 +1,4 @@
-import { addChapter, addMove, legalMoves, START_KEY } from '@mychess/chess';
+import { addVariation, addMove, legalMoves, START_KEY } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import { childBySan, markChange, movesBetween, placeAdded } from './board-play';
@@ -25,12 +25,12 @@ describe('movesBetween', () => {
 });
 
 describe('childBySan', () => {
-  it('finds the chapter’s move from a position by its SAN', () => {
+  it('finds the variation’s move from a position by its SAN', () => {
     expect(childBySan(GRAPH, 'c1', START_KEY, 'd4')?.san).toBe('d4');
     expect(childBySan(GRAPH, 'c1', START_KEY, 'e4')).toBeUndefined();
   });
 
-  it('finds only moves the chapter holds', () => {
+  it('finds only moves the variation holds', () => {
     const afterD4 = childBySan(GRAPH, 'c2', START_KEY, 'd4')?.to ?? '';
     expect(childBySan(GRAPH, 'c2', afterD4, 'Nf6')?.san).toBe('Nf6');
     expect(childBySan(GRAPH, 'c2', afterD4, 'd5')).toBeUndefined();
@@ -46,28 +46,28 @@ describe('placeAdded', () => {
     expect(
       placeAdded(
         GRAPH,
-        { chapterId: 'c1', path: [d4] },
+        { variationId: 'c1', path: [d4] },
         { from: d4.to, san: 'd5' },
       ),
     ).toEqual({
-      chapterId: 'c1',
+      variationId: 'c1',
       path: [d4, d5],
     });
   });
 
-  it('opens the chapter a first move started (R-111)', () => {
-    const empty = { side: 'white' as const, chapters: [], moves: [] };
-    const started = addChapter(empty, START_KEY);
+  it('opens the variation a first move started (R-111)', () => {
+    const empty = { side: 'white' as const, variations: [], moves: [] };
+    const started = addVariation(empty, START_KEY);
     const added = addMove(started.graph, 'c1', START_KEY, 'e4');
     if (!added.ok) throw new Error('refused');
     expect(
       placeAdded(
         added.value,
-        { chapterId: null, path: [] },
+        { variationId: null, path: [] },
         { from: START_KEY, san: 'e4' },
       ),
     ).toEqual({
-      chapterId: 'c1',
+      variationId: 'c1',
       path: [added.value.moves[0]],
     });
   });
@@ -76,11 +76,11 @@ describe('placeAdded', () => {
     expect(
       placeAdded(
         GRAPH,
-        { chapterId: 'c1', path: [] },
+        { variationId: 'c1', path: [] },
         { from: START_KEY, san: 'e4' },
       ),
     ).toEqual({
-      chapterId: 'c1',
+      variationId: 'c1',
       path: [],
     });
   });

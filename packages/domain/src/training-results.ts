@@ -4,7 +4,7 @@
  * browser sends, the answer per result, what each status means, and which
  * queued results the browser drops on a given reply.
  */
-import { chapterIdSchema } from '@mychess/chess';
+import { variationIdSchema } from '@mychess/chess';
 import { z } from 'zod';
 import {
   RESULT_KINDS,
@@ -24,9 +24,11 @@ export const trainingResultSchema = z.object(
     moveKey: z.string({ error }).min(3, { error }).max(200, { error }),
     repertoireId: z.uuid({ error }),
     answeredAt: z.coerce.date({ error }),
-    /** The chapter whose learn pass taught a learned move (R-270); absent on graded results. */
-    chapterId: z
-      .custom<string>((id) => chapterIdSchema.safeParse(id).success, { error })
+    /** The variation whose learn pass taught a learned move (R-270); absent on graded results. */
+    variationId: z
+      .custom<string>((id) => variationIdSchema.safeParse(id).success, {
+        error,
+      })
       .optional(),
   },
   { error },

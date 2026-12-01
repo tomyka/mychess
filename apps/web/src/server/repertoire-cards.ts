@@ -55,7 +55,7 @@ export interface RepertoireCardData {
   readonly splitKey: string;
   /** The opening family it is grouped under (R-258); null for none. */
   readonly opening: string | null;
-  readonly chapters: number;
+  readonly variations: number;
   readonly moves: number;
   readonly facts: OwnCardFacts | AssignedCardFacts;
   /** Null for teaching material, which the coach does not train (R-230). */
@@ -82,7 +82,7 @@ const cardOf = (
   side: repertoire.side,
   splitKey: splitPosition(repertoire.graph),
   opening: repertoireOpening(repertoire.graph),
-  chapters: repertoire.chapters,
+  variations: repertoire.variations,
   moves: repertoire.moves,
   facts: factsOf(repertoire),
   training,

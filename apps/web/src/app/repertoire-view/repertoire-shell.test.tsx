@@ -1,7 +1,7 @@
 import type { Config } from '@lichess-org/chessground/config';
 import type { Key } from '@lichess-org/chessground/types';
 import {
-  CHAPTER_REFUSALS,
+  VARIATION_REFUSALS,
   moveKey,
   ok,
   refuse,
@@ -21,10 +21,10 @@ import { NextIntlClientProvider } from 'next-intl';
 import type { JSX, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  allChapters,
-  chapterRows,
-  openChapter,
-} from '../../../test/chapter-list';
+  allVariations,
+  variationRows,
+  openVariation,
+} from '../../../test/variation-list';
 import { outOfOrder } from '../../../test/dom-order';
 import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
@@ -65,8 +65,8 @@ interface ViewOptions {
   readonly training?: RepertoireTraining;
   readonly underComment?: ReactNode;
   readonly panelBasis?: PanelBasis;
-  /** The chapter the page opens on (a `?chapter=` link). */
-  readonly chapterId?: string;
+  /** The variation the page opens on (a `?variation=` link). */
+  readonly variationId?: string;
 }
 
 /** A read-only view built on the module, as a third view would build it. */
@@ -79,9 +79,9 @@ function View({
   training,
   underComment,
   panelBasis,
-  chapterId,
+  variationId,
 }: ViewOptions): JSX.Element {
-  const view = useBrowseView(graph, 'white', undefined, chapterId);
+  const view = useBrowseView(graph, 'white', undefined, variationId);
   return (
     <RepertoireShell
       topBar={<h1>Londono sistema</h1>}
@@ -123,8 +123,8 @@ function View({
 }
 
 /**
- * Renders the view, then opens its first chapter, as most tests are about
- * a chapter; `onList` leaves it on the chapter list it opens on.
+ * Renders the view, then opens its first variation, as most tests are about
+ * a variation; `onList` leaves it on the variation list it opens on.
  */
 function renderView(
   options: ViewOptions = {},
@@ -136,7 +136,7 @@ function renderView(
     </NextIntlClientProvider>,
   );
   const graph = options.graph ?? graphOf(LONDON);
-  if (!onList && graph.chapters.length > 0) openChapter();
+  if (!onList && graph.variations.length > 0) openVariation();
 }
 
 const forward = () => {
@@ -246,7 +246,7 @@ describe('RepertoireShell', () => {
       expect(node.getAttribute('class') ?? '').not.toMatch(/(^|\s)lg:order-/);
   });
 
-  it('keeps one row above the board: the summary is first in the panel’s scroller, before the changes and the chapter list (sign-off)', () => {
+  it('keeps one row above the board: the summary is first in the panel’s scroller, before the changes and the variation list (sign-off)', () => {
     renderView({}, { onList: true });
     const summary = screen.getByText('Baltieji · 2 skyriai');
     const scroller = document.querySelector('[data-panel-scroller]');
@@ -256,7 +256,7 @@ describe('RepertoireShell', () => {
         screen.getByRole('application'),
         summary,
         screen.getByText(CHANGES),
-        screen.getByRole('list', { name: r.chapters.title }),
+        screen.getByRole('list', { name: r.variations.title }),
       ]),
     ).toEqual([]);
   });
@@ -317,7 +317,7 @@ describe('RepertoireShell', () => {
     expect(within(row).getAllByRole('button')).toHaveLength(3);
   });
 
-  it('opens browsing at the chapter root with its intro, and no notes there', () => {
+  it('opens browsing at the variation root with its intro, and no notes there', () => {
     renderView();
     expect(
       within(screen.getByRole('region', { name: r.panel.intro })).getByText(
@@ -382,7 +382,7 @@ describe('RepertoireShell', () => {
     expect(screen.getByRole('button', { name: r.nav.forward })).toBeDefined();
   });
 
-  it('takes no new move while browsing: a move the chapter lacks is refused', () => {
+  it('takes no new move while browsing: a move the variation lacks is refused', () => {
     renderView();
     act(() => {
       ground.created.at(-1)?.movable?.events?.after?.('e2', 'e4', {
@@ -408,7 +408,7 @@ describe('RepertoireShell', () => {
   });
 });
 
-/** A player who trains it, chapter 1 learned 40% with 4 due. */
+/** A player who trains it, variation 1 learned 40% with 4 due. */
 const TRAINS_C1 = pageTraining({}, undefined, {
   c1: {
     counts: { notStarted: 2, skipped: 0, due: 4, learned: 4 },
@@ -416,12 +416,12 @@ const TRAINS_C1 = pageTraining({}, undefined, {
   },
 });
 
-describe('the panel on the chapter list (R-275)', () => {
-  it('opens on the summary, the changes and every chapter, with no moves', () => {
+describe('the panel on the variation list (R-275)', () => {
+  it('opens on the summary, the changes and every variation, with no moves', () => {
     renderView({}, { onList: true });
-    expect(chapterRows()).toHaveLength(2);
+    expect(variationRows()).toHaveLength(2);
     expect(document.querySelector('[data-moves]')).toBeNull();
-    expect(screen.queryByRole('button', { name: r.chapters.all })).toBeNull();
+    expect(screen.queryByRole('button', { name: r.variations.all })).toBeNull();
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
   });
 
@@ -433,18 +433,18 @@ describe('the panel on the chapter list (R-275)', () => {
     expect(ground.created.at(-1)?.movable?.dests?.size).toBe(0);
   });
 
-  it('shows each chapter’s progress to a player who trains it', () => {
+  it('shows each variation’s progress to a player who trains it', () => {
     renderView({ training: TRAINS_C1 }, { onList: true });
     expect(
-      within(chapterRows()[0] ?? document.body).getByText(
+      within(variationRows()[0] ?? document.body).getByText(
         '40% learned · 4 due',
       ),
     ).toBeDefined();
   });
 
-  it('opens a chapter: All chapters, its title and progress, then its moves; focus lands on the title', () => {
+  it('opens a variation: All variations, its title and progress, then its moves; focus lands on the title', () => {
     renderView({ training: TRAINS_C1 }, { onList: true });
-    openChapter(0);
+    openVariation(0);
     const heading = screen.getByRole('heading', { level: 2 });
     expect(heading.textContent).toMatch(/^Ch 1\/2 · /u);
     expect(document.activeElement).toBe(heading);
@@ -453,38 +453,38 @@ describe('the panel on the chapter list (R-275)', () => {
     expect(
       outOfOrder([
         screen.getByText(CHANGES),
-        screen.getByRole('button', { name: r.chapters.all }),
+        screen.getByRole('button', { name: r.variations.all }),
         heading,
         screen.getByText('40% learned · 4 due'),
         moves,
       ]),
     ).toEqual([]);
-    expect(screen.queryByRole('list', { name: r.chapters.title })).toBeNull();
+    expect(screen.queryByRole('list', { name: r.variations.title })).toBeNull();
   });
 
-  it('returns to the list on All chapters, focus on the row of the chapter it left', () => {
+  it('returns to the list on All variations, focus on the row of the variation it left', () => {
     renderView({}, { onList: true });
-    openChapter(1);
+    openVariation(1);
     forward();
-    allChapters();
+    allVariations();
     expect(document.querySelector('[data-moves]')).toBeNull();
-    expect(document.activeElement).toBe(chapterRows()[1]);
-    openChapter(1);
-    // The chapter opens at its root again.
+    expect(document.activeElement).toBe(variationRows()[1]);
+    openVariation(1);
+    // The variation opens at its root again.
     expect(screen.getByRole('button', { name: r.nav.back })).toHaveProperty(
       'disabled',
       true,
     );
   });
 
-  it('marks no row current on the first load, only the chapter left once back', () => {
+  it('marks no row current on the first load, only the variation left once back', () => {
     renderView({}, { onList: true });
-    for (const row of chapterRows())
+    for (const row of variationRows())
       expect(row.getAttribute('aria-current')).toBeNull();
-    openChapter(1);
-    allChapters();
+    openVariation(1);
+    allVariations();
     expect(
-      chapterRows().map((row) => row.getAttribute('aria-current')),
+      variationRows().map((row) => row.getAttribute('aria-current')),
     ).toEqual([null, 'true']);
   });
 
@@ -495,7 +495,7 @@ describe('the panel on the chapter list (R-275)', () => {
 });
 
 describe('Back and Forward (R-277)', () => {
-  const OPENED = { chapterOpened: true };
+  const OPENED = { variationOpened: true };
 
   /** The browser moving to `url` in this page's history, as Back or Forward does. */
   function traverse(url: string, state: unknown = null): void {
@@ -519,26 +519,30 @@ describe('Back and Forward (R-277)', () => {
     vi.restoreAllMocks();
   });
 
-  it('opening a chapter from the list adds a history entry naming it', () => {
+  it('opening a variation from the list adds a history entry naming it', () => {
     const push = vi.spyOn(window.history, 'pushState');
     renderView({}, { onList: true });
     expect(push).not.toHaveBeenCalled();
-    openChapter(1);
+    openVariation(1);
     expect(push).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith(OPENED, '', '/repertoires/r1?chapter=c2');
-    expect(here()).toBe('/repertoires/r1?chapter=c2');
+    expect(push).toHaveBeenCalledWith(
+      OPENED,
+      '',
+      '/repertoires/r1?variation=c2',
+    );
+    expect(here()).toBe('/repertoires/r1?variation=c2');
   });
 
-  it('Back returns to the list as All chapters does: path cleared, focus on the row left', () => {
+  it('Back returns to the list as All variations does: path cleared, focus on the row left', () => {
     renderView({}, { onList: true });
-    openChapter(1);
+    openVariation(1);
     forward();
     traverse('/repertoires/r1');
     expect(document.querySelector('[data-moves]')).toBeNull();
-    expect(document.activeElement).toBe(chapterRows()[1]);
-    expect(chapterRows()[1]?.getAttribute('aria-current')).toBe('true');
-    // Forward reopens the chapter, at its root.
-    traverse('/repertoires/r1?chapter=c2', OPENED);
+    expect(document.activeElement).toBe(variationRows()[1]);
+    expect(variationRows()[1]?.getAttribute('aria-current')).toBe('true');
+    // Forward reopens the variation, at its root.
+    traverse('/repertoires/r1?variation=c2', OPENED);
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(
       /^Ch 2\/2 · /u,
     );
@@ -550,108 +554,112 @@ describe('Back and Forward (R-277)', () => {
 
   it('Forward adds no entry of its own', () => {
     renderView({}, { onList: true });
-    openChapter(0);
+    openVariation(0);
     traverse('/repertoires/r1');
     const push = vi.spyOn(window.history, 'pushState');
     const replace = vi.spyOn(window.history, 'replaceState');
-    traverse('/repertoires/r1?chapter=c1', OPENED);
+    traverse('/repertoires/r1?variation=c1', OPENED);
     expect(push).not.toHaveBeenCalled();
     // Only the test's own move of the URL.
     expect(replace).toHaveBeenCalledTimes(1);
   });
 
-  it('All chapters after opening one goes back in history, and shows the list at once', () => {
+  it('All variations after opening one goes back in history, and shows the list at once', () => {
     renderView({}, { onList: true });
-    openChapter(1);
+    openVariation(1);
     const replace = vi.spyOn(window.history, 'replaceState');
-    allChapters();
+    allVariations();
     expect(back).toHaveBeenCalledTimes(1);
     expect(replace).not.toHaveBeenCalled();
     expect(document.querySelector('[data-moves]')).toBeNull();
-    expect(document.activeElement).toBe(chapterRows()[1]);
+    expect(document.activeElement).toBe(variationRows()[1]);
     // The browser's Back landing on the list changes nothing more.
     traverse('/repertoires/r1');
-    expect(document.activeElement).toBe(chapterRows()[1]);
+    expect(document.activeElement).toBe(variationRows()[1]);
   });
 
-  it('a chapter opened by a link sits on a list entry too: All chapters goes back to it', () => {
-    // A page this document never pushed a chapter's entry for.
-    window.history.replaceState(null, '', '/repertoires/r9?chapter=c2');
+  it('a variation opened by a link sits on a list entry too: All variations goes back to it', () => {
+    // A page this document never pushed a variation's entry for.
+    window.history.replaceState(null, '', '/repertoires/r9?variation=c2');
     const replace = vi.spyOn(window.history, 'replaceState');
     const push = vi.spyOn(window.history, 'pushState');
-    renderView({ chapterId: 'c2' }, { onList: true });
+    renderView({ variationId: 'c2' }, { onList: true });
     expect(replace).toHaveBeenCalledWith({}, '', '/repertoires/r9');
     expect(push).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith(OPENED, '', '/repertoires/r9?chapter=c2');
-    expect(here()).toBe('/repertoires/r9?chapter=c2');
-    allChapters();
+    expect(push).toHaveBeenCalledWith(
+      OPENED,
+      '',
+      '/repertoires/r9?variation=c2',
+    );
+    expect(here()).toBe('/repertoires/r9?variation=c2');
+    allVariations();
     expect(back).toHaveBeenCalledTimes(1);
     expect(document.querySelector('[data-moves]')).toBeNull();
   });
 
-  it('mounting afresh on its chapter’s entry after Next’s refresh adds no entry, and marks it again', () => {
+  it('mounting afresh on its variation’s entry after Next’s refresh adds no entry, and marks it again', () => {
     renderView({}, { onList: true });
-    openChapter(1);
+    openVariation(1);
     // The refresh rewrites the entry with Next's state only; the page,
-    // keyed by version, mounts afresh on the chapter.
+    // keyed by version, mounts afresh on the variation.
     window.history.replaceState(
       { __NA: true },
       '',
-      '/repertoires/r1?chapter=c2',
+      '/repertoires/r1?variation=c2',
     );
     cleanup();
     const push = vi.spyOn(window.history, 'pushState');
-    renderView({ chapterId: 'c2' }, { onList: true });
+    renderView({ variationId: 'c2' }, { onList: true });
     expect(push).not.toHaveBeenCalled();
     expect(window.history.state).toEqual(OPENED);
-    allChapters();
+    allVariations();
     expect(back).toHaveBeenCalledTimes(1);
   });
 
-  it('All chapters goes back even once Next’s refresh has rewritten the chapter’s entry without its mark', () => {
+  it('All variations goes back even once Next’s refresh has rewritten the variation’s entry without its mark', () => {
     renderView({}, { onList: true });
-    openChapter(1);
+    openVariation(1);
     window.history.replaceState(
       { __NA: true },
       '',
-      '/repertoires/r1?chapter=c2',
+      '/repertoires/r1?variation=c2',
     );
-    allChapters();
+    allVariations();
     expect(back).toHaveBeenCalledTimes(1);
   });
 
-  it('marks the chapter’s entry again on the next render after a refresh dropped it', () => {
+  it('marks the variation’s entry again on the next render after a refresh dropped it', () => {
     renderView({}, { onList: true });
-    openChapter(1);
+    openVariation(1);
     window.history.replaceState(
       { __NA: true },
       '',
-      '/repertoires/r1?chapter=c2',
+      '/repertoires/r1?variation=c2',
     );
     forward();
     // Next's patched replaceState copies its own keys back; jsdom has none.
     expect(window.history.state).toEqual(OPENED);
-    expect(here()).toBe('/repertoires/r1?chapter=c2');
+    expect(here()).toBe('/repertoires/r1?variation=c2');
   });
 
-  it('goes back once only, however often All chapters is pressed before the Back lands', () => {
+  it('goes back once only, however often All variations is pressed before the Back lands', () => {
     renderView({}, { onList: true });
-    openChapter(0);
-    allChapters();
-    openChapter(1);
-    allChapters();
+    openVariation(0);
+    allVariations();
+    openVariation(1);
+    allVariations();
     expect(back).toHaveBeenCalledTimes(1);
     expect(document.querySelector('[data-moves]')).toBeNull();
     traverse('/repertoires/r1');
     expect(here()).toBe('/repertoires/r1');
   });
 
-  it('a reload of a chapter’s own entry adds none', () => {
-    window.history.replaceState(OPENED, '', '/repertoires/r1?chapter=c2');
+  it('a reload of a variation’s own entry adds none', () => {
+    window.history.replaceState(OPENED, '', '/repertoires/r1?variation=c2');
     const push = vi.spyOn(window.history, 'pushState');
-    renderView({ chapterId: 'c2' }, { onList: true });
+    renderView({ variationId: 'c2' }, { onList: true });
     expect(push).not.toHaveBeenCalled();
-    expect(here()).toBe('/repertoires/r1?chapter=c2');
+    expect(here()).toBe('/repertoires/r1?variation=c2');
   });
 
   it('marks each entry afresh, as Next writes its own state onto the one it is given', () => {
@@ -666,54 +674,58 @@ describe('Back and Forward (R-277)', () => {
       },
     );
     renderView({}, { onList: true });
-    openChapter(0);
-    allChapters();
+    openVariation(0);
+    allVariations();
     traverse('/repertoires/r1');
-    openChapter(1);
+    openVariation(1);
     expect(given).toEqual([OPENED, OPENED]);
   });
 
-  it('a chapter opened before All chapters’ Back lands is pushed over the list entry, not lost to it', () => {
+  it('a variation opened before All variations’ Back lands is pushed over the list entry, not lost to it', () => {
     renderView({}, { onList: true });
-    openChapter(0);
-    allChapters();
+    openVariation(0);
+    allVariations();
     const push = vi.spyOn(window.history, 'pushState');
-    openChapter(1);
+    openVariation(1);
     // The URL waits for the browser's Back.
     expect(push).not.toHaveBeenCalled();
-    // The Back lands on the chapter's own entry, still naming it.
+    // The Back lands on the variation's own entry, still naming it.
     traverse('/repertoires/r1');
-    expect(push).toHaveBeenCalledWith(OPENED, '', '/repertoires/r1?chapter=c2');
+    expect(push).toHaveBeenCalledWith(
+      OPENED,
+      '',
+      '/repertoires/r1?variation=c2',
+    );
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(
       /^Ch 2\/2 · /u,
     );
-    expect(here()).toBe('/repertoires/r1?chapter=c2');
+    expect(here()).toBe('/repertoires/r1?variation=c2');
   });
 
-  it('drops a ?chapter= the view does not open, so Back never lands on it', () => {
-    window.history.replaceState(null, '', '/repertoires/r1?chapter=c9');
+  it('drops a ?variation= the view does not open, so Back never lands on it', () => {
+    window.history.replaceState(null, '', '/repertoires/r1?variation=c9');
     renderView({}, { onList: true });
     expect(here()).toBe('/repertoires/r1');
   });
 
-  it('a Back to a chapter gone since lands on the list', () => {
+  it('a Back to a variation gone since lands on the list', () => {
     renderView({}, { onList: true });
-    openChapter(0);
-    traverse('/repertoires/r1?chapter=c9', OPENED);
+    openVariation(0);
+    traverse('/repertoires/r1?variation=c9', OPENED);
     expect(document.querySelector('[data-moves]')).toBeNull();
     expect(here()).toBe('/repertoires/r1');
   });
 
   it('ignores the history of another page', () => {
     renderView({}, { onList: true });
-    openChapter(0);
+    openVariation(0);
     traverse('/repertoires');
     expect(document.querySelector('[data-moves]')).not.toBeNull();
   });
 });
 
 describe('the panel', () => {
-  it('shows the strip, then the summary line, the changes, the chapter’s heading, the moves and the move’s notes in that order', () => {
+  it('shows the strip, then the summary line, the changes, the variation’s heading, the moves and the move’s notes in that order', () => {
     renderView();
     forward();
     expect(
@@ -752,33 +764,33 @@ describe('the panel', () => {
     );
   });
 
-  it('shows the view’s empty state and no moves in a repertoire without chapters', () => {
-    renderView({ graph: { side: 'white', chapters: [], moves: [] } });
+  it('shows the view’s empty state and no moves in a repertoire without variations', () => {
+    renderView({ graph: { side: 'white', variations: [], moves: [] } });
     expect(screen.getByText('Skyrių nėra')).toBeDefined();
     expect(screen.queryByRole('button', { name: /^1\. d4/ })).toBeNull();
   });
 });
 
-const tc = MESSAGES.training.chapter;
+const tc = MESSAGES.training.variation;
 
 const NO_PROGRESS: Standing = {
   counts: { notStarted: 8, skipped: 0, due: 0, learned: 0 },
   mastered: false,
 };
 
-/** A player who trains it: chapter c1 to start with 5 new moves, c2 refused today. */
+/** A player who trains it: variation c1 to start with 5 new moves, c2 refused today. */
 const LEARNS_C1 = pageTraining({
   learnStates: {
     c1: ok({ kind: 'start', count: 5 }),
-    c2: refuse(CHAPTER_REFUSALS.noneLeftToday),
+    c2: refuse(VARIATION_REFUSALS.noneLeftToday),
   },
 });
 
-describe('Learn chapter (R-272, R-275)', () => {
+describe('Learn variation (R-272, R-275)', () => {
   it('starts the desktop bar, the steps ending it at its right edge, and sits under the move list below lg, before the move’s notes', () => {
     renderView({ training: LEARNS_C1 });
     forward();
-    const links = screen.getAllByRole('link', { name: 'Learn chapter (5)' });
+    const links = screen.getAllByRole('link', { name: 'Learn variation (5)' });
     expect(links).toHaveLength(2);
     const [inBar, underMoves] = links;
     expect(boardRow().contains(inBar ?? null)).toBe(true);
@@ -802,9 +814,9 @@ describe('Learn chapter (R-272, R-275)', () => {
     ).toEqual([]);
   });
 
-  it('is the open chapter’s: unavailable with its reason in a chapter that may not start', () => {
+  it('is the open variation’s: unavailable with its reason in a variation that may not start', () => {
     renderView({ training: LEARNS_C1 }, { onList: true });
-    openChapter(1);
+    openVariation(1);
     const buttons = screen.getAllByRole('button', { name: tc.learnPlain });
     expect(buttons).toHaveLength(2);
     for (const button of buttons) {
@@ -814,12 +826,12 @@ describe('Learn chapter (R-272, R-275)', () => {
         tc.noneLeftToday,
       );
     }
-    expect(screen.queryByRole('link', { name: /Learn chapter/u })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Learn variation/u })).toBeNull();
   });
 
-  it('is absent on the chapter list, whose rows leave the day’s limit to the summary', () => {
+  it('is absent on the variation list, whose rows leave the day’s limit to the summary', () => {
     renderView({ training: LEARNS_C1 }, { onList: true });
-    expect(screen.queryByRole('link', { name: /Learn chapter/u })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Learn variation/u })).toBeNull();
     expect(screen.queryByRole('button', { name: tc.learnPlain })).toBeNull();
     expect(screen.queryByText(tc.noneLeftToday)).toBeNull();
     // The bar keeps its row, empty and without a surface.
@@ -829,9 +841,9 @@ describe('Learn chapter (R-272, R-275)', () => {
 
   it('is absent for a viewer who does not train it, and while paused (R-46)', () => {
     renderView();
-    expect(screen.queryByText(/Learn chapter/u)).toBeNull();
+    expect(screen.queryByText(/Learn variation/u)).toBeNull();
     cleanup();
     renderView({ training: standingsOnly(NO_PROGRESS) });
-    expect(screen.queryByText(/Learn chapter/u)).toBeNull();
+    expect(screen.queryByText(/Learn variation/u)).toBeNull();
   });
 });

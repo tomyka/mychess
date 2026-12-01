@@ -31,11 +31,14 @@ export async function newRepertoire(
   return created.value;
 }
 
-/** `graph` with each move's chapters sorted, for comparing as sets. */
+/** `graph` with each move's variations sorted, for comparing as sets. */
 export function canonical(graph: RepertoireGraph): RepertoireGraph {
   return {
     ...graph,
-    moves: graph.moves.map((m) => ({ ...m, chapters: [...m.chapters].sort() })),
+    moves: graph.moves.map((m) => ({
+      ...m,
+      variations: [...m.variations].sort(),
+    })),
   };
 }
 
@@ -64,16 +67,16 @@ interface Frontier {
 const numbered = (ply: number, san: string): string =>
   `${String(Math.floor(ply / 2) + 1)}${ply % 2 === 0 ? '.' : '...'} ${san}`;
 
-/** `lines` from ply `ply` as PGN movetext: the first line, the others as variations. */
+/** `lines` from ply `ply` as PGN movetext: the first line, the others as sidelines. */
 function movetext(lines: readonly Line[], ply: number): string {
   const [first, ...others] = lines;
   if (first === undefined) return '';
-  const variations = others.map(
+  const sidelines = others.map(
     (line) => `(${numbered(ply, line.san)} ${movetext(line.then, ply + 1)})`,
   );
   return [
     numbered(ply, first.san),
-    ...variations,
+    ...sidelines,
     movetext(first.then, ply + 1),
   ].join(' ');
 }
@@ -96,7 +99,7 @@ const repliesAt = (key: string): string[] => {
 };
 
 /**
- * A white repertoire of exactly `n` moves in one chapter, for the R-162
+ * A white repertoire of exactly `n` moves in one variation, for the R-162
  * limits: grown breadth first, one ply per importPgn, each position
  * expanded once so that every move added is a new one.
  */

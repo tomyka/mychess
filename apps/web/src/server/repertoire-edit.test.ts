@@ -12,12 +12,12 @@ const request = (op: unknown, over: Record<string, unknown> = {}) => ({
 });
 
 const VALID_OPS: readonly EditOp[] = [
-  { kind: 'addMove', chapterId: 'c1', from: START_KEY, san: 'd4' },
-  { kind: 'addMove', chapterId: null, from: START_KEY, san: 'd4' },
-  { kind: 'removeMove', chapterId: 'c1', from: START_KEY, san: 'd4' },
+  { kind: 'addMove', variationId: 'c1', from: START_KEY, san: 'd4' },
+  { kind: 'addMove', variationId: null, from: START_KEY, san: 'd4' },
+  { kind: 'removeMove', variationId: 'c1', from: START_KEY, san: 'd4' },
   {
     kind: 'setMarks',
-    chapterId: 'c1',
+    variationId: 'c1',
     from: START_KEY,
     san: 'd4',
     marks: {
@@ -26,9 +26,9 @@ const VALID_OPS: readonly EditOp[] = [
     },
   },
   { kind: 'editComment', moveKey: moveKey(START_KEY, 'd4'), comment: 'Solid' },
-  { kind: 'addChapter' },
-  { kind: 'renameChapter', chapterId: 'c1', name: 'Londonas' },
-  { kind: 'removeChapter', chapterId: 'c1' },
+  { kind: 'addVariation' },
+  { kind: 'renameVariation', variationId: 'c1', name: 'Londonas' },
+  { kind: 'removeVariation', variationId: 'c1' },
 ];
 
 /** The first issue's message of a refused request. */
@@ -48,12 +48,12 @@ describe('editRequestSchema', () => {
     ).toBe(false);
     expect(
       editRequestSchema.safeParse(
-        request({ kind: 'addChapter' }, { repertoireId: 'x' }),
+        request({ kind: 'addVariation' }, { repertoireId: 'x' }),
       ).success,
     ).toBe(false);
     expect(
       editRequestSchema.safeParse(
-        request({ kind: 'addChapter' }, { version: 0 }),
+        request({ kind: 'addVariation' }, { version: 0 }),
       ).success,
     ).toBe(false);
   });
@@ -66,7 +66,7 @@ describe('editRequestSchema', () => {
     }));
     const op = {
       kind: 'setMarks',
-      chapterId: 'c1',
+      variationId: 'c1',
       from: START_KEY,
       san: 'd4',
       marks: { arrows, circles: [] },
@@ -91,13 +91,15 @@ describe('editRequestSchema', () => {
     );
   });
 
-  it('refuses a blank chapter name with its catalogue key', () => {
+  it('refuses a blank variation name with its catalogue key', () => {
     expect(
-      issueOf(request({ kind: 'renameChapter', chapterId: 'c1', name: '   ' })),
-    ).toBe('chapter.nameBlank');
+      issueOf(
+        request({ kind: 'renameVariation', variationId: 'c1', name: '   ' }),
+      ),
+    ).toBe('variation.nameBlank');
   });
 
-  it('normalises the comment and trims the chapter name', () => {
+  it('normalises the comment and trims the variation name', () => {
     const parsed = editRequestSchema.parse(
       request({
         kind: 'editComment',
@@ -112,8 +114,12 @@ describe('editRequestSchema', () => {
     });
     expect(
       editRequestSchema.parse(
-        request({ kind: 'renameChapter', chapterId: 'c1', name: ' Londonas ' }),
+        request({
+          kind: 'renameVariation',
+          variationId: 'c1',
+          name: ' Londonas ',
+        }),
       ).op,
-    ).toEqual({ kind: 'renameChapter', chapterId: 'c1', name: 'Londonas' });
+    ).toEqual({ kind: 'renameVariation', variationId: 'c1', name: 'Londonas' });
   });
 });

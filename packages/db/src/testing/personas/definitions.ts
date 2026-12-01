@@ -7,8 +7,8 @@
  * here is a seed assumption, marked as such.
  */
 import { on, type PersonaKey } from './accounts';
-import { NAJDORF_FORK_CHAPTERS } from './repertoires-2000plus';
-import type { ChapterLines } from './lines';
+import { NAJDORF_FORK_VARIATIONS } from './repertoires-2000plus';
+import type { VariationLines } from './lines';
 
 const HOUR_MS = 3_600_000;
 const later = (at: Date, hours: number): Date =>
@@ -78,12 +78,12 @@ export const PERSONA_ASSIGNMENTS: readonly PersonaAssignment[] = [
   },
 ];
 
-/** A player's fork of an assigned repertoire, with the chapters they added. */
+/** A player's fork of an assigned repertoire, with the variations they added. */
 export interface PersonaFork {
   readonly handle: string;
   readonly player: PersonaKey;
   readonly source: string;
-  readonly added: readonly ChapterLines[];
+  readonly added: readonly VariationLines[];
   /** Seed assumption: the day after the assignment. */
   readonly at: Date;
 }
@@ -93,7 +93,7 @@ export const PERSONA_FORKS: readonly PersonaFork[] = [
     handle: 'najdorf-fork',
     player: '2000plus',
     source: 'najdorf',
-    added: NAJDORF_FORK_CHAPTERS,
+    added: NAJDORF_FORK_VARIATIONS,
     at: on('2025-11-21'),
   },
 ];
@@ -114,11 +114,11 @@ export const PERSONA_SHARES: readonly PersonaShare[] = [
   { repertoire: 'taimanov', coach: 'coach', at: later(on('2026-02-01'), 2) },
 ];
 
-/** A player's private note on move `move` of a chapter's main line. */
+/** A player's private note on move `move` of a variation's main line. */
 export interface PersonaNote {
   readonly player: PersonaKey;
   readonly repertoire: string;
-  readonly chapter: string;
+  readonly variation: string;
   /** `4.c3` (White's fourth move) or `9...Be7` (Black's ninth). */
   readonly move: string;
   readonly text: string;
@@ -129,7 +129,7 @@ export const PERSONA_NOTES: readonly PersonaNote[] = [
   {
     player: 'u1400',
     repertoire: 'italian',
-    chapter: 'Giuoco Pianissimo',
+    variation: 'Giuoco Pianissimo',
     move: '4.c3',
     text: 'Nepamiršti d3 prieš d4',
     at: on('2026-04-13'),
@@ -137,7 +137,7 @@ export const PERSONA_NOTES: readonly PersonaNote[] = [
   {
     player: '1400-2000',
     repertoire: 'taimanov',
-    chapter: '6.Be2',
+    variation: '6.Be2',
     move: '9.Na4',
     text: 'jei 9.Na4, tai Be7',
     at: on('2026-02-02'),
@@ -148,7 +148,7 @@ export const PERSONA_NOTES: readonly PersonaNote[] = [
   {
     player: '2000plus',
     repertoire: 'najdorf-fork',
-    chapter: 'EA 6...e5',
+    variation: 'EA 6...e5',
     move: '12.g5',
     text:
       'After 12.g5 I play 12...b4 and only then 13.Ne2 Ne8: the knight ' +
@@ -162,7 +162,7 @@ export const PERSONA_NOTES: readonly PersonaNote[] = [
   {
     player: '2000plus',
     repertoire: 'najdorf-fork',
-    chapter: 'Poisoned Pawn',
+    variation: 'Poisoned Pawn',
     move: '17.Rb3',
     text:
       '17.Rb3 Qa4 and now 18.Nxf6+ Bxf6 19.c4 - here Bh4+! first, 20.g3 ' +
@@ -175,10 +175,10 @@ export const PERSONA_NOTES: readonly PersonaNote[] = [
   },
 ];
 
-/** Text on move `move` of a chapter's main line, written on `at`. */
+/** Text on move `move` of a variation's main line, written on `at`. */
 export interface PersonaComment {
   readonly repertoire: string;
-  readonly chapter: string;
+  readonly variation: string;
   readonly move: string;
   readonly text: string;
   readonly at: Date;
@@ -197,7 +197,7 @@ export interface PersonaComment {
 export const PERSONA_COMMENTS: readonly PersonaComment[] = [
   {
     repertoire: 'caro-kann',
-    chapter: 'Exchange',
+    variation: 'Exchange',
     move: '7...Qd7',
     text: 'Valdovė d7 gina b7 pėstininką. Po 8.Nd2 e6 9.Ngf3 Bd6 keičiame juodalaukius rikius.',
     at: later(on('2025-11-20'), 0.5),
@@ -218,24 +218,24 @@ export const PERSONA_COACH_NOTES: readonly PersonaCoachNote[] = [
   {
     coach: 'coach',
     repertoire: 'taimanov',
-    chapter: '6.Be2',
+    variation: '6.Be2',
     move: '9...Be7',
     text: 'Teisingai, 9...Be7, ne Bd6. Po 10.Nxc6 bxc6 11.Nb6 Rb8 12.Nxc8 Qxc8 baltieji turi rikių porą, bet juodųjų centras tvirtas: planas d7-d5.',
     at: on('2026-02-10'),
   },
 ];
 
-/** A chapter learned on the day `daysAgo` before the seed date. */
-interface ChapterLearned {
+/** A variation learned on the day `daysAgo` before the seed date. */
+interface VariationLearned {
   readonly repertoire: string;
-  readonly chapter: string;
+  readonly variation: string;
   readonly daysAgo: number;
 }
 
 /** Lapses on one move, given on its first due reviews. */
 interface MoveLapses {
   readonly repertoire: string;
-  readonly chapter: string;
+  readonly variation: string;
   readonly move: string;
   readonly count: number;
 }
@@ -247,7 +247,7 @@ interface MoveLapses {
 export interface PersonaTraining {
   readonly player: PersonaKey;
   readonly trainedDaysAgo: readonly number[];
-  readonly learned: readonly ChapterLearned[];
+  readonly learned: readonly VariationLearned[];
   readonly lapses: readonly MoveLapses[];
 }
 
@@ -255,15 +255,15 @@ export interface PersonaTraining {
 const days = (from: number, to: number): number[] =>
   Array.from({ length: from - to + 1 }, (_, i) => from - i);
 
-/** `chapters` of `repertoire`, one a day from `firstDaysAgo` on. */
+/** `variations` of `repertoire`, one a day from `firstDaysAgo` on. */
 const oneADay = (
   firstDaysAgo: number,
   repertoire: string,
-  chapters: readonly string[],
-): ChapterLearned[] =>
-  chapters.map((chapter, i) => ({
+  variations: readonly string[],
+): VariationLearned[] =>
+  variations.map((variation, i) => ({
     repertoire,
-    chapter,
+    variation,
     daysAgo: firstDaysAgo - i,
   }));
 
@@ -285,18 +285,18 @@ export const PERSONA_TRAINING: readonly PersonaTraining[] = [
         'Two Knights, transposes',
       ]),
       ...oneADay(18, 'open-games', ['Italian', 'Ruy Lopez']),
-      { repertoire: 'caro-kann', chapter: 'Exchange', daysAgo: 1 },
+      { repertoire: 'caro-kann', variation: 'Exchange', daysAgo: 1 },
     ],
     lapses: [
       {
         repertoire: 'open-games',
-        chapter: 'Ruy Lopez',
+        variation: 'Ruy Lopez',
         move: '6...b5',
         count: 2,
       },
       {
         repertoire: 'open-games',
-        chapter: 'Ruy Lopez',
+        variation: 'Ruy Lopez',
         move: '7...d6',
         count: 2,
       },
@@ -307,7 +307,7 @@ export const PERSONA_TRAINING: readonly PersonaTraining[] = [
     // cards due that G-M1-4 clears. Read literally (9 days off, back for
     // the last 2), the scheduler leaves none due, so the seed reads the
     // gap as running to the seed date: no reviews in the last 11 days
-    // (seed assumption). "Mostly learned" is every chapter of the Queen's
+    // (seed assumption). "Mostly learned" is every variation of the Queen's
     // Gambit and the Taimanov; of the Slav, all but the Exchange and vs
     // London. Only young cards fall due in 11 days, so the Taimanov is
     // learned three weeks ago (imported earlier, drilled later) and the
@@ -342,7 +342,7 @@ export const PERSONA_TRAINING: readonly PersonaTraining[] = [
       ]),
     ],
     lapses: [
-      { repertoire: 'taimanov', chapter: '6.Be2', move: '9...Be7', count: 4 },
+      { repertoire: 'taimanov', variation: '6.Be2', move: '9...Be7', count: 4 },
     ],
   },
   {
@@ -351,7 +351,7 @@ export const PERSONA_TRAINING: readonly PersonaTraining[] = [
     // without any, so cards are due for D-M1-5 (trained up to the seed
     // date, the scheduler leaves none due; the doc's 150 needs the bulk
     // extension, not seeded). The Catalans and the Nimzo fully in review;
-    // the fork's 6.h3 and 6.Bc4 chapters still to learn; 3 lapses on
+    // the fork's 6.h3 and 6.Bc4 variations still to learn; 3 lapses on
     // 19...Bb3.
     player: '2000plus',
     trainedDaysAgo: days(353, 19),
@@ -386,7 +386,7 @@ export const PERSONA_TRAINING: readonly PersonaTraining[] = [
     lapses: [
       {
         repertoire: 'najdorf-fork',
-        chapter: 'EA 6...e5',
+        variation: 'EA 6...e5',
         move: '19...Bb3',
         count: 3,
       },

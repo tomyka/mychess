@@ -45,8 +45,14 @@ const OPTIONS: readonly ImportOption[] = [TAIMANOVAS, LONDONAS];
 const PGN = '[Event "Taimanov"]\n\n1. e4 c5 *\n';
 
 const PREVIEW: ImportPreview = {
-  summary: { chapters: 1, lines: 1, positions: 3, transpositions: 0, moves: 2 },
-  chapters: ['Taimanov'],
+  summary: {
+    variations: 1,
+    lines: 1,
+    positions: 3,
+    transpositions: 0,
+    moves: 2,
+  },
+  variations: ['Taimanov'],
   renamed: [],
   skipped: [],
   annotations: [],
@@ -58,12 +64,12 @@ const PREVIEW: ImportPreview = {
 
 const MERGED: ImportPreview = {
   ...PREVIEW,
-  summary: { ...PREVIEW.summary, chapters: 3 },
+  summary: { ...PREVIEW.summary, variations: 3 },
   target: {
     id: 'r-black',
     name: 'Taimanovas',
     version: 4,
-    added: { chapters: 2, moves: 41, annotated: 0 },
+    added: { variations: 2, moves: 41, annotated: 0 },
   },
 };
 
@@ -150,7 +156,7 @@ describe('ImportFlow', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(heading);
     });
-    expect(screen.getByText('1 chapter · 1 line · 2 moves')).toBeDefined();
+    expect(screen.getByText('1 variation · 1 line · 2 moves')).toBeDefined();
     expect(screen.getByText(`taimanov.pgn · ${c.black}`)).toBeDefined();
     expect(screen.queryByRole('button', { name: i.preview })).toBeNull();
   });
@@ -283,7 +289,7 @@ describe('ImportFlow', () => {
       });
     });
     expect(
-      await screen.findByText('Adds 2 chapters and 41 moves to Taimanovas.'),
+      await screen.findByText('Adds 2 variations and 41 moves to Taimanovas.'),
     ).toBeDefined();
     const select = screen.getByLabelText<HTMLSelectElement>(i.existing);
     expect([...select.options].map((o) => o.text)).toEqual(['Taimanovas']);
@@ -320,7 +326,7 @@ describe('ImportFlow', () => {
     renderFlow();
     await previewAsBlack();
     fireEvent.click(screen.getByRole('radio', { name: i.targetExisting }));
-    await screen.findByText(/Adds 2 chapters/);
+    await screen.findByText(/Adds 2 variations/);
     fireEvent.click(screen.getByRole('button', { name: i.change }));
     fireEvent.click(screen.getByRole('radio', { name: c.white }));
     fireEvent.click(screen.getByRole('button', { name: i.preview }));
@@ -369,7 +375,7 @@ describe('ImportFlow', () => {
     expect(name().value).toBe('Taimanov');
     fireEvent.change(name(), { target: { value: '' } });
     fireEvent.click(screen.getByRole('radio', { name: i.targetExisting }));
-    await screen.findByText(/Adds 2 chapters/);
+    await screen.findByText(/Adds 2 variations/);
     fireEvent.click(screen.getByRole('radio', { name: i.targetNew }));
     await enabledConfirm();
     expect(name().value).toBe('');
@@ -401,9 +407,9 @@ describe('ImportFlow', () => {
     renderFlow();
     await previewAsBlack();
     fireEvent.click(screen.getByRole('radio', { name: i.targetExisting }));
-    await screen.findByText(/Adds 2 chapters/);
+    await screen.findByText(/Adds 2 variations/);
     expect(screen.getByRole('heading', { name: i.summaryTitle })).toBeDefined();
-    expect(screen.getByText('3 chapters · 1 line · 2 moves')).toBeDefined();
+    expect(screen.getByText('3 variations · 1 line · 2 moves')).toBeDefined();
   });
 
   it('confirms a new repertoire with its name', async () => {
@@ -440,7 +446,7 @@ describe('ImportFlow', () => {
     renderFlow();
     await previewAsBlack();
     fireEvent.click(screen.getByRole('radio', { name: i.targetExisting }));
-    await screen.findByText(/Adds 2 chapters/);
+    await screen.findByText(/Adds 2 variations/);
     fireEvent.click(await enabledConfirm());
     await waitFor(() => {
       expect(server.confirm).toHaveBeenCalledWith({
@@ -477,12 +483,12 @@ describe('ImportFlow', () => {
       ok: true,
       preview: {
         ...MERGED,
-        chapters: [],
+        variations: [],
         target: {
           id: 'r-black',
           name: 'Taimanovas',
           version: 4,
-          added: { chapters: 0, moves: 0, annotated: 0 },
+          added: { variations: 0, moves: 0, annotated: 0 },
         },
         refusal: 'pgn.nothingToAdd',
       },
@@ -491,10 +497,10 @@ describe('ImportFlow', () => {
     const said = await screen.findByText(MESSAGES.pgn.nothingToAdd);
     expect(said.getAttribute('role')).toBe('status');
     expect(confirm.hasAttribute('disabled')).toBe(true);
-    // The target card does not promise "adds 0 chapters and 0 moves".
+    // The target card does not promise "adds 0 variations and 0 moves".
     expect(screen.queryByText(/^Adds /)).toBeNull();
     // Step 2 still says what the file holds.
-    expect(screen.getByText('3 chapters · 1 line · 2 moves')).toBeDefined();
+    expect(screen.getByText('3 variations · 1 line · 2 moves')).toBeDefined();
     fireEvent.click(confirm);
     expect(server.confirm).not.toHaveBeenCalled();
     // A new repertoire can still take the file.
@@ -513,13 +519,13 @@ describe('ImportFlow', () => {
       ok: true,
       preview: {
         ...MERGED,
-        chapters: [],
+        variations: [],
         annotations: [{ move: '5. Nc3', comment: 'Main line' }],
         target: {
           id: 'r-black',
           name: 'Taimanovas',
           version: 4,
-          added: { chapters: 0, moves: 0, annotated: 1 },
+          added: { variations: 0, moves: 0, annotated: 1 },
         },
       },
     });
@@ -528,7 +534,7 @@ describe('ImportFlow', () => {
       'Adds comments or symbols to 1 move already there.',
     );
     expect(screen.getByText('5. Nc3: Main line')).toBeDefined();
-    // No "adds 0 chapters and 0 moves" promise beside it.
+    // No "adds 0 variations and 0 moves" promise beside it.
     expect(screen.queryByText(/Adds 0/)).toBeNull();
     fireEvent.click(await enabledConfirm());
     await waitFor(() => {
@@ -553,7 +559,7 @@ describe('ImportFlow', () => {
                   id: 'r-black',
                   name: 'Taimanovas',
                   version: 4,
-                  added: { chapters: 2, moves: 41, annotated: 3 },
+                  added: { variations: 2, moves: 41, annotated: 3 },
                 },
               },
       }),
@@ -561,7 +567,7 @@ describe('ImportFlow', () => {
     renderFlow();
     await previewAsBlack();
     fireEvent.click(screen.getByRole('radio', { name: i.targetExisting }));
-    await screen.findByText(/Adds 2 chapters/);
+    await screen.findByText(/Adds 2 variations/);
     expect(
       screen.getByText('Adds comments or symbols to 3 moves already there.'),
     ).toBeDefined();
@@ -609,7 +615,7 @@ describe('ImportFlow', () => {
     fireEvent.click(screen.getByRole('radio', { name: i.targetNew }));
     await enabledConfirm();
     fireEvent.click(screen.getByRole('radio', { name: i.targetExisting }));
-    await screen.findByText(/Adds 2 chapters/);
+    await screen.findByText(/Adds 2 variations/);
     fireEvent.click(await enabledConfirm());
     await waitFor(() => {
       expect(server.confirm).toHaveBeenCalledWith({
@@ -624,7 +630,7 @@ describe('ImportFlow', () => {
     renderFlow();
     await previewAsBlack();
     fireEvent.click(screen.getByRole('radio', { name: i.targetExisting }));
-    await screen.findByText(/Adds 2 chapters/);
+    await screen.findByText(/Adds 2 variations/);
     await enabledConfirm();
     server.preview.mockResolvedValueOnce({
       ok: false,
@@ -642,7 +648,7 @@ describe('ImportFlow', () => {
     expect(server.confirm).not.toHaveBeenCalled();
     // Once the new repertoire's preview shows, Import sends its name.
     fireEvent.click(screen.getByRole('radio', { name: i.targetExisting }));
-    await screen.findByText(/Adds 2 chapters/);
+    await screen.findByText(/Adds 2 variations/);
     fireEvent.click(screen.getByRole('radio', { name: i.targetNew }));
     fireEvent.click(await enabledConfirm());
     await waitFor(() => {

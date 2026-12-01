@@ -1,16 +1,16 @@
 import type { Config } from '@lichess-org/chessground/config';
 import type { Key } from '@lichess-org/chessground/types';
 import {
-  addChapter,
+  addVariation,
   addMove,
-  CHAPTER_REFUSALS,
-  chapterOwnKeys,
+  VARIATION_REFUSALS,
+  variationOwnKeys,
   editComment,
   fenOf,
   moveKey,
   ok,
   refuse,
-  removeChapter,
+  removeVariation,
   removeMove,
   setMarks,
   START_KEY,
@@ -27,17 +27,17 @@ import {
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  allChapters,
-  chapterRows,
-  openChapter,
-} from '../../../../test/chapter-list';
+  allVariations,
+  variationRows,
+  openVariation,
+} from '../../../../test/variation-list';
 import { outOfOrder } from '../../../../test/dom-order';
 import { graphOf, LONDON } from '../../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../../i18n/catalogue';
 import {
-  chapterNamesOf,
-  plainChapterTitle,
-} from '../../../server/chapter-names';
+  variationNamesOf,
+  plainVariationTitle,
+} from '../../../server/variation-names';
 import type { NoteOutcome } from '../../repertoire-view';
 import { learningOn, pageTraining } from '../../repertoire-view/test-training';
 import type { EditOutcome } from './actions';
@@ -106,32 +106,32 @@ type Coaching = Partial<
 >;
 
 interface Opening {
-  /** Stay on the chapter list the page opens on (R-275). */
+  /** Stay on the variation list the page opens on (R-275). */
   readonly onList?: boolean;
-  /** The chapter the URL names (`?chapter=`, after an import). */
-  readonly chapterId?: string;
+  /** The variation the URL names (`?variation=`, after an import). */
+  readonly variationId?: string;
 }
 
 /**
- * Renders the screen and, unless `onList` or the URL names a chapter,
- * opens its first chapter from the list as most tests are about a chapter.
+ * Renders the screen and, unless `onList` or the URL names a variation,
+ * opens its first variation from the list as most tests are about a variation.
  */
 function renderScreen(
   graph: RepertoireGraph = GRAPH,
   name = 'Londono sistema',
   coaching: Coaching = {},
-  { onList = false, chapterId }: Opening = {},
+  { onList = false, variationId }: Opening = {},
 ) {
-  mountScreen(graph, name, coaching, chapterId ?? null);
-  const opens = !onList && chapterId === undefined;
-  if (opens && graph.chapters.length > 0) openChapter();
+  mountScreen(graph, name, coaching, variationId ?? null);
+  const opens = !onList && variationId === undefined;
+  if (opens && graph.variations.length > 0) openVariation();
 }
 
 function mountScreen(
   graph: RepertoireGraph,
   name: string,
   coaching: Coaching,
-  chapterId: string | null,
+  variationId: string | null,
 ) {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
@@ -139,8 +139,8 @@ function mountScreen(
         repertoire={{ id: ID, name, side: graph.side, version: 3 }}
         graph={graph}
         notes={{}}
-        names={chapterNamesOf(graph)}
-        chapterId={chapterId}
+        names={variationNamesOf(graph)}
+        variationId={variationId}
         coachNotes={coaching.coachNotes ?? []}
         forkNotes={coaching.forkNotes ?? []}
         training={coaching.training ?? null}
@@ -170,17 +170,17 @@ beforeEach(() => {
 });
 
 describe('RepertoireScreen: browsing', () => {
-  it('names the board after the repertoire and the chapter', () => {
+  it('names the board after the repertoire and the variation', () => {
     renderScreen();
-    const title = plainChapterTitle(GRAPH);
-    // The chapters are named in English (R-180), where the two London
-    // chapters' openings differ, so neither is told apart (R-158).
-    expect(title(must(GRAPH.chapters[1]))).not.toBe(
-      title(must(GRAPH.chapters[0])),
+    const title = plainVariationTitle(GRAPH);
+    // The variations are named in English (R-180), where the two London
+    // variations' openings differ, so neither is told apart (R-158).
+    expect(title(must(GRAPH.variations[1]))).not.toBe(
+      title(must(GRAPH.variations[0])),
     );
     expect(
       screen.getByRole('application', {
-        name: `Chess board, Londono sistema, ${title(must(GRAPH.chapters[0]))}`,
+        name: `Chess board, Londono sistema, ${title(must(GRAPH.variations[0]))}`,
       }),
     ).toBeDefined();
     expect(
@@ -188,7 +188,7 @@ describe('RepertoireScreen: browsing', () => {
     ).toBeDefined();
   });
 
-  it('starts at the chapter root with the intro, back disabled', () => {
+  it('starts at the variation root with the intro, back disabled', () => {
     renderScreen();
     expect(screen.getByText('The London')).toBeDefined();
     expect(screen.getByRole('button', { name: r.nav.back })).toHaveProperty(
@@ -316,7 +316,7 @@ describe('RepertoireScreen: browsing', () => {
     expect(screen.queryByRole('link', { name: 'Review 4' })).toBeNull();
   });
 
-  it('has one filled button in a chapter, Review; Learn chapter is tonal (R-264, R-275)', () => {
+  it('has one filled button in a variation, Review; Learn variation is tonal (R-264, R-275)', () => {
     renderScreen(GRAPH, 'Londono sistema', {
       training: pageTraining(
         {
@@ -334,14 +334,14 @@ describe('RepertoireScreen: browsing', () => {
       control.className.split(/\s+/u).includes('bg-accent'),
     );
     expect(filled.map((control) => control.textContent)).toEqual(['Review 4']);
-    // Both copies of Learn chapter, the bar's and the phone's, are tonal.
-    const learn = screen.getAllByRole('link', { name: 'Learn chapter (9)' });
+    // Both copies of Learn variation, the bar's and the phone's, are tonal.
+    const learn = screen.getAllByRole('link', { name: 'Learn variation (9)' });
     expect(learn).toHaveLength(2);
     for (const link of learn)
       expect(link.className.split(/\s+/u)).toContain('bg-accent-subtle');
   });
 
-  it('places its panel: the summary, the chapter, the moves, Learn chapter below lg, then the coaches’ notes on the move', () => {
+  it('places its panel: the summary, the variation, the moves, Learn variation below lg, then the coaches’ notes on the move', () => {
     renderScreen(GRAPH, 'Londono sistema', {
       training: pageTraining(
         {
@@ -367,7 +367,7 @@ describe('RepertoireScreen: browsing', () => {
         screen.getByRole('heading', { level: 2, name: /^Ch 1\/2 · / }),
         screen.getByRole('button', { name: `1. d4, ${r.moves.hasComment}` }),
         // The bar's copy first, then the one under the move list.
-        screen.getAllByRole('link', { name: 'Learn chapter (9)' })[1] ??
+        screen.getAllByRole('link', { name: 'Learn variation (9)' })[1] ??
           document.body,
         screen.getByRole('list', { name: MESSAGES.coachNote.list }),
       ]),
@@ -375,15 +375,15 @@ describe('RepertoireScreen: browsing', () => {
   });
 
   it('has no summary row in an empty repertoire (spec, Empty repertoire)', () => {
-    renderScreen({ side: 'white', chapters: [], moves: [] }, 'Tuščias', {
+    renderScreen({ side: 'white', variations: [], moves: [] }, 'Tuščias', {
       training: TRAINING,
     });
     expect(screen.queryByText(/learned/u)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Review 4' })).toBeNull();
   });
 
-  it('shows each chapter’s progress in the chapter list and the open chapter’s head while browsing, not in the builder (R-275)', () => {
-    const [first, second] = GRAPH.chapters.map((c) => c.id);
+  it('shows each variation’s progress in the variation list and the open variation’s head while browsing, not in the builder (R-275)', () => {
+    const [first, second] = GRAPH.variations.map((c) => c.id);
     renderScreen(
       GRAPH,
       'Londono sistema',
@@ -403,26 +403,26 @@ describe('RepertoireScreen: browsing', () => {
     );
     expect(screen.getByText('70% learned · 3 due')).toBeDefined();
     expect(screen.getByText('New · 4 moves')).toBeDefined();
-    openChapter(0);
+    openVariation(0);
     expect(screen.getByText('70% learned · 3 due')).toBeDefined();
     expect(screen.queryByText('New · 4 moves')).toBeNull();
     fireEvent.click(screen.getByRole('switch', { name: r.mode.build }));
     expect(screen.queryByText('70% learned · 3 due')).toBeNull();
-    allChapters();
-    expect(chapterRows()).toHaveLength(2);
+    allVariations();
+    expect(variationRows()).toHaveLength(2);
     expect(screen.queryByText('New · 4 moves')).toBeNull();
   });
 
-  it('says the day’s limit once, in the summary, not on a chapter row refused for it (R-269, R-275)', () => {
-    const [first = '', second = ''] = GRAPH.chapters.map((c) => c.id);
-    // The first chapter learned and today's one chapter started.
+  it('says the day’s limit once, in the summary, not on a variation row refused for it (R-269, R-275)', () => {
+    const [first = '', second = ''] = GRAPH.variations.map((c) => c.id);
+    // The first variation learned and today's one variation started.
     const learning = learningOn(GRAPH, {
-      tracked: chapterOwnKeys(GRAPH, first),
+      tracked: variationOwnKeys(GRAPH, first),
       started: 1,
     });
     expect(learning.learnStates).toEqual({
-      [first]: refuse(CHAPTER_REFUSALS.nothingNew),
-      [second]: refuse(CHAPTER_REFUSALS.noneLeftToday),
+      [first]: refuse(VARIATION_REFUSALS.nothingNew),
+      [second]: refuse(VARIATION_REFUSALS.noneLeftToday),
     });
     renderScreen(
       GRAPH,
@@ -436,8 +436,8 @@ describe('RepertoireScreen: browsing', () => {
       },
       { onList: true },
     );
-    const limitWords = MESSAGES.training.chapter.noneLeftToday;
-    const row = chapterRows()[1];
+    const limitWords = MESSAGES.training.variation.noneLeftToday;
+    const row = variationRows()[1];
     if (row === undefined) throw new Error('no second row');
     // The refused row: its standing only, no note of the day's limit.
     expect(row.textContent).not.toContain(limitWords);
@@ -446,32 +446,32 @@ describe('RepertoireScreen: browsing', () => {
       .map((id) => document.getElementById(id)?.textContent ?? '');
     expect(described.join(' ')).not.toContain(limitWords);
     // The summary's one limit line: its desktop line and its phone sentence.
-    const list = screen.getByRole('list', { name: r.chapters.title });
+    const list = screen.getByRole('list', { name: r.variations.title });
     const short = screen.getAllByText(new RegExp(`^${limitWords}\\.`, 'u'));
     expect(short).toHaveLength(1);
     expect(list.contains(short[0] ?? null)).toBe(false);
     expect(
-      screen.getAllByText(/Daily limit reached: 1 chapter a day\./u),
+      screen.getAllByText(/Daily limit reached: 1 variation a day\./u),
     ).toHaveLength(1);
   });
 
-  it('opens on the chapter list with the first chapter’s root on the board (R-275)', () => {
+  it('opens on the variation list with the first variation’s root on the board (R-275)', () => {
     renderScreen(GRAPH, 'Londono sistema', {}, { onList: true });
-    expect(chapterRows()).toHaveLength(2);
+    expect(variationRows()).toHaveLength(2);
     expect(document.querySelector('[data-moves]')).toBeNull();
     expect(screen.queryByText('The London')).toBeNull();
     expect(screen.queryByRole('button', { name: r.nav.forward })).toBeNull();
     // No piece has a square to go to: the board takes no move.
     expect(ground.created.at(-1)?.movable?.dests?.size).toBe(0);
     ground.set.mockClear();
-    openChapter();
+    openVariation();
     const dests = ground.set.mock.calls.at(-1)?.[0].movable?.dests;
     expect(dests?.size ?? 0).toBeGreaterThan(0);
   });
 
-  it('opens the chapter a link names in the chapter view (an import, R-275)', () => {
-    const second = must(GRAPH.chapters[1]).id;
-    renderScreen(GRAPH, 'Londono sistema', {}, { chapterId: second });
+  it('opens the variation a link names in the variation view (an import, R-275)', () => {
+    const second = must(GRAPH.variations[1]).id;
+    renderScreen(GRAPH, 'Londono sistema', {}, { variationId: second });
     expect(
       screen.getByRole('heading', { level: 2, name: /^Ch 2\/2 · / }),
     ).toBeDefined();
@@ -480,18 +480,18 @@ describe('RepertoireScreen: browsing', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('builds the same way: the list, then a chapter, then its moves (R-275)', () => {
+  it('builds the same way: the list, then a variation, then its moves (R-275)', () => {
     renderScreen(GRAPH, 'Londono sistema', {}, { onList: true });
     fireEvent.click(screen.getByRole('switch', { name: r.mode.build }));
-    expect(chapterRows()).toHaveLength(2);
+    expect(variationRows()).toHaveLength(2);
     expect(
-      screen.getAllByRole('button', { name: r.chapters.renameShort }),
+      screen.getAllByRole('button', { name: r.variations.renameShort }),
     ).toHaveLength(2);
     expect(screen.queryByLabelText(MESSAGES.board.moveInput.label)).toBeNull();
     expect(
       screen.queryByRole('button', { name: MESSAGES.board.moveInput.type }),
     ).toBeNull();
-    openChapter(1);
+    openVariation(1);
     expect(
       screen.getByRole('heading', { level: 2, name: /^Ch 2\/2 · / }),
     ).toBeDefined();
@@ -500,7 +500,7 @@ describe('RepertoireScreen: browsing', () => {
     ).toBeDefined();
   });
 
-  it('goes to a move played on the board when the chapter has it', () => {
+  it('goes to a move played on the board when the variation has it', () => {
     renderScreen();
     boardMove('d2', 'd4');
     expect(current()).toBe('d4');
@@ -509,7 +509,7 @@ describe('RepertoireScreen: browsing', () => {
     );
   });
 
-  it('says a move is not in the chapter and puts the piece back', () => {
+  it('says a move is not in the variation and puts the piece back', () => {
     renderScreen();
     ground.set.mockClear();
     boardMove('e2', 'e4');
@@ -545,11 +545,11 @@ describe('RepertoireScreen: browsing', () => {
     expect(field.value).toBe('Ke2');
   });
 
-  it('opens another chapter at its root', () => {
+  it('opens another variation at its root', () => {
     renderScreen();
     fireEvent.click(screen.getByRole('button', { name: r.nav.forward }));
-    allChapters();
-    openChapter(1);
+    allVariations();
+    openVariation(1);
     expect(
       screen.getByRole('heading', { level: 2, name: /^Ch 2\/2 · / }),
     ).toBeDefined();
@@ -563,7 +563,7 @@ describe('RepertoireScreen: browsing', () => {
     const root = '8/1P6/8/8/8/8/8/k6K w - -';
     const base: RepertoireGraph = {
       side: 'white',
-      chapters: [
+      variations: [
         {
           id: 'c1',
           rootKey: root,
@@ -611,8 +611,8 @@ describe('RepertoireScreen: browsing', () => {
 });
 
 describe('RepertoireScreen: an empty repertoire', () => {
-  it('invites the first move or a PGN, with no chapters to choose', async () => {
-    renderScreen({ side: 'black', chapters: [], moves: [] }, 'Taimanovas');
+  it('invites the first move or a PGN, with no variations to choose', async () => {
+    renderScreen({ side: 'black', variations: [], moves: [] }, 'Taimanovas');
     const empty = screen.getByText(r.panel.emptyBuild).parentElement;
     if (empty === null) throw new Error('no empty state');
     // The same words as the header's "Add from PGN": one action, one name.
@@ -625,7 +625,7 @@ describe('RepertoireScreen: an empty repertoire', () => {
       screen.getByRole('application', { name: 'Chess board, Taimanovas' }),
     ).toBeDefined();
     expect(
-      screen.queryByRole('button', { name: /Chapter [0-9]+ of/ }),
+      screen.queryByRole('button', { name: /Variation [0-9]+ of/ }),
     ).toBeNull();
     await waitFor(() => {
       expect(ground.created.at(-1)?.orientation).toBe('black');
@@ -643,7 +643,7 @@ function savedAs(
     ok: true,
     graph: result.value,
     version,
-    names: chapterNamesOf(result.value),
+    names: variationNamesOf(result.value),
   };
 }
 
@@ -688,12 +688,12 @@ describe('RepertoireScreen: builder mode', () => {
     expect(row().queryByText(/^A40 · /u)).toBeNull();
   });
 
-  it('keeps the desktop bar its Edit height on the chapter list, which has no builder row, so the board does not resize (R-275)', () => {
+  it('keeps the desktop bar its Edit height on the variation list, which has no builder row, so the board does not resize (R-275)', () => {
     building();
     const main = screen.getByRole('main');
     expect(main.hasAttribute('data-building')).toBe(true);
     expect(main.hasAttribute('data-builder')).toBe(true);
-    allChapters();
+    allVariations();
     expect(main.hasAttribute('data-building')).toBe(true);
     expect(main.hasAttribute('data-builder')).toBe(false);
     expect(document.querySelector('[data-builder-room]')).not.toBeNull();
@@ -702,7 +702,7 @@ describe('RepertoireScreen: builder mode', () => {
     expect(document.querySelector('[data-builder-room]')).toBeNull();
   });
 
-  it('saves a move the chapter does not have, from the current position', async () => {
+  it('saves a move the variation does not have, from the current position', async () => {
     const afterD4 = must(GRAPH.moves[0]).to;
     server.edit.mockResolvedValue(savedAs(addMove(GRAPH, 'c1', afterD4, 'e5')));
     building();
@@ -712,7 +712,7 @@ describe('RepertoireScreen: builder mode', () => {
     expect(server.edit).toHaveBeenCalledWith({
       repertoireId: ID,
       version: 3,
-      op: { kind: 'addMove', chapterId: 'c1', from: afterD4, san: 'e5' },
+      op: { kind: 'addMove', variationId: 'c1', from: afterD4, san: 'e5' },
     });
     expect(ground.set.mock.calls.map(([config]) => config.fen)).not.toContain(
       fenOf(afterD4),
@@ -738,7 +738,7 @@ describe('RepertoireScreen: builder mode', () => {
     });
   });
 
-  it('goes to a move the chapter already has without saving', () => {
+  it('goes to a move the variation already has without saving', () => {
     building();
     boardMove('d2', 'd4');
     expect(current()).toBe('d4');
@@ -808,7 +808,7 @@ describe('RepertoireScreen: builder mode', () => {
     expect(server.edit).toHaveBeenCalledWith({
       repertoireId: ID,
       version: 3,
-      op: { kind: 'removeMove', chapterId: 'c1', from: START_KEY, san: 'd4' },
+      op: { kind: 'removeMove', variationId: 'c1', from: START_KEY, san: 'd4' },
     });
     expect(await screen.findByText(b.removeDone)).toBeDefined();
     expect(current()).toBeUndefined();
@@ -840,7 +840,7 @@ describe('RepertoireScreen: builder mode', () => {
       version: 3,
       op: {
         kind: 'setMarks',
-        chapterId: 'c1',
+        variationId: 'c1',
         from: START_KEY,
         san: 'd4',
         marks,
@@ -885,45 +885,45 @@ describe('RepertoireScreen: builder mode', () => {
     });
   });
 
-  it('adds a chapter and opens it', async () => {
+  it('adds a variation and opens it', async () => {
     server.edit.mockResolvedValue({
       ok: true,
-      graph: addChapter(GRAPH, START_KEY).graph,
+      graph: addVariation(GRAPH, START_KEY).graph,
       version: 4,
-      names: chapterNamesOf(GRAPH),
+      names: variationNamesOf(GRAPH),
     });
     building();
-    allChapters();
-    fireEvent.click(named(r.chapters.add));
+    allVariations();
+    fireEvent.click(named(r.variations.add));
     expect(server.edit).toHaveBeenCalledWith({
       repertoireId: ID,
       version: 3,
-      op: { kind: 'addChapter' },
+      op: { kind: 'addVariation' },
     });
     const heading = await screen.findByRole('heading', {
       level: 2,
       name: /^Ch 3\/3 · /,
     });
     expect(screen.getByText(b.playFirst)).toBeDefined();
-    // Add chapter went with the list: focus lands on the new chapter.
+    // Add variation went with the list: focus lands on the new variation.
     await waitFor(() => {
       expect(document.activeElement).toBe(heading);
     });
   });
 });
 
-describe('RepertoireScreen: deleting the last chapter from the list', () => {
+describe('RepertoireScreen: deleting the last variation from the list', () => {
   it('shows the first-move builder and puts focus on it, not on the page', async () => {
     const one = graphOf('1. d4 *');
-    server.edit.mockResolvedValue(savedAs(removeChapter(one, 'c1')));
+    server.edit.mockResolvedValue(savedAs(removeVariation(one, 'c1')));
     renderScreen(one, 'Vienas', {}, { onList: true });
     fireEvent.click(modeSwitch());
-    fireEvent.click(named(r.chapters.deleteShort));
+    fireEvent.click(named(r.variations.deleteShort));
     const confirmation = within(
-      screen.getByText(/^Delete chapter /u).parentElement ?? document.body,
+      screen.getByText(/^Delete variation /u).parentElement ?? document.body,
     );
     fireEvent.click(
-      confirmation.getByRole('button', { name: r.chapters.deleteConfirm }),
+      confirmation.getByRole('button', { name: r.variations.deleteConfirm }),
     );
     const empty = await screen.findByText(r.panel.emptyBuild);
     await waitFor(() => {
@@ -934,9 +934,9 @@ describe('RepertoireScreen: deleting the last chapter from the list', () => {
 });
 
 describe('RepertoireScreen: the first move of an empty repertoire (R-111)', () => {
-  it('starts chapter one with the first move, in one save', async () => {
-    const empty: RepertoireGraph = { side: 'white', chapters: [], moves: [] };
-    const started = addChapter(empty, START_KEY).graph;
+  it('starts variation one with the first move, in one save', async () => {
+    const empty: RepertoireGraph = { side: 'white', variations: [], moves: [] };
+    const started = addVariation(empty, START_KEY).graph;
     server.edit.mockResolvedValue(
       savedAs(addMove(started, 'c1', START_KEY, 'd4'), 2),
     );
@@ -947,7 +947,7 @@ describe('RepertoireScreen: the first move of an empty repertoire (R-111)', () =
     expect(server.edit).toHaveBeenCalledWith({
       repertoireId: ID,
       version: 3,
-      op: { kind: 'addMove', chapterId: null, from: START_KEY, san: 'd4' },
+      op: { kind: 'addMove', variationId: null, from: START_KEY, san: 'd4' },
     });
     expect(
       await screen.findByRole('heading', { level: 2, name: /^Ch 1\/1 · / }),
@@ -956,7 +956,7 @@ describe('RepertoireScreen: the first move of an empty repertoire (R-111)', () =
   });
 
   it('offers Add from PGN and the builder from browse mode, and nothing to train or download', () => {
-    renderScreen({ side: 'white', chapters: [], moves: [] }, 'Naujas');
+    renderScreen({ side: 'white', variations: [], moves: [] }, 'Naujas');
     fireEvent.click(modeSwitch());
     const empty = screen.getByText(r.panel.emptyBrowse).parentElement;
     if (empty === null) throw new Error('no empty state');
@@ -968,7 +968,7 @@ describe('RepertoireScreen: the first move of an empty repertoire (R-111)', () =
     expect(
       within(empty).getByRole('button', { name: r.mode.toBuild }).textContent,
     ).toBe('Start building');
-    expect(screen.queryByText(/Learn chapter/u)).toBeNull();
+    expect(screen.queryByText(/Learn variation/u)).toBeNull();
     expect(
       screen.queryByRole('button', { name: /^(Review|Learn) / }),
     ).toBeNull();

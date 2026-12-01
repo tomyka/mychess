@@ -16,7 +16,7 @@ import {
   type Side,
 } from './graph';
 import { mergeInto } from './merge';
-import { chapterWalks, lines, mainLine } from './walk';
+import { variationWalks, lines, mainLine } from './walk';
 
 const graphOf = (text: string, side: Side = 'white') =>
   imported(text, side).graph;
@@ -37,7 +37,7 @@ describe('mergeInto (R-101)', () => {
   // keep their header names and numbers.
   const unnamed = (moves: string) => `${AFTER_E4_E5_TAG}\n\n${moves}`;
 
-  it('adds the imported games as new chapters after the existing ones', () => {
+  it('adds the imported games as new variations after the existing ones', () => {
     const existing = graphOf(
       '[Event "Italian"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 *',
       'black',
@@ -49,20 +49,20 @@ describe('mergeInto (R-101)', () => {
     );
     expect(skipped).toEqual([]);
     expect(graph.side).toBe('black');
-    expect(graph.chapters.map((c) => c.id)).toEqual(['c1', 'c2']);
-    expect(graph.chapters[0]).toBe(existing.chapters[0]);
+    expect(graph.variations.map((c) => c.id)).toEqual(['c1', 'c2']);
+    expect(graph.variations[0]).toBe(existing.variations[0]);
     expect(lines(graph, 'c2').map((l) => l.map((m) => m.san))).toEqual([
       ['e4', 'e5', 'Nf3', 'Nc6', 'd4'],
     ]);
   });
 
-  it('merges positions: a shared move is stored once and gains the new chapter', () => {
+  it('merges positions: a shared move is stored once and gains the new variation', () => {
     const existing = graphOf('1. e4 e5 2. Nf3 *');
     const { graph } = merged(existing, '1. e4 e5 2. Nf3 Nc6 *');
     const e4 = must(graph.moves.find((m) => m.san === 'e4'));
-    expect(e4.chapters).toEqual(['c1', 'c2']);
+    expect(e4.variations).toEqual(['c1', 'c2']);
     expect(graph.moves).toHaveLength(4);
-    expect(must(graph.moves.at(-1)).chapters).toEqual(['c2']);
+    expect(must(graph.moves.at(-1)).variations).toEqual(['c2']);
   });
 
   it('merges a transposition into the existing position', () => {
@@ -118,8 +118,8 @@ describe('mergeInto (R-101)', () => {
     ]);
     expect(r.graph.moves.some((m) => m.san === 'Nf6')).toBe(false);
     expect(r.graph.moves.some((m) => m.san === 'd3')).toBe(false);
-    // Game A kept only 1. e4 e5, already there, so game B is the one chapter (R-117).
-    expect(r.graph.chapters.map((c) => c.id)).toEqual(['c1', 'c2']);
+    // Game A kept only 1. e4 e5, already there, so game B is the one variation (R-117).
+    expect(r.graph.variations.map((c) => c.id)).toEqual(['c1', 'c2']);
     expect(lines(r.graph, 'c2').map((l) => l.map((m) => m.san))).toEqual([
       ['e4', 'c5', 'Nf3'],
     ]);
@@ -145,14 +145,14 @@ describe('mergeInto (R-101)', () => {
     ]);
   });
 
-  it('adds no chapter for a game none of whose moves fit', () => {
+  it('adds no variation for a game none of whose moves fit', () => {
     const existing = graphOf('1. e4 *');
     const r = merged(existing, '1. d4 d5 *');
-    expect(r.graph.chapters.map((c) => c.id)).toEqual(['c1']);
+    expect(r.graph.variations.map((c) => c.id)).toEqual(['c1']);
     expect(r.graph.moves).toEqual(existing.moves);
   });
 
-  it('adds no chapter for a game whose kept moves are all there already (R-117)', () => {
+  it('adds no variation for a game whose kept moves are all there already (R-117)', () => {
     // 1... a6 is a second answer; 1. e4 is there, so nothing is new.
     const existing = graphOf('1. e4 c5 *', 'black');
     const r = merged(existing, '1. e4 a6 *', 'black');
@@ -162,7 +162,7 @@ describe('mergeInto (R-101)', () => {
     expect(r.graph).toEqual(existing);
   });
 
-  it('adds no chapter for a game the repertoire already has, and takes nothing from it (R-117)', () => {
+  it('adds no variation for a game the repertoire already has, and takes nothing from it (R-117)', () => {
     const existing = graphOf('1. e4 { Mine } e5 2. Nf3 *');
     const r = merged(existing, '1. e4 { Theirs [%cal Gd2d4] } e5 *');
     expect(r.skipped).toEqual([]);
@@ -181,9 +181,9 @@ describe('mergeInto (R-101)', () => {
     expect(r.added).toEqual(NOTHING_TO_ADD);
   });
 
-  it('counts what the merge adds and names its first new chapter (R-101)', () => {
+  it('counts what the merge adds and names its first new variation (R-101)', () => {
     const existing = graphOf('1. d4 d5 2. Bf4 *\n\n1. d4 Nf6 2. Bf4 *');
-    expect(existing.chapters).toHaveLength(2);
+    expect(existing.variations).toHaveLength(2);
     const r = merged(
       existing,
       '1. d4 d5 2. Bf4 c5 3. e3 *\n\n1. d4 e6 2. Bf4 *',
@@ -191,9 +191,9 @@ describe('mergeInto (R-101)', () => {
     expect(r.added).toEqual({
       ok: true,
       value: {
-        chapters: 2,
+        variations: 2,
         moves: 4,
-        firstChapterId: 'c3',
+        firstVariationId: 'c3',
         annotations: [],
       },
     });
@@ -210,59 +210,59 @@ describe('mergeInto (R-101)', () => {
         unnamed('2. a3 a6 3. h3 *'),
       ].join('\n\n'),
     );
-    expect(r.graph.chapters.map((c) => [c.id, c.nameSource])).toEqual([
+    expect(r.graph.variations.map((c) => [c.id, c.nameSource])).toEqual([
       ['c1', { kind: 'index', number: 1 }],
       ['c2', { kind: 'header', name: 'Mine' }],
       ['c3', { kind: 'index', number: 3 }],
     ]);
     const a3 = must(r.graph.moves.find((m) => m.san === 'a3'));
-    expect(a3.chapters).toEqual(['c1', 'c2', 'c3']);
+    expect(a3.variations).toEqual(['c1', 'c2', 'c3']);
   });
 
   it('judges a game by the repertoire and the games before it in the file (R-122)', () => {
     // Game 2 is within game 1: new to the repertoire, but not beyond game 1.
     const existing = graphOf('1. d4 d5 *', 'black');
     const r = merged(existing, '1. e4 e5 2. Nf3 *\n\n1. e4 e5 *', 'black');
-    expect(r.graph.chapters.map((c) => c.id)).toEqual(['c1', 'c2']);
+    expect(r.graph.variations.map((c) => c.id)).toEqual(['c1', 'c2']);
     expect(lines(r.graph, 'c2').map((l) => l.map((m) => m.san))).toEqual([
       ['e4', 'e5', 'Nf3'],
     ]);
     expect(r.added).toEqual({
       ok: true,
       value: {
-        chapters: 1,
+        variations: 1,
         moves: 3,
-        firstChapterId: 'c2',
+        firstVariationId: 'c2',
         annotations: [],
       },
     });
   });
 
-  it('adds one chapter for two identical new games (R-122)', () => {
+  it('adds one variation for two identical new games (R-122)', () => {
     const existing = graphOf('1. d4 d5 *', 'black');
     const r = merged(
       existing,
       '1. e4 c5 2. Nf3 d6 *\n\n1. e4 c5 2. Nf3 d6 *',
       'black',
     );
-    expect(r.graph.chapters.map((c) => c.id)).toEqual(['c1', 'c2']);
+    expect(r.graph.variations.map((c) => c.id)).toEqual(['c1', 'c2']);
     expect(r.graph.moves).toHaveLength(6);
     expect(r.skipped).toEqual([]);
   });
 
-  it('adds one chapter for a game and a shorter copy after it (R-122)', () => {
+  it('adds one variation for a game and a shorter copy after it (R-122)', () => {
     const existing = graphOf('1. d4 d5 *', 'black');
     const r = merged(existing, '1. e4 c5 2. Nf3 d6 *\n\n1. e4 c5 *', 'black');
-    expect(r.graph.chapters.map((c) => c.id)).toEqual(['c1', 'c2']);
-    expect(must(r.graph.moves.find((m) => m.san === 'c5')).chapters).toEqual([
+    expect(r.graph.variations.map((c) => c.id)).toEqual(['c1', 'c2']);
+    expect(must(r.graph.moves.find((m) => m.san === 'c5')).variations).toEqual([
       'c2',
     ]);
   });
 
-  it('adds a chapter for a longer game after a shorter one: it adds moves beyond it (R-122)', () => {
+  it('adds a variation for a longer game after a shorter one: it adds moves beyond it (R-122)', () => {
     const existing = graphOf('1. d4 d5 *', 'black');
     const r = merged(existing, '1. e4 c5 *\n\n1. e4 c5 2. Nf3 d6 *', 'black');
-    expect(r.graph.chapters.map((c) => c.id)).toEqual(['c1', 'c2', 'c3']);
+    expect(r.graph.variations.map((c) => c.id)).toEqual(['c1', 'c2', 'c3']);
   });
 
   it('leaves out what only a refused move reached, but not a position a kept move reaches', () => {
@@ -324,50 +324,50 @@ describe('mergeInto (R-101)', () => {
     ]);
   });
 
-  it('numbers imported untitled chapters after the existing chapters', () => {
+  it('numbers imported untitled variations after the existing variations', () => {
     const existing = graphOf(unnamed('2. a3 *'));
     const { graph } = merged(existing, unnamed('2. a3 a6 3. h3 *'));
-    expect(graph.chapters.map((c) => c.nameSource)).toEqual([
+    expect(graph.variations.map((c) => c.nameSource)).toEqual([
       { kind: 'index', number: 1 },
       { kind: 'index', number: 2 },
     ]);
   });
 
-  it('numbers past every number in use, not the chapter count', () => {
+  it('numbers past every number in use, not the variation count', () => {
     const existing: RepertoireGraph = {
       ...graphOf(unnamed('2. a3 *')),
-      chapters: [
+      variations: [
         {
-          ...must(graphOf(unnamed('2. a3 *')).chapters[0]),
+          ...must(graphOf(unnamed('2. a3 *')).variations[0]),
           nameSource: { kind: 'index', number: 5 },
         },
       ],
     };
     const { graph } = merged(existing, unnamed('2. a3 a6 *'));
-    expect(graph.chapters.map((c) => c.nameSource)).toEqual([
+    expect(graph.variations.map((c) => c.nameSource)).toEqual([
       { kind: 'index', number: 5 },
       { kind: 'index', number: 6 },
     ]);
   });
 
-  it('keeps a header name and names an added chapter by its merged main line', () => {
+  it('keeps a header name and names an added variation by its merged main line', () => {
     const { graph } = merged(
       graphOf('1. e4 e5 2. Nf3 *', 'black'),
       `[Event "Mine"]\n${AFTER_E4_E5_TAG}\n\n2. a3 *\n\n[Event "Bishop"]\n\n1. e4 e5 2. Bc4 *`,
       'black',
     );
-    expect(graph.chapters.map((c) => c.nameSource)).toEqual([
+    expect(graph.variations.map((c) => c.nameSource)).toEqual([
       { kind: 'eco', eco: 'C40' },
       { kind: 'header', name: 'Mine' },
       { kind: 'eco', eco: 'C23' },
     ]);
-    // For White, 2. Bc4 is a second answer, so that chapter's main line is
+    // For White, 2. Bc4 is a second answer, so that variation's main line is
     // only 1. e4 e5; its 1... c5 2. Nf3 is what it adds.
     const white = merged(
       graphOf('1. e4 e5 2. Nf3 *'),
       '1. e4 e5 (1... c5 2. Nf3) 2. Bc4 *',
     );
-    expect(white.graph.chapters.map((c) => c.nameSource)).toEqual([
+    expect(white.graph.variations.map((c) => c.nameSource)).toEqual([
       { kind: 'eco', eco: 'C40' },
       { kind: 'eco', eco: 'C20' },
     ]);
@@ -389,8 +389,8 @@ describe('mergeInto (R-101)', () => {
     expect(JSON.stringify(existing)).toBe(before);
   });
 
-  it('starts an imported chapter from its own root, numbering moves from it', () => {
-    // After 1. e4, Black to move: the chapter's first half-move is Black's,
+  it('starts an imported variation from its own root, numbering moves from it', () => {
+    // After 1. e4, Black to move: the variation's first half-move is Black's,
     // so White's 2. Bc4 is move 2, as export would number it.
     const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
     const existing = graphOf('1. e4 e5 2. Nf3 *');
@@ -398,7 +398,7 @@ describe('mergeInto (R-101)', () => {
       existing,
       `[FEN "${fen}"]\n\n1... e5 (1... c5 2. Nf3) 2. Bc4 *`,
     );
-    const added = must(r.graph.chapters[1]);
+    const added = must(r.graph.variations[1]);
     expect(added.rootKey).toBe(must(existing.moves[0]).to);
     expect(added.rootKey).not.toBe(START);
     expect(r.skipped).toEqual([
@@ -438,13 +438,13 @@ describe('mergeInto: properties', () => {
       .join('\n\n');
   const games = fc.array(line, { minLength: 1, maxLength: 3 });
 
-  /** Every chapter's moves are exactly the moves its root reaches. */
+  /** Every variation's moves are exactly the moves its root reaches. */
   const reachable = (graph: RepertoireGraph): boolean => {
-    const walks = chapterWalks(graph);
-    return graph.chapters.every((c) => {
+    const walks = variationWalks(graph);
+    return graph.variations.every((c) => {
       const walked = new Set(walks(c.id).moves());
       return graph.moves.every(
-        (m) => m.chapters.includes(c.id) === walked.has(m),
+        (m) => m.variations.includes(c.id) === walked.has(m),
       );
     });
   };
@@ -511,7 +511,7 @@ describe('mergeInto: properties', () => {
     }).not.toThrow();
   });
 
-  it('adds a chapter only with a move the repertoire and the games before it lacked (R-117, R-122)', () => {
+  it('adds a variation only with a move the repertoire and the games before it lacked (R-117, R-122)', () => {
     expect(() => {
       fc.assert(
         fc.property(
@@ -523,13 +523,14 @@ describe('mergeInto: properties', () => {
             const r = mergeInto(existing, imported(pgnOf(b), side));
             if (!r.ok) return false;
             const before = keysOf(existing);
-            const added = r.value.graph.chapters.slice(
-              existing.chapters.length,
+            const added = r.value.graph.variations.slice(
+              existing.variations.length,
             );
             return added.every((c) =>
               r.value.graph.moves.some(
                 (m) =>
-                  m.chapters[0] === c.id && !before.has(moveKey(m.from, m.san)),
+                  m.variations[0] === c.id &&
+                  !before.has(moveKey(m.from, m.san)),
               ),
             );
           },
@@ -578,10 +579,10 @@ describe('mergeInto: comments and NAGs on moves already there (R-176)', () => {
   const moveOf = (graph: RepertoireGraph, san: string) =>
     must(graph.moves.find((m) => m.san === san));
 
-  it('adds the comments and NAGs of a game the repertoire already has, without a chapter', () => {
+  it('adds the comments and NAGs of a game the repertoire already has, without a variation', () => {
     const existing = graphOf('1. d4 Nf6 2. c4 e6 *');
     const r = merged(existing, '1. d4 Nf6 2. c4 $1 { Space } e6 $14 *');
-    expect(r.graph.chapters).toEqual(existing.chapters);
+    expect(r.graph.variations).toEqual(existing.variations);
     expect(r.graph.moves).toHaveLength(existing.moves.length);
     expect([moveOf(r.graph, 'c4').comment, moveOf(r.graph, 'c4').nags]).toEqual(
       ['Space', [1]],
@@ -591,9 +592,9 @@ describe('mergeInto: comments and NAGs on moves already there (R-176)', () => {
     expect(r.added).toEqual({
       ok: true,
       value: {
-        chapters: 0,
+        variations: 0,
         moves: 0,
-        firstChapterId: null,
+        firstVariationId: null,
         annotations: [
           {
             from: moveOf(existing, 'c4').from,
@@ -642,7 +643,7 @@ describe('mergeInto: comments and NAGs on moves already there (R-176)', () => {
     expect(r.added).toEqual(NOTHING_TO_ADD);
   });
 
-  it('lists the annotations a new chapter adds to shared moves, not those of its new moves', () => {
+  it('lists the annotations a new variation adds to shared moves, not those of its new moves', () => {
     const existing = graphOf('1. d4 d5 *', 'black');
     const r = merged(
       existing,

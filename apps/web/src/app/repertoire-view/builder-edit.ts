@@ -4,7 +4,7 @@
 // server. Internal to the builder (use-repertoire-builder.tsx).
 import type { EditOp, RepertoireGraph, RepertoireMove } from '@mychess/chess';
 import type { ActionDispatch } from 'react';
-import type { ChapterNames } from '../../lib/chapter-label';
+import type { VariationNames } from '../../lib/variation-label';
 import type { FieldOutcome } from './field-save';
 import { SAVING, type ScreenAction, type ScreenMessage } from './screen-state';
 
@@ -16,7 +16,7 @@ interface BuilderEdit {
 
 /**
  * What the owner's save came to: the saved graph, its version and what
- * titles its chapters (R-158), or a catalogue key and the limit it names
+ * titles its variations (R-158), or a catalogue key and the limit it names
  * when it is one (R-162).
  */
 export type BuilderSaved =
@@ -24,7 +24,7 @@ export type BuilderSaved =
       readonly ok: true;
       readonly graph: RepertoireGraph;
       readonly version: number;
-      readonly names: ChapterNames;
+      readonly names: VariationNames;
     }
   | {
       readonly ok: false;
@@ -37,7 +37,7 @@ export type BuilderSave = (edit: BuilderEdit) => Promise<BuilderSaved>;
 
 /** Where the screen goes once an edit is saved. */
 interface Placement {
-  readonly chapterId?: string | null;
+  readonly variationId?: string | null;
   readonly path?: readonly RepertoireMove[];
   readonly message?: ScreenMessage;
 }
@@ -80,13 +80,13 @@ function refuser(dispatch: Dispatch) {
 
 /**
  * Sends one edit through `save` with the screen's `version` and lands its
- * outcome: the new graph and what titles its chapters, or the refusal.
+ * outcome: the new graph and what titles its variations, or the refusal.
  */
 export function editor(
   save: BuilderSave,
   version: number,
   dispatch: Dispatch,
-  onNames: (names: ChapterNames) => void,
+  onNames: (names: VariationNames) => void,
 ): Edit {
   const refuse = refuser(dispatch);
   return async (op, { place, field = false } = {}) => {

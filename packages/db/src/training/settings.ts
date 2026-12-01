@@ -1,7 +1,7 @@
 /**
  * A player's training settings (R-62, R-205, R-238, R-269): the session
- * size, the default chapters a day and the arrows on their account (S6
- * decision 8), and each repertoire's own chapters a day. One read for
+ * size, the default variations a day and the arrows on their account (S6
+ * decision 8), and each repertoire's own variations a day. One read for
  * Settings and one atomic save; the acting player is always the session
  * account.
  */
@@ -31,7 +31,7 @@ export async function accountSettings(
   const [row] = await db
     .select({
       sessionSize: accounts.sessionSize,
-      chaptersPerDay: accounts.chaptersPerDay,
+      variationsPerDay: accounts.variationsPerDay,
       learnArrows: accounts.learnArrows,
     })
     .from(accounts)
@@ -42,15 +42,15 @@ export async function accountSettings(
 }
 
 const numberRowsSchema = z.array(
-  z.object({ repertoireId: z.string(), chaptersPerDay: z.number().int() }),
+  z.object({ repertoireId: z.string(), variationsPerDay: z.number().int() }),
 );
 
 /**
- * The player's own chapters a day for those of `trained` they set one for
+ * The player's own variations a day for those of `trained` they set one for
  * (R-238, R-269). For the snapshot and the read below, which have read
  * what the player trains already; not exported from the package index.
  */
-export async function ownChaptersPerDay(
+export async function ownVariationsPerDay(
   db: Executor,
   playerId: string,
   trained: ReadonlySet<string>,
@@ -59,7 +59,7 @@ export async function ownChaptersPerDay(
     await db
       .select({
         repertoireId: repertoireTrainingSettings.repertoireId,
-        chaptersPerDay: repertoireTrainingSettings.chaptersPerDay,
+        variationsPerDay: repertoireTrainingSettings.variationsPerDay,
       })
       .from(repertoireTrainingSettings)
       .where(eq(repertoireTrainingSettings.playerId, playerId)),
@@ -67,11 +67,11 @@ export async function ownChaptersPerDay(
   return new Map(
     rows
       .filter((r) => trained.has(r.repertoireId))
-      .map((r) => [r.repertoireId, r.chaptersPerDay]),
+      .map((r) => [r.repertoireId, r.variationsPerDay]),
   );
 }
 
-/** A repertoire the player trains, as Settings lists its own chapters a day (R-238, R-269). */
+/** A repertoire the player trains, as Settings lists its own variations a day (R-238, R-269). */
 export interface SettingsRepertoire {
   readonly id: string;
   readonly name: string;
@@ -79,7 +79,7 @@ export interface SettingsRepertoire {
   /** Its assignment is paused (R-46): listed all the same. */
   readonly paused: boolean;
   /** Its own number, or null for the player's default. */
-  readonly chaptersPerDay: number | null;
+  readonly variationsPerDay: number | null;
 }
 
 /** The player's training settings as Settings shows them. */
@@ -91,7 +91,7 @@ export interface TrainingSettingsView {
 
 /**
  * The player's settings and every repertoire they train, own and assigned,
- * paused ones too, in learn order (R-145), each with its own chapters a
+ * paused ones too, in learn order (R-145), each with its own variations a
  * day or null (R-238, R-269). One snapshot; no graph or Review is read.
  */
 export function trainingSettings(
@@ -100,7 +100,7 @@ export function trainingSettings(
 ): Promise<TrainingSettingsView> {
   return db.transaction(async (tx) => {
     const trained = await trainedRepertoireRows(tx, playerId);
-    const own = await ownChaptersPerDay(
+    const own = await ownVariationsPerDay(
       tx,
       playerId,
       new Set(trained.map((r) => r.id)),
@@ -112,7 +112,7 @@ export function trainingSettings(
         name,
         side,
         paused: !active,
-        chaptersPerDay: own.get(id) ?? null,
+        variationsPerDay: own.get(id) ?? null,
       })),
     };
   }, REPEATABLE_READ);
@@ -122,10 +122,10 @@ export function trainingSettings(
 async function writeNumber(
   tx: Executor,
   row: { playerId: string; repertoireId: string; now: Date },
-  chaptersPerDay: number | null,
+  variationsPerDay: number | null,
 ): Promise<void> {
   const { playerId, repertoireId, now } = row;
-  if (chaptersPerDay === null) {
+  if (variationsPerDay === null) {
     await tx
       .delete(repertoireTrainingSettings)
       .where(
@@ -138,13 +138,13 @@ async function writeNumber(
   }
   await tx
     .insert(repertoireTrainingSettings)
-    .values({ playerId, repertoireId, chaptersPerDay, updatedAt: now })
+    .values({ playerId, repertoireId, variationsPerDay, updatedAt: now })
     .onConflictDoUpdate({
       target: [
         repertoireTrainingSettings.playerId,
         repertoireTrainingSettings.repertoireId,
       ],
-      set: { chaptersPerDay, updatedAt: now },
+      set: { variationsPerDay, updatedAt: now },
     });
 }
 
@@ -166,7 +166,7 @@ export async function saveTrainingSettings(
       .update(accounts)
       .set({
         sessionSize: settings.sessionSize,
-        chaptersPerDay: settings.chaptersPerDay,
+        variationsPerDay: settings.variationsPerDay,
         learnArrows: settings.learnArrows,
         updatedAt: now,
       })
@@ -174,9 +174,12 @@ export async function saveTrainingSettings(
     const trained = new Set(
       (await trainedRepertoireRows(tx, playerId)).map((r) => r.id),
     );
-    for (const [repertoireId, chaptersPerDay] of settings.ownChaptersPerDay) {
+    for (const [
+      repertoireId,
+      variationsPerDay,
+    ] of settings.ownVariationsPerDay) {
       if (!trained.has(repertoireId)) continue;
-      await writeNumber(tx, { playerId, repertoireId, now }, chaptersPerDay);
+      await writeNumber(tx, { playerId, repertoireId, now }, variationsPerDay);
     }
   });
 }

@@ -8,7 +8,7 @@ import { importPgn, type ImportedRepertoire } from './import-pgn';
 export const START = positionKey(DEFAULT_POSITION);
 
 /**
- * A PGN tag starting a game after 1. e4 e5, so its chapter is never
+ * A PGN tag starting a game after 1. e4 e5, so its variation is never
  * classified: every line from the standard start reaches a named line
  * (R-216), so tests of the header and number fallbacks start here. White
  * moves next, so its moves begin with `2.`.

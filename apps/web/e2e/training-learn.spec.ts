@@ -4,9 +4,9 @@
 // the Italian is his own import (an assigned one trains the same way, S5),
 // and "the next day" is his Reviews made due in the database
 // (support/training-db.ts), as the suite has no clock to move. #330
-// (plan Task 19) and #425: learning starts from a chapter only (R-272),
+// (plan Task 19) and #425: learning starts from a variation only (R-272),
 // moves learned but not yet sent not taught again (decision 2), and the
-// day's chapters used (decision 11, R-269).
+// day's variations used (decision 11, R-269).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { en, test } from './support/journey';
 import { allDue, loggedResults, storedReviews } from './support/training-db';
@@ -22,9 +22,9 @@ import {
 } from './support/training';
 import {
   chip,
-  chooseChapterAt,
+  chooseVariationAt,
   limitNotice,
-  openChapters,
+  openVariations,
 } from './support/repertoires';
 import {
   arrow,
@@ -32,7 +32,7 @@ import {
   italian,
   learnPianissimo,
   rokasWithItalian,
-  startChapter,
+  startVariation,
   stat,
   trainLink,
 } from './support/training-cast';
@@ -162,10 +162,10 @@ test('U1-M1-4: the Two Knights after the Pianissimo teaches only its own new mov
   const drill: Drill = { page, messages: en, books: [italian], isMobile };
   await learnPianissimo(drill);
   await openItalian(page);
-  // The Two Knights, the second chapter, has two new moves, 4.d3 and
+  // The Two Knights, the second variation, has two new moves, 4.d3 and
   // 5.c3. From 5...d6 on it is the Pianissimo's position, already
   // learned, so not taught again.
-  await startChapter(page, 1, 2);
+  await startVariation(page, 1, 2);
   const asked = await drillToDone(drill);
   test.info().annotations.push({
     type: 'U1-M1-4',
@@ -207,23 +207,23 @@ const taughtSans = (asked: readonly Asked[]): Set<string> =>
   );
 
 test(
-  'R-272: learning starts at chapter scope only: a chapter’s one learn link is Learn chapter, and it teaches only that chapter',
+  'R-272: learning starts at variation scope only: a variation’s one learn link is Learn variation, and it teaches only that variation',
   { tag: '@mobile' },
   async ({ page, request, isMobile }) => {
     test.setTimeout(180_000);
     const email = await rokasWithItalian(page, request);
     const drill: Drill = { page, messages: en, books: [italian], isMobile };
     await openItalian(page);
-    // The chapter list offers no learning; the summary has no Learn today.
-    await openChapters(page);
+    // The variation list offers no learning; the summary has no Learn today.
+    await openVariations(page);
     await expect(learnLinks(page)).toHaveCount(0);
     // In the Pianissimo, on its last move, the one learn link is Learn
-    // chapter (no Learn this line), and it teaches its eight moves alone.
-    await chooseChapterAt(page, 0);
+    // variation (no Learn this line), and it teaches its eight moves alone.
+    await chooseVariationAt(page, 0);
     await chip(page, '8... Ba7').click();
     await expect(learnLinks(page)).toHaveCount(1);
     await trainLink(page, en, 'learn', 8).click();
-    await expect(page).toHaveURL(/\/training\?mode=learn&r=.+&chapter=.+$/);
+    await expect(page).toHaveURL(/\/training\?mode=learn&r=.+&variation=.+$/);
     await expectCounter(page, 0, 8);
     const asked = await drillToDone(drill);
     expect(taughtSans(asked)).toEqual(new Set(PIANISSIMO));
@@ -242,12 +242,12 @@ const learnLinks = (page: Page): Locator =>
   page.getByRole('link', { name: /^Learn/ });
 
 /**
- * On the Italian's page: learns the Two Knights, its second chapter, with
- * Learn chapter; what was asked.
+ * On the Italian's page: learns the Two Knights, its second variation, with
+ * Learn variation; what was asked.
  */
 async function learnTwoKnights(drill: Drill): Promise<Asked[]> {
   // Its own new moves are 4.d3 and 5.c3.
-  await startChapter(drill.page, 1, 2);
+  await startVariation(drill.page, 1, 2);
   const asked = await drillToDone(drill);
   expect(taughtSans(asked)).toEqual(new Set(['d3', 'c3']));
   return asked;
@@ -280,7 +280,7 @@ test('decision 2: moves learned but not yet sent are not taught again on a fresh
   });
   // Not taught again: first asked as known, never shown with its arrow.
   // (The blind round replays the whole line, known moves too.)
-  // 4.d3 is on the 4...Be7 chapter's way, so it comes up at least once.
+  // 4.d3 is on the 4...Be7 variation's way, so it comes up at least once.
   const again = [...justLearned].filter((k) =>
     asked.some((a) => keyOf(a) === k),
   );
@@ -305,7 +305,7 @@ test('decision 2: moves learned but not yet sent are not taught again on a fresh
   }).toPass({ timeout: 20_000 });
 });
 
-test('decision 11, R-269: with the day’s chapters used, the repertoire page says so and links to the setting', async ({
+test('decision 11, R-269: with the day’s variations used, the repertoire page says so and links to the setting', async ({
   page,
   request,
   isMobile,
@@ -313,20 +313,20 @@ test('decision 11, R-269: with the day’s chapters used, the repertoire page sa
   test.setTimeout(180_000);
   await rokasWithItalian(page, request);
   const drill: Drill = { page, messages: en, books: [italian], isMobile };
-  await setTrainingLimits(page, en, { chaptersPerDay: 1 });
+  await setTrainingLimits(page, en, { variationsPerDay: 1 });
   await openItalian(page);
   await learnPianissimo(drill);
   await openItalian(page);
   // The full sentence on a phone, one short line on a desktop (R-256).
   const notice = limitNotice(page, en, 1);
   await expect(notice.text).toBeVisible();
-  // No chapter may start: the next one's Learn chapter is refused.
-  await chooseChapterAt(page, 1);
+  // No variation may start: the next one's Learn variation is refused.
+  await chooseVariationAt(page, 1);
   await expect(learnLinks(page)).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: en.training.chapter.learnPlain }),
-  ).toHaveAccessibleDescription(en.training.chapter.noneLeftToday);
-  await openChapters(page);
+    page.getByRole('button', { name: en.training.variation.learnPlain }),
+  ).toHaveAccessibleDescription(en.training.variation.noneLeftToday);
+  await openVariations(page);
   await notice.settings.click();
   await expect(page).toHaveURL(/\/settings#/);
   await expect(

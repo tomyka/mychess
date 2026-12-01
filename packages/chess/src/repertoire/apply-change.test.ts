@@ -12,7 +12,7 @@ import { applyEdit, type EditOp, type EditRefusal } from './edit';
 import { emptyGraph, moveKey, type RepertoireGraph } from './graph';
 import { mergeInto, type MergeRefusal, type NothingToAdd } from './merge';
 
-/** A White London: 1. d4 d5 2. Bf4, one chapter `c1`. */
+/** A White London: 1. d4 d5 2. Bf4, one variation `c1`. */
 const london = imported('1. d4 d5 2. Bf4 *').graph;
 
 /** Where `san` from `from` lands in `graph`. */
@@ -36,26 +36,26 @@ function edited(graph: RepertoireGraph, op: EditOp): RepertoireGraph {
 describe('applyChange: a builder edit', () => {
   const cases: readonly (readonly [string, RepertoireGraph, EditOp])[] = [
     [
-      'adds a move to a chapter',
+      'adds a move to a variation',
       london,
-      { kind: 'addMove', chapterId: 'c1', from: AFTER_BF4, san: 'Nf6' },
+      { kind: 'addMove', variationId: 'c1', from: AFTER_BF4, san: 'Nf6' },
     ],
     [
-      'adds the first move of a repertoire without chapters (R-111)',
+      'adds the first move of a repertoire without variations (R-111)',
       emptyGraph('white'),
-      { kind: 'addMove', chapterId: null, from: START, san: 'e4' },
+      { kind: 'addMove', variationId: null, from: START, san: 'e4' },
     ],
     [
       'removes a move',
       london,
-      { kind: 'removeMove', chapterId: 'c1', from: AFTER_D4, san: 'd5' },
+      { kind: 'removeMove', variationId: 'c1', from: AFTER_D4, san: 'd5' },
     ],
     [
       'sets the marks of a move',
       london,
       {
         kind: 'setMarks',
-        chapterId: 'c1',
+        variationId: 'c1',
         from: START,
         san: 'd4',
         marks: {
@@ -69,40 +69,47 @@ describe('applyChange: a builder edit', () => {
       london,
       { kind: 'editComment', moveKey: moveKey(START, 'd4'), comment: 'Mine' },
     ],
-    ['adds a chapter', london, { kind: 'addChapter' }],
+    ['adds a variation', london, { kind: 'addVariation' }],
     [
-      'renames a chapter',
+      'renames a variation',
       london,
-      { kind: 'renameChapter', chapterId: 'c1', name: 'London' },
+      { kind: 'renameVariation', variationId: 'c1', name: 'London' },
     ],
-    ['removes a chapter', london, { kind: 'removeChapter', chapterId: 'c1' }],
+    [
+      'removes a variation',
+      london,
+      { kind: 'removeVariation', variationId: 'c1' },
+    ],
   ];
 
   it.each(cases)(
-    '%s: the graph applyEdit makes, opening no chapter',
+    '%s: the graph applyEdit makes, opening no variation',
     (_, graph, op) => {
       const expected = edited(graph, op);
       expect(expected).not.toEqual(graph);
       expect(applyChange(graph, { kind: 'edit', op })).toEqual({
         ok: true,
-        value: { graph: expected, firstChapterId: null },
+        value: { graph: expected, firstVariationId: null },
       });
     },
   );
 
   const refusals: readonly (readonly [EditRefusal['reason'], EditOp])[] = [
-    ['repertoire.unknownChapter', { kind: 'removeChapter', chapterId: 'c9' }],
+    [
+      'repertoire.unknownVariation',
+      { kind: 'removeVariation', variationId: 'c9' },
+    ],
     [
       'repertoire.illegalMove',
-      { kind: 'addMove', chapterId: 'c1', from: START, san: 'e5' },
+      { kind: 'addMove', variationId: 'c1', from: START, san: 'e5' },
     ],
     [
       'repertoire.unknownPosition',
-      { kind: 'addMove', chapterId: 'c1', from: AFTER_E4, san: 'e5' },
+      { kind: 'addMove', variationId: 'c1', from: AFTER_E4, san: 'e5' },
     ],
     [
       'repertoire.secondAnswer',
-      { kind: 'addMove', chapterId: 'c1', from: START, san: 'e4' },
+      { kind: 'addMove', variationId: 'c1', from: START, san: 'e4' },
     ],
     [
       'repertoire.unknownMove',
@@ -119,25 +126,25 @@ describe('applyChange: a builder edit', () => {
 });
 
 describe('applyChange: an import (R-101)', () => {
-  it('gives the merged graph and opens on the first chapter it adds', () => {
+  it('gives the merged graph and opens on the first variation it adds', () => {
     const file = imported('1. d4 Nf6 2. Bf4 *\n\n1. d4 e6 2. Bf4 *');
     const merged = mergeInto(london, file);
     if (!merged.ok) throw new Error(merged.refusal.reason);
-    expect(merged.value.graph.chapters).toHaveLength(3);
+    expect(merged.value.graph.variations).toHaveLength(3);
     expect(applyChange(london, { kind: 'import', imported: file })).toEqual({
       ok: true,
-      value: { graph: merged.value.graph, firstChapterId: 'c2' },
+      value: { graph: merged.value.graph, firstVariationId: 'c2' },
     });
   });
 
-  it('takes a file that only adds comments and NAGs, opening on no chapter (R-176)', () => {
+  it('takes a file that only adds comments and NAGs, opening on no variation (R-176)', () => {
     const file = imported('1. d4 { Solid } d5 $14 2. Bf4 *');
     const merged = mergeInto(london, file);
     if (!merged.ok) throw new Error(merged.refusal.reason);
-    expect(merged.value.graph.chapters).toEqual(london.chapters);
+    expect(merged.value.graph.variations).toEqual(london.variations);
     expect(applyChange(london, { kind: 'import', imported: file })).toEqual({
       ok: true,
-      value: { graph: merged.value.graph, firstChapterId: null },
+      value: { graph: merged.value.graph, firstVariationId: null },
     });
   });
 
@@ -185,7 +192,7 @@ describe('applyChange: purity', () => {
     const before = structuredClone(london);
     applyChange(london, {
       kind: 'edit',
-      op: { kind: 'addMove', chapterId: 'c1', from: AFTER_BF4, san: 'Nf6' },
+      op: { kind: 'addMove', variationId: 'c1', from: AFTER_BF4, san: 'Nf6' },
     });
     expect(london).toEqual(before);
   });
@@ -202,7 +209,7 @@ describe('applyChange: purity', () => {
 
 describe('applyChange: the refusal narrows by the kind of change', () => {
   it('an edit refuses only as an edit, an import only as an import', () => {
-    const op: EditOp = { kind: 'addChapter' };
+    const op: EditOp = { kind: 'addVariation' };
     expectTypeOf(applyChange(london, { kind: 'edit', op })).toEqualTypeOf<
       Result<AppliedChange, EditRefusal>
     >();

@@ -29,8 +29,8 @@ const data: TrainingData = {
   knownWithoutLearning: [],
   coachNotes: [],
   limits: { reviews: 20 },
-  allowance: { chaptersPerDay: 1, ownChaptersPerDay: [], startedToday: [] },
-  openChapters: [],
+  allowance: { variationsPerDay: 1, ownVariationsPerDay: [], startedToday: [] },
+  openVariations: [],
   learnArrows: true,
   now: NOW,
 };
@@ -47,7 +47,7 @@ const RULES: DrillRules<Fake> = {
     drillFrame(
       {
         repertoireId: LONDON_ID,
-        chapterId: undefined,
+        variationId: undefined,
         key: START_KEY,
         last: undefined,
         playable: true,
@@ -190,7 +190,7 @@ describe('the drill core once done', () => {
     const { drill } = renderDrill();
     expect(drill().item).toMatchObject({
       repertoireId: LONDON_ID,
-      chapterId: undefined,
+      variationId: undefined,
     });
     expect(drill().done).toBeNull();
   });

@@ -21,7 +21,7 @@ const BF4: RepertoireMove = {
   circles: [],
   comment: 'The London bishop',
   nags: [],
-  chapters: ['c1'],
+  variations: ['c1'],
 };
 
 /** BF4 with a circle too, so both kinds of mark are spoken. */
@@ -52,7 +52,7 @@ function renderBody(
 }
 
 describe('PositionBody while browsing (the strip shows the comment and intro)', () => {
-  it('shows nothing at the chapter root, and no notes there', () => {
+  it('shows nothing at the variation root, and no notes there', () => {
     const renderNotes = vi.fn(() => <p>A note</p>);
     renderBody({ renderNotes });
     expect(screen.queryByText('Solid and quick.')).toBeNull();
@@ -96,7 +96,7 @@ describe('PositionBody in builder mode', () => {
       name: en.builder.commentLabel,
     });
 
-  it('keeps the chapter intro read-only at the root (R-112)', () => {
+  it('keeps the variation intro read-only at the root (R-112)', () => {
     renderBody({ mode: 'build', commentEditor: builder() });
     expect(screen.getByRole('region', { name: p.intro }).textContent).toContain(
       'Solid and quick.',

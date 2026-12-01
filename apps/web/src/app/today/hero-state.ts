@@ -16,12 +16,12 @@ export function heroState({
   cards,
 }: {
   readonly due: number;
-  /** The repertoire and chapter the hero's Learn teaches (R-273), or null when none may be learned. */
+  /** The repertoire and variation the hero's Learn teaches (R-273), or null when none may be learned. */
   readonly learn: NextLearn | null;
   /** How many repertoires the player trains. */
   readonly cards: number;
 }): HeroState {
   if (cards === 0) return 'empty';
-  const action = todayAction(due, learn?.chapterId ?? null);
+  const action = todayAction(due, learn?.variationId ?? null);
   return action === null ? 'done' : STATE_OF[action.kind];
 }

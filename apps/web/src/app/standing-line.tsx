@@ -43,7 +43,7 @@ function StandingText({
 }
 
 /**
- * A repertoire's, chapter's or player's progress (R-225, R-177): the bar,
+ * A repertoire's, variation's or player's progress (R-225, R-177): the bar,
  * then Mastered as Today's success pill (R-178), or one muted line: New
  * with the size while no own move is started (a move skipped by "I know
  * this" before R-274 is started, R-151), or the share learned and the

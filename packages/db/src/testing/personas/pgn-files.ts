@@ -9,9 +9,9 @@
 import { readFileSync } from 'node:fs';
 import * as nodeModule from 'node:module';
 import {
-  importChapters,
-  importChaptersFromPgn,
-  type ImportedChapters,
+  importVariations,
+  importVariationsFromPgn,
+  type ImportedVariations,
   type PersonaPgnFile,
   type PersonaRepertoire,
 } from './lines';
@@ -25,8 +25,8 @@ export function readPersonaPgn(file: PersonaPgnFile): string {
 /** What the app's PGN import makes of `r`, as its persona imported it. */
 export function importPersonaRepertoire(
   r: PersonaRepertoire,
-): ImportedChapters {
+): ImportedVariations {
   return r.pgnFile === undefined
-    ? importChapters(r.side, r.chapters)
-    : importChaptersFromPgn(r.side, r.chapters, readPersonaPgn(r.pgnFile));
+    ? importVariations(r.side, r.variations)
+    : importVariationsFromPgn(r.side, r.variations, readPersonaPgn(r.pgnFile));
 }

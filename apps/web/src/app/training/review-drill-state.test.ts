@@ -249,7 +249,7 @@ describe('replyText', () => {
       throw new Error('the line has 1. d4 d5 2. Bf4');
     return {
       item: { key: 'k', repertoireId: 'r', fromKey: bf4.from, san: bf4.san },
-      line: { chapterId: 'c1', rootKey: d4.from, moves: [d4, d5, bf4] },
+      line: { variationId: 'c1', rootKey: d4.from, moves: [d4, d5, bf4] },
       reply,
       repeat: false,
     };

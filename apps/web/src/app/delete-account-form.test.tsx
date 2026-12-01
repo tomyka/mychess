@@ -73,7 +73,7 @@ describe('DeleteAccountForm (R-82)', () => {
       d.items.sessions,
     ]);
     expect(d.items.repertoires).toBe(
-      'your repertoires, their chapters, moves, comments and personal notes;',
+      'your repertoires, their variations, moves, comments and personal notes;',
     );
     expect(screen.getByText(d.irreversible)).toBeDefined();
     const link = screen.getByRole('link', {

@@ -250,9 +250,9 @@ export {
   type OwnAccountRepertoire,
 } from './training/account-repertoires';
 export {
-  chaptersStartedBetween,
-  openChapters,
-} from './training/chapter-learning';
+  variationsStartedBetween,
+  openVariations,
+} from './training/variation-learning';
 export { reviewsOf, trackedKeys, type StoredReview } from './training/reviews';
 export { recordResults } from './training/results';
 export {

@@ -1,5 +1,5 @@
 import { exportAccount } from '@mychess/db';
-import { plainChapterTitle } from '../../../../server/chapter-names';
+import { plainVariationTitle } from '../../../../server/variation-names';
 import { getDb } from '../../../../server/db';
 import { SESSION_NOT_FRESH } from '../../../../lib/sign-in-errors';
 import { getAccount, hasFreshSession } from '../../../../server/session';
@@ -24,7 +24,7 @@ export async function GET(): Promise<Response> {
       { status: 403, headers: NO_STORE },
     );
   const data = await exportAccount(getDb(), account.id, new Date(), {
-    chapterTitle: plainChapterTitle,
+    variationTitle: plainVariationTitle,
   });
   if (data === undefined) return unauthorized();
   return Response.json(data, {

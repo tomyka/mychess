@@ -8,10 +8,10 @@ export const pathId = (path: readonly RepertoireMove[]): string =>
 export interface MoveToken {
   readonly kind: 'move';
   readonly move: RepertoireMove;
-  /** Half-moves after the chapter's root. */
+  /** Half-moves after the variation's root. */
   readonly ply: number;
   readonly path: readonly RepertoireMove[];
-  /** Black's number shows at the start of a block or after variations. */
+  /** Black's number shows at the start of a block or after sidelines. */
   readonly numbered: boolean;
   /**
    * It lands on a position the list goes on from elsewhere (a
@@ -21,18 +21,18 @@ export interface MoveToken {
 }
 
 /** The alternatives to the move before it, each a block of tokens. */
-interface VariationsToken {
-  readonly kind: 'variations';
+interface SidelinesToken {
+  readonly kind: 'sidelines';
   readonly blocks: readonly Token[][];
 }
 
-/** A move chip, or the variations that branch off before the next one. */
-export type Token = MoveToken | VariationsToken;
+/** A move chip, or the sidelines that branch off before the next one. */
+export type Token = MoveToken | SidelinesToken;
 
 /**
- * A line of the chapter's tree as tokens: the main move at each position,
- * its alternatives as variation blocks right after it, then the main line
- * goes on. Loops along the main line; recurses only into variations. How
+ * A line of the variation's tree as tokens: the main move at each position,
+ * its alternatives as sideline blocks right after it, then the main line
+ * goes on. Loops along the main line; recurses only into sidelines. How
  * the list folds them is `moveListLayout`'s (move-layout.ts).
  */
 export function lineTokens(
@@ -59,7 +59,7 @@ export function lineTokens(
     });
     if (alternatives.length > 0)
       tokens.push({
-        kind: 'variations',
+        kind: 'sidelines',
         blocks: alternatives.map((alt) => lineTokens([alt], p, before)),
       });
     numbered = alternatives.length > 0;
