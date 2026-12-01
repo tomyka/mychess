@@ -8,27 +8,25 @@ import {
   type RefObject,
 } from 'react';
 import type { ImportTarget } from '../../../server/import-preview';
+import { byteLength, sourceOf, type Source } from '../../pgn-source';
 import { useSlow } from '../../use-slow';
 import type { HeldSide } from '../side-field';
 import { confirmImportAction, previewImportAction } from './actions';
 import {
   addedTo,
-  byteLength,
   confirmRequest,
-  heldSource,
   initialFlow,
   nameRefused,
   NEW,
   reduceFlow,
   shownRefusal,
-  sourceRefusal,
   targetsOf,
+  unsent,
   type Busy,
   type FlowEvent,
   type FlowMessage,
   type FlowState,
   type ImportOption,
-  type Source,
   type TargetChoice,
   type Upload,
 } from './import-flow-state';
@@ -181,8 +179,8 @@ function flowActions(
   };
   return {
     submitFile: () => {
-      const source = heldSource(state);
-      const refused = sourceRefusal(source);
+      const source = sourceOf(state);
+      const refused = unsent(state);
       if (refused !== null) dispatch({ type: 'notSent', message: refused });
       else if (source !== null)
         preview('reading', () => readSource(source, side), target);

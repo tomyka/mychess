@@ -1,4 +1,4 @@
-import { PGN_LIMITS, type Side } from '@mychess/chess';
+import type { Side } from '@mychess/chess';
 import { isRepertoireNameRefusal } from '@mychess/domain';
 import type {
   ConfirmRequestInput,
@@ -7,6 +7,14 @@ import type {
   ImportRefused,
   ImportTarget,
 } from '../../../server/import-preview';
+import {
+  holding,
+  shown,
+  sourceOf,
+  sourceRefusal,
+  type LimitedMessage,
+  type Source,
+} from '../../pgn-source';
 
 // The import flow's state and the rules it decides: what each event does,
 // whether Import may be pressed and what it sends, which refusal marks the
@@ -32,10 +40,7 @@ export interface Upload {
 }
 
 /** A refusal to show: its catalogue key and the limit it names, if any. */
-export interface FlowMessage {
-  readonly key: string;
-  readonly limit?: number;
-}
+export type FlowMessage = LimitedMessage;
 
 /** What the flow is waiting for. */
 export type Busy = 'reading' | 'updating' | 'importing';
@@ -66,9 +71,6 @@ export interface FlowState {
   readonly stale: boolean;
   readonly busy: Busy;
 }
-
-/** What step 1 sends: a file or pasted text, one of the two (decision 10). */
-export type Source = File | string;
 
 export type FlowEvent =
   /** The player typed the new repertoire's name. */
@@ -136,14 +138,6 @@ function patched(state: FlowState, patch: Partial<FlowState>): FlowState {
 }
 
 /**
- * The source step 1 holds, and sends: the pasted text unless it is blank,
- * else the file; null when there is neither.
- */
-export function heldSource({ file, pasted }: FlowState): Source | null {
-  return pasted.trim() === '' ? file : pasted;
-}
-
-/**
  * The side's default from `source`'s players (decision 8): the side they
  * name the account on, otherwise White. Only while the side is not chosen
  * (by the player, or by opening the flow from a repertoire) and `source` is
@@ -154,15 +148,9 @@ function sideFound(
   source: Source,
   side: Side | null,
 ): FlowState {
-  if (state.sideChosen || heldSource(state) !== source) return state;
+  if (state.sideChosen || sourceOf(state) !== source) return state;
   return patched(state, { side: side ?? 'white' });
 }
-
-/** Step 1 holding `source` alone: a file clears the paste, a paste the file. */
-const withSource = (state: FlowState, source: Source | null): FlowState =>
-  typeof source === 'string'
-    ? { ...state, file: null, pasted: source }
-    : { ...state, file: source, pasted: '' };
 
 /**
  * The name once a preview arrives: the one it suggests, unless the player
@@ -230,7 +218,7 @@ function reduceInput(state: FlowState, event: InputEvent): FlowState {
     case 'side':
       return patched(state, { side: event.side, sideChosen: true });
     case 'source':
-      return withSource(state, event.source);
+      return { ...state, ...holding(event.source) };
     case 'sideFound':
       return sideFound(state, event.source, event.side);
   }
@@ -254,17 +242,12 @@ function reduceRequest(state: FlowState, event: RequestEvent): FlowState {
 export const reduceFlow = (state: FlowState, event: FlowEvent): FlowState =>
   isInput(event) ? reduceInput(state, event) : reduceRequest(state, event);
 
-/** The bytes `text` takes as UTF-8, as the server counts them (R-66). */
-export const byteLength = (text: string): number =>
-  new TextEncoder().encode(text).length;
-
-const TOO_LARGE: FlowMessage = { key: 'pgn.tooLarge', limit: PGN_LIMITS.bytes };
-
-/** The source the browser refuses before uploading it, or null. */
-export function sourceRefusal(source: Source | null): FlowMessage | null {
-  if (source === null) return { key: 'repertoires.import.noFile' };
-  const bytes = typeof source === 'string' ? byteLength(source) : source.size;
-  return bytes > PGN_LIMITS.bytes ? TOO_LARGE : null;
+/** The source step 1 holds, if the browser refuses to upload it, or null. */
+export function unsent(state: FlowState): FlowMessage | null {
+  const source = sourceOf(state);
+  return source === null
+    ? { key: 'repertoires.import.noFile' }
+    : sourceRefusal(source);
 }
 
 /** What Import sends: the previewed upload and where it goes. */
@@ -332,14 +315,6 @@ export function nameRefused({ message }: FlowState): boolean {
   const key = message?.key;
   return key !== undefined && isRepertoireNameRefusal({ reason: key });
 }
-
-const BYTES_PER_MB = 1024 * 1024;
-
-/** `message` with its limit as the text names it: the byte limit in MB. */
-export const shown = ({ key, limit }: FlowMessage): FlowMessage =>
-  key === 'pgn.tooLarge' && limit !== undefined
-    ? { key, limit: limit / BYTES_PER_MB }
-    : { key, ...(limit === undefined ? {} : { limit }) };
 
 /**
  * The flow's one refusal to show: the last request's, else why the preview

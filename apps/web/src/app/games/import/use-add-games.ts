@@ -6,9 +6,14 @@ import type {
   AddGamesSummary,
 } from '../../../server/imported-games';
 import {
+  holding,
+  NO_SOURCE,
   shown,
+  sourceOf,
   sourceRefusal,
-} from '../../repertoires/import/import-flow-state';
+  type HeldSource,
+  type Source,
+} from '../../pgn-source';
 import { addGamesAction } from './actions';
 
 /** What the form says above itself: a catalogue key and the limit it names. */
@@ -26,20 +31,8 @@ function notice(key: Notice['key'], limit?: number): Notice {
   return named === undefined ? { key } : { key, limit: named };
 }
 
-/** The file chosen and the text pasted: only one of them is sent. */
-interface Held {
-  readonly file: File | null;
-  readonly pasted: string;
-}
-
-const EMPTY: Held = { file: null, pasted: '' };
-
-/** The pasted text unless it is blank, else the file; null for neither. */
-const sourceOf = ({ file, pasted }: Held): File | string | null =>
-  pasted.trim() === '' ? file : pasted;
-
 /** Why the browser will not send `source`, or null when it may. */
-function unsendable(source: File | string | null): Notice | null {
+function unsendable(source: Source | null): Notice | null {
   if (source === null) return notice('games.import.noFile');
   const refused = sourceRefusal(source);
   return refused === null ? null : notice('pgn.tooLarge', refused.limit);
@@ -67,7 +60,7 @@ export interface AddGamesForm {
  * the byte limit before sending; the server decides everything else.
  */
 export function useAddGames(): AddGamesForm {
-  const [held, setHeld] = useState<Held>(EMPTY);
+  const [held, setHeld] = useState<HeldSource>(NO_SOURCE);
   const [side, onSide] = useState<SideChoice>('auto');
   const [message, setMessage] = useState<Notice | null>(null);
   const [summary, setSummary] = useState<AddGamesSummary | null>(null);
@@ -76,12 +69,12 @@ export function useAddGames(): AddGamesForm {
   const clearFileInput = (): void => {
     if (fileRef.current !== null) fileRef.current.value = '';
   };
-  const send = async (source: File | string): Promise<void> => {
+  const send = async (source: Source): Promise<void> => {
     const text = typeof source === 'string' ? source : await source.text();
     const outcome = await addGamesAction({ text, side });
     if (outcome.ok) {
       clearFileInput();
-      setHeld(EMPTY);
+      setHeld(NO_SOURCE);
       setMessage(null);
       setSummary(outcome.summary);
     } else {
@@ -97,11 +90,11 @@ export function useAddGames(): AddGamesForm {
     summary,
     fileRef,
     onFile: (file) => {
-      setHeld({ file, pasted: '' });
+      setHeld(holding(file));
     },
     onPaste: (pasted) => {
       clearFileInput();
-      setHeld({ file: null, pasted });
+      setHeld(holding(pasted));
     },
     onSide,
     onSubmit: () => {
