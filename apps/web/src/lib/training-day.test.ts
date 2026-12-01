@@ -2,6 +2,7 @@
 // that reads it. The rules themselves are chess's tests (training-day).
 import {
   allowanceLeft,
+  chapterOwnKeys,
   dueReviews,
   learnLines,
   moveKey,
@@ -13,7 +14,6 @@ import {
   startState,
   todayRows,
   trainingCounts,
-  untrackedIn,
 } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import { graphOf, LONDON, TAIMANOV } from '../../test/fixtures/repertoires';
@@ -128,7 +128,7 @@ describe('a training snapshot as a training day', () => {
     );
     expect(day.openChapters).toEqual(new Map([['r1', LONDON_CHAPTER]]));
     expect(newKeys(learnLines(day)).length).toBe(
-      untrackedIn(london, LONDON_CHAPTER, new Set([D4])).length,
+      chapterOwnKeys(london, LONDON_CHAPTER).filter((k) => k !== D4).length,
     );
     const spent = data({
       allowance: allowance({
@@ -160,7 +160,7 @@ describe('a training snapshot as a training day', () => {
     const keys = newKeys(learnLines(dayOf(data({ tracked: [D4] }))));
     expect(keys).not.toContain(D4);
     expect(new Set(keys)).toEqual(
-      new Set(untrackedIn(london, LONDON_CHAPTER, new Set([D4]))),
+      new Set(chapterOwnKeys(london, LONDON_CHAPTER).filter((k) => k !== D4)),
     );
   });
 

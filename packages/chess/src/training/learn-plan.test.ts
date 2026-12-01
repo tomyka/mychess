@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { importPgn } from '../pgn/import-pgn';
 import { moveKey, type RepertoireGraph, type Side } from '../repertoire/graph';
-import { untrackedIn } from './chapter-learning';
+import { chapterOwnKeys } from './chapter-learning';
 import { newKeys } from './learn-outlook';
 import { learnPlan, type LearnLine } from './learn-plan';
 import type { TrainingRepertoire } from './scope';
@@ -111,7 +111,7 @@ describe('learnPlan: one chapter, whole (R-269)', () => {
   });
 
   it('plans nothing once every move of the chapter is tracked', () => {
-    const tracked = new Set(untrackedIn(italian, one, none));
+    const tracked = new Set(chapterOwnKeys(italian, one));
     expect(learnPlan(rep('r', italian), tracked, one)).toEqual([]);
   });
 
@@ -120,9 +120,7 @@ describe('learnPlan: one chapter, whole (R-269)', () => {
     '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 *\n\n1. Nf3 Nc6 2. e4 e5 3. Bb5 Nf6 4. O-O *',
   );
   const ruyIds = ruy.chapters.map((c) => c.id);
-  const ruyKeys = [
-    ...new Set(ruyIds.flatMap((id) => untrackedIn(ruy, id, none))),
-  ];
+  const ruyKeys = [...new Set(ruyIds.flatMap((id) => chapterOwnKeys(ruy, id)))];
 
   it('plans exactly the chapter untracked moves, each once, for any tracked set', () => {
     fc.assert(
@@ -135,8 +133,8 @@ describe('learnPlan: one chapter, whole (R-269)', () => {
         fc.subarray([
           ...ruyKeys,
           ...new Set([
-            ...untrackedIn(italian, one, none),
-            ...untrackedIn(italian, two, none),
+            ...chapterOwnKeys(italian, one),
+            ...chapterOwnKeys(italian, two),
           ]),
         ]),
         ([g, chapterId], keys) => {
@@ -145,7 +143,9 @@ describe('learnPlan: one chapter, whole (R-269)', () => {
           const planned = newKeys(plan);
           expect(new Set(planned).size).toBe(planned.length);
           expect(new Set(planned)).toEqual(
-            new Set(untrackedIn(g, chapterId, tracked)),
+            new Set(
+              chapterOwnKeys(g, chapterId).filter((k) => !tracked.has(k)),
+            ),
           );
           expect(plan.every((l) => l.chapterId === chapterId)).toBe(true);
           expect(plan.every((l) => l.steps.at(-1)?.kind === 'new')).toBe(true);

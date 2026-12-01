@@ -4,7 +4,9 @@
  * learn pass taught (the open chapter the training day holds) until it has
  * no untracked own-side moves; while it is, no other chapter of that
  * repertoire may start, and starting one uses a chapter of the day's
- * Allowance. The one place these rules live.
+ * Allowance. The one place these rules live: `chapterStates` answers a
+ * training day, `chapterOpenedBy` and `completedOpenChapters` what a learned
+ * move or an edit does to the stored open chapter.
  */
 import type { RepertoireGraph } from '../repertoire/graph';
 import { chapterWalks } from '../repertoire/walk';
@@ -52,17 +54,6 @@ export const chapterOwnKeys = (
 ): string[] => scopeKeys({ kind: 'chapter', graph, chapterId });
 
 /**
- * The chapter's own moves no Review tracks, each once, in line order; none
- * for a chapter the graph does not hold.
- */
-export const untrackedIn = (
-  graph: RepertoireGraph,
-  chapterId: string,
-  tracked: ReadonlySet<string>,
-): string[] =>
-  chapterOwnKeys(graph, chapterId).filter((key) => !tracked.has(key));
-
-/**
  * Whether the chapter has no untracked own move: its learning is complete
  * (R-270), whether its last move was learned or an edit removed it
  * (R-271). A chapter the graph does not hold is complete.
@@ -71,16 +62,10 @@ export const isChapterComplete = (
   graph: RepertoireGraph,
   chapterId: string,
   tracked: ReadonlySet<string>,
-): boolean => untrackedIn(graph, chapterId, tracked).length === 0;
+): boolean => chapterOwnKeys(graph, chapterId).every((key) => tracked.has(key));
 
 /** A chapter's untracked own moves by id; 0 for one the graph does not hold. */
 type UntrackedCount = (chapterId: string) => number;
-
-/** `untrackedIn`'s count, walking only the chapter asked about. */
-const countOne =
-  (graph: RepertoireGraph, tracked: ReadonlySet<string>): UntrackedCount =>
-  (chapterId) =>
-    untrackedIn(graph, chapterId, tracked).length;
 
 /**
  * Every chapter's untracked own moves counted at once: the position index
@@ -101,28 +86,20 @@ function countAll(
   return (chapterId) => counts.get(chapterId) ?? 0;
 }
 
-/** The open chapter of `repertoireId` while it has untracked moves; else null. */
-function currentOf(
-  count: UntrackedCount,
+/**
+ * The repertoire's chapter in progress: its open chapter while that is not
+ * complete (R-270, R-271); else null. A chapter the graph no longer holds
+ * is complete, so it is not in progress.
+ */
+function inProgress(
+  isComplete: (chapterId: string) => boolean,
   repertoireId: string,
   open: ReadonlyMap<string, string>,
 ): string | null {
   const chapterId = open.get(repertoireId);
   if (chapterId === undefined) return null;
-  return count(chapterId) === 0 ? null : chapterId;
+  return isComplete(chapterId) ? null : chapterId;
 }
-
-/**
- * The repertoire's chapter in progress: its open chapter while it has
- * untracked moves (R-270, R-271); else null. A chapter the graph no longer
- * holds has none.
- */
-export const inProgress = (
-  graph: RepertoireGraph,
-  repertoireId: string,
-  open: ReadonlyMap<string, string>,
-  tracked: ReadonlySet<string>,
-): string | null => currentOf(countOne(graph, tracked), repertoireId, open);
 
 /** What `chapterOpenedBy` decides from: one learned move (R-270). */
 export interface ChapterOpeningFacts {
@@ -185,7 +162,8 @@ export function chapterOpenedBy(learned: ChapterOpeningFacts): ChapterOpening {
   if (openId === chapterId) return NOTHING;
   if (!chapterOwnKeys(graph, chapterId).includes(moveKey)) return NOTHING;
   if (openId === undefined) return { start: chapterId, close: null };
-  return inProgress(graph, repertoireId, open, tracked) === null
+  const isComplete = (id: string) => isChapterComplete(graph, id, tracked);
+  return inProgress(isComplete, repertoireId, open) === null
     ? { start: chapterId, close: openId }
     : NOTHING;
 }
@@ -210,34 +188,10 @@ export function completedOpenChapters(
   });
 }
 
-/** The chapter in progress, else the first in chapter order with untracked moves. */
-const nextOf = (
-  graph: RepertoireGraph,
-  count: UntrackedCount,
-  current: string | null,
-): string | null =>
-  current ?? graph.chapters.find((c) => count(c.id) > 0)?.id ?? null;
-
-/**
- * The chapter a learn session of the repertoire teaches: the one in
- * progress, else the first in chapter order with untracked moves (R-273);
- * null when every chapter is tracked.
- */
-export function chapterToLearn(
-  graph: RepertoireGraph,
-  repertoireId: string,
-  open: ReadonlyMap<string, string>,
-  tracked: ReadonlySet<string>,
-): string | null {
-  const count = countOne(graph, tracked);
-  return nextOf(graph, count, currentOf(count, repertoireId, open));
-}
-
-/** What `canLearn` decides from. */
+/** What `chapterStates` decides from: one repertoire on a training day. */
 export interface ChapterFacts {
   readonly graph: RepertoireGraph;
   readonly repertoireId: string;
-  readonly chapterId: string;
   readonly tracked: ReadonlySet<string>;
   /** The open chapter by repertoire id (the stored, uncompleted row). */
   readonly open: ReadonlyMap<string, string>;
@@ -245,7 +199,12 @@ export interface ChapterFacts {
   readonly startsLeft: number;
 }
 
-/** `canLearn` once the counts and the chapter in progress are known. */
+/**
+ * May the player learn `chapterId` now (R-269, R-270)? Nothing new
+ * refuses first; the chapter in progress continues whatever the day's
+ * limit; another chapter in progress refuses; a start needs a chapter
+ * left today.
+ */
 function decide(
   count: UntrackedCount,
   current: string | null,
@@ -261,42 +220,29 @@ function decide(
   return ok({ kind: 'start', count: untracked });
 }
 
-/**
- * May the player learn `chapterId` now (R-269, R-270)? Nothing new
- * refuses first; the chapter in progress continues whatever the day's
- * limit; another chapter in progress refuses; a start needs a chapter
- * left today.
- */
-export function canLearn(facts: ChapterFacts): ChapterLearnState {
-  const { graph, repertoireId, chapterId, tracked, open, startsLeft } = facts;
-  const count = countOne(graph, tracked);
-  return decide(
-    count,
-    currentOf(count, repertoireId, open),
-    chapterId,
-    startsLeft,
-  );
-}
-
 /** Every chapter of one repertoire, as chapter learning answers it today. */
 export interface RepertoireChapters {
-  /** `canLearn` of each chapter, by id in chapter order. */
+  /** Whether each chapter may be learned now, by id in chapter order. */
   readonly states: ReadonlyMap<string, ChapterLearnState>;
-  /** `chapterToLearn`: the chapter a learn session of it teaches, or null. */
+  /**
+   * The chapter a learn session of it teaches: the one in progress, else
+   * the first in chapter order with untracked moves (R-273); null when
+   * every chapter is tracked.
+   */
   readonly toLearn: string | null;
 }
 
 /**
- * `canLearn` for every chapter of the repertoire and its `chapterToLearn`,
- * from one walk of the graph: what a training day reads for each
- * repertoire it holds, so the answers agree and the graph is walked once.
+ * Chapter learning's answer for every chapter of one repertoire, and the
+ * chapter it learns next, from one walk of the graph. What a training day
+ * reads for each repertoire it holds (`learnOutlook`), so the answers agree
+ * and the day's chapter allowance is enforced in one place. A chapter the
+ * graph does not hold has no state.
  */
-export function chapterStates(
-  facts: Omit<ChapterFacts, 'chapterId'>,
-): RepertoireChapters {
+export function chapterStates(facts: ChapterFacts): RepertoireChapters {
   const { graph, repertoireId, tracked, open, startsLeft } = facts;
   const count = countAll(graph, tracked);
-  const current = currentOf(count, repertoireId, open);
+  const current = inProgress((id) => count(id) === 0, repertoireId, open);
   return {
     states: new Map(
       graph.chapters.map((c) => [
@@ -304,6 +250,6 @@ export function chapterStates(
         decide(count, current, c.id, startsLeft),
       ]),
     ),
-    toLearn: nextOf(graph, count, current),
+    toLearn: current ?? graph.chapters.find((c) => count(c.id) > 0)?.id ?? null,
   };
 }

@@ -1,10 +1,10 @@
 import {
   CHAPTER_REFUSALS,
+  chapterOwnKeys,
   ok,
   playerKeys,
   refuse,
   startReview,
-  untrackedIn,
   type ReviewState,
 } from '@mychess/chess';
 import type { TrainingScope, TrainingSnapshot } from '@mychess/db';
@@ -99,7 +99,9 @@ const untrackedCount = (
   graph: typeof LONDON_GRAPH,
   chapterId: string,
   tracked: readonly string[] = [],
-): number => untrackedIn(graph, chapterId, new Set(tracked)).length;
+): number =>
+  chapterOwnKeys(graph, chapterId).filter((key) => !tracked.includes(key))
+    .length;
 
 const review = (key: string): ReviewState => startReview(key, NOW);
 

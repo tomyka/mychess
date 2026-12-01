@@ -7,8 +7,8 @@
  *
  * 1. `learnPlan` (through `learnLines`) offers it as a new move of the one
  *    chapter a learn session teaches: active repertoires only (R-46), one
- *    Review per key (R-53), the whole chapter once `canLearn` lets it start
- *    or continue (`chapter-learning.ts`, R-269, R-270) within the
+ *    Review per key (R-53), the whole chapter once `chapterStates` lets it
+ *    start or continue (`chapter-learning.ts`, R-269, R-270) within the
  *    repertoire's chapters a day (`allowance.ts`).
  * 2. `startLearn` and `learnStep` run its learn pass (R-55): arrow shown, then
  *    asked blind; a wrong answer shows the arrow again. The `learned` state
@@ -79,19 +79,14 @@ export {
 } from './allowance';
 export type { Allowance } from './allowance';
 export {
-  canLearn,
   CHAPTER_REFUSALS,
   chapterOpenedBy,
   chapterOpeningKeys,
   chapterOwnKeys,
-  chapterToLearn,
   completedOpenChapters,
-  inProgress,
   isChapterComplete,
-  untrackedIn,
 } from './chapter-learning';
 export type {
-  ChapterFacts,
   ChapterLearn,
   ChapterLearnState,
   ChapterOpening,

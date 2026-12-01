@@ -3,7 +3,7 @@
  * repertoire's learning, worked out once per day. Each repertoire learns
  * one chapter at a time: the day's focus when it names the repertoire,
  * else its chapter in progress, else its next chapter in chapter order
- * with untracked moves; whether it may be learned now is `canLearn`'s
+ * with untracked moves; whether it may be learned now is `chapterStates`'s
  * (`chapter-learning.ts`), and a session of it teaches the whole chapter.
  * Each repertoire's chapters are answered from one walk of its graph.
  *
@@ -60,11 +60,11 @@ interface RepertoireOutlook {
   readonly repertoireId: string;
   /** Some chapter has untracked moves, whatever the Allowance; false when paused. */
   readonly movesLeft: boolean;
-  /** The chapter a session of it teaches (focus, else chapterToLearn); null when none. */
+  /** The chapter a session of it teaches (focus, else `toLearn`); null when none. */
   readonly chapterId: string | null;
-  /** `canLearn` on that chapter; null without one. */
+  /** Whether that chapter may be learned now; null without one. */
   readonly decision: ChapterLearnState | null;
-  /** `canLearn` of each of its chapters, by id; none when paused. */
+  /** `chapterStates` of each of its chapters, by id; none when paused. */
   readonly states: ReadonlyMap<string, ChapterLearnState>;
   /** The lines it would teach now: the chapter's, when it may be learned. */
   readonly lines: readonly LearnLine[];

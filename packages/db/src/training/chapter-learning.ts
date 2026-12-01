@@ -6,8 +6,8 @@
  * opens (`chapterOpenedBy`) and which open chapters are complete
  * (`completedOpenChapters`, `isChapterComplete`); this module loads the
  * facts and writes. The day's chapter allowance is enforced where a learn
- * session starts (`canLearn`), not here: a learned result opens its chapter
- * whatever the day's count. Every read for a player filters by that player.
+ * session is planned (`learnOutlook`, reading chess's `chapterStates`), not
+ * here: a learned result opens its chapter whatever the day's count. Every read for a player filters by that player.
  */
 import {
   chapterOpenedBy,

@@ -8,10 +8,9 @@ import {
 } from '../repertoire/graph';
 import { allowanceLeft, allowanceOf } from './allowance';
 import {
-  canLearn,
   CHAPTER_REFUSALS,
-  chapterToLearn,
-  untrackedIn,
+  chapterOwnKeys,
+  chapterStates,
 } from './chapter-learning';
 import type { LearnFocus } from './learn-plan';
 import {
@@ -65,7 +64,6 @@ const IDS = Object.keys(GRAPHS);
 const ALL_KEYS = [
   ...new Set(Object.values(GRAPHS).flatMap((g) => playerKeys(g))),
 ];
-const none = new Set<string>();
 
 const repertoire = (id: string, active = true): TrainingRepertoire => ({
   id,
@@ -97,9 +95,9 @@ describe('learning one chapter (R-269, R-270)', () => {
     expect(learnStart(d)).toEqual({ kind: 'drill' });
     expect(learnLines(d).every((l) => l.chapterId === ONE)).toBe(true);
     expect(new Set(newKeys(learnLines(d)))).toEqual(
-      new Set(untrackedIn(italian, ONE, none)),
+      new Set(chapterOwnKeys(italian, ONE)),
     );
-    expect(toLearnCount(d)).toBe(untrackedIn(italian, ONE, none).length);
+    expect(toLearnCount(d)).toBe(chapterOwnKeys(italian, ONE).length);
   });
 
   it('has no daily cut, even above the old ten moves', () => {
@@ -152,7 +150,7 @@ describe('learning one chapter (R-269, R-270)', () => {
   });
 
   it('lets a chapter start whose moves were tracked through another (R-270)', () => {
-    const viaOne = new Set(untrackedIn(italian, ONE, none));
+    const viaOne = new Set(chapterOwnKeys(italian, ONE));
     const d = italianDay({ tracked: viaOne });
     expect(chapterLearnStates(d, 'a')[TWO]).toEqual({
       ok: true,
@@ -209,7 +207,7 @@ describe('chapterLearnStates (R-270, R-275)', () => {
         ok: true,
         value: {
           kind: 'continue',
-          count: untrackedIn(italian, ONE, none).length,
+          count: chapterOwnKeys(italian, ONE).length,
         },
       },
       [TWO]: {
@@ -285,32 +283,28 @@ const focusedDay = fc
 
 const anyDay = fc.oneof(unfocusedDay, focusedDay);
 
-/** The chapter `d` would teach in `r`: its focus there, else chapterToLearn. */
+/** Chapter learning's answer for `r` on `d`. */
+const chaptersOf = (d: LearnDay, r: TrainingRepertoire) =>
+  chapterStates({
+    graph: r.graph,
+    repertoireId: r.id,
+    tracked: d.tracked,
+    open: d.openChapters,
+    startsLeft: allowanceLeft(d.allowance, r.id),
+  });
+
+/** The chapter `d` would teach in `r`: its focus there, else its toLearn. */
 const expectedChapter = (d: LearnDay, r: TrainingRepertoire): string | null =>
-  d.focus?.repertoireId === r.id
-    ? d.focus.chapterId
-    : chapterToLearn(r.graph, r.id, d.openChapters, d.tracked);
+  d.focus?.repertoireId === r.id ? d.focus.chapterId : chaptersOf(d, r).toLearn;
 
 describe('learnOutlook: each repertoire alone', () => {
-  it('answers each chapter as canLearn, and teaches the chapter it would learn', () => {
+  it('answers each chapter as chapterStates, and teaches the chapter it would learn', () => {
     fc.assert(
       fc.property(anyDay, (d) => {
         for (const r of d.repertoires) {
           const states = chapterLearnStates(d, r.id);
-          const facts = {
-            graph: r.graph,
-            repertoireId: r.id,
-            tracked: d.tracked,
-            open: d.openChapters,
-            startsLeft: allowanceLeft(d.allowance, r.id),
-          };
           const expected = r.active
-            ? Object.fromEntries(
-                r.graph.chapters.map((c) => [
-                  c.id,
-                  canLearn({ ...facts, chapterId: c.id }),
-                ]),
-              )
+            ? Object.fromEntries(chaptersOf(d, r).states)
             : {};
           expect(states).toEqual(expected);
           const chapterId = r.active ? expectedChapter(d, r) : null;
