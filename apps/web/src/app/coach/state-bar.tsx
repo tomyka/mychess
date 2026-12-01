@@ -10,8 +10,8 @@ const segment = (part: number, whole: number): string =>
 const HEIGHT = { row: 'h-1.5', header: 'h-2' } as const;
 
 /**
- * The four states of R-151 as one bar (learned violet, skipped by "I know
- * this" before R-274 muted violet, due amber, to learn the grey track).
+ * The four states of R-151 as one bar (learned green, skipped by "I know
+ * this" before R-274 muted green, due amber, to learn the grey track).
  * The bar is hidden from screen readers: ProgressCounts says the same
  * counts in words beside it (never colour alone, docs/design/README.md).
  */

@@ -158,18 +158,18 @@ inside Tailwind 4's `@theme`, so each one is also a utility class.
 | `success` | a correct move, a saved change | green text or flash; `success-subtle` behind a message |
 | `error` | a Lapse (wrong move in a drill), a failed request | red; always paired with an icon or words, never colour alone |
 | `due` | Reviews whose time has come (CONTEXT.md "Due") | amber count and bar segment |
-| `learned` | Moves past their Learn pass, in Review | violet count and bar segment |
+| `learned` | Moves past their Learn pass, in Review | green count and bar segment (the brand accent, R-280) |
 
 To-learn Moves are the bar's grey track, `border` (not `sunken`: about
 1.1:1 on the page in both themes, it would vanish), with `fg-muted` text.
 The coach's four-state bar (R-151) adds `skipped`, moves marked known
 before "I know this" was removed (R-274; they count as skipped until first
 graded): a
-muted violet between `learned` and the track in both themes (about
-1.8 - 2.1:1 to the track, 2.4 - 2.6:1 to `learned`). `learned-subtle` is
+muted green between `learned` and the track in both themes (about
+1.8 - 2.1:1 to the track, 2.4 - 2.5:1 to `learned`). `learned-subtle` is
 not a bar colour: it is lighter than the track in light and darker in dark,
 so a skipped segment in it reads as a gap. So the segments are always
-learned (violet), skipped (muted violet), due (amber) and to-learn (grey).
+learned (green), skipped (muted green), due (amber) and to-learn (grey).
 Colour is never the only signal: each segment also has its number and
 label, and Mastered is a `success-subtle` pill with the word.
 
@@ -220,7 +220,7 @@ the maskable 512 and the Apple icon are full-bleed with the M scaled to 90%
 | Today's learned bar: `learned` on its `border` track (decorative; "N% learned" carries the value) | 4.7 | 5.2 |
 | `border-strong` on `bg` / `surface` | 3.4 / 3.7 | 3.9 / 3.6 |
 | `border` (bar track) on `bg` / `surface` (2026-11-25) | 1.4 / 1.5 | 1.7 / 1.5 |
-| `skipped` on `border`; on `learned` (2026-10-27; bar segments, the counts carry the meaning) | 1.8; 2.6 | 2.1; 2.4 |
+| `skipped` on `border`; on `learned` (2026-10-27; bar segments, the counts carry the meaning) | 1.8; 2.5 | 2.1; 2.4 |
 | `board-focus` on light / dark square (2026-11-25; static, both themes; dark-theme squares `#d7c2a0` / `#946f4f`) | 11.2 / 4.9 | 8.9 / 3.4 |
 | `board-mark-green` / `-red` / `-blue` on light square (dark theme re-measured 2026-11-25 on `#d7c2a0`; drawn at full opacity since 2026-11-26, board.css lifting chessground's 0.6 on the shapes layer, #381) | 4.1 / 6.7 / 8.6 | 3.2 / 5.3 / 6.8 |
 | `board-mark-yellow` on light square (dark theme re-measured 2026-11-25 on `#d7c2a0`) | 1.8 | 1.5 |

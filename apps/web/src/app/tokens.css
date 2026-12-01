@@ -57,14 +57,17 @@
   --color-error-subtle: light-dark(#fbe9e7, #3b1714);
   --color-due: light-dark(#9a5200, #f2a94a);
   --color-due-subtle: light-dark(#fdf0dc, #36270f);
-  --color-learned: light-dark(#6741b8, #b9a2ff);
-  --color-learned-subtle: light-dark(#efe9fb, #2a2242);
+  /* The brand green (accent), so the progress bars and the counts beside
+     them match the brand (R-280). Success stays yellow-green, so a saved
+     change is not read as progress. */
+  --color-learned: light-dark(#006a44, #4cc38a);
+  --color-learned-subtle: light-dark(#e1f0e9, #123326);
   /* A progress bar's "I know this" segment (R-151): learned mixed 42% into
      the border track, so it sits between learned and to-learn in both
-     themes (about 1.8-2.1:1 to the track, 2.4-2.6:1 to learned). Not for
+     themes (about 1.8-2.1:1 to the track, 2.4-2.5:1 to learned). Not for
      text; learned-subtle is lighter than the track in light and darker in
      dark, so it read as a gap. */
-  --color-skipped: light-dark(#a796c4, #6f6690);
+  --color-skipped: light-dark(#78a89e, #3e7465);
   --color-on-state: light-dark(#ffffff, #111214);
 
   /* ---- Piece discs off the board ----
