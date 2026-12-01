@@ -43,6 +43,15 @@ export interface ChapterLearn {
 export type ChapterLearnState = Result<ChapterLearn, ChapterRefusal>;
 
 /**
+ * The chapter's own moves, each once, in line order: what learning it
+ * covers; none for a chapter the graph does not hold.
+ */
+export const chapterOwnKeys = (
+  graph: RepertoireGraph,
+  chapterId: string,
+): string[] => scopeKeys({ kind: 'chapter', graph, chapterId });
+
+/**
  * The chapter's own moves no Review tracks, each once, in line order; none
  * for a chapter the graph does not hold.
  */
@@ -51,9 +60,7 @@ export const untrackedIn = (
   chapterId: string,
   tracked: ReadonlySet<string>,
 ): string[] =>
-  scopeKeys({ kind: 'chapter', graph, chapterId }).filter(
-    (key) => !tracked.has(key),
-  );
+  chapterOwnKeys(graph, chapterId).filter((key) => !tracked.has(key));
 
 /**
  * Whether the chapter has no untracked own move: its learning is complete
@@ -116,6 +123,92 @@ export const inProgress = (
   open: ReadonlyMap<string, string>,
   tracked: ReadonlySet<string>,
 ): string | null => currentOf(countOne(graph, tracked), repertoireId, open);
+
+/** What `chapterOpenedBy` decides from: one learned move (R-270). */
+export interface ChapterOpeningFacts {
+  /** The graph of the repertoire whose learn pass taught the move. */
+  readonly graph: RepertoireGraph;
+  readonly repertoireId: string;
+  /** The open chapter by repertoire id. */
+  readonly open: ReadonlyMap<string, string>;
+  /**
+   * The player's tracked keys, the move among them; only those of
+   * `chapterOpeningKeys` are read, so a caller may pass just the tracked
+   * ones among them.
+   */
+  readonly tracked: ReadonlySet<string>;
+  /** The chapter the move's learn pass named. */
+  readonly chapterId: string;
+  readonly moveKey: string;
+}
+
+/** What a learned move does to its repertoire's open chapter. */
+export interface ChapterOpening {
+  /** The chapter that becomes open (a row starts); null when none does. */
+  readonly start: string | null;
+  /** The open chapter, already complete, that closes first; null when none. */
+  readonly close: string | null;
+}
+
+const NOTHING: ChapterOpening = { start: null, close: null };
+
+/**
+ * The keys whose tracking `chapterOpenedBy` reads for a move `chapterId`
+ * taught in `repertoireId`: the open chapter's own keys when another
+ * chapter of the repertoire is open (is it still in progress?); none when
+ * nothing is open or the move's own chapter is. What a caller looks up.
+ */
+export function chapterOpeningKeys(
+  graph: RepertoireGraph,
+  repertoireId: string,
+  open: ReadonlyMap<string, string>,
+  chapterId: string,
+): string[] {
+  const openId = open.get(repertoireId);
+  return openId === undefined || openId === chapterId
+    ? []
+    : chapterOwnKeys(graph, openId);
+}
+
+/**
+ * The chapter a learned move opens (R-270): the chapter its learn pass
+ * named, when that chapter holds the move as its own, is not already open,
+ * and no other chapter of the repertoire is in progress. An open chapter
+ * that reads complete (its last moves were tracked elsewhere) closes first.
+ * A chapter that does not hold the move (a stale tab, a forged result)
+ * opens nothing. Recording a result (the server) and catching a training
+ * day up with moves learned since its snapshot (the browser) both ask this.
+ */
+export function chapterOpenedBy(learned: ChapterOpeningFacts): ChapterOpening {
+  const { graph, repertoireId, open, tracked, chapterId, moveKey } = learned;
+  const openId = open.get(repertoireId);
+  if (openId === chapterId) return NOTHING;
+  if (!chapterOwnKeys(graph, chapterId).includes(moveKey)) return NOTHING;
+  if (openId === undefined) return { start: chapterId, close: null };
+  return inProgress(graph, repertoireId, open, tracked) === null
+    ? { start: chapterId, close: openId }
+    : NOTHING;
+}
+
+/**
+ * The repertoires whose open chapter reads complete (R-270, R-271): their
+ * open rows close, so a later edit adding moves does not reopen them.
+ * Tracking is the player's, whichever repertoire taught a move, so any
+ * learn pass can complete any repertoire's open chapter. A repertoire
+ * `graphOf` does not know is left open.
+ */
+export function completedOpenChapters(
+  open: ReadonlyMap<string, string>,
+  graphOf: (repertoireId: string) => RepertoireGraph | undefined,
+  tracked: ReadonlySet<string>,
+): string[] {
+  return [...open].flatMap(([repertoireId, chapterId]) => {
+    const graph = graphOf(repertoireId);
+    return graph !== undefined && isChapterComplete(graph, chapterId, tracked)
+      ? [repertoireId]
+      : [];
+  });
+}
 
 /** The chapter in progress, else the first in chapter order with untracked moves. */
 const nextOf = (

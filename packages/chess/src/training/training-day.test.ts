@@ -16,7 +16,7 @@ import {
   repertoireLearn,
   toLearnCount,
 } from './learn-outlook';
-import { untrackedIn } from './chapter-learning';
+import { chapterOwnKeys } from './chapter-learning';
 import { learnPlan, type LearnLine } from './learn-plan';
 import { buildQueue } from './queue';
 import { DAY_MS, startReview, type ReviewState } from './schedule';
@@ -101,7 +101,6 @@ const started = (count: number, id = 'r1'): ReadonlyMap<string, number> =>
 
 const WHITE_CHAPTER = white.chapters[0]?.id ?? '';
 const BLACK_CHAPTER = black.chapters[0]?.id ?? '';
-const NONE: ReadonlySet<string> = new Set();
 
 /** A Review of `key` due `ms` after NOW (before it when negative). */
 function reviewIn(key: string, ms: number): ReviewState {
@@ -373,8 +372,8 @@ describe('withLearned opens chapters (R-269, R-270)', () => {
     'white',
   );
   const [ONE = '', TWO = ''] = twoChapters.chapters.map((c) => c.id);
-  const [e4 = '', nf3 = '', bc4 = ''] = untrackedIn(twoChapters, ONE, NONE);
-  const d4 = untrackedIn(twoChapters, TWO, NONE).at(-1) ?? '';
+  const [e4 = '', nf3 = '', bc4 = ''] = chapterOwnKeys(twoChapters, ONE);
+  const d4 = chapterOwnKeys(twoChapters, TWO).at(-1) ?? '';
   const chapterDay = (overrides: DayOverrides = {}): TrainingDay =>
     day({ repertoires: [repertoire(twoChapters)], ...overrides });
   const move = (key: string, chapterId: string | undefined, at = NOW) => ({
@@ -437,6 +436,56 @@ describe('withLearned opens chapters (R-269, R-270)', () => {
     );
     expect(next.openChapters).toEqual(new Map([['r1', TWO]]));
     expect(startedTodayIn(next.allowance, 'r1')).toBe(2);
+  });
+
+  it('closes the open chapter once its last move is learned (R-270)', () => {
+    const next = withLearned(
+      chapterDay(),
+      [move(e4, ONE), move(nf3, ONE), move(bc4, ONE)],
+      START,
+    );
+    expect(next.openChapters).toEqual(new Map());
+    expect(startedTodayIn(next.allowance, 'r1')).toBe(1);
+  });
+
+  it("closes another repertoire's open chapter a learn pass completes (R-271)", () => {
+    const italianOnly = graph('1. e4 e5 2. Nf3 Nc6 3. Bc4 *', 'white');
+    const both = chapterDay({
+      repertoires: [repertoire(twoChapters), repertoire(italianOnly, 'r2')],
+      openChapters: new Map([['r1', ONE]]),
+      tracked: new Set([e4, nf3]),
+    });
+    const [r2Chapter] = italianOnly.chapters.map((c) => c.id);
+    const next = withLearned(
+      both,
+      [{ ...move(bc4, r2Chapter), repertoireId: 'r2' }],
+      START,
+    );
+    expect(next.openChapters).toEqual(new Map());
+    expect(learnChapterOf(next, 'r1')).toBe(TWO);
+  });
+
+  it('never leaves a complete chapter open, whatever is learned in whatever order', () => {
+    const keys = [
+      ...new Set([e4, nf3, bc4, ...chapterOwnKeys(twoChapters, TWO)]),
+    ];
+    const chapterOfKey = (key: string) =>
+      chapterOwnKeys(twoChapters, ONE).includes(key) ? ONE : TWO;
+    fc.assert(
+      fc.property(fc.shuffledSubarray(keys), fc.boolean(), (learned, split) => {
+        const moves = learned.map((key) => move(key, chapterOfKey(key)));
+        const half = split ? Math.floor(moves.length / 2) : moves.length;
+        const next = withLearned(
+          withLearned(chapterDay(), moves.slice(0, half), START),
+          moves.slice(half),
+          START,
+        );
+        const open = next.openChapters.get('r1');
+        const untracked = (id: string) =>
+          chapterOwnKeys(twoChapters, id).some((k) => !next.tracked.has(k));
+        expect(open === undefined || untracked(open)).toBe(true);
+      }),
+    );
   });
 
   it('opens a chapter learned before today without using today’s start', () => {

@@ -81,7 +81,11 @@ export type { Allowance } from './allowance';
 export {
   canLearn,
   CHAPTER_REFUSALS,
+  chapterOpenedBy,
+  chapterOpeningKeys,
+  chapterOwnKeys,
   chapterToLearn,
+  completedOpenChapters,
   inProgress,
   isChapterComplete,
   untrackedIn,
@@ -90,6 +94,8 @@ export type {
   ChapterFacts,
   ChapterLearn,
   ChapterLearnState,
+  ChapterOpening,
+  ChapterOpeningFacts,
   ChapterRefusal,
 } from './chapter-learning';
 export { buildQueue, QUEUE_LIMITS } from './queue';

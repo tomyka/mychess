@@ -3,6 +3,7 @@
  * file-system routes under `src/app`; this is the one place code names them.
  */
 import {
+  chapterIdSchema,
   sideSchema,
   type LearnFocus,
   type Side,
@@ -206,9 +207,6 @@ export const readAssignedManageQuery = (
 
 /** The query parameter a repertoire's page opens on a chapter by. */
 const CHAPTER_PARAM = 'chapter';
-
-/** A chapter id from a request: an edit's, or a page's `?chapter=`. */
-export const chapterIdSchema = z.string().min(1).max(20);
 
 /** One repertoire's page, opened on one of its chapters. */
 export const repertoireChapterRoute = (id: string, chapterId: string): string =>

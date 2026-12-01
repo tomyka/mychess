@@ -1,10 +1,9 @@
-import { marksInputSchema, type EditOp } from '@mychess/chess';
+import { chapterIdSchema, marksInputSchema, type EditOp } from '@mychess/chess';
 import { chapterNameSchema, commentSchema } from '@mychess/domain';
 import { z } from 'zod';
-import { chapterIdSchema } from '../lib/routes';
 
-// A chapter id has one shape (chapterIdSchema), the one a page's
-// `?chapter=` is read with.
+// A chapter id has one shape (chess's chapterIdSchema), the one a page's
+// `?chapter=` and a learned result are read with too.
 const from = z.string().min(1).max(100);
 const san = z.string().min(1).max(10);
 

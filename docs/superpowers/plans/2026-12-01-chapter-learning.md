@@ -17,6 +17,8 @@
 3. **Recording never refuses a learned move because of the lock.** Results arrive asynchronously and may be replayed; the lock is enforced where learning starts (`canLearn` on the page and on the training screen). If a learned result names a chapter while another chapter is genuinely in progress, the move is recorded and no row is written.
 4. **Refusal reasons are message-catalogue keys** (`training.chapter.inProgress`, `training.chapter.noneLeftToday`, `training.chapter.nothingNew`), like `TRAINING_REFUSALS`.
 5. **The list view is a screen-state field**, `view: 'list' | 'chapter'`, not `chapterId: null`, because `chapterId: null` already means "a repertoire with no chapters" (R-111's first-move builder).
+6. **Migration 0025's `DELETE FROM "repertoire_training_settings"` is a deliberate full wipe.** At the time the table held only each repertoire's own `new_per_day`, which R-269 does not carry over to chapters a day, so deleting every row loses nothing else and lets 0026 add the NOT NULL `chapters_per_day` column. A later migration must not copy this pattern once the table holds other settings.
+7. **Completion is player-wide.** A Review belongs to the player and the move key, whichever repertoire taught it, so a learn pass of one repertoire can track the last moves of another repertoire's open chapter. `recordResults` therefore ends, in the same transaction, by completing every open row of the player whose chapter now reads complete (`completedOpenChapters`); otherwise a later edit adding moves to that chapter would read it in progress again without a start and lock the repertoire's other chapters (R-271). The browser's `withLearned` closes the same chapters with the same function.
 
 ## File map
 

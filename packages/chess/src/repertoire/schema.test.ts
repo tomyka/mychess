@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { importPgn } from '../pgn/import-pgn';
 import type { MoveChanges } from './changes';
-import type { Arrow, ChapterNameSource, Circle, Side } from './graph';
+import {
+  nextChapterId,
+  type Arrow,
+  type ChapterNameSource,
+  type Circle,
+  type Side,
+} from './graph';
 import {
   arrowSchema,
+  chapterIdSchema,
   chapterNameSourceSchema,
   circleSchema,
   marksInputSchema,
@@ -17,6 +24,29 @@ const ok =
   (schema: { safeParse: (v: unknown) => { success: boolean } }) =>
   (value: unknown) =>
     schema.safeParse(value).success;
+
+describe('chapterIdSchema', () => {
+  it.each(['c1', 'c12', 'c999'])('reads the chapter id %s', (id) => {
+    expect(chapterIdSchema.parse(id)).toBe(id);
+  });
+
+  it('reads the ids nextChapterId makes', () => {
+    expect(ok(chapterIdSchema)(nextChapterId([{ id: 'c41' }]))).toBe(true);
+  });
+
+  it.each([
+    ['empty', ''],
+    ['without the c', '12'],
+    ['without a number', 'c'],
+    ['with other text', 'c1x'],
+    ['numbered 0', 'c0'],
+    ['with a leading zero', 'c01'],
+    ['too long', `c${'1'.repeat(20)}`],
+    ['no string', 7],
+  ])('refuses an id %s', (_, id) => {
+    expect(ok(chapterIdSchema)(id)).toBe(false);
+  });
+});
 
 describe('repertoire schemas', () => {
   it('reads the two sides', () => {

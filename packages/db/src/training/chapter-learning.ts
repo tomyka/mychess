@@ -1,17 +1,20 @@
 /**
  * Chapter learning as stored (R-269, R-270, R-271): the open chapter by
- * repertoire, the chapters started in a day, the write a learned move makes
+ * repertoire, the chapters started in a day, the writes learned moves make
  * inside `recordResults`'s transaction, and the completion an edit makes
- * inside `editRepertoire`'s. Chess decides what is in progress and what is
- * complete (`inProgress`, `isChapterComplete`); this module loads the facts
- * and writes. The day's chapter allowance is enforced where a learn session
- * starts (`canLearn`), not here: a learned result opens its chapter whatever
- * the day's count. Every read for a player filters by that player.
+ * inside `editRepertoire`'s. Chess decides which chapter a learned move
+ * opens (`chapterOpenedBy`) and which open chapters are complete
+ * (`completedOpenChapters`, `isChapterComplete`); this module loads the
+ * facts and writes. The day's chapter allowance is enforced where a learn
+ * session starts (`canLearn`), not here: a learned result opens its chapter
+ * whatever the day's count. Every read for a player filters by that player.
  */
 import {
-  inProgress,
+  chapterOpenedBy,
+  chapterOpeningKeys,
+  chapterOwnKeys,
+  completedOpenChapters,
   isChapterComplete,
-  untrackedIn,
   type RepertoireGraph,
 } from '@mychess/chess';
 import { and, count, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
@@ -72,16 +75,6 @@ export async function chaptersStartedBetween(
   return new Map(rows.map((r) => [r.repertoireId, r.n]));
 }
 
-/** The own keys of `chapterIds`, each once. */
-const ownKeysOf = (
-  graph: RepertoireGraph,
-  chapterIds: Iterable<string>,
-): string[] => [
-  ...new Set(
-    [...chapterIds].flatMap((id) => untrackedIn(graph, id, new Set())),
-  ),
-];
-
 const trackedRowsSchema = z.array(
   z.object({ playerId: z.string(), moveKey: z.string() }),
 );
@@ -113,32 +106,30 @@ async function trackedBy(
   return tracked;
 }
 
-/** The own keys of `chapterId` that `playerId` has a Review of. */
-const trackedOfChapter = async (
+/** Which of `keys` `playerId` has a Review of. */
+const trackedOf = async (
   tx: Executor,
   playerId: string,
-  graph: RepertoireGraph,
-  chapterId: string,
+  keys: readonly string[],
 ): Promise<ReadonlySet<string>> =>
-  (await trackedBy(tx, [playerId], ownKeysOf(graph, [chapterId]))).get(
-    playerId,
-  ) ?? new Set();
+  (await trackedBy(tx, [playerId], keys)).get(playerId) ?? new Set();
 
-/** Completes the open row of the repertoire of each of `playerIds`. */
-const closeOpen = (
-  tx: Executor,
-  repertoireId: string,
-  playerIds: readonly string[],
-  now: Date,
-) =>
+/** Which open rows `closeOpen` completes: those of these players in these repertoires. */
+interface OpenRows {
+  readonly repertoireIds: readonly string[];
+  readonly playerIds: readonly string[];
+}
+
+/** Completes, in one statement, the open rows `rows` names. */
+const closeOpen = (tx: Executor, rows: OpenRows, now: Date) =>
   tx
     .update(chapterLearning)
     .set({ completedAt: now })
     .where(
       and(
-        eq(chapterLearning.repertoireId, repertoireId),
+        inArray(chapterLearning.repertoireId, [...rows.repertoireIds]),
         isNull(chapterLearning.completedAt),
-        inArray(chapterLearning.playerId, [...playerIds]),
+        inArray(chapterLearning.playerId, [...rows.playerIds]),
       ),
     );
 
@@ -155,55 +146,94 @@ export interface ChapterLearned {
   readonly now: Date;
 }
 
-/**
- * Opens `chapterId` unless another chapter is genuinely in progress (plan
- * decision 3); an open row of another chapter that reads complete (its
- * last moves were tracked elsewhere, R-270) is closed first. True when
- * `chapterId` is the open chapter afterwards.
- */
-async function openChapter(tx: Tx, learned: ChapterLearned): Promise<boolean> {
-  const { playerId, repertoireId, graph, chapterId, at, now } = learned;
-  const openId = (await openChapters(tx, playerId)).get(repertoireId);
-  // The move just recorded may have been the open chapter's last: still its own.
-  if (openId === chapterId) return true;
-  if (openId !== undefined) {
-    const open = new Map([[repertoireId, openId]]);
-    const tracked = await trackedOfChapter(tx, playerId, graph, openId);
-    if (inProgress(graph, repertoireId, open, tracked) !== null) return false;
-    await closeOpen(tx, repertoireId, [playerId], now);
-  }
-  await tx
-    .insert(chapterLearning)
-    .values({ playerId, repertoireId, chapterId, startedAt: at });
-  return true;
-}
-
-/** Whether `chapterId` holds `moveKey` as one of its own moves. */
-const holds = (graph: RepertoireGraph, chapterId: string, moveKey: string) =>
-  untrackedIn(graph, chapterId, new Set()).includes(moveKey);
+const NONE: ReadonlySet<string> = new Set();
 
 /**
- * After a learned move was recorded (its Review exists): opens its chapter
- * when nothing else is in progress (`openChapter`), then completes that
- * chapter once it has no untracked moves (R-270). A chapter that does not
- * hold the move (a stale tab, a forged result) starts nothing. Run inside
- * `recordResults`'s transaction.
+ * After a learned move was recorded (its Review exists): writes what
+ * `chapterOpenedBy` decides, closing a complete open row first and then
+ * opening the move's chapter. Reviews are looked up for exactly the keys
+ * `chapterOpeningKeys` names. Run inside `recordResults`'s transaction.
  */
 export async function noteChapterLearned(
   tx: Tx,
   learned: ChapterLearned,
 ): Promise<void> {
-  const { playerId, repertoireId, graph, chapterId, moveKey, now } = learned;
-  if (!holds(graph, chapterId, moveKey)) return;
-  if (!(await openChapter(tx, learned))) return;
-  const tracked = await trackedOfChapter(tx, playerId, graph, chapterId);
-  if (isChapterComplete(graph, chapterId, tracked))
-    await closeOpen(tx, repertoireId, [playerId], now);
+  const { playerId, repertoireId, graph, chapterId, moveKey, at, now } =
+    learned;
+  const open = await openChapters(tx, playerId);
+  const tracked = await trackedOf(
+    tx,
+    playerId,
+    chapterOpeningKeys(graph, repertoireId, open, chapterId),
+  );
+  const { start, close } = chapterOpenedBy({
+    graph,
+    repertoireId,
+    open,
+    tracked,
+    chapterId,
+    moveKey,
+  });
+  if (close !== null)
+    await closeOpen(
+      tx,
+      { repertoireIds: [repertoireId], playerIds: [playerId] },
+      now,
+    );
+  if (start !== null)
+    await tx
+      .insert(chapterLearning)
+      .values({ playerId, repertoireId, chapterId: start, startedAt: at });
+}
+
+/** The own keys of the open chapters whose graph `graphOf` knows, each once. */
+const openOwnKeys = (
+  open: ReadonlyMap<string, string>,
+  graphOf: (repertoireId: string) => RepertoireGraph | undefined,
+): string[] => [
+  ...new Set(
+    [...open].flatMap(([repertoireId, chapterId]) => {
+      const graph = graphOf(repertoireId);
+      return graph === undefined ? [] : chapterOwnKeys(graph, chapterId);
+    }),
+  ),
+];
+
+/**
+ * After a batch recorded learned moves: completes, in one statement, every
+ * open row of `playerId`, in any repertoire, whose chapter now has no
+ * untracked own move (`completedOpenChapters`, R-270, R-271). Tracking is
+ * the player's, so a learn pass of one repertoire can complete another's
+ * open chapter; left open, a later edit adding moves to it would read it
+ * in progress again without a start. Reviews are looked up for the open
+ * chapters' own keys only (a player has at most one open row per
+ * repertoire). Run inside `recordResults`'s transaction.
+ */
+export async function completeLearnedChapters(
+  tx: Tx,
+  playerId: string,
+  graphOf: (repertoireId: string) => RepertoireGraph | undefined,
+  now: Date,
+): Promise<void> {
+  const open = await openChapters(tx, playerId);
+  if (open.size === 0) return;
+  const tracked = await trackedOf(tx, playerId, openOwnKeys(open, graphOf));
+  const done = completedOpenChapters(open, graphOf, tracked);
+  if (done.length > 0)
+    await closeOpen(tx, { repertoireIds: done, playerIds: [playerId] }, now);
 }
 
 const openOfRepertoireSchema = z.array(
   z.object({ playerId: z.string(), chapterId: z.string() }),
 );
+
+/** The own keys of `chapterIds`, each once. */
+const ownKeysOf = (
+  graph: RepertoireGraph,
+  chapterIds: Iterable<string>,
+): string[] => [
+  ...new Set([...chapterIds].flatMap((id) => chapterOwnKeys(graph, id))),
+];
 
 /**
  * After an edit of repertoire `repertoireId` was written (`graph` is the
@@ -240,8 +270,13 @@ export async function completeEmptiedChapters(
   );
   const emptied = open
     .filter(({ playerId, chapterId }) =>
-      isChapterComplete(graph, chapterId, tracked.get(playerId) ?? new Set()),
+      isChapterComplete(graph, chapterId, tracked.get(playerId) ?? NONE),
     )
     .map((row) => row.playerId);
-  if (emptied.length > 0) await closeOpen(tx, repertoireId, emptied, now);
+  if (emptied.length > 0)
+    await closeOpen(
+      tx,
+      { repertoireIds: [repertoireId], playerIds: emptied },
+      now,
+    );
 }

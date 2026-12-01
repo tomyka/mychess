@@ -1,10 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import {
-  startReview,
-  untrackedIn,
-  type EditOp,
-  type RepertoireGraph,
-} from '@mychess/chess';
+import { chapterOwnKeys, startReview, type EditOp } from '@mychess/chess';
 import type { TrainingResult } from '@mychess/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -36,10 +31,8 @@ const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * HOUR_MS);
  */
 const GRAPH = graphOf('1. e4 c5 2. Nf3 d6 *\n\n1. d4 Nf6 2. c4 e6 *', 'black');
 const [A = '', B = ''] = GRAPH.chapters.map((c) => c.id);
-const ownOf = (graph: RepertoireGraph, chapterId: string) =>
-  untrackedIn(graph, chapterId, new Set());
-const [C5 = '', D6 = ''] = ownOf(GRAPH, A);
-const [NF6 = ''] = ownOf(GRAPH, B);
+const [C5 = '', D6 = ''] = chapterOwnKeys(GRAPH, A);
+const [NF6 = ''] = chapterOwnKeys(GRAPH, B);
 
 function must<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('expected a value');
@@ -296,6 +289,31 @@ describe('chapter learning rows (R-269, R-270)', () => {
     );
     await openRow('p', B, hoursAgo(2));
     expect(await openChapters(db, 'p')).toEqual(new Map([[rep, B]]));
+  });
+
+  it("completes an open chapter another repertoire's learn pass tracks whole, so an edit adding moves does not reopen it (R-271)", async () => {
+    const other = await newRepertoire(db, {
+      ownerId: 'p',
+      side: 'black',
+      name: 'Sicilian only',
+      graph: graphOf('1. e4 c5 2. Nf3 d6 *', 'black'),
+      now: hoursAgo(72),
+    });
+    await record([learned(C5, A, 3)]);
+    const otherGraph = must(await loadRepertoire(db, other, 'p')).graph;
+    const [otherChapter = ''] = otherGraph.chapters.map((c) => c.id);
+    await record([{ ...learned(D6, otherChapter, 2), repertoireId: other }]);
+    expect(await openChapters(db, 'p')).toEqual(new Map());
+    await edit(await addition(A, 'c5', 'Nc3', 'p'));
+    await edit(await addition(A, 'Nc3', 'Nc6', 'p'));
+    expect(await openChapters(db, 'p')).toEqual(new Map());
+    await record([learned(NF6, B, 1)]);
+    expect(await openChapters(db, 'p')).toEqual(new Map([[rep, B]]));
+    expect(await rowsOf()).toEqual([
+      expect.objectContaining({ chapter_id: A, completed_at: NOW }),
+      expect.objectContaining({ chapter_id: otherChapter, completed_at: NOW }),
+      expect.objectContaining({ chapter_id: B, completed_at: null }),
+    ]);
   });
 
   it("deletes a chapter's rows with the chapter", async () => {

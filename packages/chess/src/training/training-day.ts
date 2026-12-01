@@ -8,7 +8,8 @@
  * hand) read the same rules from here.
  */
 import { withStarted } from './allowance';
-import { inProgress, untrackedIn } from './chapter-learning';
+import type { RepertoireGraph } from '../repertoire/graph';
+import { chapterOpenedBy, completedOpenChapters } from './chapter-learning';
 import {
   learnStart,
   toLearnCount,
@@ -233,29 +234,33 @@ function untracked(
   return [...byKey.values()];
 }
 
-const NONE: ReadonlySet<string> = new Set();
+/** The graph of the day's repertoire `repertoireId`, if the day holds it. */
+const graphIn =
+  (day: TrainingDay) =>
+  (repertoireId: string): RepertoireGraph | undefined =>
+    day.repertoires.find((r) => r.id === repertoireId)?.graph;
 
 /**
- * The chapter learning `move` opens, as recording it does on the server
- * (`noteChapterLearned`): its chapter, when it names one that holds the
- * move, is not already open, and no other chapter of its repertoire is in
- * progress (R-270); else null. `tracked` already holds the move.
+ * The chapter learning `move` opens (`chapterOpenedBy`, as recording it
+ * does on the server); else null. `tracked` already holds the move.
  */
 function opened(
-  day: TrainingDay,
+  graphOf: (repertoireId: string) => RepertoireGraph | undefined,
   open: ReadonlyMap<string, string>,
   tracked: ReadonlySet<string>,
   move: LearnedMove,
 ): string | null {
   const { chapterId, repertoireId, key } = move;
-  if (chapterId === undefined || open.get(repertoireId) === chapterId)
-    return null;
-  const graph = day.repertoires.find((r) => r.id === repertoireId)?.graph;
-  if (graph === undefined) return null;
-  if (!untrackedIn(graph, chapterId, NONE).includes(key)) return null;
-  return inProgress(graph, repertoireId, open, tracked) === null
-    ? chapterId
-    : null;
+  const graph = graphOf(repertoireId);
+  if (chapterId === undefined || graph === undefined) return null;
+  return chapterOpenedBy({
+    graph,
+    repertoireId,
+    open,
+    tracked,
+    chapterId,
+    moveKey: key,
+  }).start;
 }
 
 /**
@@ -263,11 +268,13 @@ function opened(
  * 2), in the order they were learned: each is tracked, and one that opens
  * its chapter (`opened`, R-270) makes it the open chapter and, when
  * learned at or after `dayStart` (R-146; an `at` in the future too), uses
- * one of its repertoire's chapters today (R-269). Its Review is seeded as
- * `startReview(key, at)` only, so the plan and counts see it: callers must
- * not read it as the move's real FSRS state, which is the server's once
- * the result is posted. A move the snapshot already tracks changes
- * nothing; with none left, `day` itself is returned.
+ * one of its repertoire's chapters today (R-269). Then every open chapter
+ * that now reads complete closes, whichever repertoire taught its last
+ * moves (`completedOpenChapters`, as the server does, R-271). Its Review
+ * is seeded as `startReview(key, at)` only, so the plan and counts see it:
+ * callers must not read it as the move's real FSRS state, which is the
+ * server's once the result is posted. A move the snapshot already tracks
+ * changes nothing; with none left, `day` itself is returned.
  */
 export function withLearned(
   day: TrainingDay,
@@ -279,16 +286,23 @@ export function withLearned(
   const reviews = new Map(day.reviews);
   const tracked = new Set(day.tracked);
   const openChapters = new Map(day.openChapters);
+  const graphOf = graphIn(day);
   let { allowance } = day;
   for (const move of fresh) {
     reviews.set(move.key, startReview(move.key, move.at));
     tracked.add(move.key);
-    const chapterId = opened(day, openChapters, tracked, move);
+    const chapterId = opened(graphOf, openChapters, tracked, move);
     if (chapterId === null) continue;
     openChapters.set(move.repertoireId, chapterId);
     if (move.at.getTime() >= dayStart.getTime())
       allowance = withStarted(allowance, move.repertoireId);
   }
+  for (const repertoireId of completedOpenChapters(
+    openChapters,
+    graphOf,
+    tracked,
+  ))
+    openChapters.delete(repertoireId);
   return { ...day, reviews, tracked, openChapters, allowance };
 }
 

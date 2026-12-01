@@ -11,7 +11,11 @@ import type { RepertoireGraph, Side } from '../repertoire/graph';
 import {
   canLearn,
   CHAPTER_REFUSALS,
+  chapterOpenedBy,
+  chapterOpeningKeys,
+  chapterOwnKeys,
   chapterStates,
+  completedOpenChapters,
   chapterToLearn,
   inProgress,
   isChapterComplete,
@@ -45,7 +49,7 @@ const facts = (over: Partial<Parameters<typeof canLearn>[0]> = {}) => ({
 
 /** Every own move of every chapter of `g`, each once. */
 const allKeys = (g: RepertoireGraph): string[] => [
-  ...new Set(g.chapters.flatMap((c) => untrackedIn(g, c.id, none))),
+  ...new Set(g.chapters.flatMap((c) => chapterOwnKeys(g, c.id))),
 ];
 
 describe('untrackedIn', () => {
@@ -451,5 +455,159 @@ describe('chapterStates: every chapter of a repertoire at once', () => {
         startsLeft: 1,
       }),
     ).toEqual({ states: new Map(), toLearn: null });
+  });
+});
+
+describe('chapterOwnKeys', () => {
+  it("is the chapter's own moves, each once, in line order", () => {
+    expect(chapterOwnKeys(italian, first ?? '')).toEqual(
+      untrackedIn(italian, first ?? '', none),
+    );
+    expect(chapterOwnKeys(italian, first ?? '')).toHaveLength(4);
+  });
+
+  it('is empty for a chapter the graph does not hold', () => {
+    expect(chapterOwnKeys(italian, 'gone')).toEqual([]);
+  });
+});
+
+describe('chapterOpenedBy: what a learned move opens and closes (R-270)', () => {
+  const [e4 = '', , , c3 = ''] = chapterOwnKeys(italian, first ?? '');
+  const d3 = chapterOwnKeys(italian, second ?? '').at(-1) ?? '';
+  const NOTHING = { start: null, close: null };
+  const learned = (over: Partial<Parameters<typeof chapterOpenedBy>[0]> = {}) =>
+    chapterOpenedBy({
+      graph: italian,
+      repertoireId: R,
+      open: new Map(),
+      tracked: new Set([e4]),
+      chapterId: first ?? '',
+      moveKey: e4,
+      ...over,
+    });
+
+  it('opens its chapter when nothing is open', () => {
+    expect(learned()).toEqual({ start: first, close: null });
+  });
+
+  it('opens nothing when its chapter is already open', () => {
+    expect(learned({ open: openOf(first ?? null) })).toEqual(NOTHING);
+  });
+
+  it('opens nothing for a chapter that does not hold the move', () => {
+    expect(learned({ chapterId: second ?? '', moveKey: c3 })).toEqual(NOTHING);
+    expect(learned({ chapterId: 'gone' })).toEqual(NOTHING);
+  });
+
+  it('opens nothing while another chapter of the repertoire is in progress', () => {
+    const open = openOf(first ?? null);
+    const tracked = new Set([e4, d3]);
+    expect(
+      learned({ open, chapterId: second ?? '', moveKey: d3, tracked }),
+    ).toEqual(NOTHING);
+  });
+
+  it('closes a complete open chapter and opens its own', () => {
+    const open = openOf(first ?? null);
+    const tracked = new Set([...chapterOwnKeys(italian, first ?? ''), d3]);
+    expect(
+      learned({ open, chapterId: second ?? '', moveKey: d3, tracked }),
+    ).toEqual({ start: second, close: first });
+  });
+
+  it("ignores another repertoire's open chapter", () => {
+    expect(learned({ open: new Map([['rep-2', second ?? '']]) })).toEqual({
+      start: first,
+      close: null,
+    });
+  });
+});
+
+describe('chapterOpeningKeys: the tracked keys chapterOpenedBy reads', () => {
+  it('is none when nothing of the repertoire is open', () => {
+    expect(chapterOpeningKeys(italian, R, new Map(), first ?? '')).toEqual([]);
+    const elsewhere = new Map([['rep-2', second ?? '']]);
+    expect(chapterOpeningKeys(italian, R, elsewhere, first ?? '')).toEqual([]);
+  });
+
+  it("is none when the move's own chapter is the open one", () => {
+    expect(
+      chapterOpeningKeys(italian, R, openOf(first ?? null), first ?? ''),
+    ).toEqual([]);
+  });
+
+  it("is the open chapter's own keys when another chapter is open", () => {
+    expect(
+      chapterOpeningKeys(italian, R, openOf(first ?? null), second ?? ''),
+    ).toEqual(chapterOwnKeys(italian, first ?? ''));
+  });
+
+  it('is enough: chapterOpenedBy answers the same from those keys alone', () => {
+    fc.assert(
+      fc.property(
+        fc.subarray(ruyKeys),
+        openChapter,
+        fc.constantFrom(...ruyIds),
+        fc.constantFrom(...ruyKeys),
+        (keys, openId, chapterId, moveKey) => {
+          const tracked = new Set([...keys, moveKey]);
+          const open = openOf(openId);
+          const needed = new Set(
+            chapterOpeningKeys(ruy, R, open, chapterId).filter((k) =>
+              tracked.has(k),
+            ),
+          );
+          const base = {
+            graph: ruy,
+            repertoireId: R,
+            open,
+            chapterId,
+            moveKey,
+          };
+          expect(chapterOpenedBy({ ...base, tracked: needed })).toEqual(
+            chapterOpenedBy({ ...base, tracked }),
+          );
+        },
+      ),
+    );
+  });
+});
+
+describe('completedOpenChapters: open chapters tracking completed (R-270, R-271)', () => {
+  const graphs = new Map([
+    [R, italian],
+    ['rep-2', ruy],
+  ]);
+  const graphOf = (id: string) => graphs.get(id);
+
+  it('names each repertoire whose open chapter has no untracked move', () => {
+    const tracked = new Set(chapterOwnKeys(italian, first ?? ''));
+    const open = new Map([
+      [R, first ?? ''],
+      ['rep-2', ruyIds[0] ?? ''],
+    ]);
+    expect(completedOpenChapters(open, graphOf, tracked)).toEqual([R]);
+  });
+
+  it('names a repertoire whose open chapter the graph no longer holds', () => {
+    expect(completedOpenChapters(openOf('gone'), graphOf, none)).toEqual([R]);
+  });
+
+  it('leaves a repertoire whose graph is unknown', () => {
+    const open = new Map([['rep-3', first ?? '']]);
+    expect(completedOpenChapters(open, graphOf, none)).toEqual([]);
+  });
+
+  it('names exactly the open chapters inProgress no longer reads', () => {
+    fc.assert(
+      fc.property(fc.subarray(ruyKeys), openChapter, (keys, chapterId) => {
+        const tracked = new Set(keys);
+        const open = openOf(chapterId);
+        const done = completedOpenChapters(open, () => ruy, tracked);
+        const closes =
+          chapterId !== null && inProgress(ruy, R, open, tracked) === null;
+        expect(done).toEqual(closes ? [R] : []);
+      }),
+    );
   });
 });

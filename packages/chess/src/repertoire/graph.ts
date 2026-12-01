@@ -129,7 +129,8 @@ export function chapterOf(
   return graph.chapters.find((c) => c.id === chapterId);
 }
 
-const CHAPTER_ID = /^c(\d+)$/;
+/** A chapter id: `c` and its number (`nextChapterId`); `chapterIdSchema` reads one. */
+export const CHAPTER_ID = /^c([1-9]\d*)$/;
 
 /** A chapter id no chapter of `chapters` has: `c` and the next number. */
 export function nextChapterId(

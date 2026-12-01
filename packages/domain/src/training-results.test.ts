@@ -78,7 +78,9 @@ describe('resultBatchSchema', () => {
 
   it.each([
     ['an empty chapter id', ''],
-    ['a chapter id too long', 'c'.repeat(21)],
+    ['a chapter id too long', `c${'1'.repeat(20)}`],
+    ['a chapter id not of the chapter shape', 'main'],
+    ['a chapter id with text after its number', 'c1x'],
     ['a chapter id that is no string', 7],
   ])('refuses %s with the badBatch key', (_, chapterId) => {
     expect(issuesOf([{ ...RESULT, kind: 'learned', chapterId }])).toEqual([

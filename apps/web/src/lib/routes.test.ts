@@ -321,17 +321,16 @@ describe('query readers (#402)', () => {
 
   it('reads the chapter a repertoire opens on, a well-formed id only', () => {
     expect(
-      readRepertoireQuery(queryOf(repertoireChapterRoute('r1', 'c-2'))),
-    ).toEqual({ chapterId: 'c-2' });
+      readRepertoireQuery(queryOf(repertoireChapterRoute('r1', 'c12'))),
+    ).toEqual({ chapterId: 'c12' });
     // An assigned repertoire's page reads the same query.
     expect(
-      readRepertoireQuery(queryOf(assignedChapterPath('r1', 'c-2'))),
-    ).toEqual({ chapterId: 'c-2' });
-    expect(readRepertoireQuery({ chapter: '' })).toEqual({ chapterId: null });
-    expect(readRepertoireQuery({ chapter: 'x'.repeat(21) })).toEqual({
-      chapterId: null,
-    });
-    expect(readRepertoireQuery({ chapter: ['c-2'] })).toEqual({
+      readRepertoireQuery(queryOf(assignedChapterPath('r1', 'c12'))),
+    ).toEqual({ chapterId: 'c12' });
+    // Only the shape chess gives a chapter id (`c` and its number).
+    for (const chapter of ['', 'c-2', 'main', `c${'1'.repeat(20)}`])
+      expect(readRepertoireQuery({ chapter })).toEqual({ chapterId: null });
+    expect(readRepertoireQuery({ chapter: ['c2'] })).toEqual({
       chapterId: null,
     });
     expect(readRepertoireQuery({})).toEqual({ chapterId: null });
@@ -390,7 +389,7 @@ describe('query readers (#402)', () => {
       expect(readTrainingQuery({ mode: 'learn', chapter: 'c1' }).focus).toBe(
         null,
       );
-      for (const chapter of ['', 'x'.repeat(21), ['c1', 'c2']])
+      for (const chapter of ['', 'x'.repeat(21), 'main', ['c1', 'c2']])
         expect(
           readTrainingQuery({ mode: 'learn', r: ID, chapter }).focus,
         ).toBeNull();

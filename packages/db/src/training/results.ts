@@ -29,7 +29,10 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor, Tx } from '../client';
 import { reviewResults, reviews } from '../training-schema';
-import { noteChapterLearned } from './chapter-learning';
+import {
+  completeLearnedChapters,
+  noteChapterLearned,
+} from './chapter-learning';
 import { trainingEntries } from './entries';
 import { lockReviews, reviewRow } from './reviews';
 import { serialiseTraining } from './serialise';
@@ -251,6 +254,30 @@ async function trainedBy(
   );
 }
 
+type LogRow = typeof reviewResults.$inferInsert;
+
+/**
+ * After every result of a batch is applied: completes the open chapters
+ * its learned moves completed, in any repertoire (R-270, R-271), and
+ * writes the log.
+ */
+async function finish(rec: Recording, log: readonly LogRow[]): Promise<void> {
+  if (log.some((entry) => entry.kind === 'learned' && entry.applied))
+    await completeLearnedChapters(
+      rec.tx,
+      rec.playerId,
+      (id) => rec.trained.get(id)?.graph,
+      rec.now,
+    );
+  if (log.length === 0) return;
+  await rec.tx
+    .insert(reviewResults)
+    .values([...log])
+    .onConflictDoNothing({
+      target: [reviewResults.playerId, reviewResults.resultId],
+    });
+}
+
 /**
  * Records a parsed batch for `playerId` (the session account) at `now`, in
  * one transaction (S6 decisions 2-6). Returns one answer per result, in
@@ -283,7 +310,7 @@ export function recordResults(
     };
     const seen = await loggedIds(tx, playerId, batch);
     const answers: { index: number; answer: ResultAnswer }[] = [];
-    const log: (typeof reviewResults.$inferInsert)[] = [];
+    const log: LogRow[] = [];
     for (const { result, index, at } of inAnswerOrder(batch, now)) {
       const { resultId } = result;
       if (seen.has(resultId)) {
@@ -305,14 +332,7 @@ export function recordResults(
         receivedAt: now,
       });
     }
-    if (log.length > 0) {
-      await tx
-        .insert(reviewResults)
-        .values(log)
-        .onConflictDoNothing({
-          target: [reviewResults.playerId, reviewResults.resultId],
-        });
-    }
+    await finish(rec, log);
     return answers.sort((a, b) => a.index - b.index).map((a) => a.answer);
   });
 }

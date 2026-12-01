@@ -1,11 +1,22 @@
 /** The repertoire's shapes as zod schemas, for parsing at the edges (db rows, edit requests). */
 import { z } from 'zod';
 import type { MoveChanges } from './changes';
-import type { RepertoireGraph } from './graph';
+import { CHAPTER_ID, type RepertoireGraph } from './graph';
 import { NAG_MAX } from './nags';
 
 export const SIDES = ['white', 'black'] as const;
 export const sideSchema = z.enum(SIDES);
+
+/** The longest chapter id a request may name: far past any real chapter number. */
+const CHAPTER_ID_MAX = 20;
+
+/**
+ * A chapter id from a request (an edit's, a page's `?chapter=`, a learned
+ * result's): the shape `nextChapterId` gives one. Its issues carry zod's
+ * own messages: an edge that shows or answers them wraps it with its
+ * catalogue key.
+ */
+export const chapterIdSchema = z.string().max(CHAPTER_ID_MAX).regex(CHAPTER_ID);
 const markColorSchema = z.enum(['G', 'R', 'Y', 'B']);
 
 const square = z.string().regex(/^[a-h][1-8]$/);
