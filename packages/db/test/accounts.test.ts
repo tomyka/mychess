@@ -44,7 +44,7 @@ const NOW = new Date('2026-10-16T09:00:00Z');
 
 const storedGame = (n: number): GameToStore => ({
   game: n,
-  label: `Rokas vs Opp ${String(n)}`,
+  players: { white: 'Rokas', black: `Opp ${String(n)}` },
   value: {
     source: 'pgn',
     sourceGameId: null,

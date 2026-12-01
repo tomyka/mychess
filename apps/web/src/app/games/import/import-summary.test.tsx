@@ -11,11 +11,15 @@ const SUMMARY: AddGamesSummary = {
   added: 3,
   duplicates: 1,
   notStored: [
-    { game: 2, label: '#2', reason: 'pgn.illegalMove' },
-    { game: 4, label: 'Rokas vs Jonas', reason: 'game.sideUnknown' },
+    { game: 2, players: null, reason: 'pgn.illegalMove' },
+    {
+      game: 4,
+      players: { white: 'Rokas', black: 'Jonas' },
+      reason: 'game.sideUnknown',
+    },
     {
       game: 5,
-      label: 'A vs B',
+      players: { white: 'A', black: 'B' },
       reason: 'games.limitReached',
       limit: 500,
     },
@@ -43,12 +47,12 @@ describe('the add games summary', () => {
     expect(within(region).getByRole('status')).toBeDefined();
   });
 
-  it('lists each game not stored with its number, label and reason', () => {
+  it('lists each game not stored with its number, players and reason', () => {
     renderSummary(SUMMARY);
     const list = screen.getByRole('list', { name: i.notStoredTitle });
     const items = within(list).getAllByRole('listitem');
     expect(items.map((item) => item.textContent)).toEqual([
-      'Game 2, #2: illegal move',
+      'Game 2: illegal move',
       'Game 4, Rokas vs Jonas: Could not tell which side you were. Add it again choosing White or Black.',
       'Game 5, A vs B: Your game limit (500) is reached. Delete games to make room.',
     ]);

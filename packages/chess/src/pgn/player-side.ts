@@ -43,7 +43,6 @@ export function playerSide(
 ): Side | null {
   const wanted = new Set(names.map(fold).filter((n) => n !== ''));
   if (wanted.size === 0) return null;
-  // An unreadable chunk is left out, as the import leaves it out.
   const sides = new Set(
     readableGames(text).map((g) => sideIn(g.headers, wanted)),
   );

@@ -980,7 +980,8 @@
       "added": "{count, plural, one {# game added} other {# games added}}",
       "duplicates": "{count, plural, one {# game was already stored} other {# games were already stored}}",
       "notStoredTitle": "Not stored",
-      "notStoredItem": "Game {game}, {label}: {reason}",
+      "notStoredNamed": "Game {game}, {white} vs {black}: {reason}",
+      "notStoredNumbered": "Game {game}: {reason}",
       "slotsLeft": "{count, plural, one {You can store # more game.} other {You can store # more games.}}",
       "view": "View my games",
       "more": "Add more"

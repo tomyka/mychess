@@ -77,12 +77,12 @@ export async function expectCounts(
 /** The summary's line for a game it did not store (a sentence as written). */
 export function notStoredLine(
   game: number,
-  label: string,
+  players: { readonly white: string; readonly black: string },
   reason: string,
 ): string {
-  return format(t.import.notStoredItem, {
+  return format(t.import.notStoredNamed, {
     game: String(game),
-    label,
+    ...players,
     reason,
   });
 }

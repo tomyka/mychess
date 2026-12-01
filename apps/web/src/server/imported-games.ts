@@ -12,6 +12,7 @@ import {
   storedMainLine,
   type GamePosition,
   type ImportRefusal,
+  type LimitRefusal,
   type Side,
 } from '@mychess/chess';
 import {
@@ -40,7 +41,7 @@ import { getDb } from './db';
 import { refusalOf } from './parse-refusal';
 
 const PGN_UNREADABLE = 'pgn.unreadable';
-const PGN_TOO_LARGE = 'pgn.tooLarge';
+const PGN_TOO_LARGE = 'pgn.tooLarge' satisfies LimitRefusal['reason'];
 
 export type { GameNotStored };
 

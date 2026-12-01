@@ -11,21 +11,23 @@ import type {
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../buttons';
 import { SECTION, SECTION_TITLE } from '../../settings/styles';
 
-/** One game left out: its number, its label and why, the limit named if any. */
+/**
+ * One game left out: its number, its players when its tags were read, and
+ * why, the limit named if any.
+ */
 function NotStoredItem({
   item,
 }: {
   readonly item: GameNotStored;
 }): JSX.Element {
   const t = useTranslations();
-  const { game, label, reason, limit } = item;
+  const { game, players, reason, limit } = item;
+  const why = t(reason, limit === undefined ? {} : { limit });
   return (
     <li className="break-words">
-      {t('games.import.notStoredItem', {
-        game,
-        label,
-        reason: t(reason, limit === undefined ? {} : { limit }),
-      })}
+      {players === null
+        ? t('games.import.notStoredNumbered', { game, reason: why })
+        : t('games.import.notStoredNamed', { game, ...players, reason: why })}
     </li>
   );
 }

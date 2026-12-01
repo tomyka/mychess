@@ -27,15 +27,14 @@ export interface Notice {
 
 /** `key` with its limit as the text names it (the byte limit in MB). */
 function notice(key: Notice['key'], limit?: number): Notice {
-  const named = shown({ key, ...(limit === undefined ? {} : { limit }) }).limit;
-  return named === undefined ? { key } : { key, limit: named };
+  return shown({ key, limit });
 }
 
 /** Why the browser will not send `source`, or null when it may. */
 function unsendable(source: Source | null): Notice | null {
   if (source === null) return notice('games.import.noFile');
   const refused = sourceRefusal(source);
-  return refused === null ? null : notice('pgn.tooLarge', refused.limit);
+  return refused === null ? null : notice(refused.key, refused.limit);
 }
 
 export interface AddGamesForm {

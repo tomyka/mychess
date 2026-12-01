@@ -69,7 +69,6 @@ async function addFileTwice(page: Page): Promise<void> {
 
 /** A game of strangers: Auto stores nothing and says why; White stores it. */
 async function addStrangers(page: Page): Promise<void> {
-  const label = `${STRANGERS.white} vs ${STRANGERS.black}`;
   await addGames(page, { paste: PASTED_PGN }, 'auto');
   await expectCounts(page, { added: 0, duplicates: 0 });
   const result = summary(page);
@@ -77,7 +76,7 @@ async function addStrangers(page: Page): Promise<void> {
     result.getByRole('heading', { name: t.import.notStoredTitle }),
   ).toBeVisible();
   await expect(
-    result.getByText(notStoredLine(1, label, en.game.sideUnknown), {
+    result.getByText(notStoredLine(1, STRANGERS, en.game.sideUnknown), {
       exact: true,
     }),
   ).toBeVisible();

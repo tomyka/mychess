@@ -77,7 +77,7 @@ function onlyGame(chunk: TextChunk): RawGame | null {
   return chunk.games.value.length === 1 && only !== undefined ? only : null;
 }
 
-function readChunk(chunk: TextChunk, game: number): Read {
+function readOneGame(chunk: TextChunk, game: number): Read {
   const only = onlyGame(chunk);
   if (only === null) return skip(game, 'pgn.unreadable');
   if (!startsFromTheStandardPosition(only.headers)) {
@@ -123,7 +123,7 @@ export function readGames(text: string): Result<ReadGames, ImportRefusal> {
   if (pieces.length > PGN_LIMITS.games) {
     return refuse('pgn.tooManyGames', { limit: PGN_LIMITS.games });
   }
-  const read = pieces.map((piece, i) => readChunk(piece, i + 1));
+  const read = pieces.map((piece, i) => readOneGame(piece, i + 1));
   const games = read.flatMap((r) => (r.ok ? [r.value] : []));
   const skipped = read.flatMap((r) => (r.ok ? [] : [r.refusal]));
   if (games.length === 0) return refuse('pgn.noValidGames');

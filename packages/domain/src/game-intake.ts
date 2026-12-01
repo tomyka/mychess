@@ -37,24 +37,32 @@ type GameRefusal =
 type GameNotStoredReason =
   GameSkipped['reason'] | GameRefusal['reason'] | 'games.limitReached';
 
-/** A game the upload did not store: its number, its label and why. */
+/** The names of a game's players as its tags gave them; `?` for a missing one. */
+interface GamePlayers {
+  readonly white: string;
+  readonly black: string;
+}
+
+/**
+ * A game the upload did not store: its number, its players (null when its
+ * tags were not read) and why.
+ */
 export interface GameNotStored {
   readonly game: number;
-  readonly label: string;
+  readonly players: GamePlayers | null;
   readonly reason: GameNotStoredReason;
   /** The limit broken, when the reason is a limit. */
   readonly limit?: number;
 }
 
 /**
- * A game ready to store: its number and label in the upload, the validated
+ * A game ready to store: its number and players in the upload, the validated
  * stored fields and the fingerprint of the same game, which the db makes its
  * content hash from. Only the intake builds one.
  */
 export interface GameToStore {
   readonly game: number;
-  /** "White vs Black" from the game's tags. */
-  readonly label: string;
+  readonly players: GamePlayers;
   readonly value: ImportedGameValue;
   readonly fingerprint: string;
 }
@@ -150,10 +158,10 @@ function take(
   return ok({ value: value.value, fingerprint: gameFingerprint(game) });
 }
 
-/** "White vs Black" from the game's tags, `?` for a missing one. */
-function labelOf(game: ReadGame): string {
+/** The players from the game's tags, `?` for a missing one. */
+function playersOf(game: ReadGame): GamePlayers {
   const { White, Black } = game.headers;
-  return `${White ?? '?'} vs ${Black ?? '?'}`;
+  return { white: White ?? '?', black: Black ?? '?' };
 }
 
 /**
@@ -166,21 +174,21 @@ export function intakeGames(request: IntakeRequest): GameIntake {
   const ready: GameToStore[] = [];
   const refused: GameNotStored[] = [];
   for (const game of request.games) {
-    const label = labelOf(game);
+    const players = playersOf(game);
     const taken = take(game, request);
     if (taken.ok) {
-      ready.push({ game: game.game, label, ...taken.value });
+      ready.push({ game: game.game, players, ...taken.value });
     } else {
-      refused.push({ game: game.game, label, reason: taken.refusal.reason });
+      refused.push({ game: game.game, players, reason: taken.refusal.reason });
     }
   }
   return { ready, refused };
 }
 
-/** A game `readGames` left out, named by its number: its tags are not read. */
+/** A game `readGames` left out: its tags are not read, so it has no players. */
 const skippedEntry = (skip: GameSkipped): GameNotStored => ({
   game: skip.game,
-  label: `#${String(skip.game)}`,
+  players: null,
   reason: skip.reason,
 });
 
@@ -201,9 +209,9 @@ export function notStoredGames(parts: NotStoredParts): GameNotStored[] {
   const { skipped, refused, ready, leftOut } = parts;
   const capped = ready
     .filter((r) => leftOut.includes(r.game))
-    .map(({ game, label }): GameNotStored => ({
+    .map(({ game, players }): GameNotStored => ({
       game,
-      label,
+      players,
       reason: 'games.limitReached',
       limit: GAMES_PER_PLAYER_MAX,
     }));

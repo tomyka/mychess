@@ -3,7 +3,7 @@ import { PGN_LIMITS } from '@mychess/chess';
 // The PGN a player gives an import: a file chosen or text pasted, one of
 // the two (repertoire import decision 10), and the byte limit the browser
 // refuses it at before sending (R-66). Both import flows hold their source
-// and check it through this; pgn-source-fields shows it.
+// and check it through this; pgn-source-fields.tsx shows it.
 
 /** What an import sends: a file or pasted text. */
 export type Source = File | string;
@@ -32,8 +32,8 @@ export const byteLength = (text: string): number =>
   new TextEncoder().encode(text).length;
 
 /** A refusal to show: its catalogue key and the limit it names, if any. */
-export interface LimitedMessage {
-  readonly key: string;
+export interface LimitedMessage<K extends string = string> {
+  readonly key: K;
   readonly limit?: number;
 }
 
@@ -47,8 +47,24 @@ export function sourceRefusal(source: Source): typeof TOO_LARGE | null {
 
 const BYTES_PER_MB = 1024 * 1024;
 
-/** `message` with its limit as the text names it: the byte limit in MB. */
-export const shown = ({ key, limit }: LimitedMessage): LimitedMessage =>
-  key === 'pgn.tooLarge' && limit !== undefined
-    ? { key, limit: limit / BYTES_PER_MB }
-    : { key, ...(limit === undefined ? {} : { limit }) };
+/** `key` with `limit` only when there is one. */
+const limited = <K extends string>(
+  key: K,
+  limit: number | undefined,
+): LimitedMessage<K> => (limit === undefined ? { key } : { key, limit });
+
+/**
+ * `key` with its limit as the text names it: the byte limit in MB. A limit
+ * left out stays out.
+ */
+export const shown = <K extends string>({
+  key,
+  limit,
+}: {
+  readonly key: K;
+  readonly limit?: number | undefined;
+}): LimitedMessage<K> =>
+  limited(
+    key,
+    key === TOO_LARGE.key && limit !== undefined ? limit / BYTES_PER_MB : limit,
+  );

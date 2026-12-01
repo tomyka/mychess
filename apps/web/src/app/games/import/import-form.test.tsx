@@ -26,7 +26,7 @@ const ADDED: AddGamesOutcome = {
   summary: {
     added: 2,
     duplicates: 0,
-    notStored: [{ game: 3, label: '#3', reason: 'pgn.noMoves' }],
+    notStored: [{ game: 3, players: null, reason: 'pgn.noMoves' }],
     slotsLeft: 40,
   },
 };
@@ -210,7 +210,7 @@ describe('the add games form', () => {
       name: i.summaryTitle,
     });
     expect(summary.textContent).toContain('2 games added');
-    expect(summary.textContent).toContain('Game 3, #3');
+    expect(summary.textContent).toContain('Game 3: ');
     expect(pasteField().value).toBe('');
   });
 

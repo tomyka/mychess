@@ -159,7 +159,11 @@ describe('addGames reading', () => {
     expect(stored(0)).toHaveLength(1);
     expect(stored(0)[0]?.value.side).toBe('white');
     expect(summary.notStored).toEqual([
-      { game: 2, label: 'White vs Black', reason: 'game.sideUnknown' },
+      {
+        game: 2,
+        players: { white: 'White', black: 'Black' },
+        reason: 'game.sideUnknown',
+      },
     ]);
     expect(summary.added).toBe(1);
   });
@@ -187,7 +191,7 @@ describe('addGames reading', () => {
       side: 'white',
     });
     expect(summary.notStored).toEqual([
-      { game: 1, label: '#1', reason: 'pgn.illegalMove' },
+      { game: 1, players: null, reason: 'pgn.illegalMove' },
     ]);
     expect(stored(0)).toHaveLength(1);
   });
@@ -223,18 +227,18 @@ describe('addGames storing', () => {
     expect(summary.notStored).toEqual([
       {
         game: 1,
-        label: 'Rokas vs Opponent',
+        players: { white: 'Rokas', black: 'Opponent' },
         reason: 'games.limitReached',
         limit: 5_000,
       },
       {
         game: 2,
-        label: 'Nobody vs Stranger',
+        players: { white: 'Nobody', black: 'Stranger' },
         reason: 'game.sideUnknown',
       },
       {
         game: 4,
-        label: 'Rokas vs Third',
+        players: { white: 'Rokas', black: 'Third' },
         reason: 'games.limitReached',
         limit: 5_000,
       },

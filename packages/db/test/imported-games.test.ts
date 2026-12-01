@@ -28,7 +28,7 @@ const game = (
   over: Partial<ImportedGameValue> = {},
 ): GameToStore => ({
   game: n,
-  label: `Rokas vs Opp ${String(n)}`,
+  players: { white: 'Rokas', black: `Opp ${String(n)}` },
   value: {
     source: 'pgn',
     sourceGameId: null,

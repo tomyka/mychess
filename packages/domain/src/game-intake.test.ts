@@ -50,11 +50,11 @@ const withHeaders = (headers: Record<string, string>): ReadGame => ({
 });
 
 describe('intakeGames ready game', () => {
-  it('builds the stored fields from the headers, with the number and label', () => {
+  it('builds the stored fields from the headers, with the number and players', () => {
     const ready = onlyReady(read);
     expect(ready).toEqual({
       game: 1,
-      label: 'Rokas vs Ana',
+      players: { white: 'Rokas', black: 'Ana' },
       fingerprint: gameFingerprint(read),
       value: {
         source: 'pgn',
@@ -79,11 +79,11 @@ describe('intakeGames ready game', () => {
   });
 
   it('falls back for missing or partial headers and classifies the opening', () => {
-    const { value, label } = onlyReady(
+    const { value, players } = onlyReady(
       { ...read, headers: { Date: '2024.??.??' } },
       'black',
     );
-    expect(label).toBe('? vs ?');
+    expect(players).toEqual({ white: '?', black: '?' });
     expect(value.white).toBe('?');
     expect(value.result).toBe('*');
     expect(value.playedOn).toBeNull();
@@ -132,7 +132,13 @@ describe('intakeGames side', () => {
   ])('refuses a game when %s for auto', (_case, names) => {
     expect(intake(read, 'auto', names)).toEqual({
       ready: [],
-      refused: [{ game: 1, label: 'Rokas vs Ana', reason: 'game.sideUnknown' }],
+      refused: [
+        {
+          game: 1,
+          players: { white: 'Rokas', black: 'Ana' },
+          reason: 'game.sideUnknown',
+        },
+      ],
     });
   });
 });
@@ -141,7 +147,11 @@ describe('intakeGames refusals', () => {
   it('refuses a game over the size cap as too long', () => {
     const big = { ...read, pgn: 'x'.repeat(GAME_PGN_MAX_BYTES + 1) };
     expect(intake(big).refused).toEqual([
-      { game: 1, label: 'Rokas vs Ana', reason: 'game.tooLong' },
+      {
+        game: 1,
+        players: { white: 'Rokas', black: 'Ana' },
+        reason: 'game.tooLong',
+      },
     ]);
   });
 
@@ -164,16 +174,20 @@ describe('intakeGames refusals', () => {
     });
     expect(result.ready.map((r) => r.game)).toEqual([1, 3]);
     expect(result.refused).toEqual([
-      { game: 2, label: 'X vs Y', reason: 'game.sideUnknown' },
+      {
+        game: 2,
+        players: { white: 'X', black: 'Y' },
+        reason: 'game.sideUnknown',
+      },
     ]);
   });
 });
 
 describe('notStoredGames', () => {
-  const ready = (game: number, label: string): GameToStore => ({
+  const ready = (game: number, white: string, black: string): GameToStore => ({
     ...onlyReady(read),
     game,
-    label,
+    players: { white, black },
   });
 
   it('is empty when every game was stored', () => {
@@ -181,13 +195,13 @@ describe('notStoredGames', () => {
       notStoredGames({
         skipped: [],
         refused: [],
-        ready: [ready(1, 'A vs B')],
+        ready: [ready(1, 'A', 'B')],
         leftOut: [],
       }),
     ).toEqual([]);
   });
 
-  it('names a skipped game by its number alone', () => {
+  it('lists a skipped game by its number alone, without players', () => {
     expect(
       notStoredGames({
         skipped: [{ game: 4, reason: 'pgn.illegalMove' }],
@@ -195,21 +209,21 @@ describe('notStoredGames', () => {
         ready: [],
         leftOut: [],
       }),
-    ).toEqual([{ game: 4, label: '#4', reason: 'pgn.illegalMove' }]);
+    ).toEqual([{ game: 4, players: null, reason: 'pgn.illegalMove' }]);
   });
 
-  it('names a game the cap left out by its label, with the limit', () => {
+  it('lists a game the cap left out with its players and the limit', () => {
     expect(
       notStoredGames({
         skipped: [],
         refused: [],
-        ready: [ready(1, 'A vs B'), ready(3, 'C vs D')],
+        ready: [ready(1, 'A', 'B'), ready(3, 'C', 'D')],
         leftOut: [3],
       }),
     ).toEqual([
       {
         game: 3,
-        label: 'C vs D',
+        players: { white: 'C', black: 'D' },
         reason: 'games.limitReached',
         limit: GAMES_PER_PLAYER_MAX,
       },
@@ -219,13 +233,13 @@ describe('notStoredGames', () => {
   it('merges skipped, refused and left-out games in game order', () => {
     const refused: GameNotStored = {
       game: 2,
-      label: 'N vs S',
+      players: { white: 'N', black: 'S' },
       reason: 'game.sideUnknown',
     };
     const listed = notStoredGames({
       skipped: [{ game: 5, reason: 'pgn.noMoves' }],
       refused: [refused],
-      ready: [ready(1, 'A vs B'), ready(4, 'E vs F')],
+      ready: [ready(1, 'A', 'B'), ready(4, 'E', 'F')],
       leftOut: [4, 1],
     });
     expect(listed.map((n) => [n.game, n.reason])).toEqual([
