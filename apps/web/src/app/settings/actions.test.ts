@@ -145,14 +145,14 @@ describe('deleteAccountAction (R-40, R-82, R-87)', () => {
 });
 
 /** The training form with its two fields. */
-function trainingForm(sessionSize: string, newPerDay: string): FormData {
+function trainingForm(sessionSize: string, chaptersPerDay: string): FormData {
   const form = new FormData();
   form.set('sessionSize', sessionSize);
-  form.set('newPerDay', newPerDay);
+  form.set('chaptersPerDay', chaptersPerDay);
   return form;
 }
 
-describe('updateTrainingSettingsAction (R-62, R-146, R-205)', () => {
+describe('updateTrainingSettingsAction (R-62, R-205, R-269)', () => {
   it('saves the limits for the session account and says so', async () => {
     const form = trainingForm('40', '0');
     form.set('playerId', 'someone-else');
@@ -165,9 +165,9 @@ describe('updateTrainingSettingsAction (R-62, R-146, R-205)', () => {
       'a1',
       {
         sessionSize: 40,
-        newPerDay: 0,
+        chaptersPerDay: 0,
         learnArrows: true,
-        ownNewPerDay: new Map(),
+        ownChaptersPerDay: new Map(),
       },
       NOW,
     );
@@ -177,14 +177,14 @@ describe('updateTrainingSettingsAction (R-62, R-146, R-205)', () => {
   it('fails the whole save, and refreshes nothing, when a write fails', async () => {
     server.saveTraining.mockRejectedValue(new Error('write failed'));
     await expect(
-      updateTrainingSettingsAction({}, trainingForm('20', '10')),
+      updateTrainingSettingsAction({}, trainingForm('20', '1')),
     ).rejects.toThrow('write failed');
     expect(server.refresh).not.toHaveBeenCalled();
   });
 
   it('turns the arrows off when the box is not ticked (R-205)', async () => {
     expect(
-      await updateTrainingSettingsAction({}, trainingForm('20', '10')),
+      await updateTrainingSettingsAction({}, trainingForm('20', '1')),
     ).toEqual({ saved: true });
     expect(server.saveTraining).toHaveBeenCalledExactlyOnceWith(
       DB,
@@ -195,7 +195,7 @@ describe('updateTrainingSettingsAction (R-62, R-146, R-205)', () => {
   });
 
   it('turns the arrows on only for a ticked box, not any value sent', async () => {
-    const form = trainingForm('20', '10');
+    const form = trainingForm('20', '1');
     form.set('learnArrows', 'false');
     await updateTrainingSettingsAction({}, form);
     expect(server.saveTraining).toHaveBeenCalledExactlyOnceWith(
@@ -209,8 +209,9 @@ describe('updateTrainingSettingsAction (R-62, R-146, R-205)', () => {
   // The ranges are the domain's (parseTrainingSettings); one refusal of
   // each limit shows the action passes it on and saves nothing.
   it.each([
-    ['a session of 9', '9', '10', 'training.settings.sessionSize'],
-    ['a blank new moves a day', '20', '', 'training.settings.newPerDay'],
+    ['a session of 9', '9', '1', 'training.settings.sessionSize'],
+    ['a blank chapters a day', '20', '', 'training.settings.chaptersPerDay'],
+    ['6 chapters a day', '20', '6', 'training.settings.chaptersPerDay'],
   ])('refuses %s and saves nothing', async (_name, size, perDay, refusal) => {
     expect(
       await updateTrainingSettingsAction({}, trainingForm(size, perDay)),
@@ -228,13 +229,13 @@ describe('updateTrainingSettingsAction (R-62, R-146, R-205)', () => {
 
 /** The training form, valid, with each repertoire's field as `numbers` gives it. */
 function withRepertoires(numbers: Record<string, string>): FormData {
-  const form = trainingForm('20', '10');
+  const form = trainingForm('20', '1');
   for (const [id, value] of Object.entries(numbers))
     form.set(`repertoire:${id}`, value);
   return form;
 }
 
-describe('updateTrainingSettingsAction, each repertoire’s number (R-238)', () => {
+describe('updateTrainingSettingsAction, each repertoire’s number (R-238, R-269)', () => {
   it('saves each repertoire’s number for the session account, blank as the default', async () => {
     const form = withRepertoires({ 'r-1': '', 'r-2': '3', 'r-3': ' 0 ' });
     expect(await updateTrainingSettingsAction({}, form)).toEqual({
@@ -245,9 +246,9 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238)', () 
       'a1',
       {
         sessionSize: 20,
-        newPerDay: 10,
+        chaptersPerDay: 1,
         learnArrows: false,
-        ownNewPerDay: new Map([
+        ownChaptersPerDay: new Map([
           ['r-1', null],
           ['r-2', 3],
           ['r-3', 0],
@@ -259,9 +260,9 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238)', () 
   });
 
   it('refuses a repertoire’s number out of range, names the repertoire and saves nothing', async () => {
-    const form = withRepertoires({ 'r-1': '4', 'r-2': '51' });
+    const form = withRepertoires({ 'r-1': '4', 'r-2': '6' });
     expect(await updateTrainingSettingsAction({}, form)).toEqual({
-      refusal: 'training.settings.repertoireNewPerDay',
+      refusal: 'training.settings.repertoireChaptersPerDay',
       repertoireId: 'r-2',
     });
     expect(server.saveTraining).not.toHaveBeenCalled();
@@ -269,10 +270,10 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238)', () 
   });
 
   it('names the default first when it is refused too', async () => {
-    const form = withRepertoires({ 'r-2': '51' });
-    form.set('newPerDay', '51');
+    const form = withRepertoires({ 'r-2': '6' });
+    form.set('chaptersPerDay', '6');
     expect(await updateTrainingSettingsAction({}, form)).toEqual({
-      refusal: 'training.settings.newPerDay',
+      refusal: 'training.settings.chaptersPerDay',
     });
   });
 });

@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { MIGRATIONS_FOLDER } from '../src/migrations';
 import { useTestDatabase } from '../src/testing';
 import { graphOf, newRepertoire } from './support/repertoires';
 
@@ -109,15 +112,15 @@ describe('the training tables', () => {
   });
 });
 
-describe("a repertoire's own new moves a day (R-238)", () => {
+describe("a repertoire's own chapters a day (R-238, R-269)", () => {
   let repertoireId = '';
 
-  const insertNumber = (playerId: string, newPerDay: number) =>
+  const insertNumber = (playerId: string, chaptersPerDay: number) =>
     client.query(
       `insert into repertoire_training_settings
-         (player_id, repertoire_id, new_per_day, updated_at)
+         (player_id, repertoire_id, chapters_per_day, updated_at)
        values ($1, $2, $3, now())`,
-      [playerId, repertoireId, newPerDay],
+      [playerId, repertoireId, chaptersPerDay],
     );
 
   const numbers = async (): Promise<number> => {
@@ -138,14 +141,14 @@ describe("a repertoire's own new moves a day (R-238)", () => {
     });
   });
 
-  it.each([0, 50])('accepts %i', async (n) => {
+  it.each([0, 5])('accepts %i', async (n) => {
     await insertNumber('p', n);
     expect(await numbers()).toBe(1);
   });
 
-  it.each([-1, 51])('refuses %i', async (n) => {
+  it.each([-1, 6])('refuses %i', async (n) => {
     await expect(insertNumber('p', n)).rejects.toThrow(
-      /repertoire_training_settings_new_per_day_check/,
+      /repertoire_training_settings_chapters_per_day_check/,
     );
   });
 
@@ -158,11 +161,24 @@ describe("a repertoire's own new moves a day (R-238)", () => {
     await insertAccount('q');
     await client.query(
       `insert into repertoire_training_settings
-         (player_id, repertoire_id, new_per_day, updated_at)
+         (player_id, repertoire_id, chapters_per_day, updated_at)
        values ('q', $1, 3, now())`,
       [repertoireId],
     );
     await client.query(`delete from accounts where id = 'q'`);
+    expect(await numbers()).toBe(0);
+  });
+
+  it('is reset by migration 0025, every player alike (R-269: not carried over)', async () => {
+    await insertAccount('q');
+    await insertNumber('p', 3);
+    await insertNumber('q', 0);
+    await client.query(
+      readFileSync(
+        join(MIGRATIONS_FOLDER, '0025_reset_repertoire_new_per_day.sql'),
+        'utf8',
+      ),
+    );
     expect(await numbers()).toBe(0);
   });
 
@@ -186,19 +202,19 @@ describe("a repertoire's own new moves a day (R-238)", () => {
 });
 
 describe('the training settings on accounts', () => {
-  it('defaults to sessions of 20 and 10 new moves a day', async () => {
+  it('defaults to sessions of 20 and 1 chapter a day (R-269)', async () => {
     await insertAccount('p');
     const { rows } = await client.query(
-      'select session_size, new_per_day from accounts',
+      'select session_size, chapters_per_day from accounts',
     );
-    expect(rows).toEqual([{ session_size: 20, new_per_day: 10 }]);
+    expect(rows).toEqual([{ session_size: 20, chapters_per_day: 1 }]);
   });
 
   it.each([
     ['session_size', 9, /accounts_session_size_check/],
     ['session_size', 101, /accounts_session_size_check/],
-    ['new_per_day', -1, /accounts_new_per_day_check/],
-    ['new_per_day', 51, /accounts_new_per_day_check/],
+    ['chapters_per_day', -1, /accounts_chapters_per_day_check/],
+    ['chapters_per_day', 6, /accounts_chapters_per_day_check/],
   ] as const)('refuses %s %i', async (column, value, check) => {
     await insertAccount('p');
     await expect(
@@ -209,8 +225,8 @@ describe('the training settings on accounts', () => {
   it.each([
     ['session_size', 10],
     ['session_size', 100],
-    ['new_per_day', 0],
-    ['new_per_day', 50],
+    ['chapters_per_day', 0],
+    ['chapters_per_day', 5],
   ] as const)('accepts %s %i', async (column, value) => {
     await insertAccount('p');
     await client.query(`update accounts set ${column} = $1`, [value]);

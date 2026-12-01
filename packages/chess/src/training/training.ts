@@ -74,8 +74,6 @@ export {
   dailyLimit,
   CHAPTERS_PER_DAY,
   DEFAULT_CHAPTERS_PER_DAY,
-  DEFAULT_NEW_PER_DAY,
-  NEW_PER_DAY,
   startedTodayIn,
   withStarted,
 } from './allowance';

@@ -161,7 +161,7 @@ test('U1-M1-4: the Two Knights after the Pianissimo teaches only its own new mov
   const email = await rokasWithItalian(page, request);
   const drill: Drill = { page, messages: en, books: [italian], isMobile };
   await learnPianissimo(drill);
-  await setTrainingLimits(page, en, { newPerDay: 10 });
+  await setTrainingLimits(page, en, { chaptersPerDay: 5 });
   await page.goto('/repertoires');
   await page.getByRole('link', { name: new RegExp(`^${ITALIAN}`) }).click();
   // Two left today: the Two Knights' 4.d3 and 5.c3. From 5...d6 on it is
@@ -215,8 +215,8 @@ test(
     test.setTimeout(180_000);
     const email = await rokasWithItalian(page, request);
     const drill: Drill = { page, messages: en, books: [italian], isMobile };
-    // A day's allowance well past the line, so the line is what limits it.
-    await setTrainingLimits(page, en, { newPerDay: 20 });
+    // The most chapters a day (R-269), so the line is what limits it.
+    await setTrainingLimits(page, en, { chaptersPerDay: 5 });
     await openItalian(page);
     await expect(trainLink(page, en, 'learn', 20)).toBeVisible();
     // The Pianissimo's last move makes it the current line.
@@ -274,7 +274,7 @@ test('decision 2: moves learned but not yet sent are not taught again on a fresh
   const email = await rokasWithItalian(page, request);
   const drill: Drill = { page, messages: en, books: [italian], isMobile };
   await learnPianissimo(drill);
-  await setTrainingLimits(page, en, { newPerDay: 20 });
+  await setTrainingLimits(page, en, { chaptersPerDay: 5 });
   const id = await openItalian(page);
   // From here on no result reaches the server: the page's snapshot never
   // has what the browser still holds.
@@ -326,7 +326,7 @@ test('decision 11: with the day’s new moves used, the repertoire page says so 
   test.setTimeout(180_000);
   await rokasWithItalian(page, request);
   const drill: Drill = { page, messages: en, books: [italian], isMobile };
-  await setTrainingLimits(page, en, { newPerDay: 1 });
+  await setTrainingLimits(page, en, { chaptersPerDay: 1 });
   await openItalian(page);
   await trainLink(page, en, 'learn', 1).click();
   await drillToDone(drill);

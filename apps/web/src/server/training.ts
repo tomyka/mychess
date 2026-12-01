@@ -6,7 +6,6 @@ import 'server-only';
 // scope, and the snapshot query checks it is a repertoire the player trains.
 import {
   allowanceOf,
-  DEFAULT_CHAPTERS_PER_DAY,
   learnChapterOf,
   nextDue,
   nextLearnRepertoire,
@@ -103,8 +102,9 @@ async function readSnapshot(
  * The training day a snapshot holds, without a focus: the one place the
  * server reads a snapshot into a day. The page gets it through the codec
  * (lib/day-codec.ts), so the browser decodes this same day. Its limits are
- * the player's session size (R-62); its Allowance the chapters a day and
- * the chapters each repertoire started today (R-269); its open chapters
+ * the player's session size (R-62); its Allowance the player's chapters a
+ * day, each repertoire's own number (R-238) and the chapters each
+ * repertoire started today (R-269); its open chapters
  * the stored ones (R-270).
  */
 const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
@@ -116,10 +116,9 @@ const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
   reviews: snapshot.reviews,
   tracked: snapshot.tracked,
   knownWithoutLearning: snapshot.knownWithoutLearning,
-  // Task 6 reads chapters_per_day: until then the default, and no own
-  // numbers, so the old new-moves numbers are never read as chapters.
   allowance: allowanceOf({
-    chaptersPerDay: DEFAULT_CHAPTERS_PER_DAY,
+    chaptersPerDay: snapshot.settings.chaptersPerDay,
+    own: snapshot.chaptersPerDayOf,
     started: snapshot.startedToday,
   }),
   openChapters: snapshot.openChapters,

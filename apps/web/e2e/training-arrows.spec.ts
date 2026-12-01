@@ -98,7 +98,10 @@ async function rokasLearnsAssigned(coach: Page, cast: Cast): Promise<Page> {
     name: ITALIAN,
   });
   await assignTo(coach, en, { target: ROKAS });
-  await setTrainingLimits(rokas, en, { newPerDay: 8, learnArrows: false });
+  await setTrainingLimits(rokas, en, {
+    chaptersPerDay: 5,
+    learnArrows: false,
+  });
   await rokas.goto('/');
   await rokas.getByRole('link', { name: ITALIAN, exact: true }).click();
   await expect(rokas).toHaveURL(/\/repertoires\/assigned\//);

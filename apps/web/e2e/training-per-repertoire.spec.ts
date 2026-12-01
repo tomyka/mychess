@@ -26,10 +26,16 @@ import {
   trainLink,
 } from './support/training-cast';
 
-/** The default new moves a day a fresh player has (R-238). */
-const DEFAULT_NEW_PER_DAY = 10;
+/** The default chapters a day a fresh player has (R-269). */
+const DEFAULT_CHAPTERS_PER_DAY = 1;
 
-/** B's own new moves a day. */
+/**
+ * The moves a learn session of A teaches: the old new-moves-a-day limit
+ * these journeys were written for. qa rewrites them for chapters in Task 10.
+ */
+const A_LEARN_MOVES = 10;
+
+/** B's own chapters a day (R-238). */
 const B_PER_DAY = 3;
 
 /** The id in a repertoire page's URL. */
@@ -80,8 +86,8 @@ async function limitB(page: Page): Promise<void> {
   await page.goto('/settings');
   const card = trainingCard(page);
   await expect(
-    card.getByLabel(en.training.settings.newPerDayLabel, { exact: true }),
-  ).toHaveValue(String(DEFAULT_NEW_PER_DAY));
+    card.getByLabel(en.training.settings.chaptersPerDayLabel, { exact: true }),
+  ).toHaveValue(String(DEFAULT_CHAPTERS_PER_DAY));
   await repertoireLimit(page, KARO_KAN).fill(String(B_PER_DAY));
   await card.getByRole('button', { name: en.training.settings.submit }).click();
   await expect(
@@ -92,7 +98,7 @@ async function limitB(page: Page): Promise<void> {
   await expect(repertoireLimit(page, ITALIAN)).toHaveValue('');
   await expect(repertoireLimit(page, ITALIAN)).toHaveAttribute(
     'placeholder',
-    String(DEFAULT_NEW_PER_DAY),
+    String(DEFAULT_CHAPTERS_PER_DAY),
   );
 }
 
@@ -100,14 +106,14 @@ async function limitB(page: Page): Promise<void> {
 async function learnA(drill: Drill, a: string): Promise<void> {
   const { page } = drill;
   await page.goto(`/repertoires/${a}`);
-  await trainLink(page, en, 'learn', DEFAULT_NEW_PER_DAY).click();
+  await trainLink(page, en, 'learn', A_LEARN_MOVES).click();
   await expect(page).toHaveURL(
     new RegExp(`${escape(trainingPath('learn', a))}$`),
   );
-  await expectCounter(page, 0, DEFAULT_NEW_PER_DAY);
+  await expectCounter(page, 0, A_LEARN_MOVES);
   await drillToDone(drill);
   await expect(stat(page, en.training.done.learned)).toHaveText(
-    String(DEFAULT_NEW_PER_DAY),
+    String(A_LEARN_MOVES),
   );
 }
 
@@ -115,10 +121,11 @@ async function learnA(drill: Drill, a: string): Promise<void> {
 async function expectAUsed(page: Page, a: string): Promise<void> {
   await page.goto(`/repertoires/${a}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(ITALIAN);
-  await expect(limitNotice(page, en, DEFAULT_NEW_PER_DAY).text).toBeVisible();
-  await expect(trainLink(page, en, 'learn', DEFAULT_NEW_PER_DAY)).toHaveCount(
-    0,
-  );
+  // The notice's count is the day's limit: now chapters (R-269).
+  await expect(
+    limitNotice(page, en, DEFAULT_CHAPTERS_PER_DAY).text,
+  ).toBeVisible();
+  await expect(trainLink(page, en, 'learn', A_LEARN_MOVES)).toHaveCount(0);
 }
 
 test('R-238/R-239: each repertoire learns within its own daily limit; Today opens the one with moves left', async ({

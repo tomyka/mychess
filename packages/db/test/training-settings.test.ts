@@ -23,13 +23,13 @@ const { db, client } = useTestDatabase();
 const NOW = new Date('2026-10-20T09:00:00Z');
 const LATER = new Date('2026-10-21T09:00:00Z');
 
-const LIMITS = { sessionSize: 40, newPerDay: 0, learnArrows: false };
+const LIMITS = { sessionSize: 40, chaptersPerDay: 0, learnArrows: false };
 
 /** The limits with each repertoire's own number as `own` gives it. */
 const saved = (
   own: readonly (readonly [string, number | null])[] = [],
   limits = LIMITS,
-): PlayerTrainingSettings => ({ ...limits, ownNewPerDay: new Map(own) });
+): PlayerTrainingSettings => ({ ...limits, ownChaptersPerDay: new Map(own) });
 
 const accountRow = async (id: string): Promise<unknown> =>
   (await client.query('select updated_at from accounts where id = $1', [id]))
@@ -40,7 +40,7 @@ const ownNumbers = async (playerId: string) =>
   new Map(
     (await trainingSettings(db, playerId)).repertoires.map((r) => [
       r.id,
-      r.newPerDay,
+      r.chaptersPerDay,
     ]),
   );
 
@@ -51,17 +51,41 @@ const storedNumbers = async (): Promise<number> => {
   return z.array(z.object({ n: z.number() })).parse(rows)[0]?.n ?? -1;
 };
 
-describe('trainingSettings: the limits (R-62, R-146, R-205)', () => {
+describe('trainingSettings: the limits (R-62, R-205, R-269)', () => {
   beforeEach(async () => {
     await seedPlayer(db, 'p', 'p@example.lt');
   });
 
-  it('gives a fresh account the defaults, arrows on, and no repertoires', async () => {
+  it('gives a fresh account the defaults, 1 chapter a day, arrows on, and no repertoires', async () => {
     expect(await trainingSettings(db, 'p')).toEqual({
       settings: DEFAULT_TRAINING_SETTINGS,
       repertoires: [],
     });
     expect(DEFAULT_TRAINING_SETTINGS.learnArrows).toBe(true);
+    expect(DEFAULT_TRAINING_SETTINGS.chaptersPerDay).toBe(1);
+  });
+
+  it('stores 5 chapters a day, the most (R-269)', async () => {
+    await saveTrainingSettings(
+      db,
+      'p',
+      saved([], { ...LIMITS, chaptersPerDay: 5 }),
+      NOW,
+    );
+    expect((await trainingSettings(db, 'p')).settings.chaptersPerDay).toBe(5);
+  });
+
+  it('refuses 6 chapters a day at the table, saving nothing', async () => {
+    const failed = saveTrainingSettings(
+      db,
+      'p',
+      saved([], { ...LIMITS, chaptersPerDay: 6 }),
+      NOW,
+    );
+    await expect(failed).rejects.toThrow();
+    expect((await trainingSettings(db, 'p')).settings).toEqual(
+      DEFAULT_TRAINING_SETTINGS,
+    );
   });
 
   it('gives the defaults for an account that does not exist', async () => {
@@ -160,7 +184,7 @@ describe('trainingSettings and saveTrainingSettings: each repertoire (R-238)', (
       db,
       'p',
       saved([
-        [open, 7],
+        [open, 4],
         [b, 0],
       ]),
       NOW,
@@ -172,17 +196,17 @@ describe('trainingSettings and saveTrainingSettings: each repertoire (R-238)', (
         name: 'Su terminu',
         side: 'white',
         paused: false,
-        newPerDay: null,
+        chaptersPerDay: null,
       },
       {
         id: open,
         name: 'Be termino',
         side: 'white',
         paused: true,
-        newPerDay: 7,
+        chaptersPerDay: 4,
       },
-      { id: a, name: 'A', side: 'white', paused: false, newPerDay: null },
-      { id: b, name: 'B', side: 'white', paused: false, newPerDay: 0 },
+      { id: a, name: 'A', side: 'white', paused: false, chaptersPerDay: null },
+      { id: b, name: 'B', side: 'white', paused: false, chaptersPerDay: 0 },
     ]);
     expect(read.repertoires.map((r) => r.id)).toEqual(
       (await trainingEntries(db, 'p')).map((e) => e.repertoire.id),
@@ -270,8 +294,8 @@ describe('trainingSettings and saveTrainingSettings: each repertoire (R-238)', (
     const assigned = await repertoireOf('c', 'C');
     await assignToP(assigned);
     await pause(assigned);
-    await saveTrainingSettings(db, 'p', saved([[assigned, 7]]), NOW);
-    expect((await ownNumbers('p')).get(assigned)).toBe(7);
+    await saveTrainingSettings(db, 'p', saved([[assigned, 4]]), NOW);
+    expect((await ownNumbers('p')).get(assigned)).toBe(4);
   });
 
   it('saves the limits and the numbers together, and neither when a write fails', async () => {
@@ -285,7 +309,7 @@ describe('trainingSettings and saveTrainingSettings: each repertoire (R-238)', (
           [b, 4],
           [a, 99],
         ],
-        { ...LIMITS, newPerDay: 9 },
+        { ...LIMITS, chaptersPerDay: 2 },
       ),
       LATER,
     );
@@ -293,8 +317,14 @@ describe('trainingSettings and saveTrainingSettings: each repertoire (R-238)', (
     expect(await trainingSettings(db, 'p')).toEqual({
       settings: LIMITS,
       repertoires: [
-        { id: a, name: 'A', side: 'white', paused: false, newPerDay: 3 },
-        { id: b, name: 'B', side: 'white', paused: false, newPerDay: null },
+        { id: a, name: 'A', side: 'white', paused: false, chaptersPerDay: 3 },
+        {
+          id: b,
+          name: 'B',
+          side: 'white',
+          paused: false,
+          chaptersPerDay: null,
+        },
       ],
     });
     expect(await accountRow('p')).toEqual({ updated_at: NOW });
@@ -303,7 +333,7 @@ describe('trainingSettings and saveTrainingSettings: each repertoire (R-238)', (
   it('lists only repertoires the player trains now', async () => {
     const assigned = await repertoireOf('c', 'C');
     const assignmentId = await assignToP(assigned);
-    await saveTrainingSettings(db, 'p', saved([[assigned, 7]]), NOW);
+    await saveTrainingSettings(db, 'p', saved([[assigned, 4]]), NOW);
     const done = await unassign(db, { coachId: 'c', assignmentId }, NOW);
     expect(done.ok).toBe(true);
     expect([...(await ownNumbers('p')).keys()]).toEqual([a, b]);

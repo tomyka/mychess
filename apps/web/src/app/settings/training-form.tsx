@@ -1,6 +1,6 @@
 'use client';
 
-import { NEW_PER_DAY } from '@mychess/chess';
+import { CHAPTERS_PER_DAY } from '@mychess/chess';
 import type { SettingsRepertoire } from '@mychess/db';
 import type { TrainingSettings } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
@@ -20,7 +20,7 @@ import { SECTION_TITLE, SETTINGS_CARD } from './styles';
 const INITIAL: TrainingSettingsState = {};
 
 /** The limits' field names, as the form sends them and the refusals name them. */
-type LimitName = 'sessionSize' | 'newPerDay';
+type LimitName = 'sessionSize' | 'chaptersPerDay';
 
 /** A whole-number field with its label, its range, and a refusal mark. */
 function LimitField({
@@ -97,7 +97,7 @@ function ArrowsField({ initial }: { readonly initial: boolean }): JSX.Element {
   );
 }
 
-/** The two limits (R-62, R-146), each with the domain's range. */
+/** The two limits (R-62, R-269), each with the domain's range. */
 function LimitFields({
   settings,
   invalid,
@@ -118,18 +118,18 @@ function LimitFields({
         statusId={statusId}
       />
       <LimitField
-        name="newPerDay"
-        initial={settings.newPerDay}
-        min={NEW_PER_DAY.min}
-        max={NEW_PER_DAY.max}
-        invalid={invalid('newPerDay')}
+        name="chaptersPerDay"
+        initial={settings.chaptersPerDay}
+        min={CHAPTERS_PER_DAY.min}
+        max={CHAPTERS_PER_DAY.max}
+        invalid={invalid('chaptersPerDay')}
         statusId={statusId}
       />
     </>
   );
 }
 
-/** One repertoire's own new moves a day: its name and side, then its field. */
+/** One repertoire's own chapters a day: its name and side, then its field. */
 function RepertoireLimitRow({
   repertoire,
   fallback,
@@ -179,11 +179,11 @@ function RepertoireLimitRow({
         name={repertoireField(repertoire.id)}
         type="number"
         inputMode="numeric"
-        min={NEW_PER_DAY.min}
-        max={NEW_PER_DAY.max}
+        min={CHAPTERS_PER_DAY.min}
+        max={CHAPTERS_PER_DAY.max}
         step={1}
         placeholder={String(fallback)}
-        defaultValue={repertoire.newPerDay ?? ''}
+        defaultValue={repertoire.chaptersPerDay ?? ''}
         aria-invalid={invalid ? true : undefined}
         aria-describedby={invalid ? statusId : undefined}
         className="min-h-touch w-32 shrink-0 rounded-control border border-border-strong bg-surface px-3 text-base text-fg aria-invalid:border-error"
@@ -193,7 +193,7 @@ function RepertoireLimitRow({
 }
 
 /**
- * Each repertoire's own new moves a day (R-238), in learn order, the
+ * Each repertoire's own chapters a day (R-238, R-269), in learn order, the
  * default as each field's placeholder; nothing without repertoires.
  */
 function RepertoireLimits({
@@ -241,8 +241,8 @@ function RepertoireLimits({
 }
 
 /**
- * The player's training settings (R-62, R-146, R-205, R-238): reviews per
- * session, the default new moves a day and each repertoire's own, and the
+ * The player's training settings (R-62, R-205, R-238, R-269): reviews per
+ * session, the default chapters a day and each repertoire's own, and the
  * learn arrows. The server parses them with the domain's bounds; a refusal
  * marks its field and keeps what was typed.
  */
@@ -292,7 +292,7 @@ export function TrainingForm({
         />
         <RepertoireLimits
           repertoires={repertoires}
-          fallback={settings.newPerDay}
+          fallback={settings.chaptersPerDay}
           invalidId={state.repertoireId}
           statusId={statusId}
         />

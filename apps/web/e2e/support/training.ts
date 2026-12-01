@@ -308,11 +308,15 @@ export async function expectCounter(
   ).toHaveText(new RegExp(`${String(done)} / ${String(total)}$`));
 }
 
-/** In settings, the training limits (R-146) and the learn arrows (R-205), saved. */
+/** In settings, the training limits (R-62, R-269) and the learn arrows (R-205), saved. */
 export async function setTrainingLimits(
   page: Page,
   messages: Messages,
-  limits: { sessionSize?: number; newPerDay?: number; learnArrows?: boolean },
+  limits: {
+    sessionSize?: number;
+    chaptersPerDay?: number;
+    learnArrows?: boolean;
+  },
 ): Promise<void> {
   const t = messages.training.settings;
   await page.goto('/settings');
@@ -321,10 +325,10 @@ export async function setTrainingLimits(
     await section
       .getByLabel(t.sessionSizeLabel, { exact: true })
       .fill(String(limits.sessionSize));
-  if (limits.newPerDay !== undefined)
+  if (limits.chaptersPerDay !== undefined)
     await section
-      .getByLabel(t.newPerDayLabel, { exact: true })
-      .fill(String(limits.newPerDay));
+      .getByLabel(t.chaptersPerDayLabel, { exact: true })
+      .fill(String(limits.chaptersPerDay));
   if (limits.learnArrows !== undefined)
     await section
       .getByRole('checkbox', { name: t.learnArrowsLabel })

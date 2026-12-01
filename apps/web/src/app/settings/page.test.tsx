@@ -119,14 +119,14 @@ vi.mock('@mychess/db', async (original) => ({
   trainingSettings: (_db: unknown, playerId: string) => {
     server.trainingOf.push(playerId);
     return Promise.resolve({
-      settings: { sessionSize: 30, newPerDay: 5, learnArrows: false },
+      settings: { sessionSize: 30, chaptersPerDay: 3, learnArrows: false },
       repertoires: [
         {
           id: 'r-1',
           name: 'Sicilian',
           side: 'black',
           paused: false,
-          newPerDay: 2,
+          chaptersPerDay: 2,
         },
       ],
     });
@@ -269,7 +269,7 @@ describe('the settings page', () => {
     expect(screen.queryByRole('link', { name: 'Back to Coach' })).toBeNull();
   });
 
-  it("shows the session account's training settings (R-62, R-146, R-205)", async () => {
+  it("shows the session account's training settings (R-62, R-205, R-269)", async () => {
     await renderPage();
     const t = MESSAGES.training.settings;
     expect(server.trainingOf).toEqual(['a1']);
@@ -277,8 +277,8 @@ describe('the settings page', () => {
       screen.getByLabelText<HTMLInputElement>(t.sessionSizeLabel).value,
     ).toBe('30');
     expect(
-      screen.getByLabelText<HTMLInputElement>(t.newPerDayLabel).value,
-    ).toBe('5');
+      screen.getByLabelText<HTMLInputElement>(t.chaptersPerDayLabel).value,
+    ).toBe('3');
     expect(
       screen.getByRole<HTMLInputElement>('checkbox', {
         name: t.learnArrowsLabel,
@@ -294,7 +294,7 @@ describe('the settings page', () => {
       screen.getByRole('group', { name: t.perRepertoireTitle }),
     ).getByRole<HTMLInputElement>('spinbutton', { name: /Sicilian/u });
     expect(field.value).toBe('2');
-    expect(field.placeholder).toBe('5');
+    expect(field.placeholder).toBe('3');
   });
 
   it('shows the account’s links and the error code a link came back with', async () => {

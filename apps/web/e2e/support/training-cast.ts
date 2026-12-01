@@ -85,8 +85,9 @@ export async function rokasWithItalian(
   request: APIRequestContext,
 ): Promise<string> {
   const email = await newOnboardedAccount(page, request, 'Rokas Petrauskas');
-  // Eight new moves a day: one session teaches exactly the Pianissimo.
-  await setTrainingLimits(page, en, { newPerDay: 8 });
+  // Five chapters a day (R-269), so the day's allowance never stops a
+  // journey; qa rewrites these journeys for chapters in Task 10.
+  await setTrainingLimits(page, en, { chaptersPerDay: 5 });
   await importRepertoire(page, en, {
     file: ITALIAN_PGN,
     side: 'white',

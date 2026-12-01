@@ -176,6 +176,20 @@
       "when": 1796080777503,
       "tag": "0024_chapter_learning",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796086352818,
+      "tag": "0025_reset_repertoire_new_per_day",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796086424371,
+      "tag": "0026_chapters_per_day",
+      "breakpoints": true
     }
   ]
 }

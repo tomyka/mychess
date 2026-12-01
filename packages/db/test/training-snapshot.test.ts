@@ -84,11 +84,11 @@ describe('trainingSnapshot', () => {
     await writeReview(db, 'p', startReview(BF4, hoursAgo(30)), {
       skippedAt: hoursAgo(30),
     });
-    const settings = { sessionSize: 30, newPerDay: 5, learnArrows: false };
+    const settings = { sessionSize: 30, chaptersPerDay: 3, learnArrows: false };
     await saveTrainingSettings(
       db,
       'p',
-      { ...settings, ownNewPerDay: new Map() },
+      { ...settings, ownChaptersPerDay: new Map() },
       NOW,
     );
     const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);
@@ -97,7 +97,7 @@ describe('trainingSnapshot', () => {
       tracked: new Set([D4, BF4]),
       startedToday: new Map(),
       openChapters: new Map(),
-      newPerDayOf: new Map(),
+      chaptersPerDayOf: new Map(),
       settings,
     });
     expect(snapshot?.reviews.get(D4)).toEqual(d4);
@@ -364,7 +364,7 @@ describe('trainingSnapshot', () => {
     });
   });
 
-  describe('newPerDayOf (R-238)', () => {
+  describe('chaptersPerDayOf (R-238, R-269)', () => {
     it('carries the numbers the player set for the repertoires they train', async () => {
       const own = await repertoireOf('p', 'Mano');
       const kings = await repertoireOf('c', 'Trenerio', KINGS);
@@ -375,7 +375,7 @@ describe('trainingSnapshot', () => {
         'p',
         {
           ...DEFAULT_TRAINING_SETTINGS,
-          ownNewPerDay: new Map([
+          ownChaptersPerDay: new Map([
             [own, 0],
             [kings, 4],
           ]),
@@ -383,13 +383,13 @@ describe('trainingSnapshot', () => {
         NOW,
       );
       const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);
-      expect(snapshot?.newPerDayOf).toEqual(
+      expect(snapshot?.chaptersPerDayOf).toEqual(
         new Map([
           [own, 0],
           [kings, 4],
         ]),
       );
-      expect(snapshot?.newPerDayOf.has(other)).toBe(false);
+      expect(snapshot?.chaptersPerDayOf.has(other)).toBe(false);
     });
   });
 });

@@ -47,14 +47,14 @@ export async function updateProfileAction(
 /** What the training form shows after a submit. */
 export interface TrainingSettingsState {
   readonly refusal?: TrainingSettingsRefusal['reason'];
-  /** The repertoire whose own number was refused (R-238). */
+  /** The repertoire whose own chapters a day was refused (R-238, R-269). */
   readonly repertoireId?: string;
   readonly saved?: boolean;
 }
 
 /**
- * Saves the session account's training settings (R-62, R-146, R-205,
- * R-238): the form as the domain reads it (parseTrainingSettings, which
+ * Saves the session account's training settings (R-62, R-205, R-238,
+ * R-269): the form as the domain reads it (parseTrainingSettings, which
  * names the first field refused), saved in one transaction. A refusal
  * saves nothing.
  */
@@ -65,10 +65,10 @@ export async function updateTrainingSettingsAction(
   const account = await requireOnboarded();
   const parsed = parseTrainingSettings({
     sessionSize: form.get('sessionSize'),
-    newPerDay: form.get('newPerDay'),
+    chaptersPerDay: form.get('chaptersPerDay'),
     // A checkbox is sent only when ticked, and then as "on" (R-205).
     learnArrows: form.get('learnArrows') === 'on',
-    ownNewPerDay: repertoireFields(form),
+    ownChaptersPerDay: repertoireFields(form),
   });
   if (!parsed.ok) {
     const { reason, ...named } = parsed.refusal;

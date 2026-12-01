@@ -1,7 +1,7 @@
 // Accounts and sign-in. Better Auth's tables carry our names (apps/web
 // src/server/auth/options.ts maps them): its "user" is our Account and its "account"
 // is a provider link.
-import { NEW_PER_DAY } from '@mychess/chess';
+import { CHAPTERS_PER_DAY, DEFAULT_CHAPTERS_PER_DAY } from '@mychess/chess';
 import { DEFAULT_ENTITLEMENT, ENTITLEMENTS } from '@mychess/domain';
 import { sql } from 'drizzle-orm';
 import {
@@ -33,11 +33,13 @@ export const accounts = pgTable(
     /** When Coach mode was switched on (R-11); null while it is off. */
     coachSince: at('coach_since'),
     /**
-     * R-62, R-146, R-205: Reviews per session (10-100), new moves a day
-     * (0-50), arrows when learning new moves.
+     * R-62, R-205, R-269: Reviews per session (10-100), arrows when
+     * learning new moves, and chapters a day (0-5).
      */
     sessionSize: integer('session_size').notNull().default(20),
-    newPerDay: integer('new_per_day').notNull().default(10),
+    chaptersPerDay: integer('chapters_per_day')
+      .notNull()
+      .default(DEFAULT_CHAPTERS_PER_DAY),
     learnArrows: boolean('learn_arrows').notNull().default(true),
     createdAt: at('created_at').notNull(),
     updatedAt: at('updated_at').notNull(),
@@ -52,8 +54,8 @@ export const accounts = pgTable(
     check('accounts_entitlement_check', oneOf(t.entitlement, ENTITLEMENTS)),
     check('accounts_session_size_check', between(t.sessionSize, 10, 100)),
     check(
-      'accounts_new_per_day_check',
-      between(t.newPerDay, NEW_PER_DAY.min, NEW_PER_DAY.max),
+      'accounts_chapters_per_day_check',
+      between(t.chaptersPerDay, CHAPTERS_PER_DAY.min, CHAPTERS_PER_DAY.max),
     ),
   ],
 );

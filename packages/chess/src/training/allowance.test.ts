@@ -6,8 +6,6 @@ import {
   CHAPTERS_PER_DAY,
   dailyLimit,
   DEFAULT_CHAPTERS_PER_DAY,
-  DEFAULT_NEW_PER_DAY,
-  NEW_PER_DAY,
   startedTodayIn,
   withStarted,
 } from './allowance';
@@ -16,11 +14,6 @@ describe('the chapters-a-day setting (R-269)', () => {
   it('defaults to one chapter a day, 0 to 5', () => {
     expect(DEFAULT_CHAPTERS_PER_DAY).toBe(1);
     expect(CHAPTERS_PER_DAY).toEqual({ min: 0, max: 5 });
-  });
-
-  it('keeps the old new-moves range for the settings columns still reading it', () => {
-    expect(NEW_PER_DAY).toEqual({ min: 0, max: 50 });
-    expect(DEFAULT_NEW_PER_DAY).toBe(10);
   });
 });
 

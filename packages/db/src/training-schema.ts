@@ -2,7 +2,7 @@
 // per player and move key) and the log of every training result the browser
 // sent. Both go with the account. drizzle-kit reads this file beside
 // schema/ (drizzle.config.ts).
-import { NEW_PER_DAY } from '@mychess/chess';
+import { CHAPTERS_PER_DAY } from '@mychess/chess';
 import { RESULT_KINDS } from '@mychess/domain';
 import { sql } from 'drizzle-orm';
 import {
@@ -110,9 +110,9 @@ export const reviewResults = pgTable(
 );
 
 /**
- * A player's own new moves a day for one repertoire they train (R-238); no
- * row means the player's default (`accounts.new_per_day`). A row for a
- * repertoire the player no longer trains is kept but never read.
+ * A player's own chapters a day for one repertoire they train (R-238,
+ * R-269); no row means the player's default (`accounts.chapters_per_day`).
+ * A row for a repertoire the player no longer trains is kept but never read.
  */
 export const repertoireTrainingSettings = pgTable(
   'repertoire_training_settings',
@@ -123,14 +123,14 @@ export const repertoireTrainingSettings = pgTable(
     repertoireId: uuid('repertoire_id')
       .notNull()
       .references(() => repertoires.id, { onDelete: 'cascade' }),
-    newPerDay: integer('new_per_day').notNull(),
+    chaptersPerDay: integer('chapters_per_day').notNull(),
     updatedAt: at('updated_at').notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.playerId, t.repertoireId] }),
     check(
-      'repertoire_training_settings_new_per_day_check',
-      between(t.newPerDay, NEW_PER_DAY.min, NEW_PER_DAY.max),
+      'repertoire_training_settings_chapters_per_day_check',
+      between(t.chaptersPerDay, CHAPTERS_PER_DAY.min, CHAPTERS_PER_DAY.max),
     ),
   ],
 );

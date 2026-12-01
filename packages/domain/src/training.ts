@@ -1,11 +1,11 @@
 /**
- * Training rules outside the chess core: the player's settings (R-62, R-146, R-205),
+ * Training rules outside the chess core: the player's settings (R-62, R-205, R-238, R-269),
  * when a result applies (S6 decisions 2-6; the batch protocol is in
  * training-results.ts), and the order new moves are taught in (R-145).
  */
 import {
-  DEFAULT_NEW_PER_DAY,
-  NEW_PER_DAY,
+  CHAPTERS_PER_DAY,
+  DEFAULT_CHAPTERS_PER_DAY,
   QUEUE_LIMITS,
   ok,
   refuse,
@@ -17,8 +17,8 @@ import { z } from 'zod';
 /** Message-catalogue keys for the settings form's issues; the UI translates them. */
 export const TRAINING_ISSUES = {
   sessionSize: 'training.settings.sessionSize',
-  newPerDay: 'training.settings.newPerDay',
-  repertoireNewPerDay: 'training.settings.repertoireNewPerDay',
+  chaptersPerDay: 'training.settings.chaptersPerDay',
+  repertoireChaptersPerDay: 'training.settings.repertoireChaptersPerDay',
   learnArrows: 'training.settings.learnArrows',
 } as const;
 
@@ -31,27 +31,27 @@ const wholeNumber = (min: number, max: number, error: string) =>
     .max(max, { error });
 
 /**
- * R-62: moves in a session; R-146: new moves a day; R-205: arrows when
+ * R-62: moves in a session; R-269: chapters a day; R-205: arrows when
  * learning new moves. `learnArrows` is a real boolean, never coerced: the
  * caller turns a form's checkbox into one.
  */
 export const trainingSettingsSchema = z.object({
   sessionSize: wholeNumber(10, 100, TRAINING_ISSUES.sessionSize),
-  newPerDay: wholeNumber(
-    NEW_PER_DAY.min,
-    NEW_PER_DAY.max,
-    TRAINING_ISSUES.newPerDay,
+  chaptersPerDay: wholeNumber(
+    CHAPTERS_PER_DAY.min,
+    CHAPTERS_PER_DAY.max,
+    TRAINING_ISSUES.chaptersPerDay,
   ),
   learnArrows: z.boolean({ error: TRAINING_ISSUES.learnArrows }),
 });
 export type TrainingSettings = z.infer<typeof trainingSettingsSchema>;
 /**
  * R-62's and R-205's defaults: the session size as the chess queue keeps
- * it, the new moves a day as the Allowance does.
+ * it, the chapters a day as the Allowance does (R-269).
  */
 export const DEFAULT_TRAINING_SETTINGS: TrainingSettings = {
   sessionSize: QUEUE_LIMITS.reviews,
-  newPerDay: DEFAULT_NEW_PER_DAY,
+  chaptersPerDay: DEFAULT_CHAPTERS_PER_DAY,
   learnArrows: true,
 };
 
@@ -62,25 +62,25 @@ const blankAsNull = (value: unknown): unknown =>
     : value;
 
 /**
- * R-238: a repertoire's own new moves a day, in `NEW_PER_DAY` as the
- * default is, or null for "use the player's default".
+ * R-238, R-269: a repertoire's own chapters a day, in `CHAPTERS_PER_DAY`
+ * as the default is, or null for "use the player's default".
  */
-export const repertoireNewPerDaySchema = z.preprocess(
+export const repertoireChaptersPerDaySchema = z.preprocess(
   blankAsNull,
   wholeNumber(
-    NEW_PER_DAY.min,
-    NEW_PER_DAY.max,
-    TRAINING_ISSUES.repertoireNewPerDay,
+    CHAPTERS_PER_DAY.min,
+    CHAPTERS_PER_DAY.max,
+    TRAINING_ISSUES.repertoireChaptersPerDay,
   ).nullable(),
 );
 
 /**
- * The player's training settings with each repertoire's own new moves a
- * day (R-238), as one save writes them: a number sets it, null clears it
- * (the default applies).
+ * The player's training settings with each repertoire's own chapters a
+ * day (R-238, R-269), as one save writes them: a number sets it, null
+ * clears it (the default applies).
  */
 export interface PlayerTrainingSettings extends TrainingSettings {
-  readonly ownNewPerDay: ReadonlyMap<string, number | null>;
+  readonly ownChaptersPerDay: ReadonlyMap<string, number | null>;
 }
 
 /**
@@ -91,19 +91,20 @@ export interface PlayerTrainingSettings extends TrainingSettings {
  */
 export interface TrainingSettingsInput {
   readonly sessionSize: unknown;
-  readonly newPerDay: unknown;
+  readonly chaptersPerDay: unknown;
   readonly learnArrows: boolean;
-  readonly ownNewPerDay: Iterable<readonly [string, unknown]>;
+  readonly ownChaptersPerDay: Iterable<readonly [string, unknown]>;
 }
 
 /** A refused settings form: the first field out of range, by its catalogue key. */
 export type TrainingSettingsRefusal =
   | {
       readonly reason:
-        typeof TRAINING_ISSUES.sessionSize | typeof TRAINING_ISSUES.newPerDay;
+        | typeof TRAINING_ISSUES.sessionSize
+        | typeof TRAINING_ISSUES.chaptersPerDay;
     }
   | {
-      readonly reason: typeof TRAINING_ISSUES.repertoireNewPerDay;
+      readonly reason: typeof TRAINING_ISSUES.repertoireChaptersPerDay;
       /** The repertoire whose own number was refused. */
       readonly repertoireId: string;
     };
@@ -120,18 +121,20 @@ function ownNumbers(
 ): Result<Map<string, number | null>, TrainingSettingsRefusal> {
   const numbers = new Map<string, number | null>();
   for (const [repertoireId, raw] of fields) {
-    const parsed = repertoireNewPerDaySchema.safeParse(raw);
+    const parsed = repertoireChaptersPerDaySchema.safeParse(raw);
     if (!parsed.success)
-      return refuse(TRAINING_ISSUES.repertoireNewPerDay, { repertoireId });
+      return refuse(TRAINING_ISSUES.repertoireChaptersPerDay, {
+        repertoireId,
+      });
     numbers.set(repertoireId, parsed.data);
   }
   return ok(numbers);
 }
 
 /**
- * R-62, R-146, R-205, R-238: the player's settings, or a refusal naming
- * the first field out of range: the session size, then the default new
- * moves a day, then the first repertoire whose own number is refused.
+ * R-62, R-205, R-238, R-269: the player's settings, or a refusal naming
+ * the first field out of range: the session size, then the default
+ * chapters a day, then the first repertoire whose own number is refused.
  */
 export function parseTrainingSettings(
   input: TrainingSettingsInput,
@@ -141,15 +144,17 @@ export function parseTrainingSettings(
     blankAsMissing(input.sessionSize),
   );
   if (!sessionSize.success) return refuse(TRAINING_ISSUES.sessionSize);
-  const newPerDay = shape.newPerDay.safeParse(blankAsMissing(input.newPerDay));
-  if (!newPerDay.success) return refuse(TRAINING_ISSUES.newPerDay);
-  const own = ownNumbers(input.ownNewPerDay);
+  const chaptersPerDay = shape.chaptersPerDay.safeParse(
+    blankAsMissing(input.chaptersPerDay),
+  );
+  if (!chaptersPerDay.success) return refuse(TRAINING_ISSUES.chaptersPerDay);
+  const own = ownNumbers(input.ownChaptersPerDay);
   if (!own.ok) return own;
   return ok({
     sessionSize: sessionSize.data,
-    newPerDay: newPerDay.data,
+    chaptersPerDay: chaptersPerDay.data,
     learnArrows: input.learnArrows,
-    ownNewPerDay: own.value,
+    ownChaptersPerDay: own.value,
   });
 }
 

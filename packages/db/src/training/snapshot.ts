@@ -26,7 +26,7 @@ import {
 } from './entries';
 import { chaptersStartedBetween, openChapters } from './chapter-learning';
 import { knownWithoutLearning, reviewsOf, type StoredReview } from './reviews';
-import { accountSettings, ownNewPerDay } from './settings';
+import { accountSettings, ownChaptersPerDay } from './settings';
 
 /** Every repertoire the player trains, or one of them. */
 export type TrainingScope =
@@ -72,10 +72,11 @@ export interface TrainingSnapshot {
   /** The player's open chapter by repertoire id (R-270), as stored. */
   readonly openChapters: ReadonlyMap<string, string>;
   /**
-   * The player's own new moves a day by repertoire, for the repertoires they
-   * train that have one (R-238); the others take `settings.newPerDay`.
+   * The player's own chapters a day by repertoire, for the repertoires they
+   * train that have one (R-238, R-269); the others take
+   * `settings.chaptersPerDay`.
    */
-  readonly newPerDayOf: ReadonlyMap<string, number>;
+  readonly chaptersPerDayOf: ReadonlyMap<string, number>;
   readonly settings: TrainingSettings;
 }
 
@@ -182,7 +183,7 @@ export async function snapshotOf(
       dayEnd(now),
     ),
     openChapters: await openChapters(tx, playerId),
-    newPerDayOf: await ownNewPerDay(
+    chaptersPerDayOf: await ownChaptersPerDay(
       tx,
       playerId,
       new Set(all.map((e) => e.repertoire.id)),

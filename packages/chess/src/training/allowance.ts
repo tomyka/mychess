@@ -13,12 +13,6 @@ export const CHAPTERS_PER_DAY = { min: 0, max: 5 } as const;
 /** R-269: the player's default chapters a day. */
 export const DEFAULT_CHAPTERS_PER_DAY = 1;
 
-/** The pre-R-269 new-moves-a-day range: only the settings columns Task 6 drops still read it. */
-export const NEW_PER_DAY = { min: 0, max: 50 } as const;
-
-/** The pre-R-269 default new moves a day: only the settings columns Task 6 drops still read it. */
-export const DEFAULT_NEW_PER_DAY = 10;
-
 /** One day's Allowance across the player's repertoires, as plain data. */
 export interface Allowance {
   /** The player's default chapters a day, already parsed. */
