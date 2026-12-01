@@ -93,9 +93,9 @@ The Today tab (`/`, #381 part 2, R-221, R-222; spec
 
   | State | When | Shows | Buttons |
   | --- | --- | --- | --- |
-  | `due` | due > 0 | "N due" (`text-4xl`), "about N min" | Start review; Learn 1 chapter (secondary) when a chapter can be learned today (R-273) |
-  | `learn` | nothing due, a chapter to learn today | "Nothing due now.", the next review time | Learn 1 chapter (R-273: the chapter in progress, else the next one) |
-  | `done` | nothing due, no chapter to learn today | "All done for today", the next review time | none |
+  | `due` | due > 0 | "N due" (`text-4xl`), "about N min" | Start review; Learn 1 variation (secondary) when a variation can be learned today (R-273) |
+  | `learn` | nothing due, a variation to learn today | "Nothing due now.", the next review time | Learn 1 variation (R-273: the variation in progress, else the next one) |
+  | `done` | nothing due, no variation to learn today | "All done for today", the next review time | none |
   | `empty` | no trained repertoire | the welcome line | Create a repertoire; Import a PGN (secondary) |
 
   Buttons on the card: the main one inverted (`surface` fill, `accent`
@@ -111,7 +111,7 @@ The Today tab (`/`, #381 part 2, R-221, R-222; spec
   `aria-hidden`) and "N% learned" (`fg-muted`, R-177), then the Mastered
   badge (R-178); no bar or percentage for a repertoire without own moves.
   On the right, the row's action, a secondary `accent-subtle` button at
-  least 44px: "Review N" when due, else "Learn 1 chapter" when it can
+  least 44px: "Review N" when due, else "Learn 1 variation" when it can
   learn today (R-273), else none (a paused assignment never has one). It
   is described by the row's name, so it reads "Review 8, Sicilian
   Najdorf". Rows are divided by
@@ -140,7 +140,7 @@ inside Tailwind 4's `@theme`, so each one is also a utility class.
 
 | Group | Tokens (utility examples) | Use |
 | --- | --- | --- |
-| Surfaces | `bg`, `surface`, `sunken`, `border`, `border-strong`, `card-edge` (`bg-surface`, `border-border`) | Ocean (R-220): page, cards, wells; `card-edge` is a card's hairline, transparent in light; `border` is also the progress-bar track; `border-strong` for inputs (3:1) |
+| Surfaces | `bg`, `surface`, `sunken`, `border`, `border-strong`, `card-edge` (`bg-surface`, `border-border`) | Cool neutrals (R-219, R-220): page, cards, wells; `card-edge` is a card's hairline, transparent in light; `border` is also the progress-bar track; `border-strong` for inputs (3:1) |
 | Text | `fg`, `fg-muted` (`text-fg-muted`) | body, secondary |
 | Interactive | `accent`, `accent-fg`, `accent-subtle`, `focus`, `comment-edge` | primary buttons, links, focus ring; `accent-subtle` behind the avatar and a chosen option; `comment-edge` is the repertoire comment strip's 2px left edge, the accent in dark, transparent in light |
 | States | `success`, `error`, `due`, `learned`, each with `-subtle`, plus `on-state` and `skipped` (a bar segment only) | see below |
@@ -180,22 +180,43 @@ follows the system, and `data-theme="light"` or `"dark"` on `<html>` (set by
 the account menu's theme switch) overrides it. Tailwind's `dark:` variant follows the
 same rule, but prefer tokens: a component should need no `dark:` class.
 
-### Contrast (checked 2026-10-16; Ocean values 2026-11-25)
+### Brand (R-280, 2026-12-01)
+
+The mark is the opening-tree M on a solid tile (`LogoMark` in
+`src/app/logo.tsx`, colours in `src/lib/brand.ts`), drawn on a 64 x 64 grid:
+
+| Part | Geometry | Colour |
+| --- | --- | --- |
+| Tile | rect 64 x 64, rx 14 | `#006a44` |
+| M path | polyline 16,48 16,18 32,38 48,18 48,48; stroke 5, round caps and joins | `#ffffff` |
+| Corner nodes | r 4.5 at the four path ends | `#ffffff` |
+| Centre node | r 5.5 at 32,38 | `#fdb913` |
+
+White on the tile is 6.68:1; yellow on the tile is 3.86:1. The tile is
+green in both themes. The wordmark is "My" in `accent` and "Chess" in `fg`,
+bold, tight tracking (`Logo`). Yellow is the logo's colour only: on white it
+is 1.7:1, so it is never a state, link or indicator colour; the active tab is
+underlined in `accent`. Icons: `src/app/icon.svg` is tuned for small sizes
+(heavier stroke, no corner nodes); the 192 / 512 icons are the rounded tile;
+the maskable 512 and the Apple icon are full-bleed with the M scaled to 90%
+(95% for Apple) so it stays inside the safe zone.
+
+### Contrast (checked 2026-10-16; green accent values 2026-12-01)
 
 | Pair | Light | Dark |
 | --- | --- | --- |
 | `fg` on `bg` / `surface` | 16.0 / 17.4 | 15.4 / 13.9 |
 | `fg-muted` on `bg` / `surface` | 5.8 / 6.3 | 7.4 / 6.7 |
-| `accent` on `bg`; on `accent-subtle`; `accent-fg` on `accent` | 5.3; 5.0; 5.8 | 8.1; 6.6; 8.0 |
-| `success` / `error` / `due` / `learned` on `bg` | 5.6 / 6.0 / 5.4 / 6.4 | 9.1 / 8.2 / 9.4 / 8.6 |
-| each state on its `-subtle` | 5.2 - 5.9 | 6.9 - 7.3 |
-| `on-state` on each solid state | 5.9 - 6.9 | 8.2 - 9.4 |
+| `accent` on `bg`; on `accent-subtle`; `accent-fg` on `accent` | 6.1; 5.7; 6.7 | 8.5; 6.2; 7.4 |
+| `success` / `error` / `due` / `learned` on `bg` | 5.8 / 6.0 / 5.4 / 6.4 | 11.1 / 8.2 / 9.4 / 8.6 |
+| each state on its `-subtle` | 5.2 - 5.9 | 6.9 - 8.6 |
+| `on-state` on each solid state | 5.9 - 6.9 | 8.2 - 11.1 |
 | A disabled primary button (2026-11-26, #381 part 4): `fg-muted` on `sunken` at full opacity, so a pending label ("Importing") keeps 4.5:1; the `sunken` fill against `bg` / `surface` is 1.1 / 1.2 (light) and 1.0 / 1.2 (dark), so the button reads as off, which a disabled control may (WCAG 1.4.11 exempts it) | 5.34 | 7.66 |
 | A disabled (pending) danger button's label, the button at 85% over `bg` / `surface` (2026-11-16; the secondary and tonal buttons fade the same way) | 5.1 / 5.0 | 6.2 / 6.2 |
 | The builder's draw swatches (2026-11-26, #381 part 4): the inset 1px `border-strong` ring on the panel's `surface`; the swatch fill alone on dark `surface` is green 3.0, red 1.8, blue 1.4, yellow 6.7 (light: 5.6, 9.2, 11.8, 2.5), so the ring carries the edge; the chosen one has the 2px `fg` ring and a check | 3.70 | 3.55 |
-| Today's hero (2026-11-25): main button, `accent` text on its `surface` fill; the fill against the `accent` card | 5.8; 5.8 | 7.3; 7.3 |
-| Today's hero: heading and text, the secondary button's `accent-fg` outline and text, and the `accent-fg` focus ring, all on `accent` | 5.8 | 8.0 |
-| Today's row button: `accent` on `accent-subtle` | 5.0 | 6.6 |
+| Today's hero (2026-11-25): main button, `accent` text on its `surface` fill; the fill against the `accent` card | 6.7; 6.7 | 7.6; 7.6 |
+| Today's hero: heading and text, the secondary button's `accent-fg` outline and text, and the `accent-fg` focus ring, all on `accent` | 6.7 | 7.4 |
+| Today's row button: `accent` on `accent-subtle` | 5.7 | 6.2 |
 | Today's learned bar: `learned` on its `border` track (decorative; "N% learned" carries the value) | 4.7 | 5.2 |
 | `border-strong` on `bg` / `surface` | 3.4 / 3.7 | 3.9 / 3.6 |
 | `border` (bar track) on `bg` / `surface` (2026-11-25) | 1.4 / 1.5 | 1.7 / 1.5 |
@@ -209,13 +230,13 @@ same rule, but prefer tokens: a component should need no `dark:` class.
 | `board-hint` on `board-hint-edge` | 8.2 | 8.2 |
 | Board coordinates (2026-11-26, #381 part 4; `board.css`, bold, 0.875rem, 1rem from `lg` since #419 (R-267, every board; 0.75rem / 0.875rem before), inside the corner squares; static, both themes): `board-coord-on-light` (`#7a5232`) on a light square / `board-coord-on-dark` (`#ffffff`) on a dark square | 4.97 / 3.15 | 3.93 / 4.52 |
 | The sheet over its `scrim` (2026-11-27, #381 part 5; `Sheet`'s `::backdrop`): the sheet's `surface` against the scrimmed `bg` / scrimmed `surface`. Not text and not a control state, so no AA minimum; the sheet reads by its place (bottom edge on a phone, centred from `md`), its rounded top, its heading and the dimmed page. In dark the scrim cannot lift it further (`surface` on pure black is 1.27), only an edge can | 2.70 / 2.52 | 1.19 / 1.16 |
-| The selected radio card (2026-11-27, #381 part 5, dark finding 15): the `accent` ring on `surface`; the `accent-subtle` fill against `surface` (a tint, not the signal: the ring and the checked radio carry the state) | 5.82; 1.17 | 7.33; 1.11 |
+| The selected radio card (2026-11-27, #381 part 5, dark finding 15): the `accent` ring on `surface`; the `accent-subtle` fill against `surface` (a tint, not the signal: the ring and the checked radio carry the state) | 6.68; 1.18 | 7.63; 1.23 |
 | Coach screens (2026-11-27, #381 part 5): Needs attention's 3px edges on `surface`, `error` / `due` / idle `border-strong` (graphic, 3:1) | 6.54 / 5.86 / 3.70 | 7.40 / 8.49 / 3.55 |
-| Coach screens: the due count (`due`) on `surface`; the Done pill (`success` on `success-subtle`); the Overdue pill (`error` on `error-subtle`); `fg-muted` in the comment strip (`accent-subtle`) | 5.86; 5.29; 5.58; 5.38 | 8.49; 6.87; 6.98; 6.01 |
+| Coach screens: the due count (`due`) on `surface`; the Done pill (`success` on `success-subtle`); the Overdue pill (`error` on `error-subtle`); `fg-muted` in the comment strip (`accent-subtle`) | 5.86; 5.61; 5.58; 5.36 | 8.49; 8.55; 6.98; 5.42 |
 | My repertoires' side filter (2026-11-30, #412): the chosen segment's inset 1px `border-strong` ring on the `sunken` track / on its own `surface` fill (graphic, 3:1; the ring carries the choice); the `surface` fill against `sunken` (a tint, not the signal); chosen `fg` on `surface`; the other segments' `fg-muted` on `sunken` | 3.13 / 3.70; 1.18; 17.4; 5.34 | 4.09 / 3.55; 1.15; 13.9; 7.66 |
-| The repertoire card (2026-11-30, #412): its tonal button, `accent` on `accent-subtle`; the button's fill against the card's `surface` (the label names it a button, WCAG 1.4.11 needs no edge); the Own copy tag, `fg-muted` on `sunken`; the card's focus ring (`focus`, 2px, offset 2px) on `bg` | 4.96; 1.17; 5.34; 5.34 | 6.61; 1.11; 7.66; 8.13 |
+| The repertoire card (2026-11-30, #412): its tonal button, `accent` on `accent-subtle`; the button's fill against the card's `surface` (the label names it a button, WCAG 1.4.11 needs no edge); the Own copy tag, `fg-muted` on `sunken`; the card's focus ring (`focus`, 2px, offset 2px) on `bg` | 5.67; 1.18; 5.34; 6.12 | 6.21; 1.23; 7.66; 8.46 |
 | Loading skeletons: `sunken` blocks on `bg` (2026-11-30; decorative, no minimum) | 1.09 | 1.04 |
-| The repertoire move list (2026-11-30, #419, R-260, R-262, R-267): variation moves `fg-muted` on `surface`; the player's moves in a variation `fg` at 80% (`text-fg/80`, #434851 / #bdc0c8 over `surface`) on `surface`; `fg/80` against `fg-muted` (a tone step, with the semibold weight; not a meaning); the "+N" badge `fg-muted` on `sunken`; the evaluation glyphs `fg-muted` on `surface` | 6.31; 9.19; 1.46; 5.34; 6.31 | 6.66; 9.29; 1.39; 7.66; 6.66 |
+| The repertoire move list (2026-11-30, #419, R-260, R-262, R-267): sideline moves `fg-muted` on `surface`; the player's moves in a sideline `fg` at 80% (`text-fg/80`, #434851 / #bdc0c8 over `surface`) on `surface`; `fg/80` against `fg-muted` (a tone step, with the semibold weight; not a meaning); the "+N" badge `fg-muted` on `sunken`; the evaluation glyphs `fg-muted` on `surface` | 6.31; 9.19; 1.46; 5.34; 6.31 | 6.66; 9.29; 1.39; 7.66; 6.66 |
 
 `apps/web/src/app/tokens.test.ts` enforces the text, control and focus
 pairs above (AA, both themes) on every run, so a token change that drops
@@ -258,7 +279,7 @@ Findings 1 to 13, 15 and 17 pass. Fails and fixes (component code,
 `web-dev`):
 
 1. **Finding 16, desktop shared repertoire still scrolls:** 876px at the
-   chapter root, 1006 with a commented move selected, 1112 with the note
+   variation root, 1006 with a commented move selected, 1112 with the note
    editor open (1280x800); 1054 at 1440x900. The owner's page also scrolls
    (840). Cause: the panel grows with its content and the move list is
    capped at `50dvh` (`MOVES_BOX`, `repertoire-view/repertoire-panel.tsx`)
@@ -357,7 +378,7 @@ centred, so the group invite card reaches the bottom edge at 1280x800
 
 Dev server on the #419 working tree (bf646805 plus the change), a
 throwaway account (deleted afterwards) with
-`apps/web/e2e/fixtures/londono-variantai.pgn` (a 13-half-move variation
+`apps/web/e2e/fixtures/londono-variantai.pgn` (a 13-half-move sideline
 holding a nested one); 1280x800, 1440x900, 1191x945, 1024x768 and
 390x844, light and dark, Edit at 1280x800, plus 640x400 (1280 at 200%)
 and a keyboard pass. Spec
@@ -375,9 +396,9 @@ a phone; the text links 44px high; focus visible on "... N more", "+N"
 and Fold, Enter toggles them and focus stays on the control. Contrast:
 Contrast table, "The repertoire move list" row.
 
-Decided at sign-off: the player's moves in a variation keep `text-fg/80`
+Decided at sign-off: the player's moves in a sideline keep `text-fg/80`
 (no token; 9.2:1, used on `surface` only); the phone keeps Learn this
-line / chapter on their own row with I know this under them (both links
+line / variation on their own row with I know this under them (both links
 take about 320px at 390, so a shared row would wrap anyway); the band of
 page under a width-bound grid (104px at 1024x768, 114 at 1191x945) is
 R-265's intent; "Fold" replaces "... N more" in place. (Since #425 the
@@ -396,27 +417,27 @@ At 640x400 (200% zoom) the 112px board's 14px
 coordinates fill about a third of each square (R-267 accepted larger
 coordinates; noted only).
 
-### Chapter learning (#425), 2026-12-01
+### Variation learning (#425), 2026-12-01
 
 Production build (`next build && next start`) on `main` after Tasks 2 to
 10, the persona stack (persona-u1400 and persona-1400-2000; reset with
 `seed:personas` afterwards); 390x844 and 1280x800, light and dark, plus
 375x667 and a keyboard pass on the repertoire page. Spec
-`docs/superpowers/specs/2026-12-01-chapter-learning-design.md`, rulings
+`docs/superpowers/specs/2026-12-01-variation-learning-design.md`, rulings
 R-269 to R-275; the screen notes are `repertoire-screen.md` (section 2)
 and `training-screen.md` (Empty states).
 
-**Signed off.** The repertoire page: the chapter list (tappable rows with
+**Signed off.** The repertoire page: the variation list (tappable rows with
 a chevron, hairline dividers, "In progress" and "Finish <title> first"
-notes, no current row until a chapter has been opened), the chapter view
-("All chapters", the h2, progress, moves), the desktop bar (Learn chapter
+notes, no current row until a variation has been opened), the variation view
+("All variations", the h2, progress, moves), the desktop bar (Learn variation
 (N) tonal before the steps; no surface on the list, its height kept; the
-board the same size on the list and in a chapter, browse and Edit),
+board the same size on the list and in a variation, browse and Edit),
 Review N the one filled button, the limit line once in the summary, the
 phone board row's 60px kept on the list. Today's hero, Today's cards and
-My repertoires' cards say "Learn 1 chapter" (hero inverted, cards
+My repertoires' cards say "Learn 1 variation" (hero inverted, cards
 `TONAL_BUTTON`, 151x44, described by the repertoire's name); the
-training screen's chapter-in-progress card ("Finish <title> first", one
-line of why, Open the chapter, 166x44) opens the repertoire page on the
-chapter in progress. `--shadow-popover` was removed from `tokens.css`
+training screen's variation-in-progress card ("Finish <title> first", one
+line of why, Open the variation, 166x44) opens the repertoire page on the
+variation in progress. `--shadow-popover` was removed from `tokens.css`
 with the "I know this" popover, its only user.
