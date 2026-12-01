@@ -2,13 +2,11 @@
 // Maps and Sets become the arrays a page sends the browser, and the arrays
 // become the day again. The server builds the day from its snapshot
 // (server/training.ts) and encodes it; the browser decodes it, the training
-// screen through `dayOf` (lib/training-day.ts), a repertoire page from its
-// narrowed encoding. The repertoires travel apart, as the training page's
-// entries or a repertoire page's own graph, and so does a focus, which the
+// screen through `dayOf` (lib/training-day.ts). The repertoires travel
+// apart, as the training page's entries, and so does a focus, which the
 // URL names. Client-safe: chess only, no db or server import.
 import {
   allowanceOf,
-  trackedIn,
   type Allowance,
   type LearnDay,
   type QueueLimits,
@@ -95,32 +93,3 @@ export const decodeDay = (
   knownWithoutLearning: new Set(data.knownWithoutLearning),
   limits: { ...data.limits },
 });
-
-/** The pairs of `byRepertoire` that are `repertoireId`'s. */
-const pairsOf = <V>(
-  byRepertoire: ReadonlyMap<string, V>,
-  repertoireId: string,
-): (readonly [string, V])[] =>
-  [...byRepertoire].filter(([id]) => id === repertoireId);
-
-/**
- * What learning reads of `day` for `repertoire` alone, as its page needs
- * it: only its own tracked moves, its own Allowance counts and its own
- * open chapter, not the whole day's. Decoded over that repertoire, it
- * learns as the whole day learns it (R-269, R-270, R-272): chapter
- * learning reads no other repertoire's moves, counts nor chapters.
- */
-export const encodeRepertoireLearn = (
-  day: LearnDay,
-  repertoire: TrainingRepertoire,
-): LearnDayData =>
-  encodeLearnDay({
-    repertoires: [repertoire],
-    tracked: new Set(trackedIn(repertoire.graph, day.tracked)),
-    allowance: allowanceOf({
-      chaptersPerDay: day.allowance.chaptersPerDay,
-      own: pairsOf(day.allowance.ownChaptersPerDay, repertoire.id),
-      started: pairsOf(day.allowance.startedToday, repertoire.id),
-    }),
-    openChapters: new Map(pairsOf(day.openChapters, repertoire.id)),
-  });

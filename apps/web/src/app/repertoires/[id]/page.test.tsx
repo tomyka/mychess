@@ -48,7 +48,7 @@ const LONDON_DATA: RepertoirePageData = {
   repertoire: { id: ID, side: 'white', name: 'Londono sistema', version: 2 },
   graph: graphOf(LONDON),
   notes: {},
-  names: { taxonomyNames: {}, distinctions: {}, openings: {} },
+  names: { taxonomyNames: {}, distinctions: {} },
   coachNotes: [],
   forkNotes: [],
   training: pageTraining(
@@ -129,9 +129,8 @@ describe('the repertoire page', () => {
     expect(
       screen.getByRole('link', { name: 'Review 4' }).getAttribute('href'),
     ).toBe(`/training?mode=review&r=${ID}`);
-    expect(
-      screen.getByRole('link', { name: 'Learn 6 today' }).getAttribute('href'),
-    ).toBe(`/training?mode=learn&r=${ID}`);
+    // Learning starts from a chapter (R-272).
+    expect(screen.queryByRole('link', { name: /today/u })).toBeNull();
   });
 
   it('leaves assigning and sharing to its Repertoire screen (R-226)', async () => {

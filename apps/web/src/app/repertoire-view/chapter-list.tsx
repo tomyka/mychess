@@ -1,15 +1,12 @@
 'use client';
 
-import type { Chapter, Standing } from '@mychess/chess';
+import type { Chapter, ChapterLearnState, Standing } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import type { JSX, Ref } from 'react';
-import {
-  chapterLabel,
-  plainChapterLabel,
-  type ChapterNames,
-} from '../../lib/chapter-label';
+import { plainChapterLabel, type ChapterNames } from '../../lib/chapter-label';
 import { SECONDARY_BUTTON } from '../buttons';
 import { ChapterRow, type ChapterBuilder } from './chapter-row';
+import { useLearnNote, useTitleOf } from './learn-chapter-button';
 
 export type { ChapterBuilder } from './chapter-row';
 
@@ -25,16 +22,23 @@ export interface ChapterListProps {
   readonly builder?: ChapterBuilder | undefined;
   /** Each chapter's standing by id, for a player who trains it (R-225). */
   readonly standings?: Readonly<Record<string, Standing>> | undefined;
+  /**
+   * Each chapter's Learn chapter state by id, as the server answered it,
+   * for a player who may train it now (R-270, R-275).
+   */
+  readonly learnStates?:
+    Readonly<Record<string, ChapterLearnState>> | undefined;
   /** The list, for focus to return to a row on the way back from a chapter. */
   readonly listRef?: Ref<HTMLUListElement> | undefined;
 }
 
 /**
  * The chapter list the repertoire page opens on (R-275): every chapter as
- * a row with its title in full (R-158) and its progress (R-225), always
- * open; a row opens its chapter. No scroller of its own: the panel
- * scrolls. In builder mode each row renames in place and deletes after a
- * confirmation, and Add chapter ends the list.
+ * a row with its title in full (R-158), its progress (R-225) and, while it
+ * may be trained, the chapter in progress and the chapter to finish
+ * first on a refused one (R-270); always open; a row opens its chapter. No scroller of its own:
+ * the panel scrolls. In builder mode each row renames in place and
+ * deletes after a confirmation, and Add chapter ends the list.
  */
 export function ChapterList({
   chapters,
@@ -43,11 +47,13 @@ export function ChapterList({
   onSelect,
   builder,
   standings,
+  learnStates,
   listRef,
 }: ChapterListProps): JSX.Element | null {
   const t = useTranslations();
+  const titleOf = useTitleOf(chapters, names);
+  const note = useLearnNote(titleOf);
   if (chapters.length === 0) return null;
-  const title = chapterLabel(t, names, chapters);
   const name = plainChapterLabel(t, names);
   return (
     <div className="flex flex-col gap-2">
@@ -61,11 +67,12 @@ export function ChapterList({
             <ChapterRow
               chapter={c}
               current={c.id === chapterId}
-              title={title(c)}
+              title={titleOf(c.id)}
               name={name(c)}
               onChoose={onSelect}
               builder={builder}
               standing={standings?.[c.id]}
+              learnNote={note(learnStates?.[c.id])}
             />
           </li>
         ))}

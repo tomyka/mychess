@@ -2,7 +2,6 @@ import {
   ecoName,
   exportPgn,
   importPgn,
-  namedPositions,
   START_KEY,
   type Chapter,
   type ChapterNameSource,
@@ -101,19 +100,7 @@ describe('chapterNamesOf', () => {
     expect(chapterNamesOf({ ...GRAPH, chapters: [] })).toEqual({
       taxonomyNames: {},
       distinctions: {},
-      openings: {},
     });
-  });
-
-  it('sends the named positions of its moves, code and name only, so the bar names the position without the ECO table (R-263, S3 decision 17)', () => {
-    const imported = importPgn('1. Nf3 d5 2. d4 *', 'white');
-    if (!imported.ok) throw new Error(imported.refusal.reason);
-    const { graph } = imported.value;
-    const names = chapterNamesOf(graph);
-    expect(names.openings).toEqual(namedPositions(graph));
-    const last = graph.moves.at(-1);
-    expect(names.openings[last?.to ?? '']?.code).toBe('D02');
-    expect(JSON.parse(JSON.stringify(names))).toEqual(names);
   });
 
   it('sends each chapter’s distinction as a plain record (R-158)', () => {

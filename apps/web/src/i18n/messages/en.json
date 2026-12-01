@@ -544,10 +544,9 @@
     "summary": {
       "separator": " · ",
       "review": "Review {count}",
-      "learnToday": "Learn {count} today",
       "dueIn": "due {date} · {days, plural, one {in # day} other {in # days}}",
       "dueToday": "due today",
-      "limitDone": "{count, plural, =0 {Review only: no new moves.} one {Today's # new move is done.} other {Today's # new moves are done.}}",
+      "limitDone": "{count, plural, =0 {Review only: no new chapters.} other {No chapters left today.}}",
       "limitChange": "Change"
     },
     "bar": {
@@ -843,13 +842,17 @@
       "tomorrow": "tomorrow at {time}"
     },
     "repertoire": {
-      "learnThisLine": "Learn this line ({count})",
-      "learnThisChapter": "Learn this chapter ({count})",
-      "limitReached": "{count, plural, =0 {Review only: no new moves a day for this repertoire.} one {Daily limit reached: # new move a day.} other {Daily limit reached: # new moves a day.}}",
+      "limitReached": "{count, plural, =0 {Review only: no chapters a day for this repertoire.} one {Daily limit reached: # chapter a day.} other {Daily limit reached: # chapters a day.}}",
       "limitSettings": "Change the limit"
     },
-    "know": {
-      "section": "Train here"
+    "chapter": {
+      "learn": "Learn chapter ({count})",
+      "learnPlain": "Learn chapter",
+      "finishFirst": "Finish {title} first",
+      "noneLeftToday": "No chapters left today",
+      "inProgress": "Finish the chapter in progress first",
+      "nothingNew": "Every move of this chapter is learned",
+      "current": "In progress"
     },
     "settings": {
       "title": "Training",

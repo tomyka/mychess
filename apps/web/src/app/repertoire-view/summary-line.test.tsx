@@ -6,7 +6,7 @@ import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
 import type { RepertoireTraining } from '../../server/training';
 import { SummaryLine, type SummaryAssignment } from './summary-line';
-import { learning, pageTraining, standingsOnly } from './test-training';
+import { pageTraining, standingsOnly } from './test-training';
 
 const ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
 const a = MESSAGES.assignment;
@@ -29,6 +29,18 @@ function trained(
     STANDING,
   );
 }
+
+/** Today's chapters used, the repertoire's chapters a day being `chaptersPerDay`. */
+const limited = (chaptersPerDay: number): RepertoireTraining =>
+  pageTraining(
+    {
+      repertoireId: ID,
+      counts: { due: 0, toLearn: 0 },
+      chaptersPerDay,
+      limitReached: true,
+    },
+    STANDING,
+  );
 
 function renderLine(
   props: {
@@ -68,12 +80,12 @@ const assignment = (
 });
 
 describe('SummaryLine (spec, Summary row)', () => {
-  it('says the share learned, then Review and Learn today, on one wrapping row', () => {
+  it('says the share learned, then Review, on one wrapping row; no Learn today (R-272)', () => {
     renderLine({ training: trained(4, 9) });
     const learned = screen.getByText('64% learned');
     expect(href('Review 4')).toBe(`/training?mode=review&r=${ID}`);
-    expect(href('Learn 9 today')).toBe(`/training?mode=learn&r=${ID}`);
-    // One row on a phone: the words and both buttons share it (the
+    expect(screen.queryByRole('link', { name: /Learn/u })).toBeNull();
+    // One row on a phone: the words and the button share it (the
     // buttons' box is `contents` there, R-266).
     const row = learned.parentElement?.parentElement;
     expect(row?.className).toContain('flex-wrap');
@@ -86,34 +98,24 @@ describe('SummaryLine (spec, Summary row)', () => {
     expect(screen.queryByText(/chapter|White|Black/u)).toBeNull();
   });
 
-  it('draws the first train link filled, the page’s one primary button, and the other tonal, both compact and 44px high (R-264)', () => {
-    const looks = (): readonly (readonly string[])[] =>
-      ['Review 4', 'Learn 9 today'].map((name) =>
-        screen.getByRole('link', { name }).className.split(/\s+/u),
-      );
+  it('draws Review filled, the page’s one primary button, compact and 44px high (R-264, R-275)', () => {
     renderLine({ training: trained(4, 9) });
-    const [review, learn] = looks();
+    const review = screen
+      .getByRole('link', { name: 'Review 4' })
+      .className.split(/\s+/u);
     expect(review).toEqual(
-      expect.arrayContaining(['bg-accent', 'text-accent-fg', 'px-3']),
+      expect.arrayContaining([
+        'bg-accent',
+        'text-accent-fg',
+        'px-3',
+        'text-sm',
+        'min-h-touch',
+      ]),
     );
     expect(review).not.toContain('bg-accent-subtle');
-    expect(learn).toEqual(
-      expect.arrayContaining(['bg-accent-subtle', 'text-accent', 'px-3']),
-    );
-    for (const look of [review, learn])
-      expect(look).toEqual(expect.arrayContaining(['text-sm', 'min-h-touch']));
   });
 
-  it('fills Learn today when nothing is due (R-264)', () => {
-    renderLine({ training: trained(0, 9) });
-    const learn = screen
-      .getByRole('link', { name: 'Learn 9 today' })
-      .className.split(/\s+/u);
-    expect(learn).toContain('bg-accent');
-    expect(learn).not.toContain('bg-accent-subtle');
-  });
-
-  it('runs the learned bar across the panel on a desktop with the words on its row, the train links on the row under it; one wrapping row on a phone (R-266)', () => {
+  it('runs the learned bar across the panel on a desktop with the words on its row, Review on the row under it; one wrapping row on a phone (R-266)', () => {
     renderLine({ training: trained(4, 9) });
     const standing = screen.getByText('64% learned').parentElement;
     const row = standing?.parentElement;
@@ -155,23 +157,15 @@ describe('SummaryLine (spec, Summary row)', () => {
     expect(screen.queryByText(/due/u)).toBeNull();
   });
 
-  it('leaves out a button whose count is zero', () => {
+  it('has no button with nothing due, even with moves to learn: Learn chapter is the chapter’s (R-272, R-275)', () => {
     renderLine({ training: trained(0, 9) });
-    expect(screen.queryByRole('link', { name: /Review/u })).toBeNull();
-    expect(href('Learn 9 today')).toBe(`/training?mode=learn&r=${ID}`);
-  });
-
-  it('has no buttons with nothing due and nothing to learn', () => {
-    renderLine({ training: trained(0, 0) });
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
-  it('says the daily limit is reached in place of Learn (decision 11)', () => {
+  it('says the daily limit is reached, in chapters, beside Review (decision 11, R-269)', () => {
     renderLine({ training: trained(2, 0, true) });
-    expect(screen.queryByRole('link', { name: /Learn/u })).toBeNull();
     expect(
-      // The day's one chapter; its words are Task 8's (R-269).
-      screen.getByText(/Daily limit reached: 1 new move a day\./u),
+      screen.getByText(/Daily limit reached: 1 chapter a day\./u),
     ).toBeDefined();
     expect(href(MESSAGES.training.repertoire.limitSettings)).toBe(
       '/settings#training',
@@ -179,9 +173,11 @@ describe('SummaryLine (spec, Summary row)', () => {
     expect(href('Review 2')).toBe(`/training?mode=review&r=${ID}`);
   });
 
-  it('says the daily limit in one short line with a Change link on a desktop, the full sentence on a phone (R-256)', () => {
+  it('says the daily limit in one short line with a Change link on a desktop, in Learn chapter’s words for a chapter refused today, the full sentence on a phone (R-256)', () => {
     renderLine({ training: trained(2, 0, true) });
-    const short = screen.getByText(/^Today's 1 new move is done\./u);
+    const short = screen.getByText(
+      new RegExp(`^${MESSAGES.training.chapter.noneLeftToday}\\.`, 'u'),
+    );
     expect(short.className.split(/\s+/u)).toEqual(
       expect.arrayContaining(['hidden', 'lg:block']),
     );
@@ -194,68 +190,27 @@ describe('SummaryLine (spec, Summary row)', () => {
     expect(full.className.split(/\s+/u)).toContain('lg:hidden');
   });
 
-  it('says the short line in the singular and for review only', () => {
-    renderLine({
-      training: pageTraining(
-        {
-          repertoireId: ID,
-          counts: { due: 0, toLearn: 0 },
-          learn: learning(ID, { chaptersPerDay: 1, own: 1, started: 1 }),
-          limitReached: true,
-        },
-        STANDING,
-      ),
-    });
-    expect(screen.getByText(/^Today's 1 new move is done\./u)).toBeDefined();
-    cleanup();
-    renderLine({
-      training: pageTraining(
-        {
-          repertoireId: ID,
-          counts: { due: 0, toLearn: 0 },
-          learn: learning(ID, { chaptersPerDay: 1, own: 0 }),
-          limitReached: true,
-        },
-        STANDING,
-      ),
-    });
-    expect(screen.getByText(/^Review only: no new moves\./u)).toBeDefined();
+  it('says the short line for review only', () => {
+    renderLine({ training: limited(0) });
+    expect(screen.getByText(/^Review only: no new chapters\./u)).toBeDefined();
   });
 
-  it('names the repertoire’s own new moves a day as the limit (R-238)', () => {
-    renderLine({
-      training: pageTraining(
-        {
-          repertoireId: ID,
-          counts: { due: 0, toLearn: 0 },
-          // Its own number, not the default (R-238).
-          learn: learning(ID, { chaptersPerDay: 1, own: 3, started: 3 }),
-          limitReached: true,
-        },
-        STANDING,
-      ),
-    });
+  it('names the repertoire’s own chapters a day as the limit (R-238, R-269)', () => {
+    renderLine({ training: limited(3) });
     expect(
-      screen.getByText(/Daily limit reached: 3 new moves a day\./u),
+      screen.getByText(/Daily limit reached: 3 chapters a day\./u),
+    ).toBeDefined();
+    cleanup();
+    renderLine({ training: limited(1) });
+    expect(
+      screen.getByText(/Daily limit reached: 1 chapter a day\./u),
     ).toBeDefined();
   });
 
-  it('says review only when the repertoire’s own number is 0 (R-238)', () => {
-    renderLine({
-      training: pageTraining(
-        {
-          repertoireId: ID,
-          counts: { due: 0, toLearn: 0 },
-          learn: learning(ID, { chaptersPerDay: 1, own: 0 }),
-          limitReached: true,
-        },
-        STANDING,
-      ),
-    });
+  it('says review only when the repertoire’s chapters a day is 0 (R-269)', () => {
+    renderLine({ training: limited(0) });
     expect(
-      screen.getByText(
-        /Review only: no new moves a day for this repertoire\./u,
-      ),
+      screen.getByText(/Review only: no chapters a day for this repertoire\./u),
     ).toBeDefined();
     expect(href(MESSAGES.training.repertoire.limitSettings)).toBe(
       '/settings#training',

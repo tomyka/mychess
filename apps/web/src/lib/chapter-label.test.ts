@@ -147,7 +147,6 @@ describe('chapterLabel', () => {
       b: 'London System',
     },
     distinctions,
-    openings: {},
   });
 
   it('names an ECO chapter from the names it was given, or by its code', () => {
@@ -199,7 +198,6 @@ describe('plainChapterLabel (R-216)', () => {
     const label = plainChapterLabel(EN, {
       taxonomyNames: { c1: 'Caro-Kann Defense: Advance Variation' },
       distinctions: {},
-      openings: {},
     });
     expect(label(advance)).toBe('Caro-Kann Defense: Advance Variation');
     expect(label(other)).toBe('B12');

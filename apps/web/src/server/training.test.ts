@@ -1,5 +1,8 @@
 import {
+  CHAPTER_REFUSALS,
+  ok,
   playerKeys,
+  refuse,
   startReview,
   untrackedIn,
   type ReviewState,
@@ -86,6 +89,10 @@ const ROKAS: Account = {
 const LONDON_GRAPH = graphOf(LONDON);
 const TAIMANOV_GRAPH = graphOf(TAIMANOV, 'black');
 const LONDON_FIRST = LONDON_GRAPH.chapters[0]?.id ?? '';
+const LONDON_SECOND = LONDON_GRAPH.chapters[1]?.id ?? '';
+/** A chapter's Learn chapter with no new move, or no chapter left today. */
+const NOTHING_NEW = refuse(CHAPTER_REFUSALS.nothingNew);
+const NONE_LEFT = refuse(CHAPTER_REFUSALS.noneLeftToday);
 const TAIMANOV_FIRST = TAIMANOV_GRAPH.chapters[0]?.id ?? '';
 /** The new moves of a chapter with `tracked` tracked. */
 const untrackedCount = (
@@ -568,17 +575,12 @@ describe('repertoireTraining', () => {
       trainable: {
         repertoireId: ID,
         counts: { due: 3, toLearn: 0 },
-        learn: {
-          tracked: LONDON_KEYS,
-          // One chapter a day; the one it started today and its open chapter.
-          allowance: {
-            chaptersPerDay: 1,
-            ownChaptersPerDay: [],
-            startedToday: [[ID, 1]],
-          },
-          openChapters: [[ID, LONDON_FIRST]],
-        },
-        // Every move is learned: nothing is left, which is no limit.
+        // Every move is learned: no chapter has anything new.
+        learnStates: Object.fromEntries(
+          LONDON_GRAPH.chapters.map((c) => [c.id, NOTHING_NEW]),
+        ),
+        chaptersPerDay: 1,
+        // Nothing is left, which is no limit.
         limitReached: false,
       },
     });
@@ -660,24 +662,28 @@ describe('repertoireTraining', () => {
   const firstChapterLeft = (): number =>
     untrackedCount(LONDON_GRAPH, LONDON_FIRST, LONDON_KEYS.slice(0, 1));
 
-  it('sends only this repertoire’s tracked moves, counts and open chapter (R-269, R-270)', async () => {
+  it('answers each chapter’s Learn chapter from this repertoire’s tracked moves, starts and open chapter alone (R-269, R-270, R-275)', async () => {
     server.snapshot.mockResolvedValue(fresh(0));
     const training = await repertoireTraining(ROKAS, ID);
-    // Not the other repertoire's key, starts nor open chapter.
-    expect(training?.trainable?.learn).toEqual({
-      tracked: [LONDON_KEYS[0]],
-      allowance: {
-        chaptersPerDay: 1,
-        ownChaptersPerDay: [],
-        startedToday: [[ID, 0]],
-      },
-      openChapters: [],
+    // Not the other repertoire's starts nor its open chapter, `c1`, which
+    // would make the London's first chapter one to continue.
+    expect(training?.trainable?.learnStates).toEqual({
+      [LONDON_FIRST]: ok({ kind: 'start', count: firstChapterLeft() }),
+      [LONDON_SECOND]: ok({
+        kind: 'start',
+        count: untrackedCount(
+          LONDON_GRAPH,
+          LONDON_SECOND,
+          LONDON_KEYS.slice(0, 1),
+        ),
+      }),
     });
+    expect(training?.trainable?.chaptersPerDay).toBe(1);
     expect(training?.trainable?.counts.toLearn).toBe(firstChapterLeft());
     expect(training?.trainable?.limitReached).toBe(false);
   });
 
-  it('sends this repertoire’s own chapters a day, not another’s (R-238, R-269)', async () => {
+  it('gives this repertoire’s own chapters a day, not another’s (R-238, R-269)', async () => {
     server.snapshot.mockResolvedValue(
       fresh(
         1,
@@ -689,12 +695,11 @@ describe('repertoireTraining', () => {
       ),
     );
     const training = await repertoireTraining(ROKAS, ID);
-    expect(training?.trainable?.learn.allowance).toEqual({
-      chaptersPerDay: 1,
-      ownChaptersPerDay: [[ID, 2]],
-      startedToday: [[ID, 1]],
-    });
+    expect(training?.trainable?.chaptersPerDay).toBe(2);
     // Its own 2 a day leave a second chapter to start.
+    expect(training?.trainable?.learnStates[LONDON_FIRST]).toEqual(
+      ok({ kind: 'start', count: firstChapterLeft() }),
+    );
     expect(training?.trainable?.counts.toLearn).toBe(firstChapterLeft());
     expect(training?.trainable?.limitReached).toBe(false);
   });
@@ -702,9 +707,8 @@ describe('repertoireTraining', () => {
   it('starts no chapter in a repertoire whose own number is 0 (R-269: review only)', async () => {
     server.snapshot.mockResolvedValue(fresh(0, undefined, new Map([[ID, 0]])));
     const training = await repertoireTraining(ROKAS, ID);
-    expect(training?.trainable?.learn.allowance.ownChaptersPerDay).toEqual([
-      [ID, 0],
-    ]);
+    expect(training?.trainable?.chaptersPerDay).toBe(0);
+    expect(training?.trainable?.learnStates[LONDON_FIRST]).toEqual(NONE_LEFT);
     expect(training?.trainable?.counts.toLearn).toBe(0);
   });
 
@@ -713,22 +717,25 @@ describe('repertoireTraining', () => {
     expect(await repertoireTraining(ROKAS, ID)).toMatchObject({
       trainable: {
         counts: { due: 0, toLearn: 0 },
-        learn: {
-          tracked: [LONDON_KEYS[0]],
-          allowance: {
-            chaptersPerDay: 1,
-            ownChaptersPerDay: [],
-            startedToday: [[ID, 1]],
-          },
+        learnStates: {
+          [LONDON_FIRST]: NONE_LEFT,
+          [LONDON_SECOND]: NONE_LEFT,
         },
+        chaptersPerDay: 1,
         limitReached: true,
       },
     });
   });
 
-  it('continues the open chapter with today’s chapter used, with no limit (R-270)', async () => {
+  it('continues the open chapter with today’s chapter used, with no limit, and locks the others on it (R-270)', async () => {
     server.snapshot.mockResolvedValue(fresh(1, LONDON_FIRST));
     const training = await repertoireTraining(ROKAS, ID);
+    expect(training?.trainable?.learnStates).toEqual({
+      [LONDON_FIRST]: ok({ kind: 'continue', count: firstChapterLeft() }),
+      [LONDON_SECOND]: refuse(CHAPTER_REFUSALS.inProgress, {
+        chapterId: LONDON_FIRST,
+      }),
+    });
     expect(training?.trainable?.counts.toLearn).toBe(firstChapterLeft());
     expect(training?.trainable?.limitReached).toBe(false);
   });

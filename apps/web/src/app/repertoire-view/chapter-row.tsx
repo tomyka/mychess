@@ -41,6 +41,12 @@ export interface ChapterRowProps {
   readonly builder: ChapterBuilder | undefined;
   /** The chapter's standing, for a player who trains it (R-225). */
   readonly standing?: Standing | undefined;
+  /**
+   * Under the standing: "In progress" on the chapter in progress, or the
+   * chapter to finish first on a refused one (R-270); null or absent:
+   * nothing.
+   */
+  readonly learnNote?: string | null | undefined;
 }
 
 /** A row that looks tappable: a tint on hover and press (UX sign-off). */
@@ -261,32 +267,47 @@ function RowEdits({
   );
 }
 
+/** The ids of what is shown, space-separated, or undefined when none is. */
+const describedBy = (
+  parts: readonly (readonly [id: string, shown: boolean])[],
+): string | undefined => {
+  const ids = parts.filter(([, shown]) => shown).map(([id]) => id);
+  return ids.length === 0 ? undefined : ids.join(' ');
+};
+
 /**
- * The chapter's title in full (R-158), then its standing when given, in a
- * column that may shrink; while browsing a chevron ends the row, so it
- * reads as a way into the chapter. Choosing it opens the chapter.
+ * The chapter's title in full (R-158), then its standing when given and
+ * its learn note under it, muted, in a column that may shrink; while
+ * browsing a chevron ends the row, so it reads as a way into the chapter.
+ * Choosing it opens the chapter.
  */
 function ChooseButton({
   current,
   title,
   standing,
+  learnNote,
   chevron,
   onChoose,
 }: {
   readonly current: boolean;
   readonly title: string;
   readonly standing: Standing | undefined;
+  readonly learnNote: string | null;
   readonly chevron: boolean;
   readonly onChoose: () => void;
 }): JSX.Element {
   const standingId = useId();
-  // Named by its title alone; the standing describes it.
+  const noteId = useId();
+  // Named by its title alone; the standing and the note describe it.
   return (
     <button
       type="button"
       aria-current={current ? 'true' : undefined}
       aria-label={title}
-      aria-describedby={standing === undefined ? undefined : standingId}
+      aria-describedby={describedBy([
+        [standingId, standing !== undefined],
+        [noteId, learnNote !== null],
+      ])}
       onClick={onChoose}
       className={ROW}
     >
@@ -295,6 +316,11 @@ function ChooseButton({
         {standing === undefined ? null : (
           <span id={standingId}>
             <StandingLine standing={standing} due={standing.counts.due} />
+          </span>
+        )}
+        {learnNote === null ? null : (
+          <span id={noteId} className="text-sm text-fg-muted">
+            {learnNote}
           </span>
         )}
       </span>
@@ -307,13 +333,16 @@ function ChooseButton({
 
 /**
  * One chapter of the list: choosing it opens it (R-275); with a standing
- * it shows the chapter's progress (R-225). While browsing a chevron ends
+ * it shows the chapter's progress (R-225), then any learn note (the
+ * chapter in progress, or the chapter to finish first, R-270). While
+ * browsing a chevron ends
  * the row. In builder mode every chapter renames in place and deletes
  * after an inline confirmation; the current chapter's tint takes its
  * title and its edits together.
  */
 export function ChapterRow(props: ChapterRowProps): JSX.Element {
   const { chapter, current, title, name, onChoose, builder, standing } = props;
+  const learnNote = props.learnNote ?? null;
   const { step, setStep, refs, closeTo } = useRowSteps();
   if (builder !== undefined && step === 'renaming')
     return (
@@ -343,6 +372,7 @@ export function ChapterRow(props: ChapterRowProps): JSX.Element {
         current={current}
         title={title}
         standing={standing}
+        learnNote={learnNote}
         chevron={builder === undefined}
         onChoose={() => {
           onChoose(chapter.id);

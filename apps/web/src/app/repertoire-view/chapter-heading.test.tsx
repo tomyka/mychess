@@ -24,7 +24,6 @@ const CHAPTERS: readonly Chapter[] = [
 const NAMES = {
   taxonomyNames: { c1: 'London System' },
   distinctions: {},
-  openings: {},
 };
 
 const STANDING: Standing = {

@@ -6,6 +6,7 @@ import {
   editComment,
   fenOf,
   moveKey,
+  ok,
   removeChapter,
   removeMove,
   setMarks,
@@ -288,7 +289,7 @@ describe('RepertoireScreen: browsing', () => {
     ).toBeNull();
   });
 
-  it('sums it up first in the panel, with Review and Learn today, leaving one row above the board (sign-off)', () => {
+  it('sums it up first in the panel, with Review and no Learn today, leaving one row above the board (sign-off, R-272)', () => {
     renderScreen(GRAPH, 'Londono sistema', {
       training: TRAINING,
     });
@@ -302,9 +303,7 @@ describe('RepertoireScreen: browsing', () => {
     expect(
       panel.getByRole('link', { name: 'Review 4' }).getAttribute('href'),
     ).toBe(`/training?mode=review&r=${ID}`);
-    expect(
-      panel.getByRole('link', { name: 'Learn 9 today' }).getAttribute('href'),
-    ).toBe(`/training?mode=learn&r=${ID}`);
+    expect(panel.queryByRole('link', { name: /today/u })).toBeNull();
     expect(
       within(screen.getByRole('banner')).queryByText(/learned/u),
     ).toBeNull();
@@ -314,9 +313,41 @@ describe('RepertoireScreen: browsing', () => {
     expect(screen.queryByRole('link', { name: 'Review 4' })).toBeNull();
   });
 
-  it('places its panel: the summary, the chapters, the moves, Train here, then the coaches’ notes on the move', () => {
+  it('has one filled button in a chapter, Review; Learn chapter is tonal (R-264, R-275)', () => {
     renderScreen(GRAPH, 'Londono sistema', {
-      training: TRAINING,
+      training: pageTraining(
+        {
+          repertoireId: ID,
+          counts: { due: 4, toLearn: 9 },
+          learnStates: { c1: ok({ kind: 'start', count: 9 }) },
+        },
+        TRAINING.standing,
+      ),
+    });
+    const filled = [
+      ...screen.getAllByRole('link'),
+      ...screen.getAllByRole('button'),
+    ].filter((control) =>
+      control.className.split(/\s+/u).includes('bg-accent'),
+    );
+    expect(filled.map((control) => control.textContent)).toEqual(['Review 4']);
+    // Both copies of Learn chapter, the bar's and the phone's, are tonal.
+    const learn = screen.getAllByRole('link', { name: 'Learn chapter (9)' });
+    expect(learn).toHaveLength(2);
+    for (const link of learn)
+      expect(link.className.split(/\s+/u)).toContain('bg-accent-subtle');
+  });
+
+  it('places its panel: the summary, the chapter, the moves, Learn chapter below lg, then the coaches’ notes on the move', () => {
+    renderScreen(GRAPH, 'Londono sistema', {
+      training: pageTraining(
+        {
+          repertoireId: ID,
+          counts: { due: 4, toLearn: 9 },
+          learnStates: { c1: ok({ kind: 'start', count: 9 }) },
+        },
+        TRAINING.standing,
+      ),
       coachNotes: [
         {
           coachId: 'c-1',
@@ -332,7 +363,9 @@ describe('RepertoireScreen: browsing', () => {
         screen.getByText('64% learned'),
         screen.getByRole('heading', { level: 2, name: /^Ch 1\/2 · / }),
         screen.getByRole('button', { name: `1. d4, ${r.moves.hasComment}` }),
-        screen.getByRole('region', { name: MESSAGES.training.know.section }),
+        // The bar's copy first, then the one under the move list.
+        screen.getAllByRole('link', { name: 'Learn chapter (9)' })[1] ??
+          document.body,
         screen.getByRole('list', { name: MESSAGES.coachNote.list }),
       ]),
     ).toEqual([]);
@@ -596,17 +629,32 @@ describe('RepertoireScreen: builder mode', () => {
     expect(named(b.draw)).toBeDefined();
   });
 
-  it('keeps the typed-move field, not the move and its opening, at the left of the bar in Edit (R-263)', () => {
+  it('names no move nor opening in the bar, in Edit or browsing (R-275)', () => {
     building();
     fireEvent.click(screen.getByRole('button', { name: r.nav.forward }));
-    const found = screen
-      .getByRole('button', { name: r.nav.forward })
-      .closest('[data-board-row]');
-    const row = within(found instanceof HTMLElement ? found : document.body);
-    expect(row.queryByText('1. d4')).toBeNull();
-    expect(row.queryByText(/^A40 · /u)).toBeNull();
+    const row = () => {
+      const found = document.querySelector('[data-board-row]');
+      return within(found instanceof HTMLElement ? found : document.body);
+    };
+    expect(row().queryByText('1. d4')).toBeNull();
+    expect(row().queryByText(/^A40 · /u)).toBeNull();
     fireEvent.click(modeSwitch());
-    expect(row.getByText('1. d4')).toBeDefined();
+    expect(row().queryByText('1. d4')).toBeNull();
+    expect(row().queryByText(/^A40 · /u)).toBeNull();
+  });
+
+  it('keeps the desktop bar its Edit height on the chapter list, which has no builder row, so the board does not resize (R-275)', () => {
+    building();
+    const main = screen.getByRole('main');
+    expect(main.hasAttribute('data-building')).toBe(true);
+    expect(main.hasAttribute('data-builder')).toBe(true);
+    allChapters();
+    expect(main.hasAttribute('data-building')).toBe(true);
+    expect(main.hasAttribute('data-builder')).toBe(false);
+    expect(document.querySelector('[data-builder-room]')).not.toBeNull();
+    fireEvent.click(modeSwitch());
+    expect(main.hasAttribute('data-building')).toBe(false);
+    expect(document.querySelector('[data-builder-room]')).toBeNull();
   });
 
   it('saves a move the chapter does not have, from the current position', async () => {
@@ -875,8 +923,7 @@ describe('RepertoireScreen: the first move of an empty repertoire (R-111)', () =
     expect(
       within(empty).getByRole('button', { name: r.mode.toBuild }).textContent,
     ).toBe('Start building');
-    const know = MESSAGES.training.know;
-    expect(screen.queryByRole('region', { name: know.section })).toBeNull();
+    expect(screen.queryByText(/Learn chapter/u)).toBeNull();
     expect(
       screen.queryByRole('button', { name: /^(Review|Learn) / }),
     ).toBeNull();

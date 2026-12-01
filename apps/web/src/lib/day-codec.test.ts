@@ -1,20 +1,13 @@
 // The training day as plain data and back: every field survives the round
-// trip, the encoding holds no Map or Set, and one repertoire's narrowed
-// encoding learns as the whole day learns that repertoire.
+// trip and the encoding holds no Map or Set.
 import {
   allowanceOf,
-  chapterLearnStates,
   dailyLimit,
-  learnChapterOf,
-  learnStart,
   moveKey,
   playerKeys,
   START_KEY,
-  startedTodayIn,
   startReview,
-  toLearnCount,
   type LearnDay,
-  type LearnFocus,
   type TrainingDay,
   type TrainingRepertoire,
 } from '@mychess/chess';
@@ -26,7 +19,6 @@ import {
   decodeLearnDay,
   encodeDay,
   encodeLearnDay,
-  encodeRepertoireLearn,
 } from './day-codec';
 
 const NOW = new Date('2026-10-25T08:00:00Z');
@@ -148,87 +140,5 @@ describe('what learning reads of a day, as plain data and back', () => {
       'openChapters',
       'tracked',
     ]);
-  });
-});
-
-describe('one repertoire’s learning, narrowed for its page (R-269, R-270, R-272)', () => {
-  const LONDON_ONLY: TrainingRepertoire = REPERTOIRES[0] ?? {
-    id: 'r1',
-    graph: london,
-    active: true,
-  };
-  const chapterId = london.chapters[0]?.id ?? '';
-
-  /** The narrowed encoding decoded, with `focus` on it as the page adds one. */
-  const pageDay = (day: LearnDay, focus?: LearnFocus): LearnDay => ({
-    ...decodeLearnDay(encodeRepertoireLearn(day, LONDON_ONLY), [LONDON_ONLY]),
-    ...(focus === undefined ? {} : { focus }),
-  });
-
-  /** The whole day narrowed to the London, with `focus` on it. */
-  const wholeDay = (day: LearnDay, focus?: LearnFocus): LearnDay => ({
-    ...day,
-    repertoires: [LONDON_ONLY],
-    ...(focus === undefined ? {} : { focus }),
-  });
-
-  it('sends only this repertoire’s tracked moves, its own counts and its open chapter', () => {
-    expect(encodeRepertoireLearn(RICH, LONDON_ONLY)).toEqual({
-      tracked: LONDON_KEYS.slice(0, 3),
-      allowance: {
-        chaptersPerDay: 2,
-        ownChaptersPerDay: [['r1', 3]],
-        startedToday: [['r1', 1]],
-      },
-      openChapters: [['r1', LONDON_CHAPTER]],
-    });
-  });
-
-  it('leaves out an own number, count or open chapter the repertoire does not have', () => {
-    const day: LearnDay = {
-      ...RICH,
-      allowance: allowanceOf({ chaptersPerDay: 2, own: [['r2', 0]] }),
-      openChapters: new Map([['r2', 'c1']]),
-    };
-    const sent = encodeRepertoireLearn(day, LONDON_ONLY);
-    expect(sent.allowance).toEqual({
-      chaptersPerDay: 2,
-      ownChaptersPerDay: [],
-      startedToday: [],
-    });
-    expect(sent.openChapters).toEqual([]);
-  });
-
-  it.each([
-    ['the whole repertoire', undefined],
-    ['one chapter', { repertoireId: 'r1', chapterId }],
-    ['a chapter it does not have', { repertoireId: 'r1', chapterId: 'x' }],
-  ])('learns %s as the whole day does', (_, focus) => {
-    for (const day of [RICH, EMPTY]) {
-      const page = pageDay(day, focus);
-      const whole = wholeDay(day, focus);
-      expect(toLearnCount(page)).toBe(toLearnCount(whole));
-      expect(learnStart(page)).toEqual(learnStart(whole));
-      expect(learnChapterOf(page, 'r1')).toBe(learnChapterOf(whole, 'r1'));
-      expect(chapterLearnStates(page, 'r1')).toEqual(
-        chapterLearnStates(whole, 'r1'),
-      );
-      expect(dailyLimit(page.allowance, 'r1')).toBe(
-        dailyLimit(whole.allowance, 'r1'),
-      );
-      expect(startedTodayIn(page.allowance, 'r1')).toBe(
-        startedTodayIn(whole.allowance, 'r1'),
-      );
-    }
-  });
-
-  it('says the limit is reached as the whole day does', () => {
-    const spent: LearnDay = {
-      ...RICH,
-      allowance: allowanceOf({ chaptersPerDay: 1, started: [['r1', 1]] }),
-      openChapters: new Map(),
-    };
-    expect(learnStart(pageDay(spent))).toEqual({ kind: 'limitReached' });
-    expect(toLearnCount(pageDay(spent))).toBe(0);
   });
 });

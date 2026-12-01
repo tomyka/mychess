@@ -55,7 +55,6 @@ function renderSummary(
         names={{
           taxonomyNames: TAXONOMY_NAMES,
           distinctions: {},
-          openings: {},
         }}
       />
     </NextIntlClientProvider>,
@@ -227,7 +226,6 @@ describe('ChangesSummary (R-133)', () => {
                 firstMove: { number: '1...', move: 'Nf6', position: '' },
               },
             },
-            openings: {},
           }}
         />
       </NextIntlClientProvider>,

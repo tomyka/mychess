@@ -1,4 +1,11 @@
-import { START_KEY, type Chapter, type Standing } from '@mychess/chess';
+import {
+  CHAPTER_REFUSALS,
+  ok,
+  refuse,
+  START_KEY,
+  type Chapter,
+  type Standing,
+} from '@mychess/chess';
 import {
   fireEvent,
   render,
@@ -40,7 +47,6 @@ function renderList(over: Partial<ChapterListProps> = {}) {
         names={{
           taxonomyNames: { c1: 'London System' },
           distinctions: {},
-          openings: {},
         }}
         onSelect={onSelect}
         {...over}
@@ -134,7 +140,6 @@ describe('ChapterList (R-275)', () => {
             firstMove: { number: '2.', move: 'Nc3', position: '' },
           },
         },
-        openings: {},
       },
     });
     expect(rowButtons().map((row) => row.textContent)).toEqual([
@@ -208,6 +213,60 @@ describe('ChapterList’s progress rows (R-225)', () => {
   it('shows titles alone without standings', () => {
     renderList();
     expect(screen.queryByText(/learned|Mastered|New ·/)).toBeNull();
+  });
+});
+
+const tc = MESSAGES.training.chapter;
+
+/** The texts a row's aria-describedby points at, in order. */
+const descriptionOf = (row: HTMLElement | undefined): string[] =>
+  (row?.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent ?? '');
+
+describe('ChapterList’s chapter in progress (R-270)', () => {
+  it('marks the chapter in progress and names it on each refused row, as Learn chapter does', () => {
+    renderList({
+      standings: STANDINGS,
+      learnStates: {
+        c1: ok({ kind: 'continue', count: 3 }),
+        c2: refuse(CHAPTER_REFUSALS.inProgress, { chapterId: 'c1' }),
+        c3: refuse(CHAPTER_REFUSALS.inProgress, { chapterId: 'c1' }),
+      },
+    });
+    const rows = rowButtons();
+    expect(descriptionOf(rows[0])).toEqual(['40% learned · 4 due', tc.current]);
+    // The chapter to finish by its title, as the row names it (R-158).
+    expect(descriptionOf(rows[1])).toEqual([
+      'New · 18 moves',
+      'Finish London System first',
+    ]);
+    expect(descriptionOf(rows[2])).toEqual([
+      'Mastered',
+      'Finish London System first',
+    ]);
+    // Muted, under the standing, inside the row.
+    const note = within(rows[1] ?? document.body).getByText(
+      'Finish London System first',
+    );
+    expect(note.className).toContain('text-fg-muted');
+  });
+
+  it('says nothing more on a chapter that may start, has nothing new, or waits for tomorrow: the summary’s one limit line says that', () => {
+    renderList({
+      standings: STANDINGS,
+      learnStates: {
+        c1: ok({ kind: 'start', count: 3 }),
+        c2: refuse(CHAPTER_REFUSALS.nothingNew),
+        c3: refuse(CHAPTER_REFUSALS.noneLeftToday),
+      },
+    });
+    const rows = rowButtons();
+    expect(descriptionOf(rows[0])).toEqual(['40% learned · 4 due']);
+    expect(descriptionOf(rows[1])).toEqual(['New · 18 moves']);
+    expect(descriptionOf(rows[2])).toEqual(['Mastered']);
+    expect(screen.queryByText(tc.current)).toBeNull();
+    expect(screen.queryByText(tc.noneLeftToday)).toBeNull();
   });
 });
 
@@ -315,7 +374,6 @@ describe('ChapterList in builder mode', () => {
             firstMove: { number: '2.', move: 'Nc3', position: '' },
           },
         },
-        openings: {},
       },
       builder: { disabled: false, onAdd: vi.fn(), onRename, onDelete: vi.fn() },
     });

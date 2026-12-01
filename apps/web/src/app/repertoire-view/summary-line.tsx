@@ -1,12 +1,11 @@
-import { dailyLimit, percentLearned, type Standing } from '@mychess/chess';
+import { percentLearned, type Standing } from '@mychess/chess';
 import { assignmentBadges, deadlineNearness } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX } from 'react';
-import { decodeAllowance } from '../../lib/day-codec';
 import { ROUTES, trainingPath } from '../../lib/routes';
 import { AssignmentBadges } from '../assignment-badges';
-import { COMPACT_PRIMARY, COMPACT_TONAL } from '../buttons';
+import { COMPACT_PRIMARY } from '../buttons';
 import { TEXT_LINK } from '../settings/styles';
 import { StandingLine } from '../standing-line';
 import { useShortDeadline } from '../use-deadline';
@@ -32,12 +31,9 @@ export interface SummaryAssignment {
 const hasProgress = (standing: Standing | undefined): standing is Standing =>
   standing !== undefined && percentLearned(standing.counts) !== null;
 
-/** Whether Review, Learn or the daily-limit line has anything to show. */
+/** Whether Review or the daily-limit line has anything to show. */
 const hasTrainLinks = (training: TrainNow | undefined): boolean =>
-  training !== undefined &&
-  (training.counts.due > 0 ||
-    training.counts.toLearn > 0 ||
-    training.limitReached);
+  training !== undefined && (training.counts.due > 0 || training.limitReached);
 
 /** One wording of the daily-limit line: its sentence and its link's words. */
 interface LimitWords {
@@ -69,19 +65,13 @@ function LimitLine({
 }
 
 /**
- * That today's new moves are used (decision 11), leading to the setting:
- * the full sentence on a phone, one short line on a desktop (R-256). One
- * of the two is `display: none` at each width.
+ * That today's chapters are used (decision 11, R-269), leading to the
+ * setting: the full sentence on a phone, one short line on a desktop
+ * (R-256) in Learn chapter's words for a chapter refused today. The one
+ * line that says it: the chapter rows do not repeat it. One of the two is
+ * `display: none` at each width.
  */
-function LimitReached({
-  training,
-}: {
-  readonly training: TrainNow;
-}): JSX.Element {
-  const count = dailyLimit(
-    decodeAllowance(training.learn.allowance),
-    training.repertoireId,
-  );
+function LimitReached({ count }: { readonly count: number }): JSX.Element {
   return (
     <>
       <LimitLine
@@ -105,13 +95,12 @@ function LimitReached({
 }
 
 /**
- * Review N and Learn N today (R-142, R-62), each only while its count is
- * above zero; the first one shown is the page's one filled button, the
- * other tonal (R-264). Once today's new moves are used while moves are
- * left, Learn gives way to a line that says so and leads to the setting
- * (decision 11). On a phone the links are items of the summary's one
- * wrapping row (`contents`); on a desktop a row of their own under the
- * learned bar (R-266).
+ * Review N for the whole repertoire (R-142) while moves are due, the
+ * page's one filled button (R-264, R-275); learning starts from a chapter
+ * (Learn chapter, R-272). Once today's chapters are used while moves are
+ * left, a line says so and leads to the setting (decision 11). On a phone
+ * these are items of the summary's one wrapping row (`contents`); on a
+ * desktop a row of their own under the learned bar (R-266).
  */
 function TrainLinks({
   training,
@@ -120,10 +109,9 @@ function TrainLinks({
 }): JSX.Element {
   const t = useTranslations('repertoires.summary');
   const { repertoireId, counts, limitReached } = training;
-  const reviews = counts.due > 0;
   return (
     <div className="contents lg:flex lg:flex-wrap lg:items-center lg:gap-2">
-      {reviews ? (
+      {counts.due > 0 ? (
         <Link
           href={trainingPath('review', repertoireId)}
           className={COMPACT_PRIMARY}
@@ -131,15 +119,7 @@ function TrainLinks({
           {t('review', { count: counts.due })}
         </Link>
       ) : null}
-      {limitReached ? <LimitReached training={training} /> : null}
-      {!limitReached && counts.toLearn > 0 ? (
-        <Link
-          href={trainingPath('learn', repertoireId)}
-          className={reviews ? COMPACT_TONAL : COMPACT_PRIMARY}
-        >
-          {t('learnToday', { count: counts.toLearn })}
-        </Link>
-      ) : null}
+      {limitReached ? <LimitReached count={training.chaptersPerDay} /> : null}
     </div>
   );
 }
@@ -202,8 +182,8 @@ function StatusStrip({
 
 /**
  * The share learned in the list card's words, with its bar on a desktop
- * only (R-256) and no due part (Review says it), then Review and Learn: on
- * one wrapping row on a phone; on a desktop the bar across the panel with
+ * only (R-256) and no due part (Review says it), then Review or the
+ * daily-limit line: on one wrapping row on a phone; on a desktop the bar across the panel with
  * the words on its row, and the links on the row under it (R-266).
  */
 function SummaryRow({
@@ -250,7 +230,7 @@ function rowParts(
 
 /**
  * The summary row, first in the panel (spec, Summary row): the share
- * learned, then Review and Learn for a player who trains it, on one
+ * learned, then Review for a player who trains it, on one
  * wrapping row; on an assignment, the status strip as a second line. Side
  * and chapters are not repeated: the board and "Ch 1/6" say them. Nothing
  * when there is nothing to say, so the panel has no empty gap.

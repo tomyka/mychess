@@ -54,7 +54,10 @@ export const backlog = bookOf(BACKLOG_PGN, 'white', BACKLOG);
 export const karoKan = bookOf(KARO_KAN_PGN, 'black', KARO_KAN);
 export const longChapter = bookOf(LONG_CHAPTER_PGN, 'white', LONG_CHAPTER);
 
-/** The repertoire page's "Learn n today" and "Review n" links (summary line). */
+/**
+ * The repertoire page's "Review n" link (summary line) and the open
+ * chapter's "Learn chapter (n)" (R-275; "Learn n today" is gone, R-272).
+ */
 export const trainLink = (
   page: Page,
   messages: Messages,
@@ -64,7 +67,7 @@ export const trainLink = (
   page.getByRole('link', {
     name: format(
       kind === 'learn'
-        ? messages.repertoires.summary.learnToday
+        ? messages.training.chapter.learn
         : messages.repertoires.summary.review,
       { count: String(count) },
     ),

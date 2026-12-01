@@ -22,7 +22,7 @@ import {
   expectNoPageScroll,
   settle,
 } from './support/page-layout';
-import { anyCount, chip, plural, trainHere } from './support/repertoires';
+import { chip, learnChapter, plural } from './support/repertoires';
 import { bookOf } from './support/training';
 import { dovydasWithLongChapter, longChapter } from './support/training-cast';
 
@@ -186,24 +186,14 @@ const background = (locator: Locator): Promise<string> =>
   locator.evaluate((node) => getComputedStyle(node).backgroundColor);
 
 /**
- * Learn today is filled, as the current move is; Learn this line and
- * Learn this chapter are text links (R-264).
+ * Learn chapter is tonal, not filled as the current move is: Review is
+ * the page's one filled action (R-264, R-275).
  */
 async function expectOneFilledAction(page: Page): Promise<void> {
   const current = page.locator('[aria-current="true"]').first();
-  const learn = page.getByRole('link', {
-    name: anyCount(en.repertoires.summary.learnToday),
-  });
+  const learn = learnChapter(page, en);
   await expect(learn).toBeVisible();
-  expect(await background(learn)).toBe(await background(current));
-  const t = en.training.repertoire;
-  for (const message of [t.learnThisLine, t.learnThisChapter]) {
-    const link = trainHere(page, en).getByRole('link', {
-      name: anyCount(message),
-    });
-    await expect(link).toBeVisible();
-    expect(await background(link)).toBe('rgba(0, 0, 0, 0)');
-  }
+  expect(await background(learn)).not.toBe(await background(current));
 }
 
 test('#419 R-263 to R-266: on a desktop the bar names the move and its opening, the card ends level with it, the title is 18px, Learn today is the one filled action, and the page never scrolls', async ({

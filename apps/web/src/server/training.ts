@@ -6,6 +6,8 @@ import 'server-only';
 // scope, and the snapshot query checks it is a repertoire the player trains.
 import {
   allowanceOf,
+  chapterLearnStates,
+  dailyLimit,
   learnChapterOf,
   nextDue,
   nextLearnRepertoire,
@@ -15,6 +17,7 @@ import {
   todayRows,
   trackedReviews,
   trainingCounts,
+  type ChapterLearnState,
   type LearnFocus,
   type RepertoireProgress,
   type Standing,
@@ -38,11 +41,7 @@ import {
   type OwnCoachNote,
 } from '@mychess/domain';
 import { cache } from 'react';
-import {
-  encodeDay,
-  encodeRepertoireLearn,
-  type LearnDayData,
-} from '../lib/day-codec';
+import { encodeDay } from '../lib/day-codec';
 import type { TrainingData } from '../lib/training-data';
 import { chapterTitlesOf } from './chapter-names';
 import { getDb } from './db';
@@ -271,16 +270,18 @@ async function loadTrainedRows(account: Account): Promise<TodayRow[]> {
 export const trainedRows = cache(loadTrainedRows);
 
 /**
- * What a repertoire page offers a viewer who may train it now: Review and
- * Learn with its counts, what learning one chapter or line of it would
- * teach today (R-206), and whether today's limit stops learning while moves
- * are left (decision 11).
+ * What a repertoire page offers a viewer who may train it now: Review with
+ * its counts, each chapter's Learn chapter (R-272, R-275), and whether
+ * today's chapters are used while moves are left (decision 11), with the
+ * repertoire's chapters a day for the line that says so.
  */
 export interface TrainNow {
   readonly repertoireId: string;
   readonly counts: TrainingCounts;
-  /** What learning it alone reads, narrowed to it by the codec (lib/day-codec.ts). */
-  readonly learn: LearnDayData;
+  /** Each chapter's Learn chapter state (R-270, R-275), by chapter id. */
+  readonly learnStates: Readonly<Record<string, ChapterLearnState>>;
+  /** The repertoire's chapters a day (R-269), for the limit line. */
+  readonly chaptersPerDay: number;
   readonly limitReached: boolean;
 }
 
@@ -303,7 +304,8 @@ function trainNow(entry: SnapshotEntry, day: TrainingDay, now: Date): TrainNow {
   return {
     repertoireId: id,
     counts: trainingCounts(day, now),
-    learn: encodeRepertoireLearn(day, entry.repertoire),
+    learnStates: chapterLearnStates(day, id),
+    chaptersPerDay: dailyLimit(day.allowance, id),
     limitReached: repertoireLearn(day, id).kind === 'limitReached',
   };
 }

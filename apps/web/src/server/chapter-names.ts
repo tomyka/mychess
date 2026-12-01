@@ -1,7 +1,6 @@
 import {
   chapterDistinctions,
   ecoName,
-  namedPositions,
   taxonomyNames,
   type Chapter,
   type ChapterTitles,
@@ -57,16 +56,14 @@ export function chapterLabelOf(
 }
 
 /**
- * What the browser needs to title this graph's chapters (`chapterLabel`)
- * and name the position in the bar: its chapters' opening names (decision
- * 17, R-216), distinctions (R-158) and named positions (R-263),
- * serialisable.
+ * What the browser needs to title this graph's chapters (`chapterLabel`):
+ * its chapters' opening names (decision 17, R-216) and distinctions
+ * (R-158), serialisable.
  */
 export function chapterNamesOf(graph: RepertoireGraph): ChapterNames {
   return {
     taxonomyNames: Object.fromEntries(taxonomyNames(graph)),
     distinctions: Object.fromEntries(chapterDistinctions(graph)),
-    openings: namedPositions(graph),
   };
 }
 

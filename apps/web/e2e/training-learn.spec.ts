@@ -8,7 +8,7 @@
 // moves learned but not yet sent not taught again (decision 2), and the
 // daily limit notice (decision 11).
 import { expect, type Page } from '@playwright/test';
-import { en, format, test } from './support/journey';
+import { en, test } from './support/journey';
 import { allDue, loggedResults, storedReviews } from './support/training-db';
 import {
   answer,
@@ -25,7 +25,6 @@ import {
   chooseChapterAt,
   limitNotice,
   openChapters,
-  trainHere,
 } from './support/repertoires';
 import {
   arrow,
@@ -221,13 +220,8 @@ test(
     await expect(trainLink(page, en, 'learn', 20)).toBeVisible();
     // The Pianissimo's last move makes it the current line.
     await chip(page, '8... Ba7').click();
-    // Train here, under the move list: the line's eight new moves.
-    await trainHere(page, en)
-      .getByRole('link', {
-        name: format(en.training.repertoire.learnThisLine, { count: '8' }),
-        exact: true,
-      })
-      .click();
+    // Learn this line is gone (R-272): Task 10 rewrites this journey.
+    await trainLink(page, en, 'learn', 8).click();
     await expect(page).toHaveURL(
       /\/training\?mode=learn&r=.+&chapter=.+&line=\d+$/,
     );
@@ -248,11 +242,8 @@ test(
 async function learnTwoKnights(drill: Drill): Promise<Asked[]> {
   const { page } = drill;
   // Its own new moves are 4.d3 and 5.c3; the only chapter with two:
-  // each chapter is chosen until Train here offers to learn two.
-  const learnTwo = trainHere(page, en).getByRole('link', {
-    name: format(en.training.repertoire.learnThisChapter, { count: '2' }),
-    exact: true,
-  });
+  // each chapter is chosen until Learn chapter offers to learn two.
+  const learnTwo = trainLink(page, en, 'learn', 2);
   const list = await openChapters(page);
   const chapters = await list.getByRole('listitem').count();
   for (let i = 0; i < chapters && (await learnTwo.count()) === 0; i += 1)

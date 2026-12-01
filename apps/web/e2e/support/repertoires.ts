@@ -59,8 +59,9 @@ export function anyCount(message: string): RegExp {
 const LG = 1024;
 
 /**
- * The repertoire page's notice that today's `count` new moves are used
- * (decision 11) and its link to the setting: the full sentence on a phone,
+ * The repertoire page's notice that today's chapters are used, its
+ * chapters a day being `count` (decision 11, R-269), and its link to the
+ * setting: the full sentence on a phone,
  * one short line with "Change" on a desktop (R-256).
  */
 export function limitNotice(
@@ -289,9 +290,13 @@ export async function chooseChapterAt(
   await openRow(page, row, title);
 }
 
-/** Train here (spec, "Train here (browse)"), under the move list. */
-export const trainHere = (page: Page, messages: Messages): Locator =>
-  page.getByRole('region', { name: messages.training.know.section });
+/**
+ * The open chapter's "Learn chapter (n)" (R-275), any count: in the bar
+ * on a desktop, under the move list on a phone; the hidden copy has no
+ * role, so this finds the one shown.
+ */
+export const learnChapter = (page: Page, messages: Messages): Locator =>
+  page.getByRole('link', { name: anyCount(messages.training.chapter.learn) });
 
 /**
  * Uploads `file` (as `side`, unless the side is fixed) and asks for the

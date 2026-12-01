@@ -10,7 +10,10 @@ import { RepertoireFrame, type PanelBasis } from './repertoire-frame';
  */
 function renderFrame(
   optional: {
+    /** False: the view has no board row (the chapter list). */
+    boardRow?: boolean;
     builderRow?: boolean;
+    building?: boolean;
     barAction?: boolean;
     comment?: boolean;
     busy?: boolean;
@@ -23,8 +26,9 @@ function renderFrame(
       panelBasis={optional.panelBasis}
       topBar={<p>top bar</p>}
       board={<p>board</p>}
-      boardRow={<p>board row</p>}
+      boardRow={optional.boardRow === false ? null : <p>board row</p>}
       builderRow={optional.builderRow === true ? <p>builder row</p> : null}
+      building={optional.building}
       barAction={optional.barAction === true ? <p>bar action</p> : null}
       status={<p>status</p>}
       comment={optional.comment === true ? <p>comment</p> : null}
@@ -71,7 +75,7 @@ describe('RepertoireFrame', () => {
         // The board's side: the height less the bar under it, the cap, or
         // the width beside the panel (Task 18, no sideways scroll).
         'lg:[--bar:4.5rem]',
-        'lg:data-builder:[--bar:calc(4.5rem+var(--builder-h))]',
+        'lg:data-building:[--bar:calc(4.5rem+var(--builder-h))]',
         'lg:[--board:min(calc(100dvh-3rem-var(--shell-chrome,0px)-var(--bar)),46rem,calc(100vw-var(--panel-w)-6rem))]',
       ]),
     );
@@ -79,6 +83,7 @@ describe('RepertoireFrame', () => {
     for (const name of classes.filter((c) => !c.startsWith('[--')))
       expect(name).not.toMatch(/26rem|3\.25rem/u);
     expect(main.hasAttribute('data-builder')).toBe(false);
+    expect(main.hasAttribute('data-building')).toBe(false);
     expect(classes).not.toContain('lg:h-auto');
     expect(classes).not.toContain('lg:grid-rows-[auto_1fr]');
     expect(main.getAttribute('aria-busy')).toBeNull();
@@ -167,6 +172,57 @@ describe('RepertoireFrame', () => {
   it('marks the frame in Edit mode, so the panel basis drops the builder row too and the desktop bar grows by it', () => {
     const main = renderFrame({ builderRow: true, comment: true });
     expect(main.hasAttribute('data-builder')).toBe(true);
+    expect(main.hasAttribute('data-building')).toBe(true);
+    expect(document.querySelector('[data-builder-room]')).toBeNull();
+  });
+
+  it('keeps the desktop bar its Edit-mode height with no builder row (the chapter list), so the board keeps its size between the list and a chapter; the phone budget is as without the row', () => {
+    const main = renderFrame({ boardRow: false, building: true });
+    expect(main.hasAttribute('data-building')).toBe(true);
+    expect(main.hasAttribute('data-builder')).toBe(false);
+    const room = document.querySelector('[data-builder-room]');
+    expect(room?.getAttribute('aria-hidden')).toBe('true');
+    expect(classesOf(room)).toEqual(
+      expect.arrayContaining(['hidden', 'lg:block', 'lg:h-[var(--builder-h)]']),
+    );
+    expect(
+      room?.parentElement?.contains(document.querySelector('[data-board-row]')),
+    ).toBe(true);
+  });
+
+  it('keeps the board row’s height with nothing in it (the chapter list), 60px on a phone and 44px on a desktop, so neither board resizes and the card stays level with the bar (R-265)', () => {
+    renderFrame({ boardRow: false });
+    const row = document.querySelector('[data-board-row]');
+    expect(classesOf(row)).toEqual(
+      expect.arrayContaining(['min-h-15', 'py-2', 'lg:min-h-touch', 'lg:py-0']),
+    );
+    expect(row?.textContent).toBe('');
+  });
+
+  it('draws no surface under the board while the view has no board row: the bar keeps its height, not an empty card (the chapter list)', () => {
+    for (const building of [false, true]) {
+      const { unmount } = render(
+        <RepertoireFrame
+          topBar={null}
+          board={null}
+          boardRow={null}
+          building={building}
+          status={null}
+          scroller={null}
+        />,
+      );
+      const bar = document.querySelector('[data-board-row]')?.parentElement;
+      const classes = classesOf(bar);
+      for (const surface of [
+        'lg:bg-surface',
+        'lg:shadow-card',
+        'lg:rounded-card',
+      ])
+        expect(classes).not.toContain(surface);
+      // Its padding stays, so its height does.
+      expect(classes).toContain('lg:p-2');
+      unmount();
+    }
   });
 
   it('puts the board row and the builder row in one bar cell right after the board: between board and panel on a phone, a surface under the board on a desktop (R-253)', () => {
@@ -194,18 +250,24 @@ describe('RepertoireFrame', () => {
     );
   });
 
-  it('ends the board row with the bar’s action, on a desktop only', () => {
+  it('starts the board row with the bar’s action, on a desktop only, so the steps end at the bar’s right edge however its words wrap; the action gives way, the steps never shrink', () => {
     renderFrame({ barAction: true });
-    const end = cellOf('bar action');
-    expect(classesOf(end)).toEqual(
-      expect.arrayContaining(['hidden', 'lg:block', 'shrink-0']),
+    const start = cellOf('bar action');
+    expect(classesOf(start)).toEqual(
+      expect.arrayContaining(['hidden', 'lg:block', 'min-w-0']),
     );
-    expect(end.previousElementSibling?.textContent).toBe('board row');
+    expect(classesOf(start)).not.toContain('shrink-0');
+    // In the DOM before the steps: no CSS order moves it.
+    expect(start.nextElementSibling?.textContent).toBe('board row');
+    expect(start.previousElementSibling).toBeNull();
+    for (const cell of [start, cellOf('board row')])
+      expect(classesOf(cell).some((c) => /(^|:)order-/u.test(c))).toBe(false);
+    expect(classesOf(cellOf('board row'))).not.toContain('lg:min-w-0');
   });
 
   it('has no action slot without one', () => {
     renderFrame();
-    expect(cellOf('board row').nextElementSibling).toBeNull();
+    expect(cellOf('board row').previousElementSibling).toBeNull();
   });
 
   it('gives the panel cell 18.5rem (less the rows outside it) where a note strip sits under the comment, and only there (height budget, #381 part 5)', () => {
@@ -225,15 +287,15 @@ describe('RepertoireFrame', () => {
     renderFrame({ builderRow: true, comment: true });
     // The board row's content sits in a growing box beside the end slot.
     const boardRow = cellOf('board row').parentElement;
-    expect(classesOf(cellOf('board row'))).toEqual(
-      expect.arrayContaining(['lg:min-w-0', 'lg:flex-1']),
-    );
+    expect(classesOf(cellOf('board row'))).toContain('lg:flex-1');
     // In the bar on a desktop: no padding of its own, the bar's 8px around it.
     expect(classesOf(boardRow)).toEqual(
       expect.arrayContaining([
         'shrink-0',
         'px-gutter',
         'py-2',
+        'min-h-15',
+        'lg:min-h-touch',
         'lg:px-0',
         'lg:py-0',
         'lg:flex',

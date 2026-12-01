@@ -59,7 +59,7 @@ const DATA: SharedRepertoirePage = {
   repertoire: { id: ID, name: 'Londono sistema', side: 'white' },
   graph: graphOf(LONDON),
   notes: { [D4]: 'Pirmiau Nf3' },
-  names: { taxonomyNames: {}, distinctions: {}, openings: {} },
+  names: { taxonomyNames: {}, distinctions: {} },
   isFork: false,
 };
 

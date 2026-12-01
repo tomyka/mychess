@@ -6,6 +6,7 @@ import { Board, type BoardProps } from '../board/board';
 import { BoardRow } from './board-row';
 import { Announcer, useBoardWords } from './board-words';
 import { BrowseCommentStrip } from './comment-strip';
+import { learnTarget, OpenChapterLearn } from './learn-chapter-button';
 import { RepertoireFrame, type PanelBasis } from './repertoire-frame';
 import { RepertoirePanel, type PanelContent } from './repertoire-panel';
 import type { ScreenMessage, ScreenState } from './screen-state';
@@ -67,6 +68,25 @@ function PanelStatus({
   );
 }
 
+/**
+ * What ends the desktop bar after the steps (R-275): the open chapter's
+ * Learn chapter, or nothing.
+ */
+function barAction(
+  { state }: RepertoireView,
+  names: ChapterNames,
+  panel: PanelContent,
+): ReactNode {
+  const target = learnTarget(state, panel.training);
+  return target === null ? null : (
+    <OpenChapterLearn
+      target={target}
+      chapters={state.graph.chapters}
+      names={names}
+    />
+  );
+}
+
 /** A view that never edits is never stale, so has nothing to reload. */
 const noReload = (): void => undefined;
 
@@ -107,8 +127,14 @@ export function RepertoireShell({
           {...handlers}
         />
       }
-      boardRow={<BoardRow view={view} openings={names.openings} />}
+      boardRow={
+        // The chapter list has no line to step through and takes no move
+        // (R-275): no board row, so the frame keeps its room bare.
+        state.view === 'list' ? null : <BoardRow view={view} />
+      }
+      barAction={barAction(view, names, panel)}
       builderRow={toolbar}
+      building={state.mode === 'build'}
       status={
         <PanelStatus
           state={state}

@@ -1,6 +1,6 @@
 import type { Config } from '@lichess-org/chessground/config';
 import type { Key } from '@lichess-org/chessground/types';
-import { moveKey, START_KEY } from '@mychess/chess';
+import { moveKey, ok, START_KEY } from '@mychess/chess';
 import {
   act,
   fireEvent,
@@ -95,7 +95,7 @@ const DATA: AssignedRepertoirePage = {
   paused: false,
   deadline: null,
   overdue: false,
-  names: { taxonomyNames: {}, distinctions: {}, openings: {} },
+  names: { taxonomyNames: {}, distinctions: {} },
   changes: { added: [], removed: [], commentsChanged: 0 },
 };
 
@@ -233,7 +233,7 @@ describe('AssignedView (R-21, R-102)', () => {
     expect(noteField()?.value).toBe('Mano planas');
   });
 
-  it('sums it up first in the panel: the share learned, Review and Learn today, the status strip (sign-off)', () => {
+  it('sums it up first in the panel: the share learned, Review and no Learn today, the status strip (sign-off, R-272)', () => {
     renderView({ deadline: '2026-11-30' }, TRAINING);
     // One row above the board: back, the name and More.
     expect(
@@ -244,9 +244,7 @@ describe('AssignedView (R-21, R-102)', () => {
     expect(
       header.getByRole('link', { name: 'Review 3' }).getAttribute('href'),
     ).toBe(`/training?mode=review&r=${ID}`);
-    expect(
-      header.getByRole('link', { name: 'Learn 5 today' }).getAttribute('href'),
-    ).toBe(`/training?mode=learn&r=${ID}`);
+    expect(header.queryByRole('link', { name: /today/u })).toBeNull();
     expect(header.getByText('Jonas')).toBeDefined();
     expect(header.getByText('due Nov 30 · in 4 days')).toBeDefined();
     expect(header.queryByText(a.badge.overdue)).toBeNull();
@@ -261,9 +259,7 @@ describe('AssignedView (R-21, R-102)', () => {
     expect(screen.queryByRole('link', { name: /^Review/u })).toBeNull();
     expect(screen.queryByRole('link', { name: /^Learn/u })).toBeNull();
     forward();
-    expect(
-      screen.queryByRole('region', { name: MESSAGES.training.know.section }),
-    ).toBeNull();
+    expect(screen.queryByText(/Learn chapter/u)).toBeNull();
   });
 
   it('keeps each chapter’s progress in the chapter list while paused (R-228, R-275)', () => {
@@ -314,10 +310,16 @@ describe('AssignedView (R-21, R-102)', () => {
     expect(screen.getByRole('region', { name: a.changes.title })).toBeDefined();
   });
 
-  it('places its panel: the summary, the changes, the chapters, the moves, Train here, then the player’s own note', () => {
+  it('places its panel: the summary, the changes, the chapter, the moves, Learn chapter below lg, then the player’s own note', () => {
     renderView(
       { changes: { added: [], removed: [], commentsChanged: 2 } },
-      TRAINING,
+      pageTraining(
+        {
+          counts: { due: 3, toLearn: 5 },
+          learnStates: { c1: ok({ kind: 'continue', count: 5 }) },
+        },
+        STANDING,
+      ),
     );
     forward();
     expect(
@@ -328,7 +330,9 @@ describe('AssignedView (R-21, R-102)', () => {
         screen.getByRole('button', {
           name: `1. d4, ${MESSAGES.repertoires.moves.hasComment}`,
         }),
-        screen.getByRole('region', { name: MESSAGES.training.know.section }),
+        // The bar's copy first, then the one under the move list.
+        screen.getAllByRole('link', { name: 'Learn chapter (5)' })[1] ??
+          document.body,
         screen.getByRole('button', { name: MESSAGES.repertoires.note.label }),
       ]),
     ).toEqual([]);

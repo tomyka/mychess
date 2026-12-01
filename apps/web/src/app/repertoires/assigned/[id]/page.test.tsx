@@ -79,7 +79,7 @@ function london(paused: boolean): AssignedRepertoirePage {
     paused,
     deadline: null,
     overdue: false,
-    names: { taxonomyNames: {}, distinctions: {}, openings: {} },
+    names: { taxonomyNames: {}, distinctions: {} },
     changes: { added: [], removed: [], commentsChanged: 0 },
   };
 }
@@ -119,7 +119,8 @@ describe('the assigned repertoire page', () => {
     expect(
       screen.getByRole('link', { name: 'Review 3' }).getAttribute('href'),
     ).toBe(`/training?mode=review&r=${ID}`);
-    expect(screen.getByRole('link', { name: 'Learn 5 today' })).toBeDefined();
+    // Learning starts from a chapter (R-272).
+    expect(screen.queryByRole('link', { name: /today/u })).toBeNull();
   });
 
   it('hides Review and Learn while paused, and says it is paused (R-46)', async () => {

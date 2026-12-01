@@ -1,10 +1,13 @@
 import type { Config } from '@lichess-org/chessground/config';
 import type { Key } from '@lichess-org/chessground/types';
 import {
+  CHAPTER_REFUSALS,
   moveKey,
-  namedPositions,
+  ok,
+  refuse,
   START_KEY,
   type RepertoireGraph,
+  type Standing,
 } from '@mychess/chess';
 import {
   act,
@@ -27,7 +30,7 @@ import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
 import { RepertoireShell, useBrowseView } from '.';
 import type { RepertoireTraining } from '../../server/training';
-import { pageTraining } from './test-training';
+import { pageTraining, standingsOnly } from './test-training';
 import type { PanelBasis } from './repertoire-frame';
 
 const ground = vi.hoisted(() => {
@@ -80,11 +83,7 @@ function View({
     <RepertoireShell
       topBar={<h1>Londono sistema</h1>}
       name="Londono sistema"
-      names={{
-        taxonomyNames: {},
-        distinctions: {},
-        openings: namedPositions(graph),
-      }}
+      names={{ taxonomyNames: {}, distinctions: {} }}
       view={view}
       toolbar={<p>Įrankiai</p>}
       panel={{
@@ -140,6 +139,13 @@ function renderView(
 const forward = () => {
   fireEvent.click(screen.getByRole('button', { name: r.nav.forward }));
 };
+
+/** The board row in the bar under the board. */
+function boardRow(): HTMLElement {
+  const row = document.querySelector<HTMLElement>('[data-board-row]');
+  if (row === null) throw new Error('no board row');
+  return row;
+}
 
 const firstMove = (name = `1. d4, ${r.moves.hasComment}`) =>
   screen.getByRole('button', { name });
@@ -300,16 +306,12 @@ describe('RepertoireShell', () => {
     expect(screen.queryByRole('button', { name: /Mark known/u })).toBeNull();
   });
 
-  it('starts the desktop bar with the current move and its opening while browsing, and nothing but the steps at the root (R-263)', () => {
+  it('holds only the steps in the desktop bar while browsing: no current move, no opening (R-275)', () => {
     renderView();
-    const forwardButton = screen.getByRole('button', { name: r.nav.forward });
-    const found = forwardButton.closest('[data-board-row]');
-    const row = within(found instanceof HTMLElement ? found : document.body);
-    expect(row.queryByText(/·/u)).toBeNull();
     forward();
-    const label = row.getByText('1. d4');
-    expect(label.nextElementSibling?.textContent).toMatch(/^A40 · /u);
-    expect(outOfOrder([label, forwardButton])).toEqual([]);
+    const row = boardRow();
+    expect(row.textContent).toBe('');
+    expect(within(row).getAllByRole('button')).toHaveLength(3);
   });
 
   it('opens browsing at the chapter root with its intro, and no notes there', () => {
@@ -519,28 +521,96 @@ describe('the panel', () => {
     ).toBeDefined();
   });
 
-  it('puts Train here, then the move’s notes, under the move list', () => {
+  it('puts the move’s notes under the move list', () => {
     renderView({ training: pageTraining({}) });
     forward();
-    const trainHere = screen.getByRole('region', {
-      name: MESSAGES.training.know.section,
-    });
     const moves = document.querySelector('[data-moves]');
-    const note = screen.getByText('Pastaba apie d4');
     if (moves === null) throw new Error('no move list');
-    expect(outOfOrder([moves, trainHere, note])).toEqual([]);
-  });
-
-  it('has no Train here for a viewer who does not train it', () => {
-    renderView();
-    expect(
-      screen.queryByRole('region', { name: MESSAGES.training.know.section }),
-    ).toBeNull();
+    expect(outOfOrder([moves, screen.getByText('Pastaba apie d4')])).toEqual(
+      [],
+    );
   });
 
   it('shows the view’s empty state and no moves in a repertoire without chapters', () => {
     renderView({ graph: { side: 'white', chapters: [], moves: [] } });
     expect(screen.getByText('Skyrių nėra')).toBeDefined();
     expect(screen.queryByRole('button', { name: /^1\. d4/ })).toBeNull();
+  });
+});
+
+const tc = MESSAGES.training.chapter;
+
+const NO_PROGRESS: Standing = {
+  counts: { notStarted: 8, skipped: 0, due: 0, learned: 0 },
+  mastered: false,
+};
+
+/** A player who trains it: chapter c1 to start with 5 new moves, c2 refused today. */
+const LEARNS_C1 = pageTraining({
+  learnStates: {
+    c1: ok({ kind: 'start', count: 5 }),
+    c2: refuse(CHAPTER_REFUSALS.noneLeftToday),
+  },
+});
+
+describe('Learn chapter (R-272, R-275)', () => {
+  it('starts the desktop bar, the steps ending it at its right edge, and sits under the move list below lg, before the move’s notes', () => {
+    renderView({ training: LEARNS_C1 });
+    forward();
+    const links = screen.getAllByRole('link', { name: 'Learn chapter (5)' });
+    expect(links).toHaveLength(2);
+    const [inBar, underMoves] = links;
+    expect(boardRow().contains(inBar ?? null)).toBe(true);
+    // The bar's copy is the frame's desktop-only action.
+    expect(inBar?.closest('.lg\\:block')?.className).toContain('hidden');
+    expect(
+      outOfOrder([
+        inBar ?? document.body,
+        screen.getByRole('button', { name: r.nav.forward }),
+      ]),
+    ).toEqual([]);
+    expect(underMoves?.closest('.lg\\:hidden')).not.toBeNull();
+    const moves = document.querySelector('[data-moves]');
+    if (moves === null) throw new Error('no move list');
+    expect(
+      outOfOrder([
+        moves,
+        underMoves ?? document.body,
+        screen.getByText('Pastaba apie d4'),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('is the open chapter’s: unavailable with its reason in a chapter that may not start', () => {
+    renderView({ training: LEARNS_C1 }, { onList: true });
+    openChapter(1);
+    const buttons = screen.getAllByRole('button', { name: tc.learnPlain });
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      const reason = button.getAttribute('aria-describedby') ?? '';
+      expect(document.getElementById(reason)?.textContent).toBe(
+        tc.noneLeftToday,
+      );
+    }
+    expect(screen.queryByRole('link', { name: /Learn chapter/u })).toBeNull();
+  });
+
+  it('is absent on the chapter list, whose rows leave the day’s limit to the summary', () => {
+    renderView({ training: LEARNS_C1 }, { onList: true });
+    expect(screen.queryByRole('link', { name: /Learn chapter/u })).toBeNull();
+    expect(screen.queryByRole('button', { name: tc.learnPlain })).toBeNull();
+    expect(screen.queryByText(tc.noneLeftToday)).toBeNull();
+    // The bar keeps its row, empty and without a surface.
+    expect(boardRow().textContent).toBe('');
+    expect(boardRow().parentElement?.className).not.toContain('lg:bg-surface');
+  });
+
+  it('is absent for a viewer who does not train it, and while paused (R-46)', () => {
+    renderView();
+    expect(screen.queryByText(/Learn chapter/u)).toBeNull();
+    cleanup();
+    renderView({ training: standingsOnly(NO_PROGRESS) });
+    expect(screen.queryByText(/Learn chapter/u)).toBeNull();
   });
 });

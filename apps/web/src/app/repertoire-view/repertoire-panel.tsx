@@ -1,6 +1,11 @@
 'use client';
 
-import { chapterOf, type Chapter, type Standing } from '@mychess/chess';
+import {
+  chapterOf,
+  type Chapter,
+  type ChapterLearnState,
+  type Standing,
+} from '@mychess/chess';
 import {
   useEffect,
   useRef,
@@ -17,7 +22,7 @@ import { MoveList, type MoveListProps } from './move-list';
 import type { RepertoireTraining } from '../../server/training';
 import { PositionBody, PositionEdit } from './position-body';
 import type { ScreenView } from './screen-state';
-import { TrainHere } from './train-here';
+import { learnTarget, OpenChapterLearn } from './learn-chapter-button';
 import type { RepertoireView } from './view';
 
 /**
@@ -76,9 +81,10 @@ export interface PanelContent {
   /**
    * The player's training of it, as its loader gave it: while browsing,
    * each chapter's standing (R-225, kept while paused, R-228) and, when
-   * they may train it now, Train here under the move list (Learn this
-   * chapter, R-272). Absent or null where the
-   * viewer does not train it.
+   * they may train it now, each chapter's Learn chapter (R-272, R-275):
+   * the list's chapter in progress and refused rows, and the open
+   * chapter's button. Absent or null
+   * where the viewer does not train it.
    */
   readonly training?: RepertoireTraining | null | undefined;
 }
@@ -91,28 +97,31 @@ interface RepertoirePanelProps {
 }
 
 /**
- * Under the move list: Train here while a player who trains it browses
- * (spec, "Train here (browse)"), then the move's notes.
+ * Under the move list: below `lg` the open chapter's Learn chapter while a
+ * player who may train it browses (R-275; on a desktop it ends the bar),
+ * then the move's notes.
  */
 function UnderMoves({
-  chapter,
   state,
+  names,
   content,
 }: {
-  readonly chapter: Chapter;
   readonly state: RepertoireView['state'];
+  readonly names: ChapterNames;
   readonly content: PanelContent;
 }): JSX.Element {
   const move = state.path.at(-1);
-  const trainable = content.training?.trainable ?? null;
+  const target = learnTarget(state, content.training);
   return (
     <>
-      {trainable === null || state.mode !== 'browse' ? null : (
-        <TrainHere
-          training={trainable}
-          graph={state.graph}
-          chapterId={chapter.id}
-        />
+      {target === null ? null : (
+        <div className="lg:hidden">
+          <OpenChapterLearn
+            target={target}
+            chapters={state.graph.chapters}
+            names={names}
+          />
+        </div>
       )}
       {/* No box at the root, where there are no notes: it would add a gap. */}
       {move === undefined ? null : (
@@ -174,11 +183,24 @@ const standingsOf = (
   state.mode === 'browse' ? content.training?.chapters : undefined;
 
 /**
+ * Each chapter's Learn chapter state while a player who may train it now
+ * browses (R-270, R-275), for the list's chapter in progress and the
+ * chapter to finish first on a refused row.
+ */
+const learnStatesOf = (
+  state: RepertoireView['state'],
+  content: PanelContent,
+): Readonly<Record<string, ChapterLearnState>> | undefined =>
+  state.mode === 'browse'
+    ? content.training?.trainable?.learnStates
+    : undefined;
+
+/**
  * What scrolls in the panel (the frame's scroller): the view's summary
  * line and any changes since the last visit, then the chapter list
  * (R-275), or the open chapter: "All chapters", its title and progress, in
- * builder mode the intro or the comment field, the moves, then Train here
- * and the move's notes. While browsing a chapter the comment strip
+ * builder mode the intro or the comment field, the moves, then below `lg`
+ * Learn chapter and the move's notes. While browsing a chapter the comment strip
  * shows the intro and the comment just above this scroller, at every
  * width. The DOM order is the visual order, so Tab follows what the eye
  * sees (WCAG 2.4.3).
@@ -205,6 +227,7 @@ export function RepertoirePanel({
           }}
           builder={content.chapterBuilder}
           standings={standingsOf(state, content)}
+          learnStates={learnStatesOf(state, content)}
           listRef={focus.list}
         />
       ) : (
@@ -261,7 +284,12 @@ function OpenChapter({
         }}
         headingRef={headingRef}
       />
-      <ChapterBody chapter={chapter} view={view} content={content} />
+      <ChapterBody
+        chapter={chapter}
+        view={view}
+        names={names}
+        content={content}
+      />
     </>
   );
 }
@@ -273,10 +301,12 @@ function OpenChapter({
 function ChapterBody({
   chapter,
   view,
+  names,
   content,
 }: {
   readonly chapter: Chapter;
   readonly view: RepertoireView;
+  readonly names: ChapterNames;
   readonly content: PanelContent;
 }): JSX.Element {
   const { state, dispatch } = view;
@@ -302,7 +332,7 @@ function ChapterBody({
           }}
         />
       </div>
-      <UnderMoves chapter={chapter} state={state} content={content} />
+      <UnderMoves state={state} names={names} content={content} />
     </>
   );
 }
