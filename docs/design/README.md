@@ -93,9 +93,9 @@ The Today tab (`/`, #381 part 2, R-221, R-222; spec
 
   | State | When | Shows | Buttons |
   | --- | --- | --- | --- |
-  | `due` | due > 0 | "N due" (`text-4xl`), "about N min" | Start review; Learn N new moves (secondary) when any |
-  | `learn` | nothing due, new moves left today | "Nothing due now.", the next review time | Learn N new moves |
-  | `done` | nothing due, no new moves today | "All done for today", the next review time | none |
+  | `due` | due > 0 | "N due" (`text-4xl`), "about N min" | Start review; Learn 1 chapter (secondary) when a chapter can be learned today (R-273) |
+  | `learn` | nothing due, a chapter to learn today | "Nothing due now.", the next review time | Learn 1 chapter (R-273: the chapter in progress, else the next one) |
+  | `done` | nothing due, no chapter to learn today | "All done for today", the next review time | none |
   | `empty` | no trained repertoire | the welcome line | Create a repertoire; Import a PGN (secondary) |
 
   Buttons on the card: the main one inverted (`surface` fill, `accent`
@@ -111,9 +111,10 @@ The Today tab (`/`, #381 part 2, R-221, R-222; spec
   `aria-hidden`) and "N% learned" (`fg-muted`, R-177), then the Mastered
   badge (R-178); no bar or percentage for a repertoire without own moves.
   On the right, the row's action, a secondary `accent-subtle` button at
-  least 44px: "Review N" when due, else "Learn" when it can learn today,
-  else none (a paused assignment never has one). It is described by the
-  row's name, so it reads "Review 8, Sicilian Najdorf". Rows are divided by
+  least 44px: "Review N" when due, else "Learn 1 chapter" when it can
+  learn today (R-273), else none (a paused assignment never has one). It
+  is described by the row's name, so it reads "Review 8, Sicilian
+  Najdorf". Rows are divided by
   `border` hairlines; due rows come first (R-207), then the R-145 order.
 - **Copies you can keep:** `ForkOffers` in a `CARD`; Keep a copy (primary)
   and No, thanks (secondary).
@@ -148,7 +149,7 @@ inside Tailwind 4's `@theme`, so each one is also a utility class.
 | Type | `font-sans`, `font-mono`, `text-xs` ... `text-4xl` | Inter (self-hosted through next/font, R-219), then the system UI stack; 12-36px |
 | Spacing, containers | 4px scale, plus `touch` (44px), `tabbar` (56px), `gutter` (16px), `gutter-wide` (32px), `panel` (360px); `container-content` (1040px) | `min-h-touch`, `px-gutter`, `w-panel` |
 | Radii | `control` (12px), `card` (14px), `board` (8px), `pill` | `rounded-control`, ... |
-| Elevation, motion | `shadow-card`, `shadow-sheet`, `shadow-popover` (a popover over the board, with a `border` edge), `ease-standard`, `duration-move`, `duration-feedback`, `animate-reveal-late` | `animate-reveal-late` shows a slow wait's line after about 1s by CSS alone, so it also works in a streamed loading page React never hydrates |
+| Elevation, motion | `shadow-card`, `shadow-sheet`, `ease-standard`, `duration-move`, `duration-feedback`, `animate-reveal-late` | `animate-reveal-late` shows a slow wait's line after about 1s by CSS alone, so it also works in a streamed loading page React never hydrates |
 
 ### Semantic states
 
@@ -161,7 +162,9 @@ inside Tailwind 4's `@theme`, so each one is also a utility class.
 
 To-learn Moves are the bar's grey track, `border` (not `sunken`: about
 1.1:1 on the page in both themes, it would vanish), with `fg-muted` text.
-The coach's four-state bar (R-151) adds `skipped` for "I know this": a
+The coach's four-state bar (R-151) adds `skipped`, moves marked known
+before "I know this" was removed (R-274; they count as skipped until first
+graded): a
 muted violet between `learned` and the track in both themes (about
 1.8 - 2.1:1 to the track, 2.4 - 2.6:1 to `learned`). `learned-subtle` is
 not a bar colour: it is lighter than the track in light and darker in dark,
@@ -377,7 +380,8 @@ Decided at sign-off: the player's moves in a variation keep `text-fg/80`
 line / chapter on their own row with I know this under them (both links
 take about 320px at 390, so a shared row would wrap anyway); the band of
 page under a width-bound grid (104px at 1024x768, 114 at 1191x945) is
-R-265's intent; "Fold" replaces "... N more" in place.
+R-265's intent; "Fold" replaces "... N more" in place. (Since #425 the
+links, I know this and the bar's position are gone: R-272, R-274, R-275.)
 
 Fixed at sign-off (spacing, `repertoire-view/`): the "+N" badge was 25px
 wide on a phone, now a 44x44 target with the pill at its start
@@ -391,3 +395,28 @@ truncated move and opening lines carry a `title` with their full text.
 At 640x400 (200% zoom) the 112px board's 14px
 coordinates fill about a third of each square (R-267 accepted larger
 coordinates; noted only).
+
+### Chapter learning (#425), 2026-12-01
+
+Production build (`next build && next start`) on `main` after Tasks 2 to
+10, the persona stack (persona-u1400 and persona-1400-2000; reset with
+`seed:personas` afterwards); 390x844 and 1280x800, light and dark, plus
+375x667 and a keyboard pass on the repertoire page. Spec
+`docs/superpowers/specs/2026-12-01-chapter-learning-design.md`, rulings
+R-269 to R-275; the screen notes are `repertoire-screen.md` (section 2)
+and `training-screen.md` (Empty states).
+
+**Signed off.** The repertoire page: the chapter list (tappable rows with
+a chevron, hairline dividers, "In progress" and "Finish <title> first"
+notes, no current row until a chapter has been opened), the chapter view
+("All chapters", the h2, progress, moves), the desktop bar (Learn chapter
+(N) tonal before the steps; no surface on the list, its height kept; the
+board the same size on the list and in a chapter, browse and Edit),
+Review N the one filled button, the limit line once in the summary, the
+phone board row's 60px kept on the list. Today's hero, Today's cards and
+My repertoires' cards say "Learn 1 chapter" (hero inverted, cards
+`TONAL_BUTTON`, 151x44, described by the repertoire's name); the
+training screen's chapter-in-progress card ("Finish <title> first", one
+line of why, Open the chapter, 166x44) opens the repertoire page on the
+chapter in progress. `--shadow-popover` was removed from `tokens.css`
+with the "I know this" popover, its only user.

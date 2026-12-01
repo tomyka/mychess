@@ -19,7 +19,12 @@ on `lg`), signed off 2026-11-30, and made clearer in #419 (spec
 rulings R-260 to R-267: muted and shortened variations, the "+N" badge,
 the position in the desktop bar, one filled button, the card level with
 the bar, the compact header, larger coordinates), signed off 2026-11-30
-(README, Sign-off). Vocabulary from
+(README, Sign-off). Chapter learning (#425, spec
+`docs/superpowers/specs/2026-12-01-chapter-learning-design.md`, rulings
+R-269 to R-275) made the page open on a chapter list, a chapter open on
+its own with its moves, Learn chapter the one way to start learning, and
+removed "I know this", Learn N today, Learn this line and the bar's
+position; signed off 2026-12-01. Vocabulary from
 `docs/CONTEXT.md` (Repertoire, Chapter, Move, Answer, Line,
 Transposition, Comment, Coach note, Personal note);
 tokens from `apps/web/src/app/tokens.css` (see `README.md`); shared classes
@@ -38,10 +43,9 @@ Sketches use English placeholders; the copy is in the message catalogue
 
 - **Nothing overlays the board** (`training-screen.md`): no menus, toasts,
   dialogs or confirmations over it. Confirmations, the promotion choice and
-  every message sit in the panel, inline, pushing content down. One
-  exception (R-253): on a desktop, "I know this" in the board bar opens its
-  choices in a popover upward over the board's lower part, while the player
-  is choosing what to mark known, not while playing.
+  every message sit in the panel, inline, pushing content down. No
+  exception since #425: the "I know this" popover over the board's lower
+  part (R-253) went with the control (R-274).
 - **The panel is for studying** (R-226). Rename, Download PGN, Add from PGN,
   share, assign, pause, make my own copy and delete live on the Repertoire
   screen (section 3), opened from the page's More button.
@@ -59,10 +63,11 @@ Sketches use English placeholders; the copy is in the message catalogue
   in a list card, with the full name in `title` and the accessible name. In
   the page's own header it wraps in full, never clamped: the end of a name
   ("6.Be3 Ng4", "8.a4 sistema") is what tells a player's repertoires apart
-  (section 2, Long names). Chapter titles are never clamped (R-158)
-  except on the closed chapter line on a phone (one line; from `lg` it
-  wraps in full, R-256), which carries the full title in its accessible name and opens to
-  the full titles.
+  (section 2, Long names). Chapter titles are never clamped (R-158): the
+  chapter rows and the open chapter's heading wrap in full at every width
+  (the closed chapter line that truncated on a phone went with R-275).
+  Only the reason beside an unavailable Learn chapter clamps, to two
+  lines, as it names another chapter in full.
 - **Progress reads the same as on Today** (R-177, R-225): the `LearnedBar`
   (`learned` on the `border` track, 6px, decorative) and a text line, "64%
   learned · 3 due", "New · 15 moves" when nothing is learned, and
@@ -103,7 +108,7 @@ Sketches use English placeholders; the copy is in the message catalogue
 |  |         White · 2 chapters ·   |  |
 |  |         29 moves · changed ... |  |
 |  |         New · 15 moves         |  |
-|  |         [ Learn 10 new ]       |  |
+|  |         [ Learn 1 chapter ]    |  |
 |  +--------------------------------+  |
 | Up to date                           |
 |  +--------------------------------+  |
@@ -144,7 +149,7 @@ and the list down:
 |   | [board] Italiskoji partija          |  | [board] 1...e5                ||
 |   |  88px   White · 8 chapters · ...    |  |         Black · 4 chapters ...||
 |   |         ------- New · 52 moves      |  |         ------- 10% · 3 due   ||
-|   |         [ Learn 10 new ]            |  |         [ Review 3 ]          ||
+|   |         [ Learn 1 chapter ]         |  |         [ Review 3 ]          ||
 |   +-------------------------------------+  +-------------------------------+|
 |   Up to date                                                                |
 |   ...                                                                       |
@@ -174,9 +179,9 @@ repertoire.
 ### Sections
 
 - **Needs you today:** the repertoires whose card has a button (R-243): due
-  ones first in the `dueByRepertoire` order (R-207), then those with new
-  moves left today in learn order (R-145). (*Provisional*, owner question
-  2: a repertoire whose allowance is used up has no button and is not
+  ones first in the `dueByRepertoire` order (R-207), then those with a
+  chapter to learn today in learn order (R-145). (*Provisional*, owner question
+  2: a repertoire whose chapters a day are used has no button and is not
   here.)
 - **Up to date:** every other repertoire in learn order (R-145), then a
   coach's teaching material by name ((R-245 to R-252), owner question 3).
@@ -220,8 +225,9 @@ Open questions) and are corrected at sign-off (#412).
 - **Progress:** the bar and line of the rules above (R-225). None on
   teaching material (R-230) or a repertoire without moves.
 - **The one button** (R-243): **Review N** when moves are due, else
-  **Learn N new** when new moves are left today (N within the repertoire's
-  allowance left, R-238), else none; never on a paused assignment or
+  **Learn 1 chapter** (R-273) when the repertoire has a chapter in
+  progress, or a next chapter with new moves and a chapter of the day left
+  (R-269), else none; never on a paused assignment or
   teaching material. `TONAL_BUTTON` (`accent` on `accent-subtle`, 5.0:1
   and 6.6:1), full size, at least 44px, its own width, at the start of the
   words column under the standing line, described by the name ("Review 8,
@@ -269,7 +275,14 @@ One page, two modes, **browse** (default) and **builder** (the Edit
 switch); the assigned page and the coach's shared view are the same page
 without Edit. A new repertoire with no chapters opens in builder mode.
 
-### Phone, 390px, browse
+Two views in either mode (R-275): the page opens on the **chapter list**
+(the summary, then a row per chapter, no move list); opening a chapter
+shows the **chapter view** ("All chapters", the chapter's heading and
+progress, then its moves). A link that names a chapter (`?chapter=`, from
+an import or the training screen's "Open the chapter") opens that
+chapter's view directly. Builder mode navigates the same way.
+
+### Phone, 390px, browse: the chapter list
 
 ```
 +--------------------------------------+  390 x 844
@@ -277,31 +290,64 @@ without Edit. A new repertoire with no chapters opens in builder mode.
 |     Taimanovo variantas              |  name text-base/5, wraps in full;
 +--------------------------------------+  Edit (word + switch); More 44x44
 |                                      |  ("Repertoire options"); no avatar
-|            B O A R D                 |  as wide as the screen, smaller on
-|                                      |  a short screen (Board height);
+|            B O A R D                 |  the first chapter's root; takes
+|                                      |  no move on the list (R-275)
 |                                      |  radius 0, flipped for Black
 +--------------------------------------+
-|                       [|<] [<] [>]   |  board row: the steps only, no
-+--------------------------------------+  typed move in browse (R-240)
+|                                      |  board row: empty, its 60px kept
++--------------------------------------+  (min-h-15), so the board does not
+| 16% learned  [ Review 51 ]           |  resize on opening a chapter;
+|                                      |  no comment strip on the list
+|  Sicilian Defense: Taimanov      >   |  the panel scrolls from here:
+|  =========-------------              |  summary row (Review N the one
+|  64% learned · 4 due                 |  filled button, R-264, R-275);
+|  In progress                         |  chapter rows, full titles, each a
+|--------------------------------------|  button with a chevron; standing;
+|  Sicilian Defense: Taimanov,     >   |  the learn note, fg-muted
+|  Bastrikov Variation                 |
+|  ======---------------               |  dividers between rows
+|  12% learned                         |  (divide-border)
+|  Finish Sicilian Defense:            |  a chapter that cannot start now
+|  Taimanov first                      |  names the one to finish (R-270)
+|--------------------------------------|
+|  ...                                 |
++--------------------------------------+
+| Today   Repertoires   Opponents      |  tab bar
++--------------------------------------+
+```
+
+### Phone, 390px, browse: a chapter
+
+```
++--------------------------------------+
+| [<] Sicilijos gynyba,    Edit[o ] [:]|
+|            B O A R D                 |  the chapter's position
++--------------------------------------+
+|                       [|<] [<] [>]   |  board row: the steps only (R-240)
++--------------------------------------+
 | 5... Qc7 Perejimas i anglu ataka.    |  comment strip, accent-subtle,
 |                                      |  pinned; 2 lines, then More
 +--------------------------------------+
-| 16% learned [Review 51] [Learn 10 to-|  the panel scrolls from here:
-|  day]                                |  summary row (first filled, R-264);
-| R. Vaitkus · due Dec 20 · in 24 days |  status strip (assigned only);
-| Ch 1/6 · Sicilian Defense: Taim...  v|  chapter line (closed);
+| 16% learned  [ Review 51 ]           |  summary row, as on the list
+| < All chapters                       |  TEXT_LINK with the back chevron
+| Ch 1/6 · Sicilian Defense: Taimanov  |  h2, semibold, wraps in full
+| =========-------------               |  the chapter's standing
+| 64% learned · 4 due                  |
 | 1. e4  c5  2. Nf3  e6  3. d4  cxd4   |  move list, inline, wrapping
 | 4. Nxd4  Nc6 ... 7. Qd2              |  (R-254), 44px chips
 | | 7. Qf3  Ne5  8. Qg3 (+1)  8... h5  |  variation: text-sm, muted (R-260);
 | |  9. Qh4  Nf6 [... 3 more]          |  shortened (R-261); "+N" (R-262)
 | 7... Nf6  8. O-O-O ...               |
-| Learn this line (4)  Learn this      |  Train here (browse, when it
-|  chapter (12)                        |  trains): text links, each N > 0
-| [ I know this v ]                    |  SECONDARY with chevron
-| My note ...                          |  personal note (R-21), on a move
+| [ Learn chapter (12) ]               |  under the moves below lg (R-275),
+| My note ...                          |  COMPACT_TONAL; personal note
 +--------------------------------------+
-| Today   Repertoires   Opponents      |  tab bar
+| Today   Repertoires   Opponents      |
 +--------------------------------------+
+
+  A chapter that cannot start now:
+| [Learn chapter] Finish Sicilian      |  aria-disabled, still focusable,
+|  Defense: Taimanov first             |  the reason beside it, fg-muted,
+                                          clamped to 2 lines
 ```
 
 - **One row above the board** (back, name, Edit, More). The avatar (account
@@ -309,14 +355,20 @@ without Edit. A new repertoire with no chapters opens in builder mode.
   the row goes to the name, and the account menu is one tab away. The name
   is `text-base/5` (16px on 20px lines) below `lg`, so a two-line name sits
   inside the 44px row without making it taller.
-- **Board row (R-240):** while browsing (own with Edit off, assigned, a
-  coach's shared view) it is start, back and forward at the row's end; a
-  move is played on the board (drag, tap-tap, the keyboard cursor) or
-  chosen in the move list. The typed-move field is for building only (the
-  builder below); the promotion choice replaces the row in both modes.
+- **Board row (R-240, R-275):** in a chapter while browsing (own with Edit
+  off, assigned, a coach's shared view) it is start, back and forward at
+  the row's end; a move is played on the board (drag, tap-tap, the
+  keyboard cursor) or chosen in the move list. The typed-move field is
+  for building only (the builder below); the promotion choice replaces
+  the row in both modes. On the chapter list the row is empty but keeps
+  its 60px (`min-h-15`, the frame's `--rows-out`), so the board is the
+  same size on the list and in a chapter; the board shows the first
+  chapter's root (or, back from a chapter, that chapter's root) and takes
+  no move there.
 - **Fixed region:** the top bar, the board, the board row, the builder
   row, the status line and the comment strip never scroll; the panel's
-  scroller below them does. The summary row is first in the scroller.
+  scroller below them does. The summary row is first in the scroller in
+  both views.
 - **Board height (phone, below `lg`).** The page is a fixed-height column
   (`100dvh - shell chrome`). The board's cell may shrink, the panel keeps
   its room, and the board is the largest square that fits its cell, centred:
@@ -325,7 +377,8 @@ without Edit. A new repertoire with no chapters opens in builder mode.
     inside it `w-[min(100cqw,100cqh)]`. From `lg` the cell drops these
     (`lg:basis-auto lg:[container-type:normal]`) and keeps its desktop width.
   - bar cell (board row, builder row; #415): its own height, right under
-    the board, where those rows always sat on a phone.
+    the board, where those rows always sat on a phone. The board row is
+    60px even when empty (the chapter list).
   - panel cell (status line, comment strip, scroller): `flex: 1 1 12.75rem`
     (a one-line comment 36, scroller 168 = 204px; with the bar's 60px board
     row the same 16.5rem as before #415), `min-h-0`. In Edit mode the bar
@@ -336,21 +389,24 @@ without Edit. A new repertoire with no chapters opens in builder mode.
     give up the height first, down to 7rem; only then does the panel shrink.
     The comment strip and the status line live in the panel cell and the
     builder row in the bar, so none of them resizes the board while the
-    player steps through moves; only the name's line count, the viewport
-    and switching Edit (the bar's builder row) do.
+    player steps through moves or goes between the list and a chapter;
+    only the name's line count, the viewport and the builder row (Edit
+    mode in a chapter: the chapter list has no builder row, so on a phone
+    the board is 52px taller on the list in Edit) do.
   - Results (a name of up to two lines; the scroller without a comment
     strip / with a one-line comment; production build, both themes the
     same, 2026-11-26; 390 x 844 measured again after #415 on a dev build:
-    board 390, bar 60, scroller 286, Edit bar 112, scroller 234): **390 x
-    844** board 390, scroller 286 / 250px
-    (summary row, chapter line, three move rows); **375 x 667** board 296,
-    scroller 203 / 167px (summary row, chapter line, the first move row);
-    **390 x 664** (an iPhone in Safari with its bars) board 293, scroller
-    203 / 167px; **640 x 400** (200% zoom) board 112, scroller 120 / 84px;
-    **768 x 1024** board 652. Draw mode's swatches and hint take the
+    board 390, bar 60, scroller 286, Edit bar 112, scroller 234; and after
+    #425: board 390 on the list and in a chapter): **390 x 844** board
+    390, scroller 286 / 250px; **375 x 667** board 296, scroller 203 /
+    167px; **390 x 664** (an iPhone in Safari with its bars) board 293,
+    scroller 203 / 167px; **640 x 400** (200% zoom) board 112, scroller
+    120 / 84px; **768 x 1024** board 652. At 375 x 667 the list shows the
+    summary row and the first chapter row whole, the second row's title,
+    so the list visibly goes on. Draw mode's swatches and hint take the
     scroller's room (59px at 375 x 667, none at 640 x 400): while drawing
     the player looks at the board.
-  - Not chosen: a 19rem panel would show a second move row at 375 x 667 but
+  - Not chosen: a 19rem panel would show more of the list at 375 x 667 but
     leaves a 255px board (32px squares) there and on every in-browser
     iPhone; the board dominating comes first, and selecting a move scrolls
     the panel to it (`block: 'nearest'`).
@@ -364,63 +420,106 @@ without Edit. A new repertoire with no chapters opens in builder mode.
   gives up, not the panel. The 80-character maximum is five lines
   (100px) at 375, a board about 56px smaller. The full name is also the
   board's accessible name and the Repertoire screen's h1.
-- **Summary row:** "16% learned" (the list card's progress words without
-  the due part: "New · N moves", "Mastered" as the pill), then **Review N**
-  and **Learn N today** (R-62), each only when N > 0, on one wrapping row
-  (`flex flex-wrap items-center gap-x-2 gap-y-1`). The first button shown
-  is the page's one filled button (R-264): Review N when moves are due,
-  else Learn N today, `COMPACT_PRIMARY`; the other is `COMPACT_TONAL`
-  (`buttons.ts`: both at `px-3 text-sm`, still `min-h-touch`), so
-  "16% learned [Review 51] [Learn 10 today]" fits 343px. Side and chapter
-  count are not repeated (the board's orientation and "Ch 1/6" say them).
-  Builder mode and an empty repertoire have no summary row. From `lg`
-  (R-256, R-266) the `LearnedBar` runs across the panel with the words
-  ("16% learned", "New · 12 moves") at the end of its row, and the
-  buttons sit on their own row under it; when
-  today's new moves are used the daily-limit sentence becomes one short
-  line, "Today's 10 new moves are done." and the settings link **Change**
-  (`repertoires.summary.limitDone`, `limitChange`); the phone keeps the
-  full sentence ("Daily limit reached: ... Change the limit"). One of the
-  two is `display: none` at each width.
+- **Summary row** (both views): "16% learned" (the list card's progress
+  words without the due part: "New · N moves", "Mastered" as the pill),
+  then **Review N** for the whole repertoire (R-142) when N > 0, on one
+  wrapping row (`flex flex-wrap items-center gap-x-2 gap-y-1`). Review N
+  is the page's one filled button (`COMPACT_PRIMARY`, R-264, R-275); there
+  is no Learn N today (R-272): learning starts from a chapter. Side and
+  chapter count are not repeated (the board's orientation and "Ch 1/6"
+  say them). Builder mode and an empty repertoire have no summary row.
+  From `lg` (R-256, R-266) the `LearnedBar` runs across the panel with
+  the words ("16% learned", "New · 12 moves") at the end of its row, and
+  Review sits on its own row under it.
+- **The daily-limit line** (R-269): once the repertoire's chapters a day
+  are used while chapters with new moves are left, the summary says so
+  once, under Review: on a phone the full sentence, "Daily limit reached:
+  1 chapter a day." and **Change the limit**
+  (`training.repertoire.limitReached`, `limitSettings`); from `lg` one
+  short line, "No chapters left today." and **Change**
+  (`repertoires.summary.limitDone`, `limitChange`); with 0 chapters a day
+  for the repertoire, "Review only: ...". One of the two is `display:
+  none` at each width. The chapter rows never repeat it; only an open
+  chapter's unavailable Learn chapter names it as its reason.
 - **Assigned status strip** (second line of the summary, `text-sm`): the
   coach's name (semibold) · "due <date> · in N days", "due today", or the
   Overdue pill; the Paused pill. No urgency colour before the deadline.
 - **Coach's shared view:** the summary row is the player's name and
   **Progress**; the read-only sentence goes under the move list (where the
-  coach writes a Coach note), not above the chapter line.
+  coach writes a Coach note). The chapter rows carry the title and chevron
+  only (the coach does not train it).
 - **Scroller spacing below `lg`:** `gap-3 pt-2 pb-3` (from `lg`: `gap-4`,
   no padding, as before).
-- **Comment strip:** the current move's Comment, or the chapter intro
-  (R-66) at the root: `accent-subtle`, the move ("5... Qc7") semibold, then the text;
-  clamped to two lines past 140 characters with **More** / **Less**. On the
-  assigned page a muted lead-in names it "Coach note from <coach>" (on a
-  coach's own repertoire a Comment is a Coach note, `CONTEXT.md`). No strip
-  without a text. In builder mode the comment is the panel's field instead.
-  A 2px left edge in the `comment-edge` token sets it off the page in the
-  dark theme (the accent, as `accent-subtle` is close to `bg` there);
-  transparent in light.
-- **Chapter line:** closed by default, "Ch 2/6 · <title>", one line,
-  truncating, on a phone; from `lg` it wraps in full, never clamped
-  (R-256, R-158); the full title in its accessible name. Open, the chapters list
-  inline (no inner scroller; the panel scrolls); choosing one selects it,
-  closes the list and returns focus to the line.
-- **Chapter rows:** the title in full (R-158), then the `LearnedBar` and
-  "64% learned · 4 due" / "New · 18 moves" / Mastered. The current
-  chapter's row is `accent-subtle`. No icons in browse.
-- **Train here** (browse, a player who trains it): **Learn this line (N)**,
-  **Learn this chapter (N)** (R-206) as text links (`TEXT_LINK`, still
-  44px high, `gap-x-4`; R-264: the summary's button is the one filled
-  action), on their own row at every width. Below `lg` **I know this**
-  takes the next row rather than sharing the links' row: at 390 the two
-  links take about 320px, so a shared row would wrap anyway, and a
-  button between links reads as a third link (sign-off #419). **I know
-  this**
-  (R-227; from `lg` it is in the board bar, R-253): open, it lists "This move, 5... Qc7" (own-side moves only), "This line, N moves",
-  "This chapter, N moves", each with **Mark known (N moves)**, or "Known"
-  with **Learn again**, or "already in review"; line and chapter keep the
-  R-147 confirmation with the count.
+- **Comment strip** (a chapter only; none on the list): the current
+  move's Comment, or the chapter intro (R-66) at the root: `accent-subtle`,
+  the move ("5... Qc7") semibold, then the text; clamped to two lines past
+  140 characters with **More** / **Less**. On the assigned page a muted
+  lead-in names it "Coach note from <coach>" (on a coach's own repertoire
+  a Comment is a Coach note, `CONTEXT.md`). No strip without a text. In
+  builder mode the comment is the panel's field instead. A 2px left edge
+  in the `comment-edge` token sets it off the page in the dark theme (the
+  accent, as `accent-subtle` is close to `bg` there); transparent in
+  light.
+
+### The chapter list
+
+- **A list, always open** (R-275; replaces the closed chapter line and its
+  disclosure): a `ul` named "Chapters", rows divided by `border` hairlines
+  (`divide-y divide-border`), no inner scroller (the panel scrolls).
+- **A row is one button** (`min-h-touch`, `px-3 py-2`, `rounded-control`),
+  named by the chapter's title and described by its standing and note:
+  the title in full (R-158, `break-words`), then for a player who trains
+  it the `LearnedBar` and "64% learned · 4 due" / "New · 18 moves" /
+  Mastered, then the **learn note** in `text-sm fg-muted`. While
+  browsing a chevron (`FORWARD_ICON`, 20px, `fg-muted`) ends the row, so
+  it reads as a way into the chapter; hover and press tint the row
+  `sunken`. Choosing it opens the chapter.
+- **Learn notes** (R-270), the server's answer, never decided in the page:
+  **In progress** on the chapter in progress; **Finish <title> first** on
+  every other chapter while one is in progress (the title as the page
+  titles it); nothing on a chapter that could start, has nothing new, or
+  is refused only because today's chapters are used (the summary's limit
+  line says that once for every chapter).
+- **No current row on arrival:** the page opens with no row marked.
+  Coming back from a chapter marks that chapter's row current
+  (`aria-current`, semibold, the row tinted `sunken`, the same tint as
+  hover) and focus returns to it. (The earlier note's `accent-subtle`
+  current row was never built: the code has always used `sunken`.)
+- **Builder mode:** the same rows without the chevron, each with
+  **Rename chapter** and **Delete chapter** (`SECONDARY_BUTTON`) under its
+  title; rename in place, delete after the inline confirmation; **Add
+  chapter** ends the list. No standing and no learn notes in builder
+  mode.
+
+### The chapter view
+
+- **"All chapters"** first: a `TEXT_LINK` button with the back chevron
+  (`BACK_ICON`), 44px high, back to the list (the board returns to the
+  chapter's root, the list marks the chapter current and focuses it).
+- **The heading:** "Ch 2/6 · <title>", an `h2`, semibold, wrapping in full
+  at every width (R-158; the closed line that truncated on a phone is
+  gone). It takes focus when the chapter is opened from the list
+  (`tabIndex=-1`, no outline: the focus is for screen readers and the
+  keyboard's next Tab).
+- **Progress:** the chapter's `StandingLine` under the heading, for a
+  player who trains it.
+- **Moves:** the move list (below), then, below `lg`, **Learn chapter
+  (N)**, then the personal note on a move.
+- **Learn chapter (N)** (R-272, R-275), N the chapter's new moves: a link
+  (`COMPACT_TONAL`, 44px) that starts or continues the chapter's learn
+  session; tonal, as Review is the one filled button. While another
+  chapter is in progress or today's chapters are used it is a plain
+  "Learn chapter" with `aria-disabled` (focusable, so its reason is
+  found) and its reason beside it in `text-sm fg-muted`, clamped to two
+  lines ("Finish <title> first", "No chapters left today"); it is
+  described by that reason. Nothing for a chapter with nothing new, in
+  builder mode, for a viewer who does not train the repertoire, or on a
+  paused assignment. Below `lg` it sits under the move list; from `lg` it
+  is in the bar under the board (below).
+- **Empty chapter:** "No moves yet" (browse) or "Play the first move on
+  the board" (builder).
 - **Empty repertoire:** "Play the first move on the board, or add games
-  from PGN." and **Add from PGN**; no summary row, no Train here, no
+  from PGN." and **Add from PGN**; no summary row, no chapter list, no
   Download.
 
 ### Phone, 390px, builder
@@ -428,19 +527,26 @@ without Edit. A new repertoire with no chapters opens in builder mode.
 ```
 | [<] Sicilijos gynyba,    Edit[=o] [:]|  switch on
 |     Taimanovo variantas              |
+|            B O A R D                 |  the list: takes no move
+|                                      |  board row: empty, 60px kept
+|  Sicilian Defense: Taimanov          |  no summary row in builder; each
+|  [Rename chapter] [Delete chapter]   |  row: title, then its two buttons
+|--------------------------------------|
+|  ...                                 |
+|  [Add chapter]                       |  ends the list
+
+  A chapter opened:
 |            B O A R D                 |  playing a move adds it
 |            [|<] [<] [>] [kbd Type]   |  board row; Type opens the field
 | [ Remove move ]  [ Draw ]            |  builder row, fixed
+|  < All chapters                      |
+|  Ch 1/6 · Sicilian ... (B48, 6. Be3) |
+|  Comment [________________________]  |  textarea, R-105
+|  1.  e4   c5 ...                     |
 
   Type open:
 | [Type a move               ][>]      |  the field on its own row, focused
 |            [|<] [<] [>] [kbd Type]   |  (Type aria-expanded="true")
-|  Ch 1/6 · ...                      v |  no summary row in builder; open:
-|    Sicilian ... (B48, 6. Be3)        |  the selected row shows
-|    [Rename chapter]                  |  [Rename chapter] [Delete chapter]
-|    [Delete chapter]                  |  under its title; [Add chapter]
-|  Comment [________________________]  |  ends the list; textarea, R-105
-|  1.  e4   c5 ...                     |
 ```
 
 - **The typed move (R-240)** is the training screen's `MoveEntry`
@@ -458,6 +564,8 @@ without Edit. A new repertoire with no chapters opens in builder mode.
   under them in a `sunken` box. At the chapter root Draw is unavailable
   (`aria-disabled`, half faded) and says "Choose a move first: marks belong
   to a move".
+- **The first move in an empty repertoire** creates "Chapter 1" (R-111)
+  and opens its chapter view.
 - Adding, removing, the inline remove confirmation, chapter rename and
   delete (a built chapter is titled by R-104), the comment field and the
   stale message behave as in S3 (states table below).
@@ -472,28 +580,44 @@ without Edit. A new repertoire with no chapters opens in builder mode.
 |  |                                      |  | [<]              Edit[o ] [:] | | header: the card's
 |  |                                      |  | Sicilijos gynyba, Taimanovo   | | first rows, top level
 |  |                                      |  | variantas                     | | with the board's top;
-|  |              B O A R D               |  | 5... Qc7 Perejimas ...        | | name text-lg (R-266);
-|  |   --board = min(100dvh - 3rem -      |  | =========------  16% learned  | | comment strip; bar
-|  |     chrome - --bar, 46rem,           |  | [Review 51] [Learn 10 today]  | | across, words on its
-|  |     100vw - 26rem - 6rem)            |  | Ch 1/6 · Sicilian Defense:    | | row; buttons under it
-|  |   = 624px at 1280 x 800              |  | Taimanov Variation, Bastri- v | | (first one filled)
-|  |   sticky                             |  | 1. e4 c5 2. Nf3 e6 3. d4 cxd4 | | move list inline
-|  |                    +---------------+ |  | 4. Nxd4 Nc6 ... 7. Qd2        | |
-|  |                    | This move ... | |  | | 7. Qf3 Ne5 8. Qg3 (+1) 8... | | variation: text-sm,
-|  |                    | This line ... | |  | | h5 9. Qh4 Nf6 (... 3 more)  | | muted, shortened
-|  |                    | This chapter  | |  | 7... Nf6 8. O-O-O Bb4 ...     | | main line resumes
-|  +--------------------+---------------+-+  |                               | |
-|  12px                                    |  | Learn this line (4)  Learn    | | text links
-|  +--------------------------------------+  | this chapter (12)             | |
-|  | 7. Qd2  [|<] [<] [>] [I know this ^] |  | [My note]                     | | board bar (R-253):
-|  | B48 · Sicilian Def...                |  |                               | | position (R-263),
-|  +--------------------------------------+  +------------------------------+ | steps; bottoms level
+|  |              B O A R D               |  | =========------  16% learned  | | name text-lg (R-266)
+|  |   --board = min(100dvh - 3rem -      |  | [Review 51]                   | | the one filled button
+|  |     chrome - --bar, 46rem,           |  |                               | |
+|  |     100vw - 26rem - 6rem)            |  | Sicilian Defense: Taimanov  > | | chapter rows, as on
+|  |   = 624px at 1280 x 800              |  | =========------               | | a phone
+|  |   sticky                             |  | 64% learned · 4 due           | |
+|  |                                      |  | In progress                   | |
+|  |                                      |  |-------------------------------| |
+|  |                                      |  | Sicilian Defense: Taimanov,   | |
+|  |                                      |  | Bastrikov Variation         > | |
+|  |                                      |  | 12% learned                   | |
+|  |                                      |  | Finish Sicilian Defense: ...  | |
+|  +--------------------------------------+  |                               | |
+|  12px                                    |  |                               | |
+|     (no bar surface on the list; its     |  |                               | |
+|      72px are kept, the board does not   |  |                               | | card's bottom level
+|      move)                               |  +------------------------------+ | with the bar's
 |    <------------- 624 ---------------->  32  <------ panel 416 ------>      |
 +------------------------------------------------------------------------------+
+
+  A chapter opened (panel and bar):
+|  |  ...  B O A R D  ...                 |  | [<]              Edit[o ] [:] | |
+|  +--------------------------------------+  | Sicilijos gynyba, Taimanovo   | |
+|  +--------------------------------------+  | 5... Qc7 Perejimas ...        | | comment strip
+|  | [Learn chapter (12)]   [|<] [<] [>]  |  | =========------  16% learned  | |
+|  +--------------------------------------+  | [Review 51]                   | |
+|                                            | < All chapters                | |
+|  bar (R-253, R-275): Learn chapter at      | Ch 1/6 · Sicilian Defense:    | | h2, wraps in full
+|  its start, tonal; the steps at its end    | Taimanov                      | |
+|                                            | =========------ 64% · 4 due   | |
+|  unavailable:                              | 1. e4 c5 2. Nf3 e6 3. d4 cxd4 | | move list inline
+|  | [Learn chapter] Finish Sicilian      |  | 4. Nxd4 Nc6 ... 7. Qd2        | |
+|  |  Defense: Taimanov first [|<][<][>]  |  | | 7. Qf3 Ne5 8. Qg3 (+1) ...  | |
 ```
 
 In Edit mode the bar holds the typed-move field and the steps on one row,
-then the builder row (Remove move, Draw); "I know this" is not there.
+then the builder row (Remove move, Draw), in a chapter; on the list it is
+empty, without a surface, and keeps the builder row's room too.
 
 - **Grid** (`RepertoireFrame`): the board spans both rows on the left; the
   header and the panel are the right column's two rows on one card
@@ -504,68 +628,62 @@ then the builder row (Remove move, Draw); "I know this" is not there.
   (`lg:order-last`) while it comes after back in the page order; it is a
   heading, not focusable, so Tab order still follows the screen. The panel
   is 26rem (416px) on this page, wider than `--spacing-panel` (22.5rem), so
-  the inline move list and the chapter name have room (#415).
+  the inline move list and the chapter titles have room (#415).
 - **Board and bar** (R-253): the frame sets `--board`,
   `min(100dvh - 3rem - shell chrome - --bar, 46rem, 100vw - 26rem - 6rem)`,
   shared by the board's cell and the **board bar** under it (as wide as
-  the board, 12px under it, `surface`, `rounded-card`, `shadow-card`,
-  `p-2`). `--bar` is the bar with its gap: 4.5rem (a 44px row, 16px of
-  padding, 12px gap); in Edit mode 7.75rem (the builder row adds 3.25rem),
-  through `data-builder` on the frame, so the board is smaller only in
-  Edit. The grid is `--board + --bar + 3rem` high (R-265), so the card's
+  the board, 12px under it, `p-2`). `--bar` is the bar with its gap:
+  4.5rem (a 44px row, 16px of padding, 12px gap); in Edit mode 7.75rem
+  (the builder row adds 3.25rem), through `data-building` on the frame,
+  whether the open view shows a builder row or not, so the board is
+  smaller only in Edit and the same size on the list and in a chapter.
+  The grid is `--board + --bar + 3rem` high (R-265), so the card's
   bottom is always the bar's: the viewport less the chrome while the
   board is height-bound, less where the width term binds, leaving the
   page's colour under the grid. Measured on a dev build, 2026-11-30
   (#419, browse): **1280 x 800** board 624, card and bar both end at 776
   (Edit: board 572, both 776); **1440 x 900** 724, both 876; **1191 x
   945** 679 (width-bound), both 831, 114px of page under them; **1024 x
-  768** 512 (width-bound), both 664, 104px under them. The empty band
-  under a width-bound grid is accepted (R-265): before #419 the card ran
-  on 80px below the bar at 1024 x 768, which read as two blocks out of
-  line, and the board cannot use the height. No width scrolls the page (document
-  = viewport, 1024 to 1440, and 640 at 200% zoom).
-- **The position in the bar** (R-263; browse from `lg`, `BarPosition`):
-  at the bar's start, before the steps, two lines that each truncate with
-  an ellipsis so the bar never grows: the current move with its number
-  (`text-sm/5 font-semibold`, "6. Qb3") and the opening of the position,
-  "D00 · Queen's Pawn Game: Accelerated London System" (`text-xs/4
-  fg-muted`, the deepest named position on the path, so a transposition
-  is named). Nothing at the chapter root (the steps alone, right-aligned);
-  the move alone where no opening names the position. Not below `lg`
-  (the phone's board row keeps the steps, R-253) and not in Edit (the
-  bar holds the typed move). At 1024 the name keeps about 25 characters,
-  at 1280 about 40, at 1191 and 1440 the whole of this one.
-- **"I know this" in the bar** (browse, a player who trains it): at the
-  bar's end after the steps, its chevron pointing up while closed (where
-  the choices open) and down while open. The choices open in a popover
-  upward from the button, anchored right, 384px wide (at most the
-  viewport less 2rem), over the board's lower part: `surface`, `p-3`,
-  `rounded-card`, a 1px `border` edge and `shadow-popover` (tokens.css),
-  so it parts from the squares in light and in dark. Focus goes to the
-  first choice; Escape or the button closes it with focus back on the
-  button; a click outside closes it. The choices and their confirmation
-  are `KnowChoice`, unchanged (R-227, R-147). Below `lg` the bar's copy is
-  `display: none` and the one under the move list shows (decision 3).
+  768** 512 (width-bound), both 664, 104px under them. Since #425 the
+  board keeps its size between the list and a chapter, browse and Edit
+  (checked at sign-off, 2026-12-01). The
+  empty band under a width-bound grid is accepted (R-265). No width
+  scrolls the page (document = viewport, 1024 to 1440, and 640 at 200%
+  zoom).
+- **What the bar holds** (R-275, superseding R-263): in a chapter while
+  browsing, **Learn chapter (N)** at its start (`COMPACT_TONAL`; or,
+  unavailable, the plain button with its reason beside it, which wraps
+  rather than push the steps) and the steps at its end, on the bar's
+  surface (`surface`, `rounded-card`, `shadow-card`); the steps alone,
+  right-aligned, where there is no Learn chapter. On the chapter list the
+  bar has no surface and nothing in it (an empty card would read as
+  something missing) but keeps its height, so the card stays level with
+  it. The bar no longer shows the current move and opening name
+  (`BarPosition`, R-263, removed) nor "I know this" (R-274). Below `lg`
+  the bar's Learn chapter is `display: none` and the one under the move
+  list shows.
 - **The page never scrolls** (#381 part 5, Task 18): the grid is at most
   the viewport less the shell chrome high (R-265 above, rows
   `auto minmax(0, 1fr)`), and the card is exactly the board's and the
-  bar's height. One
-  block of equal height reads calmer than a short card floating by a tall
-  board. Measured on a production build at 1280 x 800 and 1440 x 900: the
-  document is the viewport's height on the owner's, the assigned and the
-  coach's shared repertoire page (chapter root, a commented move, the note
-  editor open); before, 840 to 1112px at 1280 x 800.
-- **Order, every width, one DOM order:** top bar, board, the bar (board
-  row with "I know this" at its end on a desktop, builder row), then the
-  panel: status line, comment strip, then the scroller (summary row,
-  status strip, lead, chapter line, moves, Train here, notes). On a phone
-  the bar sits between the board and the panel; on a desktop under the
-  board, while the panel is the card's second row. On a desktop the move list
-  takes the room the panel leaves (at least 10rem) and scrolls in its own
-  box, so selecting a move scrolls only that box and the comment strip
-  above it stays in view while stepping. Where the rows above it leave the
-  scroller less than that (the coach's note editor open at 1280 x 800), the
-  scroller scrolls too; nothing is clipped.
+  bar's height. One block of equal height reads calmer than a short card
+  floating by a tall board. A long chapter list scrolls in the panel's
+  scroller. Measured on a production build at 1280 x 800 and 1440 x 900:
+  the document is the viewport's height on the owner's, the assigned and
+  the coach's shared repertoire page (the list, a chapter root, a
+  commented move, the note editor open).
+- **Order, every width, one DOM order:** top bar, board, the bar (on a
+  desktop Learn chapter, then the board row; the builder row), then the
+  panel: status line, comment strip (a chapter only), then the scroller
+  (summary row, status strip, lead, then the chapter list, or All
+  chapters, the heading, progress, moves, Learn chapter below `lg`,
+  notes). On a phone the bar sits between the board and the panel; on a
+  desktop under the board, while the panel is the card's second row. On
+  a desktop the move list takes the room the panel leaves (at least
+  10rem) and scrolls in its own box, so selecting a move scrolls only
+  that box and the comment strip above it stays in view while stepping.
+  Where the rows above it leave the scroller less than that (the coach's
+  note editor open at 1280 x 800), the scroller scrolls too; nothing is
+  clipped.
 - **640-1023px:** the phone layout (Board height above).
 
 ### The move list
@@ -649,29 +767,40 @@ over the board.
 | --- | --- | --- |
 | **Loading** (`loading.tsx`, the same grid) | the board frame, squares and no pieces | skeleton header and lines (`sunken`); after about 1s "Loading" (`animate-reveal-late`) |
 | **Not found** | none | the 404: "This repertoire does not exist or is not yours", one text for both cases |
+| **Chapter list** (opening the page) | the first chapter's root; takes no move | the summary, then the chapter rows; no row current until a chapter has been opened |
 | **Empty repertoire** | start position, movable in builder | the empty message and Add from PGN (above) |
 | **Empty chapter** | the chapter root | "No moves yet" / "Play the first move on the board" |
 | **Saving** | not movable | after about 1s "Saving" in the status line |
 | **Refusal** | piece goes back | the status line in `error`; the board keeps focus |
 | **Not in the repertoire** (browse) | piece goes back | "This move is not in the chapter. Turn on Edit to add it." |
 | **Stale version** | not movable | the status line with Reload; edit controls disabled; focus to Reload |
-| **Paused** (assigned) | as browse | the Paused pill in the status strip; no Review or Learn |
+| **Chapter in progress** (R-270) | as browse | its row says "In progress", every other row "Finish <title> first"; an open other chapter's Learn chapter is unavailable with that reason |
+| **Today's chapters used** (R-269) | as browse | the summary's limit line, once; an open chapter's Learn chapter is unavailable, "No chapters left today"; the chapter in progress can still continue |
+| **Paused** (assigned) | as browse | the Paused pill in the status strip; no Review and no Learn chapter; the rows keep their standing (R-228), no learn notes |
 | **Failed request** | as before | "That did not work. Try again."; the field keeps its text |
 
 ### Keyboard and screen readers
 
 - **One order at every width** (the DOM order is the visual order, WCAG
-  2.4.3): [the shell's links on a desktop], back, Edit, More, board, [in
-  Edit: move field, submit, from `lg` or once Type opened them], start,
-  back, forward, [browsing from `lg`: I know this and, open, its choices],
-  [in Edit below `lg`: Type], [builder row], [status action], comment
-  strip's More, Review, Learn (or the coach's Progress), chapter line,
-  moves with the "+N" and "... N more" controls, Train here, note.
+  2.4.3): [the shell's links on a desktop], back, Edit, More, board, then
+  in a chapter [browsing from `lg`: Learn chapter], [in Edit: move field,
+  submit, from `lg` or once Type opened them], start, back, forward, [in
+  Edit below `lg`: Type], [builder row], [status action], comment strip's
+  More, Review (or the coach's Progress), the limit line's link, then the
+  chapter rows (in Edit each row's Rename and Delete, then Add chapter),
+  or All chapters, moves with the "+N" and "... N more" controls, [below
+  `lg`: Learn chapter], note.
+- **Between the views:** opening a chapter moves focus to its heading
+  (the h2, so a screen reader hears "Ch 2/6 · <title>"); All chapters
+  returns focus to that chapter's row in the list, now marked current.
+  A row is named by its title and described by its standing and its
+  learn note; an unavailable Learn chapter is described by its reason.
 - The board is one tab stop (`role="application"`, "Chess board, <name>,
   <chapter>"): arrows move the `board-focus` cursor, Enter or Space picks up
   and drops, Escape cancels; announcements as in `training-screen.md`.
   Focus moves only to an inline confirmation's Cancel, the promotion queen,
-  Reload, and back to a disclosure's trigger when it closes.
+  Reload, the chapter heading and row (above), and back to a rename's or
+  confirmation's trigger when it closes.
 - Every focusable shows the 2px `focus` outline.
 
 ## 3. The Repertoire screen (`/repertoires/[id]/manage`, `/repertoires/assigned/[id]/manage`)

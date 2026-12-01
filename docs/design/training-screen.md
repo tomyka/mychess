@@ -247,9 +247,10 @@ the drill arrives.
 |  | Nothing due now                |  |  the accent hero card, as
 |  | Next review: tomorrow at 09:00 |  |  Today's: bg-accent,
 |  |                                |  |  text-accent-fg, shadow-card,
-|  | [ Learn 8 new moves ]          |  |  text-xl heading; the button
+|  | [ Learn 1 chapter ]            |  |  text-xl heading; the button
 |  +--------------------------------+  |  inverted (surface on accent),
-|                                      |  only if to-learn > 0
+|                                      |  only if a chapter can be learned
+|                                      |  today (R-273)
 +--------------------------------------+
 ```
 
@@ -266,6 +267,14 @@ the drill arrives.
   its plain form (`CARD`: `bg-surface`, `rounded-card`, shadow) with their
   existing text and buttons. A Repertoire with no own-side Moves offers the
   repertoire page or PGN import (an assigned one only the way back).
+- **Chapter in progress** (R-270, #425): a learn session asked for a
+  chapter while another chapter of the repertoire is in progress. The
+  same plain card: the heading "Finish <chapter> first" (the chapter in
+  progress, titled as the repertoire page titles it), "One chapter of a
+  repertoire is learned at a time." in `fg-muted`, and **Open the
+  chapter** (`PRIMARY_BUTTON`, the card's one action), which opens the
+  repertoire page on that chapter (`?chapter=`). The board is the strip
+  on a phone and whole on a desktop, as above.
 
 ### Error
 
@@ -305,14 +314,15 @@ Two cases, both in the panel, never over the board:
 |  | 142 learned · 6 due · 18 to... |  |  learned / due / to-learn
 |  +--------------------------------+  |
 +--------------------------------------+
-|  [        Learn new moves         ]  |  one primary, full width
+|  [        Learn 1 chapter         ]  |  one primary, full width
 |  Done                                |  quiet, under it
 +--------------------------------------+
 ```
 
 - **One primary next step**, the first that applies: Continue (the queue
   has more, R-62), Start review (moves due now, after a learn pass), Learn
-  new moves (today's allowance has room), else Done. Any other next step
+  1 chapter (a chapter can start or continue today, R-269, R-273), else
+  Done. Any other next step
   offered is tonal; Done is a quiet text button whenever another step is
   primary. On a phone the primary is full width and the rest wrap under
   it; on desktop they share a row.
@@ -360,7 +370,8 @@ Two cases, both in the panel, never over the board:
 3. **Hint button** (R-61): review has one; it highlights the piece to move and
    counts as a lapse.
 4. **Session size** (R-62): 20 Due Moves by default (player setting 10-100),
-   with "continue"; new moves have a separate daily limit (default 10). The
+   with "continue"; learning has a separate daily limit, chapters a day
+   (default 1, R-269; a learn session teaches the whole chapter). The
    "12 / 20" counter uses that known total.
 5. **The counter counts moves** (R-223, #381): "3 / 9" is the moves finished
    (answered, with no repeat owed) of the moves the session holds. The total
