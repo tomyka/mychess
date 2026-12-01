@@ -13,7 +13,7 @@
  */
 
 @theme {
-  /* ---- Surfaces and text (Ocean, R-220) ---- */
+  /* ---- Surfaces and text (cool neutrals, R-219, R-220) ---- */
   --color-bg: light-dark(#f4f5f8, #0f1218); /* page */
   --color-surface: light-dark(#ffffff, #181d26); /* cards, panels, sheets */
   --color-sunken: light-dark(#e9ecf2, #0b0d12); /* wells, skeletons */
@@ -31,11 +31,11 @@
      for text. */
   --color-scrim: light-dark(rgb(20 26 38 / 0.4), rgb(0 0 0 / 0.6));
 
-  /* ---- Brand / interactive (Ocean, R-220) ---- */
-  --color-accent: light-dark(#0b63c5, #6aaeff); /* primary buttons, links */
-  --color-accent-fg: light-dark(#ffffff, #06142a); /* text on accent */
-  --color-accent-subtle: light-dark(#e3eefb, #16263d); /* avatar, active tint */
-  --color-focus: light-dark(#0b63c5, #6aaeff); /* focus ring off the board */
+  /* ---- Brand / interactive (Lithuanian green, R-280) ---- */
+  --color-accent: light-dark(#006a44, #4cc38a); /* primary buttons, links */
+  --color-accent-fg: light-dark(#ffffff, #05241a); /* text on accent */
+  --color-accent-subtle: light-dark(#e1f0e9, #123326); /* avatar, active tint */
+  --color-focus: light-dark(#006a44, #4cc38a); /* focus ring off the board */
   /* The comment strip's left edge: none in light, accent in dark, where
      accent-subtle is close to the page (repertoire-screen.md). */
   --color-comment-edge: light-dark(transparent, var(--color-accent));
@@ -49,8 +49,10 @@
    * due:     Reviews whose time has come (CONTEXT.md "Due")
    * learned: Moves past their Learn pass, now in Review
    */
-  --color-success: light-dark(#18703a, #5cc985);
-  --color-success-subtle: light-dark(#e2f2e7, #16301f);
+  /* A yellow-green, so a saved change is never mistaken for the green
+     accent (R-280). */
+  --color-success: light-dark(#3f6b00, #a8d65a);
+  --color-success-subtle: light-dark(#eef4dc, #232d10);
   --color-error: light-dark(#b3261e, #ff8a80);
   --color-error-subtle: light-dark(#fbe9e7, #3b1714);
   --color-due: light-dark(#9a5200, #f2a94a);

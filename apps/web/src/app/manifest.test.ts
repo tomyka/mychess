@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { MARK_COLOURS } from '../lib/brand';
 import manifest from './manifest';
 
 const read = (path: string): Buffer =>
@@ -75,7 +76,10 @@ describe('the web app manifest (R-7, R-170)', () => {
 
   it('has the apple-touch icon and favicon the app folder serves', () => {
     expect(pngSize(read('./apple-icon.png'))).toEqual([180, 180]);
-    expect(read('./icon.svg').toString('utf8')).toContain('<svg');
+    const svg = read('./icon.svg').toString('utf8');
+    expect(svg).toContain('<svg');
+    expect(svg).toContain(MARK_COLOURS.tile);
+    expect(svg).toContain(MARK_COLOURS.node);
     // An ICO file starts with reserved 0, type 1 (icon).
     expect([...read('./favicon.ico').subarray(0, 4)]).toEqual([0, 0, 1, 0]);
   });

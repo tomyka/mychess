@@ -3,6 +3,7 @@
 // table, read from tokens.css itself, in both themes (WCAG 2.2 AA).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { MARK_COLOURS } from '../lib/brand';
 
 const read = (): string =>
   readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
@@ -90,6 +91,44 @@ describe('tokens.css contrast (WCAG 2.2 AA)', () => {
 
   it('measures black on white as 21:1 and a colour on itself as 1:1', () => {
     expect(ratio('#000000', '#ffffff')).toBeCloseTo(21, 5);
-    expect(ratio('#0b63c5', '#0b63c5')).toBe(1);
+    expect(ratio('#006a44', '#006a44')).toBe(1);
+  });
+});
+
+describe('the logo mark (R-280)', () => {
+  it('keeps the white M readable on the green tile', () => {
+    expect(ratio(MARK_COLOURS.glyph, MARK_COLOURS.tile)).toBeGreaterThanOrEqual(
+      TEXT,
+    );
+  });
+
+  it('keeps the yellow centre node visible on the green tile (graphic, 3:1)', () => {
+    expect(ratio(MARK_COLOURS.node, MARK_COLOURS.tile)).toBeGreaterThanOrEqual(
+      UI,
+    );
+  });
+
+  it('uses the same green as the interface accent in the light theme', () => {
+    expect(token('accent')[0]).toBe(MARK_COLOURS.tile);
+  });
+
+  it('keeps success a different hue from the accent', () => {
+    // Success and accent were both greens; success is now a yellow-green so
+    // a saved change is never mistaken for a link or a primary button.
+    const hue = (hex: string): number => {
+      const n = Number.parseInt(hex.slice(1), 16);
+      const r = ((n >> 16) & 255) / 255;
+      const g = ((n >> 8) & 255) / 255;
+      const b = (n & 255) / 255;
+      const max = Math.max(r, g, b);
+      const d = max - Math.min(r, g, b);
+      if (max === r) return (60 * (((g - b) / d) % 6) + 360) % 360;
+      if (max === g) return 60 * ((b - r) / d + 2);
+      return 60 * ((r - g) / d + 4);
+    };
+    const [accentLight, accentDark] = token('accent');
+    const [successLight, successDark] = token('success');
+    expect(Math.abs(hue(accentLight) - hue(successLight))).toBeGreaterThan(30);
+    expect(Math.abs(hue(accentDark) - hue(successDark))).toBeGreaterThan(30);
   });
 });

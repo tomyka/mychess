@@ -3,13 +3,14 @@ import { BRAND } from '../lib/brand';
 
 // The light theme's accent and page colours from tokens.css: a manifest
 // takes one colour, not light-dark(); manifest.test.ts keeps them in step.
-const ACCENT = '#0b63c5';
+const ACCENT = '#006a44';
 const PAGE = '#f4f5f8';
 
 /**
  * The web app manifest (R-7: installable as a PWA; R-170: the brand is
  * MyChess), served at /manifest.webmanifest and linked from every page.
- * The icons in public/icons are placeholders until ux-designer draws them.
+ * The icons in public/icons are the green opening-tree M (R-280): rounded
+ * for "any", full-bleed with the M inside the safe zone for "maskable".
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
