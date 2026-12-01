@@ -93,6 +93,7 @@ export type {
   ChapterOpening,
   ChapterOpeningFacts,
   ChapterRefusal,
+  InProgressRefusal,
 } from './chapter-learning';
 export { buildQueue, QUEUE_LIMITS } from './queue';
 export type {
@@ -163,6 +164,8 @@ export type {
   NextLearn,
   RepertoireLearning,
 } from './learn-outlook';
+export { dayFromPlain, dayToPlain } from './plain-day';
+export type { PlainDay } from './plain-day';
 export {
   dueByRepertoire,
   dueCount,

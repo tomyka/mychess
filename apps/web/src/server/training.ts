@@ -5,7 +5,7 @@ import 'server-only';
 // starts from the session account: a value from the URL only narrows the
 // scope, and the snapshot query checks it is a repertoire the player trains.
 import {
-  allowanceOf,
+  dayToPlain,
   nextDue,
   nextLearn,
   progressOf,
@@ -37,7 +37,6 @@ import {
   type OwnCoachNote,
 } from '@mychess/domain';
 import { cache } from 'react';
-import { encodeDay } from '../lib/day-codec';
 import type { RepertoireTraining, TrainNow } from '../lib/repertoire-training';
 import type { TrainingData } from '../lib/training-data';
 import { chapterTitlesOf } from './chapter-names';
@@ -96,12 +95,10 @@ async function readSnapshot(
 
 /**
  * The training day a snapshot holds, without a focus: the one place the
- * server reads a snapshot into a day. The page gets it through the codec
- * (lib/day-codec.ts), so the browser decodes this same day. Its limits are
- * the player's session size (R-62); its Allowance the player's chapters a
- * day, each repertoire's own number (R-238) and the chapters each
- * repertoire started today (R-269); its open chapters
- * the stored ones (R-270).
+ * server reads a snapshot into a day. The page gets it as chess's plain
+ * day (dayToPlain), so the browser decodes this same day. Its limits are
+ * the player's session size (R-62); its Allowance and open chapters the
+ * snapshot's (R-269, R-270).
  */
 const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
   repertoires: snapshot.entries.map(({ repertoire }) => ({
@@ -112,11 +109,7 @@ const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
   reviews: snapshot.reviews,
   tracked: snapshot.tracked,
   knownWithoutLearning: snapshot.knownWithoutLearning,
-  allowance: allowanceOf({
-    chaptersPerDay: snapshot.settings.chaptersPerDay,
-    own: snapshot.chaptersPerDayOf,
-    started: snapshot.startedToday,
-  }),
+  allowance: snapshot.allowance,
   openChapters: snapshot.openChapters,
   limits: { reviews: snapshot.settings.sessionSize },
 });
@@ -158,7 +151,7 @@ function snapshotData(
       side,
       graph,
     })),
-    ...encodeDay(snapshotDay(snapshot)),
+    ...dayToPlain(snapshotDay(snapshot)),
     learnArrows: snapshot.settings.learnArrows,
     now,
   };

@@ -35,6 +35,12 @@ export type ChapterRefusal =
         | typeof CHAPTER_REFUSALS.nothingNew;
     };
 
+/** The refusal that names the chapter in progress to finish first (R-270). */
+export type InProgressRefusal = Extract<
+  ChapterRefusal,
+  { readonly reason: typeof CHAPTER_REFUSALS.inProgress }
+>;
+
 /** Learning a chapter now: starting it or continuing it, and its new moves. */
 export interface ChapterLearn {
   readonly kind: 'start' | 'continue';

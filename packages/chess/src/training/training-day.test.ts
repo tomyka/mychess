@@ -16,7 +16,7 @@ import {
   toLearnCount,
   type LearnDay,
 } from './learn-outlook';
-import { chapterOwnKeys } from './chapter-learning';
+import { CHAPTER_REFUSALS, chapterOwnKeys } from './chapter-learning';
 
 /** Where a session of `id` alone starts on `d`. */
 const startIn = (d: LearnDay, id: string) => repertoireLearning(d, id).start;
@@ -783,14 +783,12 @@ describe('a focused training day (R-272)', () => {
       openChapters: new Map([['r1', one]]),
       focus: { repertoireId: 'r1', chapterId: two },
     });
-    expect(learnStart(focused)).toEqual({
+    const waits = {
       kind: 'chapterInProgress',
-      chapterId: one,
-    });
-    expect(startState(focused, 'learn', NOW)).toEqual({
-      kind: 'chapterInProgress',
-      chapterId: one,
-    });
+      refusal: { reason: CHAPTER_REFUSALS.inProgress, chapterId: one },
+    };
+    expect(learnStart(focused)).toEqual(waits);
+    expect(startState(focused, 'learn', NOW)).toEqual(waits);
   });
 });
 

@@ -1,4 +1,4 @@
-import { startReview, type ReviewState } from '@mychess/chess';
+import { allowanceOf, startReview, type ReviewState } from '@mychess/chess';
 import { DEFAULT_TRAINING_SETTINGS } from '@mychess/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -95,9 +95,9 @@ describe('trainingSnapshot', () => {
     expect(snapshot).toMatchObject({
       entries: [{ kind: 'own', name: 'Mano', repertoire: { id: own } }],
       tracked: new Set([D4, BF4]),
-      startedToday: new Map(),
+      // The player's default of 3, no own number, nothing started.
+      allowance: allowanceOf({ chaptersPerDay: 3 }),
       openChapters: new Map(),
-      chaptersPerDayOf: new Map(),
       settings,
     });
     expect(snapshot?.reviews.get(D4)).toEqual(d4);
@@ -342,7 +342,7 @@ describe('trainingSnapshot', () => {
       );
       await chapterRow('p', own, new Date('2026-10-22T21:30:00Z'));
       const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);
-      expect(snapshot?.startedToday).toEqual(new Map([[own, 1]]));
+      expect(snapshot?.allowance.startedToday).toEqual(new Map([[own, 1]]));
     });
 
     it("carries the player's open chapters of every repertoire, in a scoped snapshot too", async () => {
@@ -360,11 +360,11 @@ describe('trainingSnapshot', () => {
         NOW,
       );
       expect(snapshot?.openChapters).toEqual(new Map([[kings, 'c1']]));
-      expect(snapshot?.startedToday).toEqual(new Map([[kings, 1]]));
+      expect(snapshot?.allowance.startedToday).toEqual(new Map([[kings, 1]]));
     });
   });
 
-  describe('chaptersPerDayOf (R-238, R-269)', () => {
+  describe('the Allowance’s own chapters a day (R-238, R-269)', () => {
     it('carries the numbers the player set for the repertoires they train', async () => {
       const own = await repertoireOf('p', 'Mano');
       const kings = await repertoireOf('c', 'Trenerio', KINGS);
@@ -383,13 +383,16 @@ describe('trainingSnapshot', () => {
         NOW,
       );
       const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);
-      expect(snapshot?.chaptersPerDayOf).toEqual(
+      expect(snapshot?.allowance.ownChaptersPerDay).toEqual(
         new Map([
           [own, 0],
           [kings, 4],
         ]),
       );
-      expect(snapshot?.chaptersPerDayOf.has(other)).toBe(false);
+      expect(snapshot?.allowance.ownChaptersPerDay.has(other)).toBe(false);
+      expect(snapshot?.allowance.chaptersPerDay).toBe(
+        DEFAULT_TRAINING_SETTINGS.chaptersPerDay,
+      );
     });
   });
 });

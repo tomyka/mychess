@@ -1,0 +1,134 @@
+/**
+ * A training day as plain data and back: every field survives the round
+ * trip, as sent (a structured clone) or as JSON, the plain data holds no
+ * Map or Set, and what is not a day is refused on the way in.
+ */
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { importPgn } from '../pgn/import-pgn';
+import {
+  playerKeys,
+  type RepertoireGraph,
+  type Side,
+} from '../repertoire/graph';
+import { allowanceOf } from './allowance';
+import { dayFromPlain, dayToPlain } from './plain-day';
+import { startReview } from './schedule';
+import type { TrainingRepertoire } from './scope';
+import type { TrainingDay } from './training-day';
+
+function graph(pgn: string, side: Side): RepertoireGraph {
+  const r = importPgn(pgn, side);
+  if (!r.ok) throw new Error(r.refusal.reason);
+  return r.value.graph;
+}
+
+const REPERTOIRES: readonly TrainingRepertoire[] = [
+  {
+    id: 'r1',
+    graph: graph(
+      '1. d4 d5 2. Bf4 Nf6 3. e3 *\n\n1. d4 Nf6 2. Bf4 g6 *',
+      'white',
+    ),
+    active: true,
+  },
+  { id: 'r2', graph: graph('1. e4 c5 2. Nf3 e6 *', 'black'), active: false },
+];
+const IDS = [...REPERTOIRES.map((r) => r.id), 'gone'];
+const KEYS = [...new Set(REPERTOIRES.flatMap((r) => playerKeys(r.graph)))];
+
+const instant = fc.date({
+  min: new Date('2026-01-01T00:00:00Z'),
+  max: new Date('2027-01-01T00:00:00Z'),
+  noInvalidDate: true,
+});
+const byRepertoire = <T>(value: fc.Arbitrary<T>) =>
+  fc.uniqueArray(fc.tuple(fc.constantFrom(...IDS), value), {
+    selector: ([id]) => id,
+  });
+
+/** Any training day over the two repertoires, without a focus. */
+const anyDay: fc.Arbitrary<TrainingDay> = fc
+  .record({
+    tracked: fc.subarray(KEYS),
+    reviewed: fc.array(fc.tuple(fc.boolean(), instant, instant)),
+    known: fc.array(fc.boolean()),
+    chaptersPerDay: fc.nat(5),
+    own: byRepertoire(fc.nat(5)),
+    started: byRepertoire(fc.nat(9)),
+    open: byRepertoire(fc.constantFrom('c1', 'c2', 'gone')),
+    reviews: fc.integer({ min: 10, max: 100 }),
+  })
+  .map((p): TrainingDay => {
+    const held = p.tracked.filter((_, i) => p.reviewed[i]?.[0] ?? true);
+    return {
+      repertoires: REPERTOIRES,
+      reviews: new Map(
+        held.map((key, i) => {
+          const [, at, due] = p.reviewed[i] ?? [
+            false,
+            new Date(0),
+            new Date(0),
+          ];
+          const review = startReview(key, at);
+          return [key, { ...review, fsrs: { ...review.fsrs, due } }];
+        }),
+      ),
+      tracked: new Set(p.tracked),
+      knownWithoutLearning: new Set(p.tracked.filter((_, i) => p.known[i])),
+      allowance: allowanceOf({
+        chaptersPerDay: p.chaptersPerDay,
+        own: p.own,
+        started: p.started,
+      }),
+      openChapters: new Map(p.open),
+      limits: { reviews: p.reviews },
+    };
+  });
+
+/** Whether `value` holds a Map or a Set anywhere: not plain data. */
+function holdsCollection(value: unknown): boolean {
+  if (value instanceof Map || value instanceof Set) return true;
+  if (value === null || typeof value !== 'object') return false;
+  return Object.values(value).some(holdsCollection);
+}
+
+describe('a training day as plain data and back (#408)', () => {
+  it('decodes to the day it encoded, sent as a structured clone or as JSON', () => {
+    fc.assert(
+      fc.property(anyDay, (day) => {
+        const plain = dayToPlain(day);
+        expect(holdsCollection(plain)).toBe(false);
+        expect(dayFromPlain(plain, day.repertoires)).toEqual(day);
+        const cloned = structuredClone(plain);
+        expect(dayFromPlain(cloned, day.repertoires)).toEqual(day);
+        const json: unknown = JSON.parse(JSON.stringify(plain));
+        expect(dayFromPlain(json, day.repertoires)).toEqual(day);
+      }),
+      { numRuns: 50 },
+    );
+  });
+
+  it('carries the repertoires and a focus apart: the page has them', () => {
+    const [day] = fc.sample(anyDay, { numRuns: 1, seed: 7 });
+    if (day === undefined) throw new Error('a day');
+    const plain = dayToPlain({
+      ...day,
+      focus: { repertoireId: 'r1', chapterId: 'c1' },
+    });
+    expect(plain).not.toHaveProperty('repertoires');
+    expect(plain).not.toHaveProperty('focus');
+    expect(dayFromPlain(plain, day.repertoires)).toEqual(day);
+  });
+
+  it('refuses plain data that is not a day', () => {
+    const [day] = fc.sample(anyDay, { numRuns: 1, seed: 7 });
+    if (day === undefined) throw new Error('a day');
+    const plain = dayToPlain(day);
+    const broken = {
+      ...plain,
+      allowance: { ...plain.allowance, chaptersPerDay: -1 },
+    };
+    expect(() => dayFromPlain(broken, REPERTOIRES)).toThrow();
+  });
+});

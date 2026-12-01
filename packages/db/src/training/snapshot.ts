@@ -6,7 +6,9 @@
  * the learn plan from it with chess's pure functions.
  */
 import {
+  allowanceOf,
   repertoireKeys,
+  type Allowance,
   type RepertoireGraph,
   type ReviewState,
   type Side,
@@ -65,18 +67,13 @@ export interface TrainingSnapshot {
    */
   readonly knownWithoutLearning: ReadonlySet<string>;
   /**
-   * Chapters started in the player's day so far, by repertoire (R-269);
-   * every repertoire, whatever the scope.
+   * The player's Allowance for their day (R-238, R-269): their default
+   * chapters a day, each trained repertoire's own number where it has one,
+   * and the chapters started so far, every repertoire whatever the scope.
    */
-  readonly startedToday: ReadonlyMap<string, number>;
+  readonly allowance: Allowance;
   /** The player's open chapter by repertoire id (R-270), as stored. */
   readonly openChapters: ReadonlyMap<string, string>;
-  /**
-   * The player's own chapters a day by repertoire, for the repertoires they
-   * train that have one (R-238, R-269); the others take
-   * `settings.chaptersPerDay`.
-   */
-  readonly chaptersPerDayOf: ReadonlyMap<string, number>;
   readonly settings: TrainingSettings;
 }
 
@@ -170,26 +167,49 @@ export async function snapshotOf(
   const stored = await reviewsOf(tx, playerId);
   const held = repertoireKeys(all.map((e) => e.repertoire));
   const reviews = heldReviews(stored, held);
+  const settings = await accountSettings(tx, playerId);
   return {
     entries,
     others: othersOf(all, entries),
     reviews,
     tracked: new Set(reviews.keys()),
     knownWithoutLearning: knownWithoutLearningKeys(stored, held),
-    startedToday: await chaptersStartedBetween(
+    allowance: await allowanceIn(tx, playerId, { all, now, settings }),
+    openChapters: await openChapters(tx, playerId),
+    settings,
+  };
+}
+
+/**
+ * The player's Allowance at `now` (R-238, R-269): their default chapters a
+ * day, the own number of each repertoire of `all` that has one, and the
+ * chapters started in their day so far, every repertoire whatever the
+ * scope.
+ */
+async function allowanceIn(
+  tx: Executor,
+  playerId: string,
+  {
+    all,
+    now,
+    settings,
+  }: {
+    readonly all: readonly TrainingRepertoireEntry[];
+    readonly now: Date;
+    readonly settings: TrainingSettings;
+  },
+): Promise<Allowance> {
+  const ids = new Set(all.map((e) => e.repertoire.id));
+  return allowanceOf({
+    chaptersPerDay: settings.chaptersPerDay,
+    own: await ownChaptersPerDay(tx, playerId, ids),
+    started: await chaptersStartedBetween(
       tx,
       playerId,
       dayStart(now),
       dayEnd(now),
     ),
-    openChapters: await openChapters(tx, playerId),
-    chaptersPerDayOf: await ownChaptersPerDay(
-      tx,
-      playerId,
-      new Set(all.map((e) => e.repertoire.id)),
-    ),
-    settings: await accountSettings(tx, playerId),
-  };
+  });
 }
 
 /**

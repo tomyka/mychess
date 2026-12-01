@@ -122,7 +122,7 @@ describe('learning one chapter (R-269, R-270)', () => {
     });
     expect(learnStart(d)).toEqual({
       kind: 'chapterInProgress',
-      chapterId: ONE,
+      refusal: { reason: CHAPTER_REFUSALS.inProgress, chapterId: ONE },
     });
     expect(learnLines(d)).toEqual([]);
     expect(nextRepertoire(d)).toBeNull();

@@ -1,6 +1,6 @@
 'use client';
 
-import { CHAPTER_REFUSALS, type StartState } from '@mychess/chess';
+import type { InProgressRefusal, StartState } from '@mychess/chess';
 import type { RepertoireKind } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -156,10 +156,10 @@ function Notice({
  * to finish, by its title, and the way to it on the repertoire's page.
  */
 function ChapterInProgress({
-  chapterId,
+  refusal,
   scoped,
 }: {
-  readonly chapterId: string;
+  readonly refusal: InProgressRefusal;
   readonly scoped: ScopedRepertoire | null;
 }): JSX.Element {
   const t = useTranslations('training');
@@ -167,13 +167,11 @@ function ChapterInProgress({
     (id) => scoped?.chapterTitles[id] ?? null,
   );
   return (
-    <Empty
-      title={refusalText({ reason: CHAPTER_REFUSALS.inProgress, chapterId })}
-    >
+    <Empty title={refusalText(refusal)}>
       <p className="text-fg-muted">{t('empty.chapterInProgress.body')}</p>
       {scoped === null ? null : (
         <Link
-          href={chapterHref(scoped, chapterId)}
+          href={chapterHref(scoped, refusal.chapterId)}
           className={`${PRIMARY_BUTTON} self-start`}
         >
           {t('empty.chapterInProgress.open')}
@@ -213,6 +211,6 @@ export function EmptyPanel({
     case 'nothingLeft':
       return <Notice kind={state.kind} />;
     case 'chapterInProgress':
-      return <ChapterInProgress chapterId={state.chapterId} scoped={scoped} />;
+      return <ChapterInProgress refusal={state.refusal} scoped={scoped} />;
   }
 }

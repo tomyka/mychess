@@ -17,9 +17,11 @@ import {
 } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import { graphOf, LONDON, TAIMANOV } from '../../test/fixtures/repertoires';
-import type { AllowanceData } from './day-codec';
 import { dayOf } from './training-day';
 import type { TrainingData } from './training-data';
+
+/** An Allowance as the page sends it. */
+type AllowanceData = TrainingData['allowance'];
 
 const NOW = new Date('2026-10-25T08:00:00Z');
 const LATER = new Date('2026-10-26T08:00:00Z');

@@ -1,3 +1,4 @@
+import { CHAPTER_REFUSALS } from '@mychess/chess';
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
@@ -6,7 +7,10 @@ import { EmptyPanel, type ScopedRepertoire } from './empty-panel';
 
 const T = MESSAGES.training;
 const LINKS = { back: '/', learn: '/l', review: '/r' };
-const WAITS = { kind: 'chapterInProgress', chapterId: 'c1' } as const;
+const WAITS = {
+  kind: 'chapterInProgress',
+  refusal: { reason: CHAPTER_REFUSALS.inProgress, chapterId: 'c1' },
+} as const;
 
 function renderPanel(scoped: ScopedRepertoire | null): void {
   render(

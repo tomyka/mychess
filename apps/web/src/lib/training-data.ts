@@ -1,18 +1,18 @@
 // What the training page sends the browser (S6 decision 1): plain data the
 // server's loader (server/training.ts) fills from the session account's
 // snapshot, and the browser builds its queue and learn plan from (chess's
-// training day, through lib/training-day.ts). The day's own fields are the
-// codec's plain data (lib/day-codec.ts); the rest is the page's. Types
-// only, so both sides share them without importing each other.
+// training day, through lib/training-day.ts). The day's own fields are
+// chess's plain day (PlainDay); the rest is the page's. Types only, so
+// both sides share them without importing each other.
 import type {
   LearnedMove,
   LearnFocus,
+  PlainDay,
   RepertoireGraph,
   Side,
   TrainingMode,
 } from '@mychess/chess';
 import type { OwnCoachNote } from '@mychess/domain';
-import type { DayData } from './day-codec';
 
 /** What every repertoire the player trains has, as the browser needs it. */
 interface EntryBase {
@@ -44,13 +44,13 @@ interface TrainingDataOther {
 
 /**
  * What the training page sends the browser: plain data only. The training
- * day's own fields are the codec's `DayData`: the held Reviews (dormant
+ * day's own fields are chess's `PlainDay`: the held Reviews (dormant
  * ones left out), the tracked keys, the "I know this" keys (skipped before
  * R-274; the player's
  * own, so they may reach the browser, #383), the Allowance and the session
  * size. Its repertoires are the entries.
  */
-export interface TrainingData extends DayData {
+export interface TrainingData extends PlainDay {
   readonly mode: TrainingMode;
   /** In the learn order (R-145). */
   readonly entries: readonly TrainingDataEntry[];

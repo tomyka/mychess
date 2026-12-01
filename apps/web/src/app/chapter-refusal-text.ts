@@ -1,4 +1,8 @@
-import { CHAPTER_REFUSALS, type ChapterRefusal } from '@mychess/chess';
+import {
+  CHAPTER_REFUSALS,
+  type ChapterRefusal,
+  type InProgressRefusal,
+} from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 
 /**
@@ -7,15 +11,9 @@ import { useTranslations } from 'next-intl';
  */
 export type TitleOf = (chapterId: string) => string | null;
 
-/** The refusal that names the chapter in progress to finish first. */
-type InProgress = Extract<
-  ChapterRefusal,
-  { readonly reason: typeof CHAPTER_REFUSALS.inProgress }
->;
-
 /** A refusal's words: always some for a chapter in progress. */
 export interface RefusalText {
-  (refusal: InProgress): string;
+  (refusal: InProgressRefusal): string;
   (refusal: ChapterRefusal): string | null;
 }
 
@@ -29,7 +27,7 @@ export interface RefusalText {
  */
 export function useChapterRefusalText(titleOf: TitleOf): RefusalText {
   const t = useTranslations();
-  function text(refusal: InProgress): string;
+  function text(refusal: InProgressRefusal): string;
   function text(refusal: ChapterRefusal): string | null;
   function text(refusal: ChapterRefusal): string | null {
     switch (refusal.reason) {

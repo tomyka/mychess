@@ -18,6 +18,7 @@ import {
   CHAPTER_REFUSALS,
   chapterStates,
   type ChapterLearnState,
+  type InProgressRefusal,
 } from './chapter-learning';
 import { learnPlan, type LearnFocus, type LearnLine } from './learn-plan';
 import type { TrainingRepertoire } from './scope';
@@ -50,8 +51,11 @@ export type LearnStart =
   | { readonly kind: 'drill' }
   /** Moves left but no chapter may start today (R-269). */
   | { readonly kind: 'limitReached' }
-  /** The chapter asked for waits: another chapter is in progress (R-270). */
-  | { readonly kind: 'chapterInProgress'; readonly chapterId: string }
+  /**
+   * The chapter asked for waits: another chapter is in progress (R-270);
+   * the refusal names it.
+   */
+  | { readonly kind: 'chapterInProgress'; readonly refusal: InProgressRefusal }
   /** Every move in scope learned, or nothing in scope. */
   | { readonly kind: 'nothingLeft' };
 
@@ -150,10 +154,7 @@ function startOf(own: RepertoireOutlook): LearnStart {
   if (decision.ok) return { kind: 'drill' };
   switch (decision.refusal.reason) {
     case CHAPTER_REFUSALS.inProgress:
-      return {
-        kind: 'chapterInProgress',
-        chapterId: decision.refusal.chapterId,
-      };
+      return { kind: 'chapterInProgress', refusal: decision.refusal };
     case CHAPTER_REFUSALS.noneLeftToday:
       return LIMIT_REACHED;
     case CHAPTER_REFUSALS.nothingNew:
