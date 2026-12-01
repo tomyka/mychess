@@ -2,10 +2,9 @@
 
 // The drill core (#384): what both drills do the same way around their
 // session. It keeps the drill's state with its frame drawn on the board,
-// ends each answer's flash in time, takes moves from the board and the move
-// field (a refused piece put back, an unknown typed move marked), records
-// each step's result with the clock's id and time (R-60), holds a right
-// answer for its flash or, while its Coach notes or the other answers wait
+// ends each answer's flash in time, takes moves from the board (a refused
+// piece put back), records each step's result with the clock's id and
+// time (R-60), holds a right answer for its flash or, while its Coach notes or the other answers wait
 // to be read, until Next (R-174, #330 decision 4), lets the opponent's move
 // slide in, reads where the player's day stands, and once the session is
 // over offers its next steps, Continue starting it again. A drill supplies
@@ -24,7 +23,7 @@ import { dayEnd } from '@mychess/domain';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { TrainingData } from '../../lib/training-data';
 import { MOVE_DURATION, type BoardView } from '../board/board-config';
-import { putBack, typedUnknown, type DrillCore, type Step } from './drill-core';
+import { putBack, type DrillCore, type Step } from './drill-core';
 import { useDrillBoard } from './drill-board';
 import type { Color, DrillFrame, Flash } from './drill-frame';
 import {
@@ -87,8 +86,6 @@ export interface Drill<S> extends MoveInput, DrillNotices {
   readonly view: BoardView;
   /** The item drilled, by its ids, for the header's context line (R-224). */
   readonly item: ItemIds;
-  /** The last typed move was not a legal one: the panel says so. */
-  readonly unknownTyped: boolean;
   /** The side asked to move, also while a wrong move is held (#381). */
   readonly toMove: Color;
   /**
@@ -229,18 +226,13 @@ export function useDrill<S extends DrillCore>(
     setState(after);
   };
   const input = useMoveInput({
-    position: frame.asked,
     legal,
     canPlay: frame.playable,
-    canType: frame.typeable,
     play(move) {
       take((s, now) => rules.play(s, move, now));
     },
     putBack() {
       setState(putBack);
-    },
-    unknown() {
-      setState(typedUnknown);
     },
   });
   const days = dayView(day, state.reviews, clock);
@@ -251,7 +243,6 @@ export function useDrill<S extends DrillCore>(
     state,
     view,
     item: frame,
-    unknownTyped: state.unknownTyped,
     toMove: frame.toMove,
     next: held ? onward : null,
     done: rules.isDone(state)

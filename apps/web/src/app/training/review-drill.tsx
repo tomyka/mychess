@@ -36,7 +36,7 @@ const replyOf = (state: ReviewDrillState): string | null =>
  * The review drill (docs/design/training-screen.md): the Due Reviews one at
  * a time, each in its repertoire and after its line so far (R-143), until
  * the done summary. Its live line says the opponent's reply and the
- * answer's result; Hint sits beside the move field.
+ * answer's result; Hint sits under it.
  */
 export function ReviewDrill({
   data,

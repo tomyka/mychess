@@ -7,8 +7,7 @@ import { PRIMARY_BUTTON } from '../buttons';
 /**
  * "Next" while a coach note holds the drill (R-174), in review and in a
  * learn pass with arrows off: in the bottom bar, the thumb zone, before End
- * session, so on a phone it is not under the fold below the note; it takes
- * the focus from the move field, now hidden.
+ * session, so on a phone it is not under the fold below the note.
  */
 export function NextButton({
   onNext,

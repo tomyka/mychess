@@ -50,8 +50,8 @@ export async function playOnBoard(
 }
 
 /**
- * The typed-move field (the training screen, the repertoire page in Edit),
- * opened from Type where a phone keeps it closed.
+ * The typed-move field of the repertoire page in Edit (R-240; the training
+ * screen has none, #428), opened from Type where a phone keeps it closed.
  */
 export async function openMoveField(
   page: Page,

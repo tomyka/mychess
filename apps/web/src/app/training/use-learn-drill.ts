@@ -7,7 +7,6 @@ import { BROWSER_CLOCK, type DrillClock } from './drill-input';
 import {
   advanced,
   afterPlay,
-  answering,
   frameOf,
   isDone,
   opponentMoving,
@@ -28,28 +27,26 @@ export type LearnDrill = Drill<LearnDrillState>;
 
 /**
  * The player's `move`, played in the session at `now`; a move learned is
- * recorded once (R-55). A move typed while the opponent's move slides in
- * answers the position after it.
+ * recorded once (R-55).
  */
 function played(
   s: LearnDrillState,
   move: BoardMove,
   now: Date,
 ): Step<LearnDrillState> {
-  const base = answering(s);
-  if (base.session === null) return { state: s, result: null };
-  const answer = playLearn(base.session, move.san, now);
+  if (s.session === null) return { state: s, result: null };
+  const answer = playLearn(s.session, move.san, now);
   const { emit } = answer;
   return {
-    state: afterPlay(base, move, answer, now),
+    state: afterPlay(s, move, answer, now),
     result:
       emit === null
         ? null
         : {
             kind: 'learned',
             moveKey: emit.key,
-            repertoireId: base.session.line.repertoireId,
-            chapterId: base.session.line.chapterId,
+            repertoireId: s.session.line.repertoireId,
+            chapterId: s.session.line.chapterId,
           },
   };
 }

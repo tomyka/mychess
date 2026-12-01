@@ -3,10 +3,12 @@ import type { Config } from '@lichess-org/chessground/config';
 import type { Key } from '@lichess-org/chessground/types';
 import {
   fenOf,
+  findLegalMove,
   learnLines,
   moveKey,
   newKeys,
   positionAfterMove,
+  positionKey,
   START_KEY,
   startReview,
 } from '@mychess/chess';
@@ -16,6 +18,7 @@ import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { graphOf, TAIMANOV } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
+import { isKey } from '../board/squares';
 import type { TrainingData } from '../../lib/training-data';
 import { FEEDBACK_MS, type DrillClock } from './drill-input';
 import type { FrameParts } from './drill';
@@ -23,7 +26,6 @@ import { LearnDrill } from './learn-drill';
 import { dayOf } from '../../lib/training-day';
 
 const T = MESSAGES.training;
-const MOVE_INPUT = MESSAGES.board.moveInput.label;
 const NOW = new Date('2026-10-25T08:00:00Z');
 const DAY = 86_400_000;
 const REP_ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
@@ -174,13 +176,20 @@ function renderDrill(d: TrainingData = data()) {
   );
 }
 
-/** Types `move` into the move field and submits it. */
-function type(move: string): void {
-  const field = screen.getByLabelText(MOVE_INPUT);
-  fireEvent.change(field, { target: { value: move } });
-  const form = field.closest('form');
-  if (form === null) throw new Error('the move field sits in a form');
-  fireEvent.submit(form);
+/** Drags a piece from `orig` to `dest`: the only way a move is played (#428). */
+function dragFrom(orig: Key, dest: Key): void {
+  act(() => {
+    ground.handlers.after?.(orig, dest);
+  });
+}
+
+/** Plays `san` on the board, in the position the board shows. */
+function drag(san: string): void {
+  const fen = lastWith('fen');
+  const move = fen === undefined ? null : findLegalMove(positionKey(fen), san);
+  if (move === null || !isKey(move.orig) || !isKey(move.dest))
+    throw new Error(`${san} is not a move on the board`);
+  dragFrom(move.orig, move.dest);
 }
 
 /** Lets `ms` of the drill's timers run. */
@@ -192,13 +201,13 @@ function wait(ms: number): void {
 
 /** Plays a wrong move and lets its hold run out (#381). */
 function miss(move: string): void {
-  type(move);
+  drag(move);
   wait(FEEDBACK_MS);
 }
 
 /** Plays a right move and lets its flash, and any reply after it, run. */
 function play(move: string): void {
-  type(move);
+  drag(move);
   wait(FEEDBACK_MS);
   wait(150);
 }
@@ -234,7 +243,7 @@ describe('the learn drill, arrows round', () => {
 
   it('keeps saying “correct” while the reply slides in, until the next move is asked (UX sign-off)', () => {
     renderDrill();
-    type('d4');
+    drag('d4');
     wait(FEEDBACK_MS);
     // The reply 1...d5 is sliding in: nothing is asked yet.
     expect(panel()).toContain(T.learn.correct);
@@ -242,6 +251,16 @@ describe('the learn drill, arrows round', () => {
     wait(150);
     expect(panel()).toContain(T.learn.arrows);
     expect(panel()).not.toContain(T.learn.correct);
+  });
+
+  it('refuses a move played while the reply still slides in', () => {
+    renderDrill();
+    drag('d4');
+    wait(FEEDBACK_MS);
+    const before = recorded.length;
+    drag('c4');
+    expect(recorded.length).toBe(before);
+    expect(panel()).not.toContain(T.learn.wrong);
   });
 
   it('asks a Black line’s first move as soon as White’s opening move has slid in, saying nothing correct before', () => {
@@ -265,7 +284,7 @@ describe('the learn drill, arrows round', () => {
 
   it('holds a right move for its flash, then plays the reply itself, the board locked meanwhile', () => {
     renderDrill();
-    type('d4');
+    drag('d4');
     expect(panel()).toContain(T.learn.correct);
     expect(arrows()).toEqual([]);
     wait(FEEDBACK_MS);
@@ -279,38 +298,27 @@ describe('the learn drill, arrows round', () => {
     expect(recorded).toEqual([]);
   });
 
-  it('refuses a move typed during the correct flash, the first move still shown right', () => {
+  it('refuses a move played during the correct flash, the first move still shown right', () => {
     renderDrill();
-    type('d4');
-    type('Bf4');
+    drag('d4');
+    // Bf4, before the reply: the board shows Black to move.
+    dragFrom('c1', 'f4');
     expect(panel()).toContain(T.learn.correct);
     expect(recorded).toEqual([]);
-    expect(screen.getByLabelText<HTMLInputElement>(MOVE_INPUT).value).toBe(
-      'Bf4',
-    );
     expect(lastWith('lastMove')).toEqual(['d2', 'd4']);
-  });
-
-  it('takes a move typed while the reply still slides in (#324)', () => {
-    renderDrill();
-    type('d4');
-    wait(FEEDBACK_MS);
-    type('Bf4');
-    expect(panel()).toContain(T.learn.correct);
-    expect(screen.getByLabelText<HTMLInputElement>(MOVE_INPUT).value).toBe('');
-    expect(lastWith('lastMove')).toEqual(['c1', 'f4']);
   });
 
   it('holds a wrong move for its flash, then puts it back and keeps the arrow, recording nothing (#381)', () => {
     renderDrill();
-    type('e4');
+    drag('e4');
     expect(lastWith('fen')).toBe(fenOf(AFTER_E4));
     expect(arrows()).toEqual([]);
     expect(panel()).toContain(T.learn.wrong);
     // The panel names the side asked, not the held board's (#381).
     expect(panel()).toContain(T.drill.toMove.white);
     expect(panel()).not.toContain(T.drill.toMove.black);
-    type('d4');
+    // d4, the asked move, while the held wrong move shows Black to move.
+    dragFrom('d2', 'd4');
     expect(panel()).not.toContain(T.learn.correct);
     wait(FEEDBACK_MS - 1);
     expect(lastWith('fen')).toBe(fenOf(AFTER_E4));
@@ -345,10 +353,14 @@ describe('the learn drill, arrows round', () => {
     expect(panel()).toContain(T.learn.correct);
   });
 
-  it('says a typed move that is not legal', () => {
+  it('has no typed-move field and no Type button: moves are played on the board (#428)', () => {
     renderDrill();
-    type('Ke5');
-    expect(panel()).toContain(MESSAGES.board.moveInput.unknown);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByLabelText(MESSAGES.board.moveInput.label)).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: MESSAGES.board.moveInput.type }),
+    ).toBeNull();
+    expect(panel()).toContain(T.learn.arrows);
   });
 });
 
@@ -526,7 +538,7 @@ describe('the learn drill in a Black repertoire', () => {
     wait(150);
     expect(arrows()).toEqual(['c7c5']);
     expect(panel()).toContain(MESSAGES.training.drill.toMove.black);
-    type('c5');
+    drag('c5');
     expect(panel()).toContain(T.learn.correct);
   });
 });
@@ -641,7 +653,7 @@ describe('the two-answers notice in learn (R-54, #330 decision 4)', () => {
       }),
     );
     expect(notice()).toBeNull();
-    type('d4');
+    drag('d4');
     wait(2000);
     expect(notice()).toBe(sentence);
     const button = next();
@@ -679,7 +691,7 @@ describe('the learn drill with arrows off (R-205, #330 decision 1)', () => {
 
   it('shows the arrow after a wrong move, as after a lapse (R-59)', () => {
     renderDrill(noArrows());
-    type('e4');
+    drag('e4');
     wait(FEEDBACK_MS);
     expect(arrows()).toEqual(['d2d4']);
     expect(panel()).toContain(T.learn.wrong);
@@ -712,14 +724,12 @@ describe('the learn drill with arrows off (R-205, #330 decision 1)', () => {
     it('keeps the note back until the move is answered, then holds the drill on it', () => {
       renderDrill(noted());
       expect(note()).toBeNull();
-      type('d4');
+      drag('d4');
       expect(note()).toContain('Take the centre first.');
       expect(recorded.map((r) => r.moveKey)).toEqual([D4]);
       // Held while the note is read: no flash timer moves on.
       wait(2000);
       expect(note()).toContain('Take the centre first.');
-      // Only the note and Next count meanwhile, as in a review.
-      expect(screen.queryByLabelText(MOVE_INPUT)).toBeNull();
       const button = next();
       if (button === null) throw new Error('Next holds the drill');
       fireEvent.click(button);
@@ -731,12 +741,12 @@ describe('the learn drill with arrows off (R-205, #330 decision 1)', () => {
 
     it('moves on by itself after a right answer to a move with no note', () => {
       renderDrill(noted());
-      type('d4');
+      drag('d4');
       const button = next();
       if (button === null) throw new Error('Next holds the drill');
       fireEvent.click(button);
       wait(150);
-      type('Bf4');
+      drag('Bf4');
       expect(next()).toBeNull();
       wait(FEEDBACK_MS);
       expect(screen.getByRole('main').dataset['finished']).toBe('yes');

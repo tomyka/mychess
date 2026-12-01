@@ -1,12 +1,12 @@
 'use client';
 
 // One drill shell for both modes (docs/design/training-screen.md, #384): the
-// board, the panel (the live line, the move field, the taught move's
-// notices, the line so far), the bottom bar (Next while a note holds the
-// drill, End session) and, once the session is over, the Done summary with
-// the steps the drill offers. A mode supplies only its words: what the live
-// line says, what is said before it, the tools beside the move field, its
-// counter, its line and its counts.
+// board, the panel (the live line, the tools, the taught move's notices,
+// the line so far), the bottom bar (Next while a note holds the drill, End
+// session) and, once the session is over, the Done summary with the steps
+// the drill offers. A mode supplies only its words: what the live line
+// says, what is said before it, the tools under it, its counter, its line
+// and its counts.
 import type { RepertoireMove } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -65,7 +65,7 @@ export interface DrillShellProps extends Pick<DrillProps, 'links' | 'frame'> {
   readonly status: { readonly key: StatusKey; readonly text: string };
   /** Said between the side to move and the status: a review's reply. */
   readonly said?: ReactNode;
-  /** Beside the move field's Type button: a review's Hint. */
+  /** The live panel's tools, under the status: a review's Hint. */
   readonly tools?: ReactNode;
   /** The line so far, from its root. */
   readonly line: {
@@ -74,30 +74,25 @@ export interface DrillShellProps extends Pick<DrillProps, 'links' | 'frame'> {
   };
 }
 
-/**
- * The live line: the side to move, what is said, the status, and an
- * unknown typed move, heard as each comes.
- */
+/** The live line: the side to move, what is said and the status, heard as each comes. */
 function Status({
   drill,
   said,
   status,
 }: Pick<DrillShellProps, 'drill' | 'said' | 'status'>): JSX.Element {
-  const t = useTranslations('board.moveInput');
   return (
     <div aria-live="polite" className="flex flex-col gap-1">
       <ToMove color={drill.toMove} />
       {said}
       <StatusLine tone={TONES[status.key]} text={status.text} />
-      {drill.unknownTyped ? <p className="text-error">{t('unknown')}</p> : null}
     </div>
   );
 }
 
 /**
  * The live panel. While a coach note or the two-answers notice holds the
- * drill only it and Next count: the move field and its tools cannot be
- * used, and on a portrait tablet they would push the note out of the panel.
+ * drill only it and Next count: the tools cannot be used, and on a
+ * portrait tablet they would push the note out of the panel.
  */
 function LivePanel(props: DrillShellProps): JSX.Element {
   const { drill, line } = props;

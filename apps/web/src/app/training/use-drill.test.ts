@@ -1,3 +1,4 @@
+import type { Key } from '@lichess-org/chessground/types';
 import { act, renderHook } from '@testing-library/react';
 import { START_KEY, startReview } from '@mychess/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -50,7 +51,6 @@ const RULES: DrillRules<Fake> = {
         key: START_KEY,
         last: undefined,
         playable: true,
-        typeable: true,
       },
       s,
     ),
@@ -87,13 +87,15 @@ function renderDrill() {
   return { drill, record, take };
 }
 
-/** Types `san` into the drill's move field; whether it was taken. */
-function type(drill: () => { onTyped: (t: string) => boolean }, san: string) {
-  let taken = false;
+/** Plays the move from `orig` to `dest` on the drill's board. */
+function play(
+  drill: () => { onMove: (o: Key, d: Key) => void },
+  orig: Key,
+  dest: Key,
+) {
   act(() => {
-    taken = drill().onTyped(san);
+    drill().onMove(orig, dest);
   });
-  return taken;
 }
 
 /** The board's mark on `square`: the answer's flash or the hint. */
@@ -119,7 +121,7 @@ describe('the drill core', () => {
   it('records each step’s result with the clock’s id and time (R-60)', () => {
     const { drill, record } = renderDrill();
     wait(5);
-    expect(type(drill, 'd4')).toBe(true);
+    play(drill, 'd2', 'd4');
     expect(record).toHaveBeenCalledExactlyOnceWith({
       resultId: 'id-1',
       kind: 'learned',
@@ -131,24 +133,28 @@ describe('the drill core', () => {
 
   it('ends a flash after the feedback time, 700ms, taking no move while a wrong one is held (#381)', () => {
     expect(FEEDBACK_MS).toBe(700);
-    const { drill } = renderDrill();
-    expect(type(drill, 'e4')).toBe(true);
+    const { drill, record } = renderDrill();
+    play(drill, 'e2', 'e4');
+    expect(record).toHaveBeenCalledTimes(1);
     expect(markOf(drill, 'e4')).toBe('wrong');
     expect(drill().view.dests.size).toBe(0);
-    expect(type(drill, 'd4')).toBe(false);
+    play(drill, 'd2', 'd4');
+    expect(record).toHaveBeenCalledTimes(1);
     wait(FEEDBACK_MS - 1);
     expect(markOf(drill, 'e4')).toBe('wrong');
     wait(1);
     expect(markOf(drill, 'e4')).toBeUndefined();
     expect(drill().view.dests.size).toBeGreaterThan(0);
-    expect(type(drill, 'd4')).toBe(true);
+    play(drill, 'd2', 'd4');
+    expect(record).toHaveBeenCalledTimes(2);
+    expect(markOf(drill, 'd4')).toBe('correct');
   });
 
   it('leaves a newer flash for its own time', () => {
     const { drill } = renderDrill();
-    type(drill, 'd4');
+    play(drill, 'd2', 'd4');
     wait(200);
-    type(drill, 'e4');
+    play(drill, 'e2', 'e4');
     wait(FEEDBACK_MS - 200);
     expect(markOf(drill, 'e4')).toBe('wrong');
     wait(199);
@@ -157,30 +163,15 @@ describe('the drill core', () => {
     expect(markOf(drill, 'e4')).toBeUndefined();
   });
 
-  it('puts a wrong move back on the board and marks an unknown typed move', () => {
-    const { drill } = renderDrill();
+  it('puts a wrong move back on the board, and a move that is not legal', () => {
+    const { drill, record } = renderDrill();
     const revision = drill().view.revision;
-    type(drill, 'e4');
+    play(drill, 'e2', 'e4');
     expect(drill().view.revision).toBe(revision + 1);
-    expect(drill().unknownTyped).toBe(false);
     wait(FEEDBACK_MS);
-    expect(type(drill, 'Zz9')).toBe(false);
-    expect(drill().unknownTyped).toBe(true);
-    act(() => {
-      drill().onMove('e2', 'e5');
-    });
+    play(drill, 'e2', 'e5');
     expect(drill().view.revision).toBe(revision + 2);
-  });
-
-  it('keeps a move taken just before an unknown typed move in the same turn', () => {
-    const { drill } = renderDrill();
-    const before = drill();
-    act(() => {
-      before.onTyped('d4');
-      before.onTyped('Zz9');
-    });
-    expect(markOf(drill, 'd4')).toBe('correct');
-    expect(drill().unknownTyped).toBe(true);
+    expect(record).toHaveBeenCalledTimes(1);
   });
 
   it('shows the side asked and where the day stands', () => {

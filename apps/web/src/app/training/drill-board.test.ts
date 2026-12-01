@@ -36,7 +36,6 @@ function frame(
     key: START_KEY,
     last: undefined,
     playable: true,
-    typeable: true,
     ...overrides,
   };
   return drillFrame(asked, { flash, revision });

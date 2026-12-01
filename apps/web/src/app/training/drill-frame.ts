@@ -1,7 +1,7 @@
 // What a drill shows now, decided once from its state (#384): the item
 // drilled, the position on the board and the move that led to it, the
-// arrow, the hint's piece, the answer's flash, whether the board or the
-// move field takes a move, and the side asked to move. Each drill's state
+// arrow, the hint's piece, the answer's flash, whether the board takes a
+// move, and the side asked to move. Each drill's state
 // says what it asks; this applies the wrong move's hold (#381, R-59): the
 // wrong move stays on the board for its flash in place of the asked
 // position, with no arrow or hint, and no move is taken meanwhile. The
@@ -48,12 +48,6 @@ export interface Asked extends ItemIds {
   readonly hint?: string | undefined;
   /** Does the board take a move? */
   readonly playable: boolean;
-  /**
-   * Does the move field take a move? Also while the opponent's move still
-   * slides in: the position is the player's already, and a move typed the
-   * moment the reply shows must not be lost (#324).
-   */
-  readonly typeable: boolean;
 }
 
 /**
@@ -109,6 +103,5 @@ export function drillFrame(asked: Asked, marks: Marks): DrillFrame {
     arrow: undefined,
     hint: undefined,
     playable: false,
-    typeable: false,
   };
 }

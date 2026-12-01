@@ -11,16 +11,19 @@ import {
   moveKey,
   playerKeys,
   START_KEY,
+  type BoardMove,
   type RepertoireGraph,
   type RepertoireMove,
   type Side,
 } from '@mychess/chess';
-import { openMoveField, playOnBoard } from './board';
+import { playOnBoard } from './board';
 import type { Messages } from './journey';
 
-/** A repertoire a journey trains: its name in the app and its graph. */
+/** A repertoire a journey trains: its name in the app, its side and its graph. */
 interface Book {
   readonly name: string;
+  /** The side it is played from: the board's orientation while it is drilled. */
+  readonly side: Side;
   readonly graph: RepertoireGraph;
 }
 
@@ -35,7 +38,7 @@ export function bookOf(file: string, side: Side, name: string): Book {
   const { graph, skipped } = imported.value;
   if (skipped.length > 0)
     throw new Error(`${file} skips ${JSON.stringify(skipped)}`);
-  return { name, graph };
+  return { name, side, graph };
 }
 
 /** The player's own move keys of `book`, in the PGN's order. */
@@ -67,6 +70,8 @@ function positionAfter(
 /** What the drill asks: in which repertoire, at which position, and the answer. */
 export interface Asked {
   readonly book: string;
+  /** The book's side: the board's orientation. */
+  readonly side: Side;
   readonly line: string;
   readonly key: string;
   readonly move: RepertoireMove;
@@ -82,8 +87,11 @@ export interface Drill {
   readonly isMobile: boolean;
 }
 
-/** How the move is played: typed, tapped on the board, or a wrong one typed. */
-type Play = 'type' | 'board' | 'wrong';
+/**
+ * Which move is played on the board, the only way a move is played on the
+ * training screen (#428): the one asked, or a wrong one.
+ */
+type Play = 'right' | 'wrong';
 
 const escape = (text: string): string =>
   text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -199,73 +207,88 @@ async function readAsked(d: Drill): Promise<Asked> {
   if (move === undefined)
     throw new Error(`nothing asked after ${String(sans)}`);
   const prompt = await settledPrompt(d);
-  return { book: book.name, line: sans.join(' '), key, move, prompt };
+  return {
+    book: book.name,
+    side: book.side,
+    line: sans.join(' '),
+    key,
+    move,
+    prompt,
+  };
 }
 
-/** A legal move at `key` other than `san`. */
-function wrongMove(key: string, san: string): string {
-  const other = legalMoves(key).find((m) => m.san !== san);
+/** A legal move at `key` other than `san`, with no promotion to choose. */
+function wrongMove(key: string, san: string): BoardMove {
+  const other = legalMoves(key).find(
+    (m) => m.san !== san && m.promotion === null,
+  );
   if (other === undefined) throw new Error(`only ${san} is legal at ${key}`);
-  return other.san;
+  return other;
+}
+
+/** The squares the move `how` says goes from and to, at what is asked. */
+function squaresOf(asked: Asked, how: Play): readonly [string, string] {
+  if (how === 'wrong') {
+    const { orig, dest } = wrongMove(asked.key, asked.move.san);
+    return [orig, dest];
+  }
+  if (asked.move.uci.length > 4)
+    throw new Error(`${asked.move.san} promotes: no journey asks one`);
+  return [asked.move.uci.slice(0, 2), asked.move.uci.slice(2, 4)];
 }
 
 /**
- * Plays `san` in the move field; done once the drill took it: the field
- * empties, or a note or notice holds the answer until Next.
+ * Has the drill taken the move `how` says? A right one moves the line on,
+ * ends the session or is held by a note until Next; a wrong one makes the
+ * panel say so (a learn pass's wrong, a review's lapse).
  */
-async function typed(d: Drill, san: string): Promise<void> {
-  const field = await openMoveField(d.page, d.messages);
-  await field.fill(san);
-  await field.press('Enter');
-  // Held, the field is gone (Next takes its place): never wait on it then.
-  await expect(async () => {
-    const held = await nextButton(d).isVisible();
-    const cleared =
-      !held &&
-      (await field.count()) > 0 &&
-      (await field.inputValue({ timeout: 200 })) === '';
-    expect(held || cleared).toBe(true);
-  }).toPass({ timeout: 1_000 });
+async function taken(d: Drill, asked: Asked, how: Play): Promise<boolean> {
+  if (how === 'wrong') {
+    const { learn, review } = d.messages.training;
+    return d.page
+      .getByText(
+        new RegExp(`^(${escape(learn.wrong)}|${escape(review.lapse)})$`),
+      )
+      .isVisible();
+  }
+  const moved = (await lineSans(d)).join(' ') !== asked.line;
+  const done = await doneHeading(d.page, d.messages).isVisible();
+  const held = await nextButton(d).isVisible();
+  return moved || done || held;
 }
 
-/** Plays `move` on the board; the line moves on once the drill took it. */
-async function tapped(d: Drill, asked: Asked): Promise<void> {
-  await playOnBoard(
-    { page: d.page, isMobile: d.isMobile },
-    asked.move.uci.slice(0, 2),
-    asked.move.uci.slice(2, 4),
-  );
+/**
+ * Plays the move `how` says on the board (#428), from the side the book is
+ * played from; done once the drill took it.
+ */
+async function played(d: Drill, asked: Asked, how: Play): Promise<void> {
+  const [orig, dest] = squaresOf(asked, how);
+  const hand = { page: d.page, isMobile: d.isMobile, orientation: asked.side };
+  await playOnBoard(hand, orig, dest);
   await expect(async () => {
-    const moved = (await lineSans(d)).join(' ') !== asked.line;
-    const done = await doneHeading(d.page, d.messages).isVisible();
-    const held = await nextButton(d).isVisible();
-    expect(moved || done || held).toBe(true);
+    expect(await taken(d, asked, how)).toBe(true);
   }).toPass({ timeout: 1_500 });
 }
 
 /**
  * Waits for the drill to ask, going on past a note or notice that holds
- * the last answer, then answers as `how` says. Retried while the board is
- * still busy (the opponent's reply sliding in takes no move).
+ * the last answer, then plays the move `how` says on the board. Retried
+ * while the board is still busy (the opponent's reply sliding in takes no
+ * move). A wrong move is for a move the panel does not already call wrong.
  */
-export async function answer(d: Drill, how: Play = 'type'): Promise<Asked> {
+export async function answer(d: Drill, how: Play = 'right'): Promise<Asked> {
   let asked: Asked | undefined;
   await expect(async () => {
     await goOn(d);
     await expect(asking(d)).toBeVisible({ timeout: 2_000 });
     asked = await readAsked(d);
-    if (how === 'board') await tapped(d, asked);
-    else
-      await typed(
-        d,
-        how === 'wrong' ? wrongMove(asked.key, asked.move.san) : asked.move.san,
-      );
+    await played(d, asked, how);
   }).toPass({ timeout: 20_000 });
   if (asked === undefined) throw new Error('nothing was asked');
   return asked;
 }
 
-/** Answers every move right, typed, until the done summary; returns what was asked. */
+/** Answers every move right, on the board, until the done summary; returns what was asked. */
 export async function drillToDone(d: Drill): Promise<Asked[]> {
   const done = doneHeading(d.page, d.messages);
   const seen: Asked[] = [];

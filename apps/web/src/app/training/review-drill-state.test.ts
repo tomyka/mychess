@@ -193,11 +193,10 @@ describe('the review drill state', () => {
         uci: `${move.orig}${move.dest}`,
       },
     });
-    expect(frameOf(wrong).typeable).toBe(false);
     expect(frameOf(wrong).playable).toBe(false);
     expect(canHint(wrong)).toBe(false);
     const unflashed = { ...wrong, flash: null };
-    expect(frameOf(unflashed).typeable).toBe(true);
+    expect(frameOf(unflashed).playable).toBe(true);
     expect(frameOf(unflashed).key).toBe(shownKey(start));
     expect(frameOf(unflashed).arrow).toBeDefined();
   });

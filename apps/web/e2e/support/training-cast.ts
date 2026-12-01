@@ -169,7 +169,7 @@ export async function startChapter(
 
 /**
  * On the Italian's page: learns its first chapter, the Pianissimo (one
- * line of eight White moves), typed, to the done summary.
+ * line of eight White moves), played on the board, to the done summary.
  */
 export async function learnPianissimo(drill: Drill): Promise<Asked[]> {
   const { page } = drill;

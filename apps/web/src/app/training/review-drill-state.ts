@@ -68,8 +68,7 @@ function graded(
 
 /**
  * After the player's `move`: right, it stays and flashes; wrong, it is
- * held for its flash, then goes back (#381). A move typed during the
- * reply's slide ends the slide.
+ * held for its flash, then goes back (#381).
  */
 export function afterAnswer(
   s: ReviewDrillState,
@@ -82,7 +81,6 @@ export function afterAnswer(
     ...answerMarks(s, shownKey(s), move, right),
     session: answer.state,
     reviews: graded(s.reviews, answer.emit),
-    replying: false,
   };
 }
 
@@ -131,10 +129,7 @@ export const isDone = (s: ReviewDrillState): boolean =>
 export const isRepeat = (s: ReviewDrillState): boolean =>
   s.session.current?.repeat === true;
 
-/**
- * Is a move asked, so the move field takes one? Also while the reply
- * slides in (#324).
- */
+/** Is a move asked? The board takes it only once the reply has slid in. */
 const asking = (s: ReviewDrillState): boolean =>
   !isDone(s) && s.session.phase !== 'correct';
 
@@ -180,7 +175,6 @@ function askedOf(s: ReviewDrillState): Asked {
     ...itemIds(s),
     ...shownEnd(s),
     playable: asking(s) && !s.replying,
-    typeable: asking(s),
     arrow: phase === 'replay' ? expected : undefined,
     hint: hinted && phase !== 'correct' ? expected : undefined,
   };

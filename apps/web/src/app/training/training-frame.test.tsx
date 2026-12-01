@@ -75,14 +75,14 @@ describe('the training frame’s tab order', () => {
     renderFrame({
       board: <div role="application" aria-label="Lenta" tabIndex={0} />,
       banner: <button type="button">Bandyti dabar</button>,
-      panel: <input aria-label="Ėjimas" />,
+      panel: <button type="button">Užuomina</button>,
       actions: <button type="button">Baigti</button>,
     });
     expect(tabOrder()).toEqual([
       screen.getByRole('link', { name: T.back }),
       screen.getByRole('application', { name: 'Lenta' }),
       screen.getByRole('button', { name: 'Bandyti dabar' }),
-      screen.getByRole('textbox', { name: 'Ėjimas' }),
+      screen.getByRole('button', { name: 'Užuomina' }),
       screen.getByRole('button', { name: 'Baigti' }),
     ]);
   });

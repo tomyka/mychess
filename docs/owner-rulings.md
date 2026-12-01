@@ -312,6 +312,7 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-276** (#426, 2026-12-01): The account data export (R-40) includes the player's chapter learning: each chapter they started, with its repertoire, when it started and when it was completed.
 - **R-277** (#426, 2026-12-01): On the repertoire page the browser's Back button returns from an open chapter to the chapter list, as "All chapters" does.
 - **R-278** (#427, 2026-12-01): A review of one repertoire ("Review N" on its page and its card) holds every due move of it, not a session's worth; Today's review over every repertoire keeps the session size. Amends R-62 and R-142.
+- **R-279** (#428, 2026-12-01): The training screen (Review and Learn) has no typed-move field; moves are played on the board only (drag, click or tap). The repertoire page's Edit mode keeps its field (R-240).
 
 ## Open questions
 

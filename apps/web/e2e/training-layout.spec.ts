@@ -1,7 +1,8 @@
 // #323: the training screen fits every width from a phone to a desktop
-// (R-7, mobile-first), and a card opens with the move field in view. The
-// card asked is the deepest move of the backlog's first line, so the line
-// so far is long enough to overflow the desktop panel.
+// (R-7, mobile-first), and a card opens with its Hint in view under the
+// status: moves are played on the board, there is no move field (#428).
+// The card asked is the deepest move of the backlog's first line, so the
+// line so far is long enough to overflow the desktop panel.
 import { expect, type Page } from '@playwright/test';
 import { en, newOnboardedAccount, test } from './support/journey';
 import { importRepertoire } from './support/assignments';
@@ -34,36 +35,25 @@ interface Box {
   readonly bottom: number;
 }
 
-/** Below `lg` (1024px) the move field waits behind the Type button. */
-const isCompact = (width: number): boolean => width < 1024;
-
-/**
- * Where the board, the move entry (the field, or Type on a compact width)
- * and its scrolling panel are, and the page's width.
- */
-async function measure(
-  page: Page,
-  compact: boolean,
-): Promise<{
+/** Where the board, the review's Hint and its scrolling panel are, and the page's width. */
+async function measure(page: Page): Promise<{
   readonly pageWidth: number;
   readonly board: Box;
-  readonly entry: Box;
+  readonly hint: Box;
   readonly panel: Box;
 }> {
   return page.evaluate(
-    ({ label, typeLabel, compact: phone }) => {
+    ({ hintLabel }) => {
       const boxOf = (element: Element | null | undefined): Box => {
         if (element === null || element === undefined)
           throw new Error('element not found');
         const { left, right, top, bottom } = element.getBoundingClientRect();
         return { left, right, top, bottom };
       };
-      const entry = phone
-        ? [...document.querySelectorAll('button')].find(
-            (b) => b.textContent.trim() === typeLabel,
-          )
-        : document.querySelector(`input[placeholder="${label}"]`);
-      let panel = entry?.parentElement;
+      const hint = [...document.querySelectorAll('button')].find(
+        (b) => b.textContent.trim() === hintLabel,
+      );
+      let panel = hint?.parentElement;
       while (
         panel !== null &&
         panel !== undefined &&
@@ -73,19 +63,15 @@ async function measure(
       return {
         pageWidth: document.documentElement.scrollWidth,
         board: boxOf(document.querySelector('cg-board')),
-        entry: boxOf(entry),
+        hint: boxOf(hint),
         panel: boxOf(panel),
       };
     },
-    {
-      label: en.board.moveInput.label,
-      typeLabel: en.board.moveInput.type,
-      compact,
-    },
+    { hintLabel: en.training.review.hint },
   );
 }
 
-test('#323: the training screen fits from a phone to a desktop, the move field in view', async ({
+test('#323: the training screen fits from a phone to a desktop, the board and Hint in view', async ({
   page,
   request,
   isMobile,
@@ -104,23 +90,22 @@ test('#323: the training screen fits from a phone to a desktop, the move field i
     // Each width opens the card afresh, as a player would.
     await page.goto('/training?mode=review');
     await expectCounter(page, 0, 1);
-    const compact = isCompact(viewport.width);
     await expect(
-      compact
-        ? page.getByRole('button', {
-            name: en.board.moveInput.type,
-            exact: true,
-          })
-        : page.getByLabel(en.board.moveInput.label, { exact: true }),
+      page.getByRole('button', { name: en.training.review.hint, exact: true }),
     ).toBeVisible();
     await expect(page.locator('cg-board')).toBeVisible();
+    // No move field and no Type button at any width (#428).
+    await expect(page.getByRole('main').getByRole('textbox')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: en.board.moveInput.type, exact: true }),
+    ).toHaveCount(0);
     const at = `${String(viewport.width)}x${String(viewport.height)}`;
-    const { pageWidth, board, entry, panel } = await measure(page, compact);
+    const { pageWidth, board, hint, panel } = await measure(page);
     expect(pageWidth, at).toBeLessThanOrEqual(viewport.width);
     expect(board.left, at).toBeGreaterThanOrEqual(0);
     expect(board.right, at).toBeLessThanOrEqual(viewport.width);
-    expect(entry.top, at).toBeGreaterThanOrEqual(panel.top);
-    expect(entry.bottom, at).toBeLessThanOrEqual(panel.bottom);
-    expect(entry.bottom, at).toBeLessThanOrEqual(viewport.height);
+    expect(hint.top, at).toBeGreaterThanOrEqual(panel.top);
+    expect(hint.bottom, at).toBeLessThanOrEqual(panel.bottom);
+    expect(hint.bottom, at).toBeLessThanOrEqual(viewport.height);
   }
 });

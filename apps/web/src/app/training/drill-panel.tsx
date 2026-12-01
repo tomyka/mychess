@@ -1,7 +1,7 @@
 'use client';
 
 // The panel pieces both drills show (docs/design/training-screen.md): the
-// side to move, the move field or the promotion choice, and the line so far.
+// side to move, the promotion choice, and the line so far.
 import {
   annotatedSan,
   lineText,
@@ -14,7 +14,6 @@ import { useLayoutEffect, useRef, type JSX, type ReactNode } from 'react';
 import { PromotionPicker } from '../board/promotion-picker';
 import { Icon, TICK_ICON } from '../line-icon';
 import type { MoveInput as DrillMoveInput } from './drill-input';
-import { MoveEntry } from '../board/move-entry';
 import { phoneLine } from './phone-line';
 
 type Color = 'white' | 'black';
@@ -75,8 +74,9 @@ export function StatusLine({
 }
 
 /**
- * The typed-move entry with `children` (buttons such as Hint) beside its
- * Type button, or the promotion choice in their place.
+ * The drill's tools (`children`, such as a review's Hint) in a row, nothing
+ * without any, or the promotion choice in their place while a promotion
+ * waits for its piece.
  */
 export function MoveRow({
   input,
@@ -86,7 +86,7 @@ export function MoveRow({
   readonly input: DrillMoveInput;
   readonly color: Color;
   readonly children?: ReactNode;
-}): JSX.Element {
+}): JSX.Element | null {
   if (input.promotion !== null)
     return (
       <PromotionPicker
@@ -95,7 +95,8 @@ export function MoveRow({
         onCancel={input.cancel}
       />
     );
-  return <MoveEntry onTyped={input.onTyped}>{children}</MoveEntry>;
+  if (children === undefined) return null;
+  return <div className="flex flex-wrap items-center gap-2">{children}</div>;
 }
 
 /** A move as the line shows it: its SAN and the glyphs of its NAGs (R-175). */
@@ -155,7 +156,7 @@ function layoutsOf(
  * whole line kept for screen readers; a desktop as the design's two-column
  * move list in the panel, in a box of its own that takes the panel's spare
  * height and scrolls itself, so a long line never scrolls the panel and
- * hides the move field above it (#323). Only one of the two is announced
+ * hides the tools above it (#323). Only one of the two is announced
  * at a width, so a screen reader hears the line once. Whenever the line
  * changes the list jumps to its newest move (no smooth scroll, so reduced
  * motion holds).

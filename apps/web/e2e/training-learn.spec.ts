@@ -58,7 +58,7 @@ test(
     // The arrows round: each move shown with an arrow, played tap-tap.
     for (const san of PIANISSIMO) {
       await expect(arrow(page)).toHaveCount(1);
-      const asked = await answer(drill, 'board');
+      const asked = await answer(drill);
       expect([asked.move.san, asked.prompt]).toEqual([
         san,
         en.training.learn.arrows,

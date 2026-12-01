@@ -549,8 +549,8 @@ chapter's view directly. Builder mode navigates the same way.
 |            [|<] [<] [>] [kbd Type]   |  (Type aria-expanded="true")
 ```
 
-- **The typed move (R-240)** is the training screen's `MoveEntry`
-  (`app/board/move-entry.tsx`, `training-screen.md`): below `lg` the field
+- **The typed move (R-240)** is `MoveEntry` (`app/board/move-entry.tsx`;
+  the training screen has no typed move since R-279, #428): below `lg` the field
   waits behind **Type** (the keyboard icon, TONAL), after the step buttons
   at the row's end, so it neither takes the panel's room nor opens the
   keyboard over the board. Type opens the field on a row above the

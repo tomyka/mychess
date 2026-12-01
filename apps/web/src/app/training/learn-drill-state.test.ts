@@ -47,7 +47,7 @@ function play(s: LearnDrillState, san: string): LearnDrillState {
 }
 
 describe('the learn drill state', () => {
-  it('holds a wrong move for the flash and takes no typed move meanwhile (#381)', () => {
+  it('holds a wrong move for the flash and takes no move meanwhile (#381)', () => {
     const start = drill();
     expect(shownKey(start)).toBe(START_KEY);
     const wrong = play(start, 'e4');
@@ -59,24 +59,22 @@ describe('the learn drill state', () => {
         uci: 'e2e4',
       },
     });
-    expect(frameOf(wrong).typeable).toBe(false);
+    expect(frameOf(wrong).playable).toBe(false);
     const unflashed = { ...wrong, flash: null };
-    expect(frameOf(unflashed).typeable).toBe(true);
+    expect(frameOf(unflashed).playable).toBe(true);
     expect(frameOf(unflashed).key).toBe(START_KEY);
     expect(frameOf(unflashed).arrow).toBe('d2d4');
   });
 
-  it('takes no move from the board or the field during a wrong move’s hold (#384)', () => {
+  it('takes no move from the board during a wrong move’s hold (#384)', () => {
     const wrong = play(drill(), 'e4');
     const held = frameOf(wrong);
     expect(held.playable).toBe(false);
-    expect(held.typeable).toBe(false);
     expect(held.key).not.toBe(START_KEY);
     expect(held.asked).toBe(START_KEY);
     expect(held.toMove).toBe('white');
     const unflashed = frameOf({ ...wrong, flash: null });
     expect(unflashed.playable).toBe(true);
-    expect(unflashed.typeable).toBe(true);
   });
 
   it('flashes a right move without holding a position', () => {

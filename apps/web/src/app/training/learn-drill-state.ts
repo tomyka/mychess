@@ -199,13 +199,6 @@ export function released(s: LearnDrillState): LearnDrillState {
 export const advanced = (s: LearnDrillState): LearnDrillState =>
   s.session === null ? s : { ...s, session: advanceLearn(s.session) };
 
-/**
- * The state a move answers: with the opponent's move that still slides in
- * counted as played, since the position on the board is already after it.
- */
-export const answering = (s: LearnDrillState): LearnDrillState =>
-  opponentMoving(s) ? advanced(s) : s;
-
 /** The new moves the plan teaches, and how many of them are learned. */
 export function learnCounts(s: LearnDrillState): {
   readonly done: number;
@@ -222,7 +215,7 @@ export function learnCounts(s: LearnDrillState): {
 /**
  * What the drill asks: the arrow of the move asked, while the session
  * shows it (R-144, R-55). The board waits while the opponent's move slides
- * in; the move field does not (#324).
+ * in.
  */
 function askedOf(s: LearnDrillState): Asked {
   const asked = askedStep(s)?.move.uci;
@@ -231,7 +224,6 @@ function askedOf(s: LearnDrillState): Asked {
     chapterId: s.session?.line.chapterId,
     ...shownEnd(s),
     playable: asking(s),
-    typeable: asking(answering(s)),
     arrow: s.session?.arrow === true ? asked : undefined,
   };
 }

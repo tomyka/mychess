@@ -35,7 +35,7 @@ A drill runs full-screen, without the app's tabs (R-218).
 +--------------------------------------+
 |  (o) Black to move                   |  side-to-move dot + words, text-sm
 |  Your move                           |  the ask, text-lg bold
-|  [ Hint ] [ (kbd) Type ]             |  tonal buttons (accent-subtle)
+|  [ Hint ]                            |  tonal button (accent-subtle)
 |                                      |
 |  … 4. Nc3 dxe4 5. Nxe4 Bf5 6. Ng3    |  line so far, text-sm, wraps;
 |  Bg6 7. h4 h6 8. Nf3 Nd7 9. h5       |  last six full moves, from a
@@ -67,9 +67,10 @@ A drill runs full-screen, without the app's tabs (R-218).
   No mode word before it: the title says what the session is.
 - **Progress** is Today's track: 6px, `rounded-pill`, `border` track,
   `accent` fill, with the gutters on a phone.
-- **Typed move.** Below `lg` the move field waits behind the **Type** button
-  (keyboard icon and the word), so it neither takes the panel's room nor
-  opens the phone keyboard over the board (see Keyboard below).
+- **No typed move (R-279, owner 2026-12-01, #428).** Moves are played on
+  the board only (drag, click-click, tap-tap); the panel has no move field
+  and no Type button at any width. A pawn's move to the last rank still
+  opens the promotion choice in the panel.
 - **Line so far.** On a phone it wraps (no sideways scroll) and keeps the
   last six full moves; when earlier moves exist it starts "…" and a move
   number, never mid-move. The whole line is in the accessible text.
@@ -87,8 +88,8 @@ A drill runs full-screen, without the app's tabs (R-218).
 |   |                                      |  | [=========---------------] |   |  6px track
 |   |            B O A R D                 |  | (o) Black to move          |   |
 |   |     largest square that fits:        |  | Your move                  |   |  text-lg bold
-|   |     min(100dvh - 4rem, 50rem,        |  | [ Type a move       ][->]  |   |  field always shown
-|   |         100vw - panel - 6rem)        |  | [ Hint ]                   |   |  tonal
+|   |     min(100dvh - 4rem, 50rem,        |  | [ Hint ]                   |   |  tonal
+|   |         100vw - panel - 6rem)        |  |                            |   |
 |   |     = 736px at 1280 x 800            |  |                            |   |
 |   |     = 800px at 1440 x 900            |  | 1.   e4     c6             |   |  move list, columns
 |   |                                      |  | 2.   d4     d5             |   |  2.5rem 5rem 5rem,
@@ -131,7 +132,7 @@ lower half of the screen was empty; stacked, it is 880px.
 |  +--------------------------------------------+  |
 |  | ( ) White to move                          |  |  the card: panel and
 |  | Your move                                  |  |  bottom bar, as wide
-|  | [ Type a move           ][>]  [Hint]       |  |  as the board; the
+|  | [Hint]                                     |  |  as the board; the
 |  | 12. Na3  Bf5 ...                           |  |  panel takes what is
 |  | [ End session ]                            |  |  left (about 15rem)
 |  +--------------------------------------------+  |  and scrolls inside
@@ -155,13 +156,13 @@ lower half of the screen was empty; stacked, it is 880px.
   a white disc (`side-white`) ringed `side-black` (#141a26), Black a
   `side-black` disc ringed `side-ring` (#cfd5df). The words carry the
   meaning; the dot never inverts with the theme.
-- **Hint and Type** are tonal buttons (`TONAL_BUTTON`: `accent-subtle`
-  fill, `accent` text, 44px). A used or unavailable Hint is visibly
+- **Hint** is a tonal button (`TONAL_BUTTON`: `accent-subtle` fill,
+  `accent` text, 44px). A used or unavailable Hint is visibly
   disabled: 50% opacity and `cursor-not-allowed`, not only `aria-disabled`.
 - **Repeat (R-78):** "Once more: you missed this move earlier." is a
   `due-subtle` / `due` pill in place of the plain prompt.
 - **Coach note (R-174)** keeps its own card (`CoachNoteCard`, as on the
-  repertoire page) and holds the drill: the move field and Hint go, Next
+  repertoire page) and holds the drill: Hint goes, Next
   (primary) joins End session in the bottom bar.
 - **Two-answers notice (R-54):** a soft card, `accent-subtle`, `rounded-card`,
   `text-sm`. The sync banner stays as in Error case 2.
@@ -341,21 +342,12 @@ Two cases, both in the panel, never over the board:
 - The board is one tab stop. Inside it the arrow keys move a cursor
   (`board-focus` outline, inset so it stays inside the square), Enter or
   Space picks up the piece and again drops it, Escape cancels.
-- A move can also be typed: a text field in the panel takes SAN or
-  coordinates (`Nf3`, `g1f3`). It is the fastest path for keyboard users
-  and the fallback for screen readers.
-  - At `lg` and up (and on a `tall` portrait tablet) the field is always
-    shown, above Hint.
-  - Below `lg` it waits behind the **Type** button (tonal, keyboard icon and
-    the word, `aria-expanded`), next to Hint and in the tab order after the
-    board. Type is a toggle: pressing it shows the field in place, above
-    the buttons, and moves focus into it; pressing it again closes the
-    field. The field also closes after a move is taken, or on Escape, and
-    focus returns to the Type button.
+- There is no typed-move field (R-279, owner 2026-12-01, #428): the board's
+  keyboard cursor is the keyboard and screen-reader path. (The repertoire
+  page's Edit mode keeps its field, R-240.)
 - Each square has an accessible name ("e4, white knight"); the side to move
   and each result are announced through the live region.
-- Focus never jumps after a move: it stays on the board (or, for a typed
-  move on a phone, goes back to Type as above). It moves only for the
+- Focus never jumps after a move: it stays on the board. It moves only for the
   Error and Done states, to their heading.
 - Tab follows the screen at both widths: the back button, the board, then
   every panel button and "End session", in visual order.

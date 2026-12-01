@@ -24,7 +24,6 @@ function asked(overrides: Partial<Asked> = {}): Asked {
     arrow: 'e2e4',
     hint: 'e2e4',
     playable: true,
-    typeable: true,
     ...overrides,
   };
 }
@@ -62,7 +61,6 @@ describe('the drill frame', () => {
       flash,
       revision: 2,
       playable: true,
-      typeable: true,
       toMove: 'white',
     });
   });
@@ -76,11 +74,10 @@ describe('the drill frame', () => {
     expect(frame.last).toBe('d2d4');
   });
 
-  it('keeps what the drill says of playing and typing when nothing is held', () => {
-    const sliding = asked({ playable: false, typeable: true });
+  it('keeps what the drill says of playing when nothing is held', () => {
+    const sliding = asked({ playable: false });
     const frame = drillFrame(sliding, { flash: null, revision: 0 });
     expect(frame.playable).toBe(false);
-    expect(frame.typeable).toBe(true);
     const wrongUnheld: Flash = { square: 'a3', kind: 'wrong' };
     const flashed = drillFrame(asked(), { flash: wrongUnheld, revision: 1 });
     expect(flashed.key).toBe(START_KEY);
@@ -95,7 +92,6 @@ describe('the drill frame', () => {
     expect(frame.arrow).toBeUndefined();
     expect(frame.hint).toBeUndefined();
     expect(frame.playable).toBe(false);
-    expect(frame.typeable).toBe(false);
     expect(frame.flash).toBe(flash);
     // The asked position and its side stay: the moves taken after are its.
     expect(frame.asked).toBe(START_KEY);

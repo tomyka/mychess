@@ -162,7 +162,7 @@ describe('LineSoFar', () => {
     height.mockReturnValue(320);
     rerender(<Line moves={LINE} />);
     expect(box?.scrollTop).toBe(320);
-    // scrollIntoView would scroll the panel too, and hide the move field.
+    // scrollIntoView would scroll the panel too, and hide the tools.
     expect(seen).toEqual([]);
   });
 

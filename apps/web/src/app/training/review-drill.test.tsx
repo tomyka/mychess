@@ -3,6 +3,7 @@ import type { Config } from '@lichess-org/chessground/config';
 import type { Key } from '@lichess-org/chessground/types';
 import {
   fenOf,
+  findLegalMove,
   legalMoves,
   moveKey,
   playerKeys,
@@ -23,6 +24,7 @@ import {
   TAIMANOV,
 } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
+import { isKey } from '../board/squares';
 import type { TrainingData } from '../../lib/training-data';
 import { dayOf } from '../../lib/training-day';
 import type { FrameParts } from './drill';
@@ -31,7 +33,6 @@ import { TrainingFrame } from './training-frame';
 import { FEEDBACK_MS, type DrillClock } from './drill-input';
 
 const T = MESSAGES.training;
-const MOVE_INPUT = MESSAGES.board.moveInput.label;
 const NOW = new Date('2026-10-25T08:00:00Z');
 const DAY = 86_400_000;
 const LONDON_ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
@@ -194,13 +195,20 @@ function renderDrill(
   );
 }
 
-/** Types `move` into the move field and submits it. */
-function type(move: string): void {
-  const field = screen.getByLabelText(MOVE_INPUT);
-  fireEvent.change(field, { target: { value: move } });
-  const form = field.closest('form');
-  if (form === null) throw new Error('the move field sits in a form');
-  fireEvent.submit(form);
+/** Drags a piece from `orig` to `dest`: the only way a move is played (#428). */
+function dragFrom(orig: Key, dest: Key): void {
+  act(() => {
+    ground.handlers.after?.(orig, dest);
+  });
+}
+
+/** Plays `san` on the board, in the position the board shows. */
+function drag(san: string): void {
+  const fen = lastWith('fen');
+  const move = fen === undefined ? null : findLegalMove(positionKey(fen), san);
+  if (move === null || !isKey(move.orig) || !isKey(move.dest))
+    throw new Error(`${san} is not a move on the board`);
+  dragFrom(move.orig, move.dest);
 }
 
 /** Lets `ms` of the drill's timers run. */
@@ -241,7 +249,7 @@ describe('the review drill', () => {
 
   it('records a right move as a pass once, says so, then goes on', () => {
     renderDrill();
-    type('d4');
+    drag('d4');
     expect(recorded).toEqual([
       {
         resultId: '00000000-0000-4000-8000-000000000001',
@@ -260,7 +268,7 @@ describe('the review drill', () => {
 
   it('plays the opponent’s reply first on a chained item, the board locked meanwhile', () => {
     renderDrill();
-    type('d4');
+    drag('d4');
     wait(FEEDBACK_MS);
     expect(lastWith('fen')).toBe(fenOf(afterD5));
     expect(lastWith('lastMove')).toEqual(['d7', 'd5']);
@@ -269,52 +277,33 @@ describe('the review drill', () => {
     wait(150);
     expect(lastWith('movable')?.dests?.size ?? 0).toBeGreaterThan(0);
     expect(panel()).toContain('1. d4 d5');
-    type('Bf4');
+    drag('Bf4');
     expect(kinds()).toEqual(['pass', 'pass']);
   });
 
-  it('takes a move typed while the reply still slides in (#324)', () => {
+  it('refuses a move played during the correct flash, before the next card shows', () => {
     renderDrill();
-    type('d4');
-    wait(FEEDBACK_MS);
-    // The position is the player's already; only the board waits.
-    type('Bf4');
-    expect(kinds()).toEqual(['pass', 'pass']);
-    expect(panel()).toContain(T.review.correct);
-    expect(screen.getByLabelText<HTMLInputElement>(MOVE_INPUT).value).toBe('');
-    wait(150);
-    wait(FEEDBACK_MS);
-    expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();
-  });
-
-  it('refuses a move typed during the correct flash, before the next card shows', () => {
-    renderDrill();
-    type('d4');
-    type('Bf4');
+    drag('d4');
+    // Bf4, before the reply: the board shows Black to move.
+    dragFrom('c1', 'f4');
     expect(kinds()).toEqual(['pass']);
-    expect(screen.getByLabelText<HTMLInputElement>(MOVE_INPUT).value).toBe(
-      'Bf4',
-    );
     expect(panel()).toContain(T.review.correct);
   });
 
-  it('grades a wrong move typed during the reply’s slide as a lapse', () => {
+  it('refuses a move played while the reply still slides in', () => {
     renderDrill();
-    type('d4');
+    drag('d4');
     wait(FEEDBACK_MS);
-    type('c4');
-    wait(FEEDBACK_MS);
-    expect(kinds()).toEqual(['pass', 'lapse']);
-    expect(arrows()).toEqual(['c1f4']);
+    drag('c4');
+    expect(kinds()).toEqual(['pass']);
     wait(150);
-    type('Bf4');
-    expect(kinds()).toEqual(['pass', 'lapse']);
-    expect(panel()).toContain(T.review.correct);
+    drag('Bf4');
+    expect(kinds()).toEqual(['pass', 'pass']);
   });
 
   it('records a wrong move as a lapse, holds it for its flash, then shows the arrow, and the right move then goes on without a second record (#381)', () => {
     renderDrill();
-    type('e4');
+    drag('e4');
     expect(kinds()).toEqual(['lapse']);
     expect(panel()).toContain(T.review.lapse);
     // The wrong move stays on the board for the flash, no arrow yet (#381).
@@ -324,16 +313,17 @@ describe('the review drill', () => {
     // The panel names the side asked, not the held board's (#381).
     expect(panel()).toContain(T.drill.toMove.white);
     expect(panel()).not.toContain(T.drill.toMove.black);
-    type('d4');
+    // d4, the asked move, while the held wrong move shows Black to move.
+    dragFrom('d2', 'd4');
     expect(panel()).not.toContain(T.review.correct);
     wait(FEEDBACK_MS - 1);
     expect(lastWith('fen')).toBe(fenOf(AFTER_E4));
     wait(1);
     expect(arrows()).toEqual(['d2d4']);
     expect(lastWith('fen')).toBe(fenOf(START_KEY));
-    type('Nf3');
+    drag('Nf3');
     wait(FEEDBACK_MS);
-    type('d4');
+    drag('d4');
     expect(kinds()).toEqual(['lapse']);
     expect(panel()).toContain(T.review.correct);
     wait(FEEDBACK_MS);
@@ -383,11 +373,14 @@ describe('the review drill', () => {
     expect(document.activeElement).toBe(board);
   });
 
-  it('says a typed move that is not legal, and records nothing', () => {
+  it('has no typed-move field and no Type button: moves are played on the board (#428)', () => {
     renderDrill();
-    type('Ke5');
-    expect(panel()).toContain(MESSAGES.board.moveInput.unknown);
-    expect(recorded).toEqual([]);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByLabelText(MESSAGES.board.moveInput.label)).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: MESSAGES.board.moveInput.type }),
+    ).toBeNull();
+    expect(panel()).toContain(T.review.prompt);
   });
 
   it('records a hint once and highlights the piece to move; a wrong move after it shows the arrow', () => {
@@ -402,7 +395,7 @@ describe('the review drill', () => {
         .getAttribute('aria-disabled'),
     ).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: T.review.hint }));
-    type('e4');
+    drag('e4');
     wait(FEEDBACK_MS);
     expect(arrows()).toEqual(['d2d4']);
     expect(kinds()).toEqual(['hint']);
@@ -448,7 +441,7 @@ describe('the review drill', () => {
 
     it('names each other repertoire and its move once, in one sentence, after the answer, scoped or not', () => {
       renderDrill(twoOthers());
-      type('d4');
+      drag('d4');
       const notice = screen.getByRole('note');
       expect(
         Array.from(notice.querySelectorAll('p'), (p) => p.textContent),
@@ -459,7 +452,7 @@ describe('the review drill', () => {
 
     it('holds a right answer until Next, so the notice can be read', () => {
       renderDrill(twoOthers());
-      type('d4');
+      drag('d4');
       wait(2000);
       expect(screen.getByRole('note')).toBeDefined();
       const button = next();
@@ -472,7 +465,7 @@ describe('the review drill', () => {
 
     it('shows with the arrow after a wrong answer', () => {
       renderDrill(twoOthers());
-      type('e4');
+      drag('e4');
       wait(FEEDBACK_MS);
       expect(arrows()).toEqual(['d2d4']);
       expect(screen.getByRole('note').textContent).toContain(
@@ -488,7 +481,7 @@ describe('the review drill', () => {
 
   it('ends the session at any time, the results already recorded', () => {
     renderDrill();
-    type('d4');
+    drag('d4');
     const end = screen.getByRole('link', { name: T.drill.end });
     expect(end.getAttribute('href')).toBe('/repertoires/x');
     expect(kinds()).toEqual(['pass']);
@@ -496,10 +489,10 @@ describe('the review drill', () => {
 
   it('shows the done summary with the session’s counts and the graded progress', () => {
     renderDrill();
-    type('d4');
+    drag('d4');
     wait(FEEDBACK_MS);
     wait(150);
-    type('Bf4');
+    drag('Bf4');
     wait(FEEDBACK_MS);
     expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();
     expect(screen.getByRole('main').dataset['finished']).toBe('yes');
@@ -529,29 +522,29 @@ describe('the review drill', () => {
 
   it('asks a lapsed move again at the end of the session, repeats on top of the count, until today is done (#319, R-78, R-223)', () => {
     renderDrill();
-    type('e4');
+    drag('e4');
     wait(FEEDBACK_MS);
     // The repeat comes on top of the session's two moves (R-223): the
     // lapsed move owes it, so it is not finished.
     expect(counter()).toBe('0 / 2');
-    type('d4');
+    drag('d4');
     wait(FEEDBACK_MS);
     expect(counter()).toBe('0 / 2');
     wait(150);
-    type('Bf4');
+    drag('Bf4');
     expect(counter()).toBe('1 / 2');
     wait(FEEDBACK_MS);
     expect(panel()).toContain(T.review.again);
     expect(lastWith('fen')).toBe(fenOf(START_KEY));
     expect(screen.queryByRole('heading', { name: T.done.title })).toBeNull();
-    type('d4');
+    drag('d4');
     expect(kinds()).toEqual(['lapse', 'pass', 'pass']);
     // A move in its learning steps comes back once more: 1 min, then
     // 10 min (R-78); still owed, it is not finished (R-223).
     expect(counter()).toBe('1 / 2');
     wait(FEEDBACK_MS);
     expect(panel()).toContain(T.review.again);
-    type('d4');
+    drag('d4');
     wait(FEEDBACK_MS);
     expect(kinds()).toEqual(['lapse', 'pass', 'pass', 'pass']);
     expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();
@@ -568,7 +561,7 @@ describe('the review drill', () => {
 
   it('starts its session by the clock, not the snapshot: a page loaded yesterday still repeats a lapse today (R-78)', () => {
     renderDrill(data({ now: new Date(NOW.getTime() - DAY) }));
-    type('e4');
+    drag('e4');
     // Today's day end: the lapse's 1-minute step falls in it, so the move
     // owes a repeat and is not finished (R-223).
     expect(counter()).toBe('0 / 2');
@@ -598,14 +591,14 @@ describe('the review drill', () => {
     /** The repertoire holds one White move in each position: the first. */
     const moves = () => legalMoves(positionKey(lastWith('fen') ?? ''));
     const [right, wrong] = moves();
-    type(wrong?.san ?? 'no move');
+    drag(wrong?.san ?? 'no move');
     wait(FEEDBACK_MS);
-    type(right?.san ?? 'no move');
+    drag(right?.san ?? 'no move');
     wait(FEEDBACK_MS);
     wait(150);
     // Inside the step: the next due move.
     expect(panel()).toContain(T.review.prompt);
-    type(moves()[0]?.san ?? 'no move');
+    drag(moves()[0]?.san ?? 'no move');
     clock.at = new Date(NOW.getTime() + 2 * 60_000);
     wait(FEEDBACK_MS);
     wait(150);
@@ -641,7 +634,7 @@ describe('the review drill', () => {
     for (let i = 0; i < 10; i++) {
       // The repertoire holds one White move in each position.
       const [move] = legalMoves(positionKey(lastWith('fen') ?? ''));
-      type(move?.san ?? 'no move');
+      drag(move?.san ?? 'no move');
       wait(FEEDBACK_MS);
       wait(150);
     }
@@ -696,7 +689,7 @@ describe('the review drill on a promotion', () => {
     const before = ground.sets.length;
     fireEvent.click(screen.getByRole('button', { name: P.cancel }));
     expect(recorded).toEqual([]);
-    expect(screen.getByLabelText(MOVE_INPUT)).toBeDefined();
+    expect(screen.getByRole('button', { name: T.review.hint })).toBeDefined();
     expect(ground.sets.slice(before).some((c) => 'fen' in c)).toBe(true);
   });
 });
@@ -729,7 +722,7 @@ describe('the review drill in a Black repertoire', () => {
     expect(lastWith('lastMove')).toEqual(['e2', 'e4']);
     expect(panel()).toContain(T.drill.toMove.black);
     expect(panel()).toContain('1. e4');
-    type('c5');
+    drag('c5');
     expect(kinds()).toEqual(['pass']);
     expect(panel()).toContain('1. e4 c5');
   });
@@ -795,7 +788,7 @@ describe('the review drill and coach notes (#322, R-174)', () => {
     expect(panel()).toContain(T.review.prompt);
     expect(note()).toBeNull();
     expect(next()).toBeNull();
-    type('d4');
+    drag('d4');
     expect(kinds()).toEqual(['pass']);
     expect(note()).toContain('Take the centre first.');
     // The drill does not move on while the note is there to read.
@@ -809,7 +802,7 @@ describe('the review drill and coach notes (#322, R-174)', () => {
     // 2. Bf4 has no note: the next card shows none, and goes on by itself.
     expect(panel()).toContain('1. d4 d5');
     expect(note()).toBeNull();
-    type('Bf4');
+    drag('Bf4');
     expect(next()).toBeNull();
     wait(FEEDBACK_MS);
     expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();
@@ -817,7 +810,7 @@ describe('the review drill and coach notes (#322, R-174)', () => {
 
   it('puts Next held by a note in the bottom bar before End session, focused (ux sign-off)', () => {
     renderDrill(noted('assigned'));
-    type('d4');
+    drag('d4');
     const button = next();
     if (button === null) throw new Error('a Next button');
     // In the thumb zone, not under the card below the fold on a phone.
@@ -834,37 +827,34 @@ describe('the review drill and coach notes (#322, R-174)', () => {
         (el) => el.textContent,
       ),
     ).toEqual([T.drill.next, T.drill.end]);
-    // Focus leaves the disabled move field for it.
+    // Focus moves to it.
     expect(document.activeElement).toBe(button);
   });
 
-  it('hides the move field and Hint while the note holds the drill, and shows them again after Next (ux sign-off)', () => {
+  it('hides Hint while the note holds the drill, and shows it again after Next (ux sign-off)', () => {
     renderDrill(noted('assigned'));
     const hint = () => screen.queryByRole('button', { name: T.review.hint });
-    expect(screen.queryByLabelText(MOVE_INPUT)).not.toBeNull();
     expect(hint()).not.toBeNull();
-    type('d4');
+    drag('d4');
     // Held: only the note and Next, which nothing else can be used beside.
     expect(note()).toContain('Take the centre first.');
     expect(next()).not.toBeNull();
-    expect(screen.queryByLabelText(MOVE_INPUT)).toBeNull();
     expect(hint()).toBeNull();
     const button = next();
     if (button === null) throw new Error('a Next button');
     fireEvent.click(button);
     wait(150);
-    expect(screen.queryByLabelText(MOVE_INPUT)).not.toBeNull();
     expect(hint()).not.toBeNull();
   });
 
   it('shows the note with the arrow after a lapse', () => {
     renderDrill(noted('assigned'));
-    type('e4');
+    drag('e4');
     wait(FEEDBACK_MS);
     expect(arrows()).toEqual(['d2d4']);
     // Named with the assigning coach (R-107, #338).
     expect(note()).toBe(`${byCoach('Rasa')}Take the centre first.`);
-    type('d4');
+    drag('d4');
     expect(note()).toContain('Take the centre first.');
     expect(next()).not.toBeNull();
   });
@@ -877,7 +867,7 @@ describe('the review drill and coach notes (#322, R-174)', () => {
 
   it('shows no coach note for a comment on the player’s own repertoire', () => {
     renderDrill(noted('own'));
-    type('d4');
+    drag('d4');
     expect(note()).toBeNull();
     expect(next()).toBeNull();
   });
@@ -903,7 +893,7 @@ describe('the review drill and coach notes (#322, R-174)', () => {
       ],
     });
     expect(note()).toBeNull();
-    type('d4');
+    drag('d4');
     expect(note()).toBe(`${byCoach('Ona')}A${byCoach('Jonas')}B`);
     expect(next()).not.toBeNull();
   });
