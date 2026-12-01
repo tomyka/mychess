@@ -17,6 +17,11 @@ import {
 import { NextIntlClientProvider } from 'next-intl';
 import type { JSX, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  allChapters,
+  chapterRows,
+  openChapter,
+} from '../../../test/chapter-list';
 import { outOfOrder } from '../../../test/dom-order';
 import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
@@ -115,12 +120,21 @@ function View({
   );
 }
 
-function renderView(options: ViewOptions = {}): void {
+/**
+ * Renders the view, then opens its first chapter, as most tests are about
+ * a chapter; `onList` leaves it on the chapter list it opens on.
+ */
+function renderView(
+  options: ViewOptions = {},
+  { onList = false }: { readonly onList?: boolean } = {},
+): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <View {...options} />
     </NextIntlClientProvider>,
   );
+  const graph = options.graph ?? graphOf(LONDON);
+  if (!onList && graph.chapters.length > 0) openChapter();
 }
 
 const forward = () => {
@@ -223,8 +237,8 @@ describe('RepertoireShell', () => {
       expect(node.getAttribute('class') ?? '').not.toMatch(/(^|\s)lg:order-/);
   });
 
-  it('keeps one row above the board: the summary is first in the panel’s scroller, before the changes and the chapter line (sign-off)', () => {
-    renderView();
+  it('keeps one row above the board: the summary is first in the panel’s scroller, before the changes and the chapter list (sign-off)', () => {
+    renderView({}, { onList: true });
     const summary = screen.getByText('Baltieji · 2 skyriai');
     const scroller = document.querySelector('[data-panel-scroller]');
     expect(scroller?.firstElementChild).toBe(summary);
@@ -233,7 +247,7 @@ describe('RepertoireShell', () => {
         screen.getByRole('application'),
         summary,
         screen.getByText(CHANGES),
-        screen.getByRole('button', { expanded: false }),
+        screen.getByRole('list', { name: r.chapters.title }),
       ]),
     ).toEqual([]);
   });
@@ -389,8 +403,94 @@ describe('RepertoireShell', () => {
   });
 });
 
+/** A player who trains it, chapter 1 learned 40% with 4 due. */
+const TRAINS_C1 = pageTraining({}, undefined, {
+  c1: {
+    counts: { notStarted: 2, skipped: 0, due: 4, learned: 4 },
+    mastered: false,
+  },
+});
+
+describe('the panel on the chapter list (R-275)', () => {
+  it('opens on the summary, the changes and every chapter, with no moves', () => {
+    renderView({}, { onList: true });
+    expect(chapterRows()).toHaveLength(2);
+    expect(document.querySelector('[data-moves]')).toBeNull();
+    expect(screen.queryByRole('button', { name: r.chapters.all })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+  });
+
+  it('shows no steps and no intro strip, and the board takes no move', () => {
+    renderView({}, { onList: true });
+    expect(screen.queryByRole('button', { name: r.nav.forward })).toBeNull();
+    expect(screen.queryByRole('region', { name: r.panel.intro })).toBeNull();
+    // No piece has a square to go to, so the board takes no move.
+    expect(ground.created.at(-1)?.movable?.dests?.size).toBe(0);
+  });
+
+  it('shows each chapter’s progress to a player who trains it', () => {
+    renderView({ training: TRAINS_C1 }, { onList: true });
+    expect(
+      within(chapterRows()[0] ?? document.body).getByText(
+        '40% learned · 4 due',
+      ),
+    ).toBeDefined();
+  });
+
+  it('opens a chapter: All chapters, its title and progress, then its moves; focus lands on the title', () => {
+    renderView({ training: TRAINS_C1 }, { onList: true });
+    openChapter(0);
+    const heading = screen.getByRole('heading', { level: 2 });
+    expect(heading.textContent).toMatch(/^Ch 1\/2 · /u);
+    expect(document.activeElement).toBe(heading);
+    const moves = document.querySelector('[data-moves]');
+    if (moves === null) throw new Error('no move list');
+    expect(
+      outOfOrder([
+        screen.getByText(CHANGES),
+        screen.getByRole('button', { name: r.chapters.all }),
+        heading,
+        screen.getByText('40% learned · 4 due'),
+        moves,
+      ]),
+    ).toEqual([]);
+    expect(screen.queryByRole('list', { name: r.chapters.title })).toBeNull();
+  });
+
+  it('returns to the list on All chapters, focus on the row of the chapter it left', () => {
+    renderView({}, { onList: true });
+    openChapter(1);
+    forward();
+    allChapters();
+    expect(document.querySelector('[data-moves]')).toBeNull();
+    expect(document.activeElement).toBe(chapterRows()[1]);
+    openChapter(1);
+    // The chapter opens at its root again.
+    expect(screen.getByRole('button', { name: r.nav.back })).toHaveProperty(
+      'disabled',
+      true,
+    );
+  });
+
+  it('marks no row current on the first load, only the chapter left once back', () => {
+    renderView({}, { onList: true });
+    for (const row of chapterRows())
+      expect(row.getAttribute('aria-current')).toBeNull();
+    openChapter(1);
+    allChapters();
+    expect(
+      chapterRows().map((row) => row.getAttribute('aria-current')),
+    ).toEqual([null, 'true']);
+  });
+
+  it('leaves focus alone when the page opens', () => {
+    renderView({}, { onList: true });
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
 describe('the panel', () => {
-  it('shows the strip, then the summary line, the changes, the chapters, the moves and the move’s notes in that order', () => {
+  it('shows the strip, then the summary line, the changes, the chapter’s heading, the moves and the move’s notes in that order', () => {
     renderView();
     forward();
     expect(
@@ -398,7 +498,7 @@ describe('the panel', () => {
         screen.getByRole('region', { name: NOTE_LABEL }),
         screen.getByText('Baltieji · 2 skyriai'),
         screen.getByText(CHANGES),
-        screen.getByRole('button', { expanded: false }),
+        screen.getByRole('heading', { level: 2 }),
         firstMove(),
         screen.getByText('Pastaba apie d4'),
       ]),

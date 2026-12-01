@@ -41,7 +41,10 @@ export interface RepertoireScreenProps {
   readonly notes: Readonly<Record<string, string>>;
   /** What titles the chapters (decision 17, R-158). */
   readonly names: ChapterNames;
-  /** The chapter to open on; null or unknown opens the first. */
+  /**
+   * The chapter to open, in the chapter view (a link from an import); null
+   * or unknown opens the chapter list (R-275).
+   */
   readonly chapterId?: string | null;
   /** Every coach's notes on it, read-only (R-107). */
   readonly coachNotes: readonly OwnerCoachNote[];

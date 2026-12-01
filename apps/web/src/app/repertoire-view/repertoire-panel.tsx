@@ -1,13 +1,22 @@
 'use client';
 
-import { chapterOf, type Chapter } from '@mychess/chess';
-import type { JSX, ReactNode } from 'react';
+import { chapterOf, type Chapter, type Standing } from '@mychess/chess';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type JSX,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import type { ChapterNames } from '../../lib/chapter-label';
+import { ChapterHeading } from './chapter-heading';
 import { ChapterList, type ChapterBuilder } from './chapter-list';
 import type { CommentEditor } from './comment';
 import { MoveList, type MoveListProps } from './move-list';
 import type { RepertoireTraining } from '../../server/training';
 import { PositionBody, PositionEdit } from './position-body';
+import type { ScreenView } from './screen-state';
 import { TrainHere } from './train-here';
 import type { RepertoireView } from './view';
 
@@ -123,10 +132,53 @@ const MOVES_BOX =
   'lg:min-h-40 lg:flex-1 lg:overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--color-border)_transparent]';
 
 /**
+ * Where focus goes when the panel changes view (WCAG 2.4.3): opening a
+ * chapter lands on its heading, or on the empty state once the last
+ * chapter went (R-111); "All chapters" on the row of the chapter just
+ * left. Not on the page's first render, which keeps focus where the
+ * browser put it.
+ */
+function useViewFocus(view: ScreenView) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const empty = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const shown = useRef(view);
+  useEffect(() => {
+    if (shown.current === view) return;
+    shown.current = view;
+    if (view === 'chapter') (heading.current ?? empty.current)?.focus();
+    else
+      list.current
+        ?.querySelector<HTMLElement>('button[aria-current="true"]')
+        ?.focus();
+  }, [view]);
+  return { heading, empty, list };
+}
+
+/**
+ * Whether a chapter has been open on this page: until then the list marks
+ * no row current (the first load names none), after it the chapter left.
+ */
+function useChapterOpened(view: ScreenView): boolean {
+  const [opened, setOpened] = useState(view === 'chapter');
+  // Set while rendering, so the list's first render after a chapter has it.
+  if (view === 'chapter' && !opened) setOpened(true);
+  return opened;
+}
+
+/** Each chapter's standing while a player who trains it browses (R-225). */
+const standingsOf = (
+  state: RepertoireView['state'],
+  content: PanelContent,
+): Readonly<Record<string, Standing>> | undefined =>
+  state.mode === 'browse' ? content.training?.chapters : undefined;
+
+/**
  * What scrolls in the panel (the frame's scroller): the view's summary
- * line and any changes since the last visit, the chapter line, in builder
- * mode the intro or the comment field, the moves, then Train here and the
- * move's notes. While browsing the comment strip
+ * line and any changes since the last visit, then the chapter list
+ * (R-275), or the open chapter: "All chapters", its title and progress, in
+ * builder mode the intro or the comment field, the moves, then Train here
+ * and the move's notes. While browsing a chapter the comment strip
  * shows the intro and the comment just above this scroller, at every
  * width. The DOM order is the visual order, so Tab follows what the eye
  * sees (WCAG 2.4.3).
@@ -137,32 +189,79 @@ export function RepertoirePanel({
   content,
 }: RepertoirePanelProps): JSX.Element {
   const { state, dispatch } = view;
-  const chapter =
-    state.chapterId === null
-      ? undefined
-      : chapterOf(state.graph, state.chapterId);
+  const focus = useViewFocus(state.view);
+  const opened = useChapterOpened(state.view);
   return (
     <>
       {content.summary?.line}
       {content.summary?.changes}
-      <ChapterList
-        chapters={state.graph.chapters}
-        chapterId={state.chapterId}
-        names={names}
-        onSelect={(chapterId) => {
-          dispatch({ type: 'chapter', chapterId });
-        }}
-        builder={content.chapterBuilder}
-        standings={
-          state.mode === 'browse' ? content.training?.chapters : undefined
-        }
-      />
-      {chapter === undefined ? (
-        // No chapter: the view's empty state.
-        content.empty
+      {state.view === 'list' ? (
+        <ChapterList
+          chapters={state.graph.chapters}
+          chapterId={opened ? state.chapterId : null}
+          names={names}
+          onSelect={(chapterId) => {
+            dispatch({ type: 'chapter', chapterId });
+          }}
+          builder={content.chapterBuilder}
+          standings={standingsOf(state, content)}
+          listRef={focus.list}
+        />
       ) : (
-        <ChapterBody chapter={chapter} view={view} content={content} />
+        <OpenChapter
+          view={view}
+          names={names}
+          content={content}
+          headingRef={focus.heading}
+          emptyRef={focus.empty}
+        />
       )}
+    </>
+  );
+}
+
+/**
+ * The chapter view: its heading over its body, or the view's empty state
+ * in a repertoire without chapters (R-111).
+ */
+function OpenChapter({
+  view,
+  names,
+  content,
+  headingRef,
+  emptyRef,
+}: {
+  readonly view: RepertoireView;
+  readonly names: ChapterNames;
+  readonly content: PanelContent;
+  readonly headingRef: Ref<HTMLHeadingElement>;
+  /** Where focus lands once the last chapter went. */
+  readonly emptyRef: Ref<HTMLDivElement>;
+}): ReactNode {
+  const { state, dispatch } = view;
+  const chapter =
+    state.chapterId === null
+      ? undefined
+      : chapterOf(state.graph, state.chapterId);
+  if (chapter === undefined)
+    return (
+      <div ref={emptyRef} tabIndex={-1} className="focus:outline-none">
+        {content.empty}
+      </div>
+    );
+  return (
+    <>
+      <ChapterHeading
+        chapters={state.graph.chapters}
+        chapter={chapter}
+        names={names}
+        standing={standingsOf(state, content)?.[chapter.id]}
+        onAll={() => {
+          dispatch({ type: 'chapters' });
+        }}
+        headingRef={headingRef}
+      />
+      <ChapterBody chapter={chapter} view={view} content={content} />
     </>
   );
 }

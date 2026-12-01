@@ -35,13 +35,15 @@ export function BoardRow({
         onCancel={play.cancel}
       />
     );
-  const steps = <Steps state={state} dispatch={dispatch} />;
+  // The chapter list has no line to step through and takes no move (R-275).
+  const inChapter = state.view === 'chapter';
+  const steps = inChapter ? <Steps state={state} dispatch={dispatch} /> : null;
   // R-240: the typed move is for building; browsing has the steps, after
   // where the board is on a desktop (R-263).
-  if (state.mode !== 'build')
+  if (state.mode !== 'build' || !inChapter)
     return (
       <div className="flex items-center justify-end gap-2">
-        {state.chapterId === null ? null : (
+        {state.chapterId === null || !inChapter ? null : (
           <BarPosition
             graph={state.graph}
             chapterId={state.chapterId}

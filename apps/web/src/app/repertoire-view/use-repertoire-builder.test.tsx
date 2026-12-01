@@ -81,7 +81,10 @@ function renderBuilder(
   };
 }
 
-/** The builder in builder mode, on `graph`'s first chapter after `steps` moves. */
+/**
+ * The builder in builder mode, with `graph`'s first chapter opened from
+ * the list (R-275), after `steps` moves.
+ */
 function building(
   save: BuilderSave,
   steps = 0,
@@ -91,6 +94,11 @@ function building(
   act(() => {
     builder().setBuilding(true);
   });
+  const first = graph.chapters[0];
+  if (first !== undefined)
+    act(() => {
+      builder().view.dispatch({ type: 'chapter', chapterId: first.id });
+    });
   for (let i = 0; i < steps; i += 1)
     act(() => {
       builder().view.dispatch({ type: 'forward' });
@@ -415,6 +423,20 @@ describe('useRepertoireBuilder: the builder row', () => {
     const empty: RepertoireGraph = { side: 'white', chapters: [], moves: [] };
     renderBuilder(vi.fn<BuilderSave>(), empty);
     expect(screen.queryByRole('button', { name: b.draw })).toBeNull();
+  });
+
+  it('has no row on the chapter list, only in an open chapter (R-275)', () => {
+    const builder = renderBuilder(vi.fn<BuilderSave>());
+    act(() => {
+      builder().setBuilding(true);
+    });
+    expect(builder().view.state.view).toBe('list');
+    expect(builder().toolbar).toBeNull();
+    expect(builder().panel.chapterBuilder).toBeDefined();
+    act(() => {
+      builder().view.dispatch({ type: 'chapter', chapterId: 'c1' });
+    });
+    expect(screen.getByRole('button', { name: b.draw })).toBeDefined();
   });
 
   it('removes the current move after the confirmation, then says so', async () => {

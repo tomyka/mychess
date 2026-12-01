@@ -40,12 +40,13 @@ export interface ScreenBoard {
 const NO_DESTS: ReadonlyMap<Key, readonly Key[]> = new Map();
 
 /**
- * Whether the board takes a move: never while saving or in draw mode; in
- * builder mode not once the repertoire changed elsewhere; and without a
- * chapter only in builder mode, where the first move starts one (R-111).
+ * Whether the board takes a move: never on the chapter list (R-275), while
+ * saving or in draw mode; in builder mode not once the repertoire changed
+ * elsewhere; and without a chapter only in builder mode, where the first
+ * move starts one (R-111).
  */
 function canPlay(state: ScreenState): boolean {
-  if (state.saving || state.drawMode) return false;
+  if (state.view === 'list' || state.saving || state.drawMode) return false;
   const building = state.mode === 'build';
   if (building && state.stale) return false;
   return state.chapterId !== null || building;

@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
+import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
 import {
@@ -49,57 +50,64 @@ function renderList(over: Partial<ChapterListProps> = {}) {
   return onSelect;
 }
 
-const disclosure = () =>
-  screen.getByRole('button', { name: 'Ch 2/3 · Prieš karaliaus indą' });
+/** What joins a move number to its move in a title (R-158). */
+const NBSP = ' ';
 
 const rowButtons = () =>
   within(screen.getByRole('list')).getAllByRole('button');
 
-describe('ChapterList', () => {
-  it('shows the chosen chapter as one closed line: "Ch 2/3 · <label>" (spec, Chapter line)', () => {
+describe('ChapterList (R-275)', () => {
+  it('lists every chapter by its title, always open, with no scroller of its own', () => {
     renderList();
-    expect(disclosure().getAttribute('aria-expanded')).toBe('false');
-    expect(disclosure().textContent).toBe('Ch 2/3 · Prieš karaliaus indą');
-    expect(disclosure().querySelector('.truncate')?.textContent).toBe(
-      'Ch 2/3 · Prieš karaliaus indą',
-    );
-    expect(screen.queryByRole('list')).toBeNull();
-  });
-
-  it('cuts the closed line to one line on a phone and wraps it in full on a desktop (R-256)', () => {
-    renderList();
-    const line = disclosure().querySelector('.truncate');
-    expect(line?.className.split(/\s+/u)).toEqual(
-      expect.arrayContaining(['lg:overflow-visible', 'lg:whitespace-normal']),
-    );
-  });
-
-  it('stays closed by default on a desktop too', () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query === '(min-width: 1024px)',
-    }));
-    try {
-      renderList();
-      expect(disclosure().getAttribute('aria-expanded')).toBe('false');
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('lists every chapter by its title when opened, with no scroller of its own', () => {
-    renderList();
-    fireEvent.click(disclosure());
-    expect(disclosure().getAttribute('aria-expanded')).toBe('true');
-    const rows = rowButtons();
-    expect(rows.map((row) => row.textContent)).toEqual([
+    const list = screen.getByRole('list', { name: 'Chapters' });
+    expect(rowButtons().map((row) => row.textContent)).toEqual([
       'London System',
       'Prieš karaliaus indą',
       'Chapter 3',
     ]);
+    expect(screen.queryByRole('button', { expanded: false })).toBeNull();
+    expect(list.className).not.toMatch(/max-h-|overflow-y-auto/);
+  });
+
+  it('marks the chapter it names current, tinting its whole row', () => {
+    renderList();
+    const rows = rowButtons();
     expect(rows[1]?.getAttribute('aria-current')).toBe('true');
     expect(rows[0]?.getAttribute('aria-current')).toBeNull();
+    const wrapperOf = (row: HTMLElement | undefined) =>
+      classesOf(row?.parentElement);
+    expect(wrapperOf(rows[1])).toContain('bg-sunken');
+    expect(wrapperOf(rows[0])).not.toContain('bg-sunken');
+  });
+
+  it('marks no row current without a chapter named (the first load, R-275)', () => {
+    renderList({ chapterId: null });
+    for (const row of rowButtons())
+      expect(row.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('looks tappable: a hover and press tint, dividers, and a trailing chevron while browsing (UX sign-off)', () => {
+    renderList({ standings: STANDINGS });
     const list = screen.getByRole('list');
-    expect(list.className).not.toMatch(/max-h-|overflow-y-auto/);
+    expect(classesOf(list)).toEqual(
+      expect.arrayContaining(['divide-y', 'divide-border']),
+    );
+    for (const row of rowButtons()) {
+      expect(classesOf(row)).toEqual(
+        expect.arrayContaining(['hover:bg-sunken', 'active:bg-sunken']),
+      );
+      const chevron = row.querySelector('svg');
+      expect(chevron?.getAttribute('aria-hidden')).toBe('true');
+      expect(row.lastElementChild).toBe(chevron);
+    }
+    // The title and the standing share a column that may shrink beside it.
+    const column = within(rowButtons()[0] ?? document.body).getByText(
+      'London System',
+    ).parentElement;
+    expect(classesOf(column)).toEqual(
+      expect.arrayContaining(['min-w-0', 'flex-1', 'flex-col']),
+    );
+    expect(column?.textContent).toContain('40% learned · 4 due');
   });
 
   it('tells apart chapters named after the same opening (R-158)', () => {
@@ -129,36 +137,36 @@ describe('ChapterList', () => {
         openings: {},
       },
     });
-    const trigger = screen.getByRole('button', {
-      name: 'Ch 3/3 · Caro-Kann Defense (B11, 2. Nc3)',
-    });
-    fireEvent.click(trigger);
     expect(rowButtons().map((row) => row.textContent)).toEqual([
-      'Caro-Kann Defense (B12, 3. e5)',
+      `Caro-Kann Defense (B12, 3.${NBSP}e5)`,
       'Mano',
-      'Caro-Kann Defense (B11, 2. Nc3)',
+      `Caro-Kann Defense (B11, 2.${NBSP}Nc3)`,
     ]);
   });
 
-  it('selects a chapter, closes the list and returns focus to the line', () => {
+  it('opens a chapter by its row', () => {
     const onSelect = renderList();
-    fireEvent.click(disclosure());
     fireEvent.click(screen.getByRole('button', { name: 'Chapter 3' }));
     expect(onSelect).toHaveBeenCalledWith('c3');
-    expect(screen.queryByRole('list')).toBeNull();
-    expect(document.activeElement).toBe(disclosure());
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
   it('offers no rename, delete, Learn or "I know this" while browsing', () => {
     renderList({ standings: STANDINGS });
-    fireEvent.click(disclosure());
-    expect(screen.getAllByRole('button')).toHaveLength(4);
+    expect(screen.getAllByRole('button')).toHaveLength(3);
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('hands out its list, for focus to return to a row', () => {
+    const listRef = createRef<HTMLUListElement>();
+    renderList({ listRef });
+    expect(listRef.current).toBe(screen.getByRole('list'));
   });
 
   it('shows nothing for a repertoire without chapters', () => {
     renderList({ chapters: [], chapterId: 'c1' });
     expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('list')).toBeNull();
   });
 });
 
@@ -176,7 +184,6 @@ const STANDINGS: Readonly<Record<string, Standing>> = {
 describe('ChapterList’s progress rows (R-225)', () => {
   it('shows each chapter’s standing under its title, with its due count', () => {
     renderList({ standings: STANDINGS });
-    fireEvent.click(disclosure());
     const rows = rowButtons();
     expect(
       within(rows[0] ?? document.body).getByText('40% learned · 4 due'),
@@ -191,7 +198,6 @@ describe('ChapterList’s progress rows (R-225)', () => {
 
   it('names each row by its title alone, its standing describing it', () => {
     renderList({ standings: STANDINGS });
-    fireEvent.click(disclosure());
     const london = screen.getByRole('button', { name: 'London System' });
     const described = london.getAttribute('aria-describedby') ?? '';
     expect(document.getElementById(described)?.textContent).toBe(
@@ -201,7 +207,6 @@ describe('ChapterList’s progress rows (R-225)', () => {
 
   it('shows titles alone without standings', () => {
     renderList();
-    fireEvent.click(disclosure());
     expect(screen.queryByText(/learned|Mastered|New ·/)).toBeNull();
   });
 });
@@ -219,45 +224,65 @@ function renderBuilder(over: Partial<ChapterBuilder> = {}, chapterId = 'c2') {
     ...over,
   };
   renderList({ builder, chapterId });
-  fireEvent.click(screen.getByRole('button', { name: /^Ch \d\/3 · / }));
   return builder;
 }
 
 const named = (name: string) => screen.getByRole('button', { name });
 
+/** The chapter row's edits, named by its title. */
+const editsOf = (title: string) =>
+  within(screen.getByRole('group', { name: title }));
+
 describe('ChapterList in builder mode', () => {
-  it('puts labelled Rename chapter and Delete chapter under the current chapter’s title only', () => {
+  it('tints the current chapter’s title and its edits together, with no chevron', () => {
     renderBuilder();
-    expect(screen.getAllByRole('button', { name: c.renameShort })).toHaveLength(
-      1,
-    );
-    expect(screen.getAllByRole('button', { name: c.deleteShort })).toHaveLength(
-      1,
-    );
     const current = named('Prieš karaliaus indą');
-    expect(precedes(current, named(c.renameShort))).toBe(true);
-    expect(precedes(named(c.deleteShort), named('Chapter 3'))).toBe(true);
-    expect(named(c.renameShort).textContent).toBe(c.renameShort);
+    const wrapper = current.parentElement;
+    expect(classesOf(wrapper)).toContain('bg-sunken');
+    expect(
+      wrapper?.contains(
+        editsOf('Prieš karaliaus indą').getByRole('button', {
+          name: c.renameShort,
+        }),
+      ),
+    ).toBe(true);
+    expect(current.querySelector('svg')).toBeNull();
   });
 
-  it('adds a chapter from the end of the list and closes it', () => {
+  it('puts labelled Rename chapter and Delete chapter under every chapter’s title', () => {
+    renderBuilder();
+    expect(screen.getAllByRole('button', { name: c.renameShort })).toHaveLength(
+      3,
+    );
+    expect(screen.getAllByRole('button', { name: c.deleteShort })).toHaveLength(
+      3,
+    );
+    const rename = editsOf('Chapter 3').getByRole('button', {
+      name: c.renameShort,
+    });
+    expect(precedes(named('Chapter 3'), rename)).toBe(true);
+    expect(rename.textContent).toBe(c.renameShort);
+  });
+
+  it('adds a chapter from the end of the list', () => {
     const builder = renderBuilder();
+    expect(precedes(named('Chapter 3'), named(c.add))).toBe(true);
     fireEvent.click(named(c.add));
     expect(builder.onAdd).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('list')).toBeNull();
-    expect(document.activeElement).toBe(disclosure());
   });
 
   it('renames in place, and Escape cancels back to Rename chapter', async () => {
     const builder = renderBuilder({}, 'c3');
-    fireEvent.click(named(c.renameShort));
+    const renameOf3 = () =>
+      editsOf('Chapter 3').getByRole('button', { name: c.renameShort });
+    fireEvent.click(renameOf3());
     const field = screen.getByRole<HTMLInputElement>('textbox', {
       name: c.renameLabel,
     });
     expect(field.value).toBe('Chapter 3');
     fireEvent.keyDown(field, { key: 'Escape' });
-    expect(document.activeElement).toBe(named(c.renameShort));
-    fireEvent.click(named(c.renameShort));
+    expect(document.activeElement).toBe(renameOf3());
+    fireEvent.click(renameOf3());
     fireEvent.change(screen.getByRole('textbox', { name: c.renameLabel }), {
       target: { value: 'Sistema su h3' },
     });
@@ -294,8 +319,11 @@ describe('ChapterList in builder mode', () => {
       },
       builder: { disabled: false, onAdd: vi.fn(), onRename, onDelete: vi.fn() },
     });
-    fireEvent.click(screen.getByRole('button', { name: /^Ch 1\/2 · / }));
-    fireEvent.click(named(c.renameShort));
+    fireEvent.click(
+      editsOf(`Caro-Kann Defense (B12, 3.${NBSP}e5)`).getByRole('button', {
+        name: c.renameShort,
+      }),
+    );
     const field = screen.getByRole<HTMLInputElement>('textbox', {
       name: c.renameLabel,
     });
@@ -313,7 +341,9 @@ describe('ChapterList in builder mode', () => {
         refusal: 'chapter.nameBlank',
       }),
     });
-    fireEvent.click(named(c.renameShort));
+    fireEvent.click(
+      editsOf('Chapter 3').getByRole('button', { name: c.renameShort }),
+    );
     fireEvent.click(named(c.renameSubmit));
     expect(await screen.findByText(MESSAGES.chapter.nameBlank)).toBeDefined();
     expect(
@@ -324,8 +354,10 @@ describe('ChapterList in builder mode', () => {
   });
 
   it('deletes only after an inline confirmation, Cancel focused', () => {
-    const builder = renderBuilder({}, 'c1');
-    fireEvent.click(named(c.deleteShort));
+    const builder = renderBuilder({}, 'c2');
+    const deleteOf1 = () =>
+      editsOf('London System').getByRole('button', { name: c.deleteShort });
+    fireEvent.click(deleteOf1());
     expect(
       screen.getByText(
         'Delete chapter London System? Its moves that no other chapter uses are deleted with it.',
@@ -334,19 +366,33 @@ describe('ChapterList in builder mode', () => {
     expect(document.activeElement).toBe(named(c.deleteCancel));
     fireEvent.click(named(c.deleteCancel));
     expect(builder.onDelete).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(named(c.deleteShort));
-    fireEvent.click(named(c.deleteShort));
-    fireEvent.click(named(c.deleteConfirm));
+    expect(document.activeElement).toBe(deleteOf1());
+    fireEvent.click(deleteOf1());
+    const confirmation = within(
+      screen.getByText(/^Delete chapter London System\?/u).parentElement ??
+        document.body,
+    );
+    fireEvent.click(
+      confirmation.getByRole('button', { name: c.deleteConfirm }),
+    );
     expect(builder.onDelete).toHaveBeenCalledWith('c1');
+    expect(builder.onDelete).toHaveBeenCalledTimes(1);
   });
 
   it('disables every chapter edit while saving', () => {
     renderBuilder({ disabled: true });
     expect(named(c.add)).toHaveProperty('disabled', true);
-    expect(named(c.deleteShort)).toHaveProperty('disabled', true);
-    expect(named(c.renameShort)).toHaveProperty('disabled', true);
+    for (const button of screen.getAllByRole('button', {
+      name: new RegExp(`^(${c.renameShort}|${c.deleteShort})$`, 'u'),
+    }))
+      expect(button).toHaveProperty('disabled', true);
   });
 });
+
+/** An element's classes, none for no element. */
+function classesOf(element: Element | null | undefined): string[] {
+  return (element?.getAttribute('class') ?? '').split(/\s+/u);
+}
 
 /** Whether `a` comes before `b` in the document. */
 function precedes(a: Element, b: Element): boolean {

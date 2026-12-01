@@ -1,4 +1,5 @@
 import {
+  addChapter,
   chapterChildren,
   editComment,
   moveKey,
@@ -58,6 +59,7 @@ describe('initialState', () => {
       graph: GRAPH,
       version: 4,
       chapterId: 'c1',
+      view: 'list',
       path: [],
       mode: 'browse',
       drawMode: false,
@@ -82,6 +84,24 @@ describe('initialState', () => {
     expect(second.chapterId).toBe('c2');
     expect(second.mode).toBe('browse');
     expect(currentKey(second)).toBe(START_KEY);
+  });
+
+  it('opens on the chapter list when none is named (R-275)', () => {
+    expect(initialState(GRAPH, 4).view).toBe('list');
+    expect(initialState(GRAPH, 4, null).view).toBe('list');
+  });
+
+  it('opens the named chapter in the chapter view (an import, R-275)', () => {
+    expect(initialState(GRAPH, 4, 'c2').view).toBe('chapter');
+  });
+
+  it('opens on the list for a chapter it does not have', () => {
+    expect(initialState(GRAPH, 4, 'c9').view).toBe('list');
+  });
+
+  it('shows the chapter view for a repertoire without chapters (R-111)', () => {
+    const empty = initialState({ side: 'white', chapters: [], moves: [] }, 1);
+    expect(empty.view).toBe('chapter');
   });
 
   it('falls back to the first chapter for a chapter it does not have', () => {
@@ -135,6 +155,73 @@ describe('screenReducer: moving through a chapter', () => {
     expect(
       sansOf(run(there, { type: 'forward' }, { type: 'forward' })),
     ).toEqual(['d4', 'Nf6']);
+  });
+});
+
+describe('screenReducer: the chapter list and a chapter (R-275)', () => {
+  it('choosing a chapter opens it at its root; All chapters returns to the list', () => {
+    const opened = run(START, { type: 'chapter', chapterId: 'c2' });
+    expect(opened).toMatchObject({
+      view: 'chapter',
+      chapterId: 'c2',
+      path: [],
+    });
+    const back = run(opened, { type: 'forward' }, { type: 'chapters' });
+    expect(back).toMatchObject({ view: 'list', chapterId: 'c2', path: [] });
+  });
+
+  it('ends draw mode on the way back to the list', () => {
+    const back = run(
+      START,
+      { type: 'chapter', chapterId: 'c1' },
+      { type: 'forward' },
+      { type: 'draw', on: true },
+      { type: 'drawFrom', square: 'e2' },
+      { type: 'chapters' },
+    );
+    expect(back).toMatchObject({ drawMode: false, drawFrom: null });
+  });
+
+  it('opens a chapter a save just created', () => {
+    const added = addChapter(GRAPH, START_KEY);
+    const saved = run(START, {
+      type: 'saved',
+      graph: added.graph,
+      version: 5,
+      chapterId: added.chapterId,
+      path: [],
+    });
+    expect(saved).toMatchObject({
+      view: 'chapter',
+      chapterId: added.chapterId,
+    });
+  });
+
+  it('stays on the list when a save names a chapter it already had', () => {
+    const saved = run(START, {
+      type: 'saved',
+      graph: GRAPH,
+      version: 5,
+      chapterId: 'c2',
+    });
+    expect(saved.view).toBe('list');
+  });
+
+  it('stays in the chapter on a save that keeps it', () => {
+    const opened = run(START, { type: 'chapter', chapterId: 'c1' });
+    expect(run(opened, { type: 'saved', graph: GRAPH, version: 5 }).view).toBe(
+      'chapter',
+    );
+  });
+
+  it('shows the chapter view once the last chapter went (R-111)', () => {
+    const saved = run(START, {
+      type: 'saved',
+      graph: { side: 'white', chapters: [], moves: [] },
+      version: 5,
+      chapterId: null,
+    });
+    expect(saved.view).toBe('chapter');
   });
 });
 

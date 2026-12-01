@@ -15,6 +15,7 @@ import {
 import { isMessageKey } from '../../i18n/message-key';
 import { DANGER_BUTTON, SECONDARY_BUTTON } from '../buttons';
 import { FIELD } from '../fields';
+import { FORWARD_ICON, Icon } from '../line-icon';
 import { StandingLine } from '../standing-line';
 import { StatusLine } from '../status-line';
 import type { FieldOutcome } from './field-save';
@@ -30,6 +31,7 @@ export interface ChapterBuilder {
 
 export interface ChapterRowProps {
   readonly chapter: Chapter;
+  /** The chapter on the board (the last one opened, else the first). */
   readonly current: boolean;
   /** What the row shows: told apart from a chapter of the same name (R-158). */
   readonly title: string;
@@ -41,8 +43,9 @@ export interface ChapterRowProps {
   readonly standing?: Standing | undefined;
 }
 
+/** A row that looks tappable: a tint on hover and press (UX sign-off). */
 const ROW =
-  'flex min-h-touch w-full flex-col justify-center gap-1 rounded-control px-3 py-2 text-left aria-current:bg-sunken aria-current:font-semibold';
+  'flex min-h-touch w-full items-center gap-3 rounded-control px-3 py-2 text-left hover:bg-sunken active:bg-sunken aria-current:font-semibold';
 
 type Step = 'idle' | 'renaming' | 'deleting';
 /** Where focus returns when a rename or confirmation closes. */
@@ -210,21 +213,28 @@ function useRowSteps() {
 }
 
 /**
- * The current chapter's Rename chapter and Delete chapter, labelled, under
- * its title (spec, Builder), so titles do not squeeze beside icons.
+ * The chapter's Rename chapter and Delete chapter, labelled, under its
+ * title (spec, Builder), so titles do not squeeze beside icons.
  */
 function RowEdits({
+  title,
   disabled,
   refs,
   onStep,
 }: {
+  /** The row's title, which names the group: every row has the same two buttons. */
+  readonly title: string;
   readonly disabled: boolean;
   readonly refs: Readonly<Record<Back, RefObject<HTMLButtonElement | null>>>;
   readonly onStep: (step: Step) => void;
 }): JSX.Element {
   const t = useTranslations('repertoires.chapters');
   return (
-    <div className="flex flex-wrap gap-2 px-3 pb-2">
+    <div
+      role="group"
+      aria-label={title}
+      className="flex flex-wrap gap-2 px-3 pb-2"
+    >
       <button
         ref={refs.rename}
         type="button"
@@ -252,18 +262,21 @@ function RowEdits({
 }
 
 /**
- * The chapter's title in full (R-158), then its standing when given:
- * choosing it selects the chapter; the chosen one is current.
+ * The chapter's title in full (R-158), then its standing when given, in a
+ * column that may shrink; while browsing a chevron ends the row, so it
+ * reads as a way into the chapter. Choosing it opens the chapter.
  */
 function ChooseButton({
   current,
   title,
   standing,
+  chevron,
   onChoose,
 }: {
   readonly current: boolean;
   readonly title: string;
   readonly standing: Standing | undefined;
+  readonly chevron: boolean;
   readonly onChoose: () => void;
 }): JSX.Element {
   const standingId = useId();
@@ -277,21 +290,27 @@ function ChooseButton({
       onClick={onChoose}
       className={ROW}
     >
-      <span className="min-w-0 break-words">{title}</span>
-      {standing === undefined ? null : (
-        <span id={standingId}>
-          <StandingLine standing={standing} due={standing.counts.due} />
-        </span>
-      )}
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="min-w-0 break-words">{title}</span>
+        {standing === undefined ? null : (
+          <span id={standingId}>
+            <StandingLine standing={standing} due={standing.counts.due} />
+          </span>
+        )}
+      </span>
+      {chevron ? (
+        <Icon path={FORWARD_ICON} className="size-5 text-fg-muted" />
+      ) : null}
     </button>
   );
 }
 
 /**
- * One chapter of the list: choosing it selects it; with a standing it
- * shows the chapter's progress (R-225). No icons while browsing (spec,
- * Chapter line). In builder mode the current chapter renames in place and
- * deletes after an inline confirmation.
+ * One chapter of the list: choosing it opens it (R-275); with a standing
+ * it shows the chapter's progress (R-225). While browsing a chevron ends
+ * the row. In builder mode every chapter renames in place and deletes
+ * after an inline confirmation; the current chapter's tint takes its
+ * title and its edits together.
  */
 export function ChapterRow(props: ChapterRowProps): JSX.Element {
   const { chapter, current, title, name, onChoose, builder, standing } = props;
@@ -317,17 +336,25 @@ export function ChapterRow(props: ChapterRowProps): JSX.Element {
       />
     );
   return (
-    <div className="flex flex-col">
+    <div
+      className={`flex flex-col rounded-control ${current ? 'bg-sunken' : ''}`}
+    >
       <ChooseButton
         current={current}
         title={title}
         standing={standing}
+        chevron={builder === undefined}
         onChoose={() => {
           onChoose(chapter.id);
         }}
       />
-      {builder === undefined || !current ? null : (
-        <RowEdits disabled={builder.disabled} refs={refs} onStep={setStep} />
+      {builder === undefined ? null : (
+        <RowEdits
+          title={title}
+          disabled={builder.disabled}
+          refs={refs}
+          onStep={setStep}
+        />
       )}
     </div>
   );

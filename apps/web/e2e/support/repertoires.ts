@@ -4,7 +4,7 @@ import { stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { openMoveField } from './board';
-import { format, LOCALE, type Messages } from './journey';
+import { en, format, LOCALE, type Messages } from './journey';
 import { openTab } from './nav';
 
 /**
@@ -194,13 +194,11 @@ export async function typeMove(
 }
 
 /**
- * The chapter line ("Ch 2/6 · <title>"), the disclosure of the chapter
- * list. It is the one disclosure titled with its own text: the account
- * menu (#381) carries an aria-label, and the comment strip's More carries
- * no title.
+ * The open chapter's heading ("Ch 2/6 · <title>"), under All chapters
+ * (R-275); the page opens on the chapter list, where there is none.
  */
-export const disclosure = (page: Page): Locator =>
-  page.locator('button[aria-controls][aria-expanded][title]').first();
+export const chapterHeading = (page: Page): Locator =>
+  page.getByRole('heading', { level: 2, name: /^Ch \d+\/\d+ · / });
 
 /** The chapter line's lead, "Ch 2/6 ·", without the chapter's title. */
 export const chapterLine = (
@@ -215,22 +213,33 @@ export const chapterLine = (
   }).trim();
 
 /**
- * Opens the chapter list if closed; the open list. Right after a reload a
- * click can land before the page hydrates and be lost, so opening is
- * retried until the line says it is open.
+ * The chapter list (R-275): the page opens on it, and All chapters goes
+ * back to it from an open chapter. Right after a reload a click can land
+ * before the page hydrates and be lost, so going back is retried until
+ * the list shows.
  */
 export async function openChapters(page: Page): Promise<Locator> {
-  const trigger = disclosure(page);
+  const t = en.repertoires.chapters;
+  const list = page.getByRole('list', { name: t.title, exact: true });
+  const all = page.getByRole('button', { name: t.all, exact: true });
   await expect(async () => {
-    if ((await trigger.getAttribute('aria-expanded')) === 'false')
-      await trigger.click();
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true', {
+    if (await all.isVisible()) await all.click();
+    await expect(list).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  return list;
+}
+
+/**
+ * Opens the chapter of `row` (a row's own button) until its heading names
+ * `title`: a click before the page hydrates is lost.
+ */
+async function openRow(page: Page, row: Locator, title: string): Promise<void> {
+  await expect(async () => {
+    if (await row.isVisible()) await row.click();
+    await expect(chapterHeading(page)).toContainText(title, {
       timeout: 1_000,
     });
   }).toPass();
-  return page.locator(
-    `[id="${String(await trigger.getAttribute('aria-controls'))}"]`,
-  );
 }
 
 /** What keeps a move's number and its SAN on one line in a chapter title. */
@@ -252,33 +261,32 @@ export function distinctTitle(
   });
 }
 
-/** Opens the chapter list if closed and chooses row `index` titled `title`. */
+/**
+ * Goes to the chapter list if a chapter is open and opens row `index`
+ * titled `title`; its heading names it (R-275).
+ */
 export async function chooseChapter(
   page: Page,
   title: string,
   index = 0,
 ): Promise<void> {
   const list = await openChapters(page);
-  await list
-    .getByRole('button', { name: title, exact: true })
-    .nth(index)
-    .click();
-  await expect(disclosure(page)).toContainText(title);
+  const row = list.getByRole('button', { name: title, exact: true }).nth(index);
+  await openRow(page, row, title);
 }
 
 /**
- * Opens the chapter list and chooses its `index`th row (from 0); the list
- * closes, the line names that chapter.
+ * Goes to the chapter list if a chapter is open and opens its `index`th
+ * row (from 0); its heading names that chapter (R-275).
  */
 export async function chooseChapterAt(
   page: Page,
   index: number,
 ): Promise<void> {
   const list = await openChapters(page);
-  const row = list.getByRole('listitem').nth(index).getByRole('button');
-  const title = (await row.first().getAttribute('aria-label')) ?? '';
-  await row.first().click();
-  await expect(disclosure(page)).toContainText(title);
+  const row = list.getByRole('listitem').nth(index).getByRole('button').first();
+  const title = (await row.getAttribute('aria-label')) ?? '';
+  await openRow(page, row, title);
 }
 
 /** Train here (spec, "Train here (browse)"), under the move list. */

@@ -112,7 +112,11 @@ function builderParts(
 ): Pick<RepertoireBuilder, 'toolbar' | 'panel'> {
   if (state.mode !== 'build') return { toolbar: null, panel: {} };
   return {
-    toolbar: <BuilderRow state={state} dispatch={dispatch} edit={edit} />,
+    // Removing a move and drawing need an open chapter (R-275).
+    toolbar:
+      state.view === 'list' ? null : (
+        <BuilderRow state={state} dispatch={dispatch} edit={edit} />
+      ),
     panel: {
       chapterBuilder: chapterBuilder(state, edit),
       comment: { editor: commentEditor(state, edit) },

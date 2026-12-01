@@ -473,6 +473,7 @@
     },
     "chapters": {
       "title": "Chapters",
+      "all": "All chapters",
       "empty": "No chapters yet.",
       "line": "Ch {index}/{count} · {title}",
       "add": "Add chapter",

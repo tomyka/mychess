@@ -19,10 +19,19 @@ export interface ScreenMessage {
 /** What the status line says while a save takes long (docs/design, Saving). */
 export const SAVING = 'repertoires.builder.saving';
 
+/** What the panel shows: the chapter list, or one chapter (R-275). */
+export type ScreenView = 'list' | 'chapter';
+
 export interface ScreenState {
   readonly graph: RepertoireGraph;
   readonly version: number;
   readonly chapterId: string | null;
+  /**
+   * The chapter list, or the chapter `chapterId` names with its moves
+   * (R-275). Not `chapterId: null`: that is a repertoire without chapters,
+   * always in the chapter view, where the first move starts one (R-111).
+   */
+  readonly view: ScreenView;
   /** The moves from the chapter's root to the shown position. */
   readonly path: readonly RepertoireMove[];
   readonly mode: 'browse' | 'build';
@@ -45,6 +54,8 @@ export const editsBlocked = (
 
 type NavigationAction =
   | { readonly type: 'chapter'; readonly chapterId: string }
+  /** "All chapters": back to the list. */
+  | { readonly type: 'chapters' }
   | { readonly type: 'goto'; readonly path: readonly RepertoireMove[] }
   | { readonly type: 'back' }
   | { readonly type: 'forward' };
@@ -111,20 +122,22 @@ export function currentKey(
 }
 
 /**
- * The page as it opens: the chapter asked for, else the first one, at its
- * root (builder mode without one).
+ * The page as it opens: the chapter asked for (a link from an import) in
+ * the chapter view, else the chapter list with the first chapter on the
+ * board, at its root (R-275); builder mode without a chapter (R-111).
  */
 export function initialState(
   graph: RepertoireGraph,
   version: number,
   chapterId: string | null = null,
 ): ScreenState {
-  const opened =
-    graph.chapters.find((c) => c.id === chapterId) ?? graph.chapters[0];
+  const named = graph.chapters.find((c) => c.id === chapterId);
+  const opened = named ?? graph.chapters[0];
   return {
     graph,
     version,
     chapterId: opened?.id ?? null,
+    view: named === undefined && opened !== undefined ? 'list' : 'chapter',
     path: [],
     mode: opened === undefined ? 'build' : 'browse',
     drawMode: false,
@@ -158,7 +171,14 @@ function navigate(state: ScreenState, action: NavigationAction): ScreenState {
 function moved(state: ScreenState, action: NavigationAction): ScreenState {
   switch (action.type) {
     case 'chapter':
-      return { ...state, chapterId: action.chapterId, path: [] };
+      return {
+        ...state,
+        chapterId: action.chapterId,
+        view: 'chapter',
+        path: [],
+      };
+    case 'chapters':
+      return { ...state, view: 'list', path: [] };
     case 'goto':
       return { ...state, path: action.path };
     case 'back':
@@ -195,6 +215,22 @@ function builder(state: ScreenState, action: BuilderAction): ScreenState {
   }
 }
 
+/**
+ * The view after a save: a chapter the save created opens (Add chapter,
+ * or the first move of a repertoire without chapters), none left is the
+ * chapter view (R-111), else it stays.
+ */
+function viewAfterSave(
+  state: ScreenState,
+  graph: RepertoireGraph,
+  chapterId: string | null,
+): ScreenView {
+  if (graph.chapters.length === 0) return 'chapter';
+  const created =
+    chapterId !== null && chapterOf(state.graph, chapterId) === undefined;
+  return created ? 'chapter' : state.view;
+}
+
 function saved(
   state: ScreenState,
   action: Extract<SaveAction, { type: 'saved' }>,
@@ -206,6 +242,7 @@ function saved(
     graph: action.graph,
     version: action.version,
     chapterId,
+    view: viewAfterSave(state, action.graph, chapterId),
     path: keepPath(action.graph, chapterId, action.path ?? state.path),
     saving: false,
     message: action.message ?? null,
@@ -251,6 +288,7 @@ function save(state: ScreenState, action: SaveAction): ScreenState {
 
 const NAVIGATION: ReadonlySet<string> = new Set([
   'chapter',
+  'chapters',
   'goto',
   'back',
   'forward',

@@ -139,7 +139,7 @@ const COMMENT_ROW = 'shrink-0 empty:hidden lg:mb-4';
  * less than their minimum (Task 18).
  */
 const SCROLLER =
-  'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-gutter pt-2 pb-3 lg:gap-4 lg:p-0';
+  'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-gutter pt-2 pb-3 lg:gap-4 lg:p-0 lg:-mx-1 lg:px-1';
 
 export interface RepertoireFrameProps {
   /** The header: over the board on a phone, first on the card on a desktop. */

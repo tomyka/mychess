@@ -23,7 +23,7 @@ import {
   chip,
   chooseChapter,
   createRepertoire,
-  disclosure,
+  chapterHeading,
   distinctTitle,
   expectSummary,
   openRepertoireOptions,
@@ -162,7 +162,7 @@ async function buildLondon(
   // R-111: the first move played makes the first chapter, in one step.
   await playOnBoard(hand, 'd2', 'd4');
   await expect(chip(page, '1. d4')).toBeVisible();
-  await expect(disclosure(page)).toContainText(chapterLine(messages, 1, 1));
+  await expect(chapterHeading(page)).toContainText(chapterLine(messages, 1, 1));
   await playOnBoard(hand, 'd7', 'd5');
   await expect(chip(page, '1... d5')).toBeVisible();
   await playOnBoard(hand, 'c1', 'f4');
@@ -194,7 +194,7 @@ async function checkLondon(
     .click();
   await expect(chip(page, '8. O-O')).toBeVisible();
   // The chapter line starts closed, at every width (spec, Chapter line).
-  await expect(disclosure(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect(chapterHeading(page)).toHaveAttribute('aria-expanded', 'false');
   await chip(page, `2. Bf4, ${t.moves.hasComment}`).click();
   await expect(page.getByText(comment)).toBeVisible();
   await expect(
@@ -270,7 +270,7 @@ test('G-M1-2, G-M1-6: Gabija imports the Taimanov, and its PGN download re-impor
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Taimanovas',
   );
-  await expect(disclosure(page)).toContainText(chapterLine(en, 1, 6));
+  await expect(chapterHeading(page)).toContainText(chapterLine(en, 1, 6));
   await expectTaimanovNotes(page);
 
   // G-M1-6: the download, on the Repertoire screen (R-226), re-imports to
@@ -340,7 +340,7 @@ test('R-101, R-115, R-117: a PGN is added to an existing repertoire only where i
     .getByRole('button', { name: t.import.confirm, exact: true })
     .click();
   // The repertoire opens on the first chapter the import added.
-  await expect(disclosure(page)).toContainText(chapterLine(en, 7, 8));
+  await expect(chapterHeading(page)).toContainText(chapterLine(en, 7, 8));
   await page
     .getByRole('link', {
       name: format(en.nav.back, { parent: en.nav.repertoires }),
@@ -450,5 +450,5 @@ test('R-209, decision 8: pasted PGN imports; the side is the one its players nam
     .getByRole('button', { name: t.import.confirm, exact: true })
     .click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Karo-Kan');
-  await expect(disclosure(page)).toContainText(chapterLine(en, 1, 5));
+  await expect(chapterHeading(page)).toContainText(chapterLine(en, 1, 5));
 });

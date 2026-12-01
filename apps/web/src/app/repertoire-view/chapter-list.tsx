@@ -2,7 +2,7 @@
 
 import type { Chapter, Standing } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
-import { useId, useRef, useState, type JSX } from 'react';
+import type { JSX, Ref } from 'react';
 import {
   chapterLabel,
   plainChapterLabel,
@@ -15,71 +15,47 @@ export type { ChapterBuilder } from './chapter-row';
 
 export interface ChapterListProps {
   readonly chapters: readonly Chapter[];
+  /** The chapter on the board, marked current. */
   readonly chapterId: string | null;
   /** What titles the chapters (decision 17, R-158). */
   readonly names: ChapterNames;
+  /** Opens a chapter. */
   readonly onSelect: (chapterId: string) => void;
   /** Builder mode: add, rename and delete chapters. */
   readonly builder?: ChapterBuilder | undefined;
   /** Each chapter's standing by id, for a player who trains it (R-225). */
   readonly standings?: Readonly<Record<string, Standing>> | undefined;
+  /** The list, for focus to return to a row on the way back from a chapter. */
+  readonly listRef?: Ref<HTMLUListElement> | undefined;
 }
 
-function Chevron({ open }: { readonly open: boolean }): JSX.Element {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className={`size-5 shrink-0 ${open ? 'rotate-180' : ''}`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  );
-}
-
-/** Closed by default at every width; closing returns focus to the trigger. */
-function useDisclosure() {
-  const trigger = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const close = () => {
-    setOpen(false);
-    trigger.current?.focus();
-  };
-  return { open, setOpen, trigger, close };
-}
-
-/** Every chapter as a row, the chosen one current; builder mode adds Add chapter. */
-function ChapterRows({
-  id,
+/**
+ * The chapter list the repertoire page opens on (R-275): every chapter as
+ * a row with its title in full (R-158) and its progress (R-225), always
+ * open; a row opens its chapter. No scroller of its own: the panel
+ * scrolls. In builder mode each row renames in place and deletes after a
+ * confirmation, and Add chapter ends the list.
+ */
+export function ChapterList({
   chapters,
   chapterId,
-  title,
-  name,
-  onChoose,
+  names,
+  onSelect,
   builder,
   standings,
-  onAdd,
-}: {
-  readonly id: string;
-  readonly chapters: readonly Chapter[];
-  readonly chapterId: string | null;
-  readonly title: (chapter: Chapter) => string;
-  /** A chapter's own name, which renaming starts from. */
-  readonly name: (chapter: Chapter) => string;
-  readonly onChoose: (chapterId: string) => void;
-  readonly builder?: ChapterBuilder | undefined;
-  readonly standings?: Readonly<Record<string, Standing>> | undefined;
-  readonly onAdd: () => void;
-}): JSX.Element {
-  const t = useTranslations('repertoires.chapters');
+  listRef,
+}: ChapterListProps): JSX.Element | null {
+  const t = useTranslations();
+  if (chapters.length === 0) return null;
+  const title = chapterLabel(t, names, chapters);
+  const name = plainChapterLabel(t, names);
   return (
-    <div id={id} className="flex flex-col gap-2">
-      {/* No scroller of its own: the open list pushes the panel down and
-          the panel scrolls (spec, Chapter line). */}
-      <ul className="flex flex-col">
+    <div className="flex flex-col gap-2">
+      <ul
+        ref={listRef}
+        aria-label={t('repertoires.chapters.title')}
+        className="flex flex-col divide-y divide-border"
+      >
         {chapters.map((c) => (
           <li key={c.id}>
             <ChapterRow
@@ -87,7 +63,7 @@ function ChapterRows({
               current={c.id === chapterId}
               title={title(c)}
               name={name(c)}
-              onChoose={onChoose}
+              onChoose={onSelect}
               builder={builder}
               standing={standings?.[c.id]}
             />
@@ -98,73 +74,14 @@ function ChapterRows({
         <button
           type="button"
           disabled={builder.disabled}
-          onClick={onAdd}
+          onClick={() => {
+            builder.onAdd();
+          }}
           className={`${SECONDARY_BUTTON} self-start`}
         >
-          {t('add')}
+          {t('repertoires.chapters.add')}
         </button>
       )}
-    </div>
-  );
-}
-
-/**
- * The chapter line (spec, Chapter line): "Ch 2/6 · <label>" on one line
- * on a phone, wrapped in full on a desktop (R-256), closed at every width;
- * open, every chapter inline, pushing the panel down. Choosing one selects it, closes the list and returns focus here.
- * In builder mode the current chapter can be renamed and deleted and a
- * chapter added.
- */
-export function ChapterList(props: ChapterListProps): JSX.Element | null {
-  const { chapters, chapterId, names, onSelect, builder } = props;
-  const t = useTranslations();
-  const listId = useId();
-  const { open, setOpen, trigger, close } = useDisclosure();
-  const index = chapters.findIndex((c) => c.id === chapterId);
-  const chapter = chapters[index];
-  if (chapter === undefined) return null;
-  const title = chapterLabel(t, names, chapters);
-  const name = plainChapterLabel(t, names);
-  const line = t('repertoires.chapters.line', {
-    index: index + 1,
-    count: chapters.length,
-    title: title(chapter),
-  });
-  return (
-    <div className="flex flex-col gap-1">
-      <button
-        ref={trigger}
-        type="button"
-        aria-expanded={open}
-        aria-controls={listId}
-        title={line}
-        onClick={() => {
-          setOpen(!open);
-        }}
-        className="flex min-h-touch w-full items-center justify-between gap-3 rounded-control text-left font-semibold"
-      >
-        {/* One line on a phone; wrapped in full on a desktop (R-256). */}
-        <span className="min-w-0 truncate lg:overflow-visible lg:whitespace-normal">
-          {line}
-        </span>
-        <Chevron open={open} />
-      </button>
-      {open ? (
-        <ChapterRows
-          {...props}
-          id={listId}
-          title={title}
-          name={name}
-          onChoose={(id) => {
-            onSelect(id);
-            close();
-          }}
-          onAdd={() => {
-            builder?.onAdd();
-            close();
-          }}
-        />
-      ) : null}
     </div>
   );
 }

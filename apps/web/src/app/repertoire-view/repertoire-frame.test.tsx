@@ -288,6 +288,10 @@ describe('RepertoireFrame', () => {
         'gap-3',
         'lg:p-0',
         'lg:gap-4',
+        // Room for focus rings the scroller would clip, the content kept
+        // where it was (UX sign-off, #425).
+        'lg:-mx-1',
+        'lg:px-1',
       ]),
     );
     expect(classes).not.toContain('lg:flex-none');

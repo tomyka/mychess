@@ -4,6 +4,10 @@ import { moveKey, START_KEY } from '@mychess/chess';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  chapterRows,
+  openChapter,
+} from '../../../../../../../test/chapter-list';
 import { outOfOrder } from '../../../../../../../test/dom-order';
 import {
   graphOf,
@@ -59,12 +63,14 @@ const DATA: SharedRepertoirePage = {
   isFork: false,
 };
 
+/** Renders the view and opens its first chapter from the list (R-275). */
 function renderView(data: SharedRepertoirePage = DATA): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <SharedRepertoireView data={data} />
     </NextIntlClientProvider>,
   );
+  if (data.graph.chapters.length > 0) openChapter();
 }
 
 const forward = () => {
@@ -174,14 +180,35 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     expect(screen.getByText(s.tag)).toBeDefined();
   });
 
-  it('starts the scroller with the chapter line: the summary row left it for the top bar', () => {
+  it('starts the scroller with the chapter’s head: the summary row left it for the top bar', () => {
     renderView();
     const scroller = document.querySelector('[data-panel-scroller]');
+    const head = scroller?.firstElementChild;
     expect(
-      scroller?.firstElementChild?.contains(
-        screen.getByRole('button', { name: /^Ch 1\/2 · / }),
+      head?.contains(
+        screen.getByRole('button', {
+          name: MESSAGES.repertoires.chapters.all,
+        }),
       ),
     ).toBe(true);
+    expect(
+      head?.contains(
+        screen.getByRole('heading', { level: 2, name: /^Ch 1\/2 · / }),
+      ),
+    ).toBe(true);
+  });
+
+  it('opens on the chapter list, first in the scroller (R-275)', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <SharedRepertoireView data={DATA} />
+      </NextIntlClientProvider>,
+    );
+    const scroller = document.querySelector('[data-panel-scroller]');
+    expect(
+      scroller?.firstElementChild?.contains(chapterRows()[0] ?? null),
+    ).toBe(true);
+    expect(document.querySelector('[data-moves]')).toBeNull();
   });
 
   it('gives the panel the note strip’s room on a phone: 18.5rem under the board (height budget)', () => {

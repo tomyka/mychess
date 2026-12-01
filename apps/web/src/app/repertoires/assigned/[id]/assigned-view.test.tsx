@@ -11,6 +11,7 @@ import {
 } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { chapterRows, openChapter } from '../../../../../test/chapter-list';
 import { outOfOrder } from '../../../../../test/dom-order';
 import { graphOf, LONDON } from '../../../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../../../i18n/catalogue';
@@ -98,9 +99,23 @@ const DATA: AssignedRepertoirePage = {
   changes: { added: [], removed: [], commentsChanged: 0 },
 };
 
+/**
+ * Renders the view and opens its first chapter from the list it opens on
+ * (R-275); `onList` leaves it on the list.
+ */
 function renderView(
   over: Partial<AssignedRepertoirePage> = {},
   training: RepertoireTraining | null = null,
+  { onList = false }: { readonly onList?: boolean } = {},
+): void {
+  renderOnList(over, training);
+  const { chapters } = over.graph ?? DATA.graph;
+  if (!onList && chapters.length > 0) openChapter();
+}
+
+function renderOnList(
+  over: Partial<AssignedRepertoirePage>,
+  training: RepertoireTraining | null,
 ): void {
   render(
     <NextIntlClientProvider
@@ -251,7 +266,7 @@ describe('AssignedView (R-21, R-102)', () => {
     ).toBeNull();
   });
 
-  it('keeps each chapter’s progress in the chapter line while paused (R-228)', () => {
+  it('keeps each chapter’s progress in the chapter list while paused (R-228, R-275)', () => {
     const [first] = GRAPH.chapters.map((chapter) => chapter.id);
     renderView(
       { paused: true },
@@ -261,9 +276,13 @@ describe('AssignedView (R-21, R-102)', () => {
           mastered: false,
         },
       }),
+      { onList: true },
     );
-    fireEvent.click(screen.getByRole('button', { name: /^Ch 1\/2 · / }));
-    expect(screen.getByText('70% learned · 3 due')).toBeDefined();
+    expect(
+      within(chapterRows()[0] ?? document.body).getByText(
+        '70% learned · 3 due',
+      ),
+    ).toBeDefined();
   });
 
   it('shows the Overdue pill once the deadline passed (R-16, R-51)', () => {
@@ -305,7 +324,7 @@ describe('AssignedView (R-21, R-102)', () => {
       outOfOrder([
         screen.getByText('60% learned'),
         screen.getByRole('region', { name: a.changes.title }),
-        screen.getByRole('button', { name: /^Ch 1\/2 · / }),
+        screen.getByRole('heading', { level: 2, name: /^Ch 1\/2 · / }),
         screen.getByRole('button', {
           name: `1. d4, ${MESSAGES.repertoires.moves.hasComment}`,
         }),

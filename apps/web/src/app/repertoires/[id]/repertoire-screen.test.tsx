@@ -6,6 +6,7 @@ import {
   editComment,
   fenOf,
   moveKey,
+  removeChapter,
   removeMove,
   setMarks,
   START_KEY,
@@ -21,6 +22,11 @@ import {
 } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  allChapters,
+  chapterRows,
+  openChapter,
+} from '../../../../test/chapter-list';
 import { outOfOrder } from '../../../../test/dom-order';
 import { graphOf, LONDON } from '../../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../../i18n/catalogue';
@@ -95,10 +101,33 @@ type Coaching = Partial<
   Pick<RepertoireScreenProps, 'coachNotes' | 'forkNotes' | 'training'>
 >;
 
+interface Opening {
+  /** Stay on the chapter list the page opens on (R-275). */
+  readonly onList?: boolean;
+  /** The chapter the URL names (`?chapter=`, after an import). */
+  readonly chapterId?: string;
+}
+
+/**
+ * Renders the screen and, unless `onList` or the URL names a chapter,
+ * opens its first chapter from the list as most tests are about a chapter.
+ */
 function renderScreen(
   graph: RepertoireGraph = GRAPH,
   name = 'Londono sistema',
   coaching: Coaching = {},
+  { onList = false, chapterId }: Opening = {},
+) {
+  mountScreen(graph, name, coaching, chapterId ?? null);
+  const opens = !onList && chapterId === undefined;
+  if (opens && graph.chapters.length > 0) openChapter();
+}
+
+function mountScreen(
+  graph: RepertoireGraph,
+  name: string,
+  coaching: Coaching,
+  chapterId: string | null,
 ) {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
@@ -107,6 +136,7 @@ function renderScreen(
         graph={graph}
         notes={{}}
         names={chapterNamesOf(graph)}
+        chapterId={chapterId}
         coachNotes={coaching.coachNotes ?? []}
         forkNotes={coaching.forkNotes ?? []}
         training={coaching.training ?? null}
@@ -300,7 +330,7 @@ describe('RepertoireScreen: browsing', () => {
     expect(
       outOfOrder([
         screen.getByText('64% learned'),
-        screen.getByRole('button', { name: /^Ch 1\/2 · / }),
+        screen.getByRole('heading', { level: 2, name: /^Ch 1\/2 · / }),
         screen.getByRole('button', { name: `1. d4, ${r.moves.hasComment}` }),
         screen.getByRole('region', { name: MESSAGES.training.know.section }),
         screen.getByRole('list', { name: MESSAGES.coachNote.list }),
@@ -316,30 +346,80 @@ describe('RepertoireScreen: browsing', () => {
     expect(screen.queryByRole('link', { name: 'Review 4' })).toBeNull();
   });
 
-  it('shows each chapter’s progress in the open chapter line while browsing, not in the builder (spec, Chapter line)', () => {
+  it('shows each chapter’s progress in the chapter list and the open chapter’s head while browsing, not in the builder (R-275)', () => {
     const [first, second] = GRAPH.chapters.map((c) => c.id);
-    renderScreen(GRAPH, 'Londono sistema', {
-      training: pageTraining({ repertoireId: ID }, undefined, {
-        [first ?? '']: {
-          counts: { notStarted: 0, skipped: 0, due: 3, learned: 7 },
-          mastered: false,
-        },
-        [second ?? '']: {
-          counts: { notStarted: 4, skipped: 0, due: 0, learned: 0 },
-          mastered: false,
-        },
-      }),
-    });
-    fireEvent.click(screen.getByRole('button', { name: /^Ch 1\/2 · / }));
+    renderScreen(
+      GRAPH,
+      'Londono sistema',
+      {
+        training: pageTraining({ repertoireId: ID }, undefined, {
+          [first ?? '']: {
+            counts: { notStarted: 0, skipped: 0, due: 3, learned: 7 },
+            mastered: false,
+          },
+          [second ?? '']: {
+            counts: { notStarted: 4, skipped: 0, due: 0, learned: 0 },
+            mastered: false,
+          },
+        }),
+      },
+      { onList: true },
+    );
     expect(screen.getByText('70% learned · 3 due')).toBeDefined();
     expect(screen.getByText('New · 4 moves')).toBeDefined();
+    openChapter(0);
+    expect(screen.getByText('70% learned · 3 due')).toBeDefined();
+    expect(screen.queryByText('New · 4 moves')).toBeNull();
     fireEvent.click(screen.getByRole('switch', { name: r.mode.build }));
-    expect(
-      screen
-        .getByRole('button', { name: /^Ch 1\/2 · / })
-        .getAttribute('aria-expanded'),
-    ).toBe('true');
     expect(screen.queryByText('70% learned · 3 due')).toBeNull();
+    allChapters();
+    expect(chapterRows()).toHaveLength(2);
+    expect(screen.queryByText('New · 4 moves')).toBeNull();
+  });
+
+  it('opens on the chapter list with the first chapter’s root on the board (R-275)', () => {
+    renderScreen(GRAPH, 'Londono sistema', {}, { onList: true });
+    expect(chapterRows()).toHaveLength(2);
+    expect(document.querySelector('[data-moves]')).toBeNull();
+    expect(screen.queryByText('The London')).toBeNull();
+    expect(screen.queryByRole('button', { name: r.nav.forward })).toBeNull();
+    // No piece has a square to go to: the board takes no move.
+    expect(ground.created.at(-1)?.movable?.dests?.size).toBe(0);
+    ground.set.mockClear();
+    openChapter();
+    const dests = ground.set.mock.calls.at(-1)?.[0].movable?.dests;
+    expect(dests?.size ?? 0).toBeGreaterThan(0);
+  });
+
+  it('opens the chapter a link names in the chapter view (an import, R-275)', () => {
+    const second = must(GRAPH.chapters[1]).id;
+    renderScreen(GRAPH, 'Londono sistema', {}, { chapterId: second });
+    expect(
+      screen.getByRole('heading', { level: 2, name: /^Ch 2\/2 · / }),
+    ).toBeDefined();
+    expect(document.querySelector('[data-moves]')).not.toBeNull();
+    // Opening on it does not move focus off the page's start.
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('builds the same way: the list, then a chapter, then its moves (R-275)', () => {
+    renderScreen(GRAPH, 'Londono sistema', {}, { onList: true });
+    fireEvent.click(screen.getByRole('switch', { name: r.mode.build }));
+    expect(chapterRows()).toHaveLength(2);
+    expect(
+      screen.getAllByRole('button', { name: r.chapters.renameShort }),
+    ).toHaveLength(2);
+    expect(screen.queryByLabelText(MESSAGES.board.moveInput.label)).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: MESSAGES.board.moveInput.type }),
+    ).toBeNull();
+    openChapter(1);
+    expect(
+      screen.getByRole('heading', { level: 2, name: /^Ch 2\/2 · / }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: MESSAGES.board.moveInput.type }),
+    ).toBeDefined();
   });
 
   it('goes to a move played on the board when the chapter has it', () => {
@@ -389,16 +469,13 @@ describe('RepertoireScreen: browsing', () => {
 
   it('opens another chapter at its root', () => {
     renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: /^Ch 1\/2 · / }));
-    const second = screen
-      .getAllByRole('button')
-      .find(
-        (b) =>
-          b.getAttribute('aria-current') === null && b.closest('ul') !== null,
-      );
-    if (second === undefined) throw new Error('no second chapter');
-    fireEvent.click(second);
-    expect(screen.getByRole('button', { name: /^Ch 2\/2 · / })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: r.nav.forward }));
+    allChapters();
+    openChapter(1);
+    expect(
+      screen.getByRole('heading', { level: 2, name: /^Ch 2\/2 · / }),
+    ).toBeDefined();
+    expect(current()).toBeUndefined();
     fireEvent.click(screen.getByRole('button', { name: r.nav.forward }));
     fireEvent.click(screen.getByRole('button', { name: r.nav.forward }));
     expect(current()).toBe('Nf6');
@@ -723,17 +800,43 @@ describe('RepertoireScreen: builder mode', () => {
       names: chapterNamesOf(GRAPH),
     });
     building();
-    fireEvent.click(named(/^Ch 1\/2 · /));
+    allChapters();
     fireEvent.click(named(r.chapters.add));
     expect(server.edit).toHaveBeenCalledWith({
       repertoireId: ID,
       version: 3,
       op: { kind: 'addChapter' },
     });
-    expect(
-      await screen.findByRole('button', { name: /^Ch 3\/3 · / }),
-    ).toBeDefined();
+    const heading = await screen.findByRole('heading', {
+      level: 2,
+      name: /^Ch 3\/3 · /,
+    });
     expect(screen.getByText(b.playFirst)).toBeDefined();
+    // Add chapter went with the list: focus lands on the new chapter.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(heading);
+    });
+  });
+});
+
+describe('RepertoireScreen: deleting the last chapter from the list', () => {
+  it('shows the first-move builder and puts focus on it, not on the page', async () => {
+    const one = graphOf('1. d4 *');
+    server.edit.mockResolvedValue(savedAs(removeChapter(one, 'c1')));
+    renderScreen(one, 'Vienas', {}, { onList: true });
+    fireEvent.click(modeSwitch());
+    fireEvent.click(named(r.chapters.deleteShort));
+    const confirmation = within(
+      screen.getByText(/^Delete chapter /u).parentElement ?? document.body,
+    );
+    fireEvent.click(
+      confirmation.getByRole('button', { name: r.chapters.deleteConfirm }),
+    );
+    const empty = await screen.findByText(r.panel.emptyBuild);
+    await waitFor(() => {
+      expect(document.activeElement?.contains(empty)).toBe(true);
+    });
+    expect(document.activeElement).not.toBe(document.body);
   });
 });
 
@@ -754,7 +857,7 @@ describe('RepertoireScreen: the first move of an empty repertoire (R-111)', () =
       op: { kind: 'addMove', chapterId: null, from: START_KEY, san: 'd4' },
     });
     expect(
-      await screen.findByRole('button', { name: /^Ch 1\/1 · / }),
+      await screen.findByRole('heading', { level: 2, name: /^Ch 1\/1 · / }),
     ).toBeDefined();
     expect(current()).toBe('d4');
   });

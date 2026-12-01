@@ -122,8 +122,9 @@ function Strip({
 }
 
 /**
- * The strip for the screen's state: while browsing a chapter only; the
- * builder keeps its comment field in the panel (spec, Builder).
+ * The strip for the screen's state: while browsing an open chapter only,
+ * not on the chapter list (R-275); the builder keeps its comment field in
+ * the panel (spec, Builder).
  */
 export function BrowseCommentStrip({
   state,
@@ -132,7 +133,8 @@ export function BrowseCommentStrip({
   readonly state: ScreenState;
   readonly label?: string | undefined;
 }): JSX.Element | null {
-  if (state.mode !== 'browse' || state.chapterId === null) return null;
+  if (state.mode !== 'browse' || state.view === 'list') return null;
+  if (state.chapterId === null) return null;
   const chapter = chapterOf(state.graph, state.chapterId);
   if (chapter === undefined) return null;
   return (

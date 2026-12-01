@@ -6,6 +6,9 @@ import type { JSX } from 'react';
 /** A chevron pointing back, for the way back to the parent page. */
 export const BACK_ICON = 'M15 6l-6 6 6 6';
 
+/** A chevron pointing on, into what the row opens (a chapter, R-275). */
+export const FORWARD_ICON = 'M9 6l6 6-6 6';
+
 /** A tick: a right answer, a session done. */
 export const TICK_ICON = 'M5 12l5 5 9-10';
 

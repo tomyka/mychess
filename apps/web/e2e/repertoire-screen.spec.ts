@@ -25,7 +25,7 @@ import {
   chapterLine,
   chip,
   chooseChapter,
-  disclosure,
+  chapterHeading,
   distinctTitle,
   plural,
 } from './support/repertoires';
@@ -56,7 +56,7 @@ const ENGLISH_ATTACK = distinctTitle(en, {
 
 /** The chapter line is closed on load, at every width: its list is not there. */
 async function expectChapterLineClosed(page: Page): Promise<void> {
-  const line = disclosure(page);
+  const line = chapterHeading(page);
   await expect(line).toHaveAttribute('aria-expanded', 'false');
   await expect(line).toContainText(
     chapterLine(en, 1, italian.graph.chapters.length),

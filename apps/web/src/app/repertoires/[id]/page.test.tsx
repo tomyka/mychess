@@ -75,7 +75,8 @@ beforeEach(() => {
 });
 
 describe('the repertoire page', () => {
-  it('opens on the chapter the query names, else on the first (screen note)', async () => {
+  it('opens on the chapter the query names, else on the chapter list (screen note, R-275)', async () => {
+    /** The open chapter's number, or `list` on the chapter list. */
     const open = async (chapter?: string | string[]) => {
       const { unmount } = render(
         <NextIntlClientProvider locale="en" messages={MESSAGES}>
@@ -85,14 +86,23 @@ describe('the repertoire page', () => {
           })}
         </NextIntlClientProvider>,
       );
-      const said = screen.getByText(/^Ch \d+\/2 · /u).textContent;
+      const heading = screen.queryByRole('heading', { level: 2 });
+      const list = screen.queryByRole('list', {
+        name: MESSAGES.repertoires.chapters.title,
+      });
+      const said =
+        heading === null
+          ? list === null
+            ? 'neither'
+            : 'list'
+          : /^Ch (\d+)\/2 · /u.exec(heading.textContent)?.[1];
       unmount();
-      return /^Ch (\d+)\/2/u.exec(said)?.[1];
+      return said;
     };
     expect(await open('c2')).toBe('2');
-    expect(await open('c9')).toBe('1');
-    expect(await open(['c2', 'c1'])).toBe('1');
-    expect(await open()).toBe('1');
+    expect(await open('c9')).toBe('list');
+    expect(await open(['c2', 'c1'])).toBe('list');
+    expect(await open()).toBe('list');
   });
 
   it('loads the repertoire of the id and shows it', async () => {
