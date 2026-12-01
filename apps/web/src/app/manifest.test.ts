@@ -29,6 +29,7 @@ describe('the web app manifest (R-7, R-170)', () => {
   it('installs as MyChess, standalone, opening at home', () => {
     expect(m.name).toBe('MyChess');
     expect(m.short_name).toBe('MyChess');
+    expect(m.id).toBe('/');
     expect(m.start_url).toBe('/');
     expect(m.scope).toBe('/');
     expect(m.display).toBe('standalone');

@@ -7,6 +7,7 @@ import { themeAttribute } from '../lib/theme';
 import { readThemeCookie } from '../server/theme-cookie';
 import { inter } from './fonts';
 import './globals.css';
+import { RegisterServiceWorker } from './register-service-worker';
 
 // The brand is one name in every language (R-170). The manifest
 // (manifest.ts) and the icons beside this file are linked by Next itself.
@@ -34,6 +35,7 @@ export default async function RootLayout({
     >
       <body className="min-h-screen antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <RegisterServiceWorker />
       </body>
     </html>
   );

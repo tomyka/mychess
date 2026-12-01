@@ -16,6 +16,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: BRAND,
     short_name: BRAND,
+    id: '/',
     start_url: '/',
     scope: '/',
     display: 'standalone',
