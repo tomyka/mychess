@@ -168,7 +168,7 @@ describe('the onboarding page', () => {
     );
     expect(below?.contains(deleteLink())).toBe(true);
     // One wordmark: the form no longer has its own.
-    expect(screen.getAllByText('MyChess')).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: 'MyChess' })).toHaveLength(1);
   });
 
   it('offers to delete the account in a sheet, confirmed by its email (R-86)', async () => {

@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { JSX } from 'react';
-import { BRAND } from '../../lib/brand';
 import { ROUTES } from '../../lib/routes';
+import { Logo } from '../logo';
 import { AccountMenu } from './account-menu';
 import { phoneMenuIn } from './nav-tabs';
 import { TabNav } from './tab-nav';
@@ -32,11 +32,8 @@ export function TopBar({
         className={`${row} mx-auto flex max-w-content items-center justify-between gap-4 px-gutter sm:px-gutter-wide`}
       >
         <div className={end}>
-          <Link
-            href={ROUTES.home}
-            className="text-lg font-bold tracking-tight text-fg"
-          >
-            {BRAND}
+          <Link href={ROUTES.home}>
+            <Logo />
           </Link>
         </div>
         <TabNav isCoach={isCoach} due={due} />

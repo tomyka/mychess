@@ -135,7 +135,7 @@ describe('the sign-in page', () => {
       }),
     ).toBeDefined();
     // One wordmark: the form no longer has its own.
-    expect(screen.getAllByText('MyChess')).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: 'MyChess' })).toHaveLength(1);
   });
 
   // Which tokens are looked up is teaserOf's (invite-teaser.test.ts).
