@@ -370,7 +370,8 @@ Two cases, both in the panel, never over the board:
 3. **Hint button** (R-61): review has one; it highlights the piece to move and
    counts as a lapse.
 4. **Session size** (R-62): 20 Due Moves by default (player setting 10-100),
-   with "continue"; learning has a separate daily limit, chapters a day
+   with "continue", for Today's review; a review of one repertoire holds
+   every due move of it (R-278). Learning has a separate daily limit, chapters a day
    (default 1, R-269; a learn session teaches the whole chapter). The
    "12 / 20" counter uses that known total.
 5. **The counter counts moves** (R-223, #381): "3 / 9" is the moves finished

@@ -20,12 +20,25 @@ import type { TrainingRepertoire } from './scope';
  * Allowance's (`allowance.ts`).
  */
 export interface QueueLimits {
-  /** Reviews per session: a player setting, a whole number from 10 to 100. */
-  readonly reviews: number;
+  /**
+   * Reviews per session: a player setting, a whole number from 10 to 100;
+   * null holds every Due Review (R-278, a review of one repertoire).
+   */
+  readonly reviews: number | null;
 }
 
 /** R-62: the default, 20 Reviews a session. */
-export const QUEUE_LIMITS: QueueLimits = { reviews: 20 };
+export const QUEUE_LIMITS = { reviews: 20 } as const satisfies QueueLimits;
+
+/**
+ * R-62, R-278: the limits of a review over `scope`: Today's review of
+ * every repertoire holds the player's `sessionSize` Reviews; a review of
+ * one repertoire holds every Due Review.
+ */
+export const reviewLimits = (
+  sessionSize: number,
+  scope: 'all' | 'repertoire',
+): QueueLimits => ({ reviews: scope === 'all' ? sessionSize : null });
 
 /** R-62: the range of the player's session-size setting. */
 const SESSION_REVIEWS = { min: 10, max: 100 } as const;
@@ -114,6 +127,7 @@ function dueAt(
 
 /** Which limit, if any, is out of the range R-62 allows. */
 function invalidLimit({ reviews }: QueueLimits): keyof QueueLimits | null {
+  if (reviews === null) return null;
   return Number.isInteger(reviews) &&
     reviews >= SESSION_REVIEWS.min &&
     reviews <= SESSION_REVIEWS.max
@@ -122,7 +136,8 @@ function invalidLimit({ reviews }: QueueLimits): keyof QueueLimits | null {
 }
 
 /**
- * The queue at `now`: up to `limits.reviews` Due Reviews, the earliest due
+ * The queue at `now`: up to `limits.reviews` Due Reviews (all of them when
+ * it is null), the earliest due
  * first; a move several repertoires hold is named by the first that holds
  * it (`heldMoves`). Refuses limits out of range rather than clamping them.
  */
@@ -146,7 +161,7 @@ export function buildQueue(
     value: {
       reviews: due
         .sort((a, b) => a.due - b.due)
-        .slice(0, limits.reviews)
+        .slice(0, limits.reviews ?? due.length)
         .map((d) => d.item),
     },
   };

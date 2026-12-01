@@ -76,7 +76,7 @@ const anyDay: fc.Arbitrary<TrainingDay> = fc
     own: byRepertoire(fc.nat(5)),
     started: byRepertoire(fc.nat(9)),
     open: byRepertoire(fc.constantFrom('c1', 'c2', 'c9')),
-    reviews: fc.integer({ min: 10, max: 100 }),
+    reviews: fc.option(fc.integer({ min: 10, max: 100 }), { nil: null }),
   })
   .map((p): TrainingDay => {
     const shaped = p.tracked.flatMap((key, i) => {

@@ -854,7 +854,7 @@
     "settings": {
       "title": "Training",
       "sessionSizeLabel": "Reviews per session",
-      "sessionSizeHint": "From 10 to 100.",
+      "sessionSizeHint": "From 10 to 100, for Today's review. Reviewing one repertoire takes every due move.",
       "chaptersPerDayLabel": "Chapters a day (default)",
       "chaptersPerDayHint": "From 0 to 5; 0 means review only.",
       "perRepertoireTitle": "Per repertoire",

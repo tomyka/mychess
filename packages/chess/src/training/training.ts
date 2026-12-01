@@ -95,7 +95,7 @@ export type {
   ChapterRefusal,
   InProgressRefusal,
 } from './chapter-learning';
-export { buildQueue, QUEUE_LIMITS } from './queue';
+export { buildQueue, QUEUE_LIMITS, reviewLimits } from './queue';
 export type {
   Queue,
   QueueInput,

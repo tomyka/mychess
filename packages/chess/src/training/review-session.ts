@@ -46,8 +46,11 @@ export interface Repeat {
 
 /** How far a session goes. */
 export interface ReviewBounds {
-  /** R-62, R-223: the moves the session asks; repeats (R-78) come on top. */
-  readonly size: number;
+  /**
+   * R-62, R-223: the moves the session asks, null for every move it holds
+   * (R-278); repeats (R-78) come on top.
+   */
+  readonly size: number | null;
   /** When the player's day ends: a move due again before then comes back. */
   readonly dayEnd: Date;
 }
@@ -126,8 +129,12 @@ type Asks = Pick<
   'order' | 'outcomes' | 'size' | 'dayEnd' | 'asked' | 'repeats'
 >;
 
-/** Room left for first asks: the size less the moves answered (R-223). */
-const room = (s: Asks): number => s.size - s.outcomes.size;
+/** The moves the session asks: its size of the moves it holds, or all of them (R-278). */
+const capacity = (s: Asks): number =>
+  Math.min(s.size ?? s.order.length, s.order.length);
+
+/** Room left for first asks: the capacity less the moves answered (R-223). */
+const room = (s: Asks): number => capacity(s) - s.outcomes.size;
 
 /** The keys still owed an answer: the repeats, and a repeat being asked. */
 function owedKeys(s: ReviewSessionState): Set<string> {
@@ -143,7 +150,7 @@ function owedKeys(s: ReviewSessionState): Set<string> {
 export function reviewProgress(s: ReviewSessionState): ReviewProgress {
   const owed = owedKeys(s);
   const done = [...s.outcomes.keys()].filter((k) => !owed.has(k)).length;
-  return { done, total: Math.min(s.size, s.order.length) };
+  return { done, total: capacity(s) };
 }
 
 const graphOf = (

@@ -214,13 +214,19 @@ describe('loadTraining', () => {
       },
       // The open chapters, as pairs (R-270).
       openChapters: [[ID, LONDON_FIRST]],
-      // The session size as the day's limits (R-62).
+      // Over every repertoire, the session size as the day's limits (R-62).
       limits: { reviews: 20 },
       // The arrows setting reaches the page as stored (R-205).
       learnArrows: false,
       coachNotes: [],
       now: NOW,
     });
+  });
+
+  it('holds every due move in a review of one repertoire (R-278)', async () => {
+    const scope: TrainingScope = { kind: 'repertoire', repertoireId: ID };
+    const data = await loadTraining(ROKAS, 'review', scope);
+    expect(data?.limits).toEqual({ reviews: null });
   });
 
   it('hands the page the focus to learn, when the URL names one (R-272)', async () => {

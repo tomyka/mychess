@@ -93,7 +93,7 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-59** (Q30a): After a lapse the correct move is shown with an arrow and the player must play it before continuing; the lapse is recorded once.
 - **R-60** (Q30b): Review results that fail to save queue locally and retry in the background; the drill continues; a banner shows unsynced results.
 - **R-61** (Q30c): Review has a hint button (highlights the piece to move); using it counts as a lapse (FSRS Again).
-- **R-62** (Q30d): A review session ends after 20 due moves by default (player setting 10-100) with a "continue" option; new moves to learn have a separate daily limit (default 10). (Amended by R-269, #425.)
+- **R-62** (Q30d): A review session ends after 20 due moves by default (player setting 10-100) with a "continue" option; new moves to learn have a separate daily limit (default 10). (Amended by R-269, #425; R-278, #427.)
 - **R-63** (Q31a): An imported game's chapter is named from the šachmatai.lt taxonomy by classifying its moves; otherwise v1's header rule (unique Event, White or Black); otherwise "Chapter N". The uploader can rename. (The taxonomy is lichess-org/chess-openings since R-216, R-217.)
 - **R-64** (Q31b): A PGN upload imports every valid game and skips broken ones, listing them (game number and reason) before the user confirms. A file with no valid game is refused.
 - **R-65** (Q31c): `[%cal]` and `[%csl]` arrows and circles are kept as annotations on moves and shown in the learn pass and when browsing.
@@ -311,6 +311,7 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-275** (#425, 2026-12-01): The repertoire page opens on the chapter list (summary, then chapter rows with progress) with no move list; opening a chapter shows "All chapters", its title and progress, then its moves. Review N for the whole repertoire stays the panel's one filled button (R-264). On a desktop the bar under the board holds the step buttons and "Learn chapter (N)" only. Below `lg` the layout is unchanged but for these rules; Learn chapter sits under the move list. Build mode navigates the same way. Amends R-253, supersedes R-263.
 - **R-276** (#426, 2026-12-01): The account data export (R-40) includes the player's chapter learning: each chapter they started, with its repertoire, when it started and when it was completed.
 - **R-277** (#426, 2026-12-01): On the repertoire page the browser's Back button returns from an open chapter to the chapter list, as "All chapters" does.
+- **R-278** (#427, 2026-12-01): A review of one repertoire ("Review N" on its page and its card) holds every due move of it, not a session's worth; Today's review over every repertoire keeps the session size. Amends R-62 and R-142.
 
 ## Open questions
 

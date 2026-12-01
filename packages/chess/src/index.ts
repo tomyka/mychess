@@ -176,6 +176,7 @@ export {
   playLearn,
   progressOf,
   QUEUE_LIMITS,
+  reviewLimits,
   repertoireKeys,
   repertoireStanding,
   standingOf,

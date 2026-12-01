@@ -12,6 +12,7 @@ import {
   QUEUE_LIMITS,
   type QueueInput,
   type QueueLimits,
+  reviewLimits,
 } from './queue';
 import {
   DAY_MS,
@@ -110,6 +111,17 @@ describe('queue limits (R-62)', () => {
         refusal: { reason: 'queue.invalidLimit', limit: 'reviews' },
       });
     }
+  });
+
+  it('holds every Due Review, earliest due first, with no session size (R-278)', () => {
+    expect(keys.length).toBeGreaterThan(QUEUE_LIMITS.reviews);
+    const q = queueOf(wideInput(), now, { reviews: null });
+    expect(q.reviews.map((i) => i.key)).toEqual([...keys].reverse());
+  });
+
+  it("limits Today's review to the session size and one repertoire's to none (R-278)", () => {
+    expect(reviewLimits(30, 'all')).toEqual({ reviews: 30 });
+    expect(reviewLimits(30, 'repertoire')).toEqual({ reviews: null });
   });
 
   /** The reviews after grading every key of `batch` with `outcome` at `at`. */

@@ -6,6 +6,7 @@ import 'server-only';
 // scope, and the snapshot query checks it is a repertoire the player trains.
 import {
   dayToPlain,
+  reviewLimits,
   nextDue,
   nextLearn,
   progressOf,
@@ -97,10 +98,14 @@ async function readSnapshot(
  * The training day a snapshot holds, without a focus: the one place the
  * server reads a snapshot into a day. The page gets it as chess's plain
  * day (dayToPlain), so the browser decodes this same day. Its limits are
- * the player's session size (R-62); its Allowance and open chapters the
+ * the player's session size over every repertoire and none over one
+ * (reviewLimits: R-62, R-278); its Allowance and open chapters the
  * snapshot's (R-269, R-270).
  */
-const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
+const snapshotDay = (
+  snapshot: TrainingSnapshot,
+  scope: TrainingScope['kind'],
+): TrainingDay => ({
   repertoires: snapshot.entries.map(({ repertoire }) => ({
     id: repertoire.id,
     graph: repertoire.graph,
@@ -111,7 +116,7 @@ const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
   knownWithoutLearning: snapshot.knownWithoutLearning,
   allowance: snapshot.allowance,
   openChapters: snapshot.openChapters,
-  limits: { reviews: snapshot.settings.sessionSize },
+  limits: reviewLimits(snapshot.settings.sessionSize, scope),
 });
 
 type SnapshotEntry = TrainingSnapshot['entries'][number];
@@ -137,10 +142,11 @@ function dataEntry(entry: SnapshotEntry): TrainingData['entries'][number] {
   return { ...base, kind: 'assigned', coachName: entry.coachName };
 }
 
-/** A snapshot as the plain data the browser gets, for `mode`. */
+/** A snapshot over `scope` as the plain data the browser gets, for `mode`. */
 function snapshotData(
   { snapshot, now }: SnapshotRead,
   mode: TrainingMode,
+  scope: TrainingScope['kind'],
 ): SnapshotData {
   return {
     mode,
@@ -151,7 +157,7 @@ function snapshotData(
       side,
       graph,
     })),
-    ...dayToPlain(snapshotDay(snapshot)),
+    ...dayToPlain(snapshotDay(snapshot, scope)),
     learnArrows: snapshot.settings.learnArrows,
     now,
   };
@@ -173,7 +179,7 @@ export async function loadTraining(
 ): Promise<TrainingData | undefined> {
   const read = await readSnapshot(account, scope);
   if (read === undefined) return undefined;
-  const data = snapshotData(read, mode);
+  const data = snapshotData(read, mode, scope.kind);
   const own = data.entries.filter((entry) => entry.kind === 'own');
   const notes = await Promise.all(
     own.map((entry) => ownCoachNotes(account, entry.id)),
@@ -198,7 +204,7 @@ export async function loadTraining(
 export const trainingDay = cache(async (account: Account): Promise<DayRead> => {
   const now = new Date();
   const read = await accountRepertoires(getDb(), account.id, now);
-  return { ...read, now, day: snapshotDay(read.snapshot) };
+  return { ...read, now, day: snapshotDay(read.snapshot, 'all') };
 });
 
 /** Every repertoire the account has, its all-repertoire snapshot read and its training day. */
@@ -293,7 +299,7 @@ export async function repertoireTraining(
   });
   const entry = read?.snapshot.entries[0];
   if (read === undefined || entry === undefined) return null;
-  const day = snapshotDay(read.snapshot);
+  const day = snapshotDay(read.snapshot, 'repertoire');
   const progress = progressOf(
     entry.repertoire.graph,
     trackedReviews(day),

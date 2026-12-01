@@ -75,7 +75,7 @@ const dueAtT0 = (items: readonly QueueItem[], review = graduated) =>
 
 function start(
   items: readonly QueueItem[],
-  size = 20,
+  size: number | null = 20,
   review = graduated,
 ): Drill {
   return {
@@ -123,9 +123,12 @@ function outOfTime(
   if (!view.repeat) return waiting && view.reply === null ? ['late'] : [];
   const due = reviews.get(view.item.key)?.fsrs.due.getTime() ?? NaN;
   const open = s.order.some((i) => !s.outcomes.has(i.key));
-  const room = s.size - s.outcomes.size > 0;
-  return due > now.getTime() && open && room ? ['early'] : [];
+  return due > now.getTime() && open && hasRoom(s) ? ['early'] : [];
 }
+
+/** The session's size, or every move it holds (R-278), has room for a first ask. */
+const hasRoom = (s: ReviewSessionState): boolean =>
+  (s.size ?? s.order.length) - s.outcomes.size > 0;
 
 describe('repeats within a review session (R-78)', () => {
   it('owes the repeat from the answer on, before the session moves on', () => {
@@ -302,6 +305,13 @@ describe('repeats within a review session (R-78)', () => {
   });
   it('a size of zero asks nothing', () => {
     expect(start([item('e4')], 0).s.current).toBeNull();
+  });
+  it('with no size asks every move it holds (R-278)', () => {
+    const d = start([item('e4'), item('c3'), item('d3')], null);
+    expect(reviewProgress(d.s)).toEqual({ done: 0, total: 3 });
+    const end = answer(answer(answer(d, at(0)), at(0)), at(0));
+    expect(end.s.current).toBeNull();
+    expect(reviewProgress(end.s)).toEqual({ done: 3, total: 3 });
   });
   it('repeats a Lapse whose relearning step lands after the day ends (R-215)', () => {
     // Five minutes before midnight: the 10-minute step is tomorrow, but the

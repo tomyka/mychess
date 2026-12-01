@@ -49,7 +49,7 @@ const plainDaySchema: z.ZodType<PlainDay> = z.object({
     startedToday: counts,
   }),
   openChapters: z.array(z.tuple([repertoireId, chapterIdSchema])),
-  limits: z.object({ reviews: count }),
+  limits: z.object({ reviews: count.nullable() }),
 });
 
 /** `day` as plain data, without its repertoires and focus. */
