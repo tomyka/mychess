@@ -2702,18 +2702,15 @@ export async function saveMyGameAnalysis(
   if (!parsed.success) return refuse(MALFORMED);
   const checked = checkSavedAnalysis(fensOf(game), parsed.data);
   if (!checked.ok) return checked;
-  return saveAnalysis(
-    getDb(),
-    account.id,
-    game.id,
-    {
+  return saveAnalysis(getDb(), account.id, game.id, {
+    record: {
       engine,
       nodes: ENGINE_NODES_PER_POSITION,
       parts: ENGINE_PARTS,
       evaluations: checked.value,
     },
     now,
-  );
+  });
 }
 ```
 
@@ -3632,7 +3629,7 @@ Expected: gate PASSED; CI green on every job including both mobile parts; the mi
 - `GameAnalysis.moves: readonly (MoveAnalysis | undefined)[]` (Task 2); the viewer reads `m?.score`, `best-move.tsx` already takes `MoveAnalysis | undefined`.
 - Refusals: `SavedAnalysisRefusal` (chess, with optional `ply`), `AnalysisSaveRefusal` (db), `{ reason: 'analysis.malformed' }` (web) form `SaveAnalysisRefusal`; every reason is in `en.json` `analysis.*`, pinned by the `satisfies Record<..., true>` test.
 - `runParts(request: PartsRequest): PartsRun` (Task 7) is what the hook calls (Task 8); `ENGINE_FILES.wasm` and `ENGINE_ID` (Task 7) are what the page (Task 10) and the action (Task 9) use.
-- `saveAnalysis(db, playerId, gameId, record, now)`: the spec's signature plus `now`, as `addImportedGames` takes it (times injected, stored in UTC).
+- `saveAnalysis(db, playerId, gameId, { record, now })`: the spec's signature plus `now` in an options object (eslint max-params), as `addImportedGamesWithCursor` takes it (times injected, stored in UTC).
 
 **Spec coverage**
 

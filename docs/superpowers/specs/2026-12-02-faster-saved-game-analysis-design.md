@@ -55,16 +55,16 @@ run to run, needs COOP/COEP headers and a second engine path).
   a game of at most 1,200 plies (R-292; checked first, before any other
   work, then every cheap check over the whole array before any chess.js
   work); on a game-over position (`terminalScore` not null) exactly that
-  score and an empty best line, elsewhere no `won` and a best line of 1-40
+  score and an empty best line, elsewhere no `won` and a best line of 1-6
   legal moves (a promotion letter only on a promotion);
   exactly one evaluation per position; each score is a centipawn value
   within +-100,000, a mate in 1..500 moves either way, or a `won` that
   matches the position (only a checkmate position may be `won`, for the
-  side that mated); each best line has at most 40 moves, each legal in
+  side that mated); each best line has at most 6 moves, each legal in
   turn from its position (`uciLineToSan` yields every move), and is empty
   only for a game-over position the analysis scores without the engine
   (`terminalScore`: checkmate, stalemate, insufficient material). The
-  browser cuts an engine line to its first 40 moves before sending it.
+  browser cuts an engine line to its first 6 moves (all the page shows) before sending it.
   Refusal reasons are catalogue
   keys.
 
@@ -119,7 +119,13 @@ run to run, needs COOP/COEP headers and a second engine path).
 - Save refused or failed: the analysis stays on screen, unsaved; reopening
   the game offers Analyse again.
 - Saved analysis that no longer parses (schema drift): treated as no saved
-  analysis, logged by kind only.
+  analysis, logged by kind only. On read only the cheap checks run (one
+  evaluation per position, shapes, bounds), never the board replay: the
+  row was fully checked when saved and a game's moves never change (#473
+  security review; the replay would cost up to ~1 s per page view).
+- Best lines are capped at 6 moves (the page shows at most 6 plies), which
+  bounds a stored analysis to about 70 KB and the save check to a fraction
+  of a second (#473 security review).
 
 ## Testing
 
