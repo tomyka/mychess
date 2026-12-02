@@ -116,6 +116,8 @@ export default defineConfig(
       '**/playwright-report/',
       '**/next-env.d.ts',
       '**/coverage/',
+      // Stockfish.js, vendored unmodified (ADR 0011): third-party build output.
+      'apps/web/public/engine/',
       // v1, kept as it was at tag v1-final: outside every gate.
       'archive/',
       // Claude Code's agent worktrees: full copies of the repository.
