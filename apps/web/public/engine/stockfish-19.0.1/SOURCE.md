@@ -10,5 +10,5 @@
   `ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de` stockfish-19-lite-single.wasm
 
 To update: fetch the new version the same way into a new folder named for
-it, change `ENGINE_URL` in `apps/web/src/app/engine/stockfish-engine.ts`,
+it, change `ENGINE_DIR` in `apps/web/src/app/engine/stockfish-engine.ts`,
 delete the old folder.

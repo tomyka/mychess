@@ -1,0 +1,123 @@
+import { fromSideToMove, type MoverScore } from '@mychess/chess';
+import { z } from 'zod';
+import type { Engine, EngineEvaluation } from './engine';
+import { parseBestMove, parseInfo } from './uci';
+
+/** The vendored engine's folder (ADR 0011): versioned, served from this site. */
+const ENGINE_DIR = '/engine/stockfish-19.0.1';
+
+/** The engine files: the worker script, its licence and its source note. */
+export const ENGINE_FILES = {
+  worker: `${ENGINE_DIR}/stockfish-19-lite-single.js`,
+  licence: `${ENGINE_DIR}/Copying.txt`,
+  source: `${ENGINE_DIR}/SOURCE.md`,
+} as const;
+
+/** What the engine needs of a Web Worker. */
+export interface WorkerLike {
+  postMessage(command: string): void;
+  terminate(): void;
+  onmessage: ((event: MessageEvent<unknown>) => void) | null;
+  onerror: ((event: ErrorEvent) => void) | null;
+}
+
+const lineSchema = z.string();
+
+interface Search {
+  readonly turn: 'w' | 'b';
+  last: { readonly score: MoverScore; readonly pv: readonly string[] } | null;
+  readonly resolve: (evaluation: EngineEvaluation) => void;
+  readonly reject: (error: Error) => void;
+}
+
+/** A promise and the function that fulfils it. */
+function openLatch(): { promise: Promise<void>; resolve: () => void } {
+  let resolve: () => void = () => undefined;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+function settle(done: Search): void {
+  if (done.last === null) done.reject(new Error('engine gave no score'));
+  else
+    done.resolve({
+      score: fromSideToMove(done.last.score, done.turn),
+      pv: done.last.pv,
+    });
+}
+
+/**
+ * Stockfish over UCI in `worker` (R-286): one search at a time, each with
+ * a fixed node budget; scores come back from White's side.
+ */
+export function createStockfishEngine(worker: WorkerLike): Engine {
+  let chain: Promise<unknown> = Promise.resolve();
+  let search: Search | null = null;
+  let failure: Error | null = null;
+  const { promise: isReady, resolve: ready } = openLatch();
+
+  function finish(): void {
+    const done = search;
+    search = null;
+    if (done !== null) settle(done);
+  }
+
+  function fail(error: Error): void {
+    failure ??= error;
+    search?.reject(failure);
+    search = null;
+    ready(); // a search still waiting for readyok reaches the failure
+  }
+
+  worker.onmessage = (event) => {
+    const parsed = lineSchema.safeParse(event.data);
+    if (!parsed.success) {
+      fail(new Error('engine failed'));
+      return;
+    }
+    const line = parsed.data;
+    if (line === 'readyok') ready();
+    const info = parseInfo(line);
+    if (info !== null && search !== null) search.last = info;
+    if (parseBestMove(line) !== undefined) finish();
+  };
+  worker.onerror = () => {
+    fail(new Error('engine failed'));
+  };
+  worker.postMessage('uci');
+  worker.postMessage('isready');
+
+  async function run(fen: string, nodes: number): Promise<EngineEvaluation> {
+    await isReady;
+    if (failure !== null) throw failure;
+    return new Promise((resolve, reject) => {
+      search = {
+        turn: fen.split(' ')[1] === 'b' ? 'b' : 'w',
+        last: null,
+        resolve,
+        reject,
+      };
+      worker.postMessage(`position fen ${fen}`);
+      worker.postMessage(`go nodes ${String(nodes)}`);
+    });
+  }
+
+  return {
+    evaluate(fen, nodes) {
+      const next = chain.then(() => run(fen, nodes));
+      chain = next.catch(() => undefined);
+      return next;
+    },
+    dispose() {
+      fail(new Error('engine disposed'));
+      worker.terminate();
+    },
+  };
+}
+
+/** The real engine: a Web Worker on the vendored file. */
+export function openStockfish(): Engine {
+  return createStockfishEngine(new Worker(ENGINE_FILES.worker));
+}
