@@ -52,6 +52,11 @@ run to run, needs COOP/COEP headers and a second engine path).
   stays.
 - `savedAnalysisRefusal(fens, evaluations)` (or a Result-returning
   `checkSavedAnalysis`): the rule the server applies before saving:
+  a game of at most 1,200 plies (R-292; checked first, before any other
+  work, then every cheap check over the whole array before any chess.js
+  work); on a game-over position (`terminalScore` not null) exactly that
+  score and an empty best line, elsewhere no `won` and a best line of 1-40
+  legal moves (a promotion letter only on a promotion);
   exactly one evaluation per position; each score is a centipawn value
   within +-100,000, a mate in 1..500 moves either way, or a `won` that
   matches the position (only a checkmate position may be `won`, for the
