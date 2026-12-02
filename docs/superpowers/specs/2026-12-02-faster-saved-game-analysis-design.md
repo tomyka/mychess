@@ -57,7 +57,10 @@ run to run, needs COOP/COEP headers and a second engine path).
   matches the position (only a checkmate position may be `won`, for the
   side that mated); each best line has at most 40 moves, each legal in
   turn from its position (`uciLineToSan` yields every move), and is empty
-  only for a position with no legal move. Refusal reasons are catalogue
+  only for a game-over position the analysis scores without the engine
+  (`terminalScore`: checkmate, stalemate, insufficient material). The
+  browser cuts an engine line to its first 40 moves before sending it.
+  Refusal reasons are catalogue
   keys.
 
 ## Database (packages/db)
