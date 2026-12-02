@@ -1,6 +1,6 @@
 'use client';
 
-import { vilniusDay } from '@mychess/domain';
+import { noonOf, vilniusDay } from '@mychess/domain';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useSyncExternalStore } from 'react';
 import { CLOCK, dateTimeFormat } from '../../lib/date-format';
@@ -20,7 +20,7 @@ export type ReviewWhen =
 
 /** The calendar day after `day` (`YYYY-MM-DD`). */
 const dayAfter = (day: string): string =>
-  new Date(Date.parse(`${day}T12:00:00Z`) + DAY).toISOString().slice(0, 10);
+  new Date(noonOf(day).getTime() + DAY).toISOString().slice(0, 10);
 
 /**
  * How to word a review due at `when`, seen at `now`: minutes, then hours

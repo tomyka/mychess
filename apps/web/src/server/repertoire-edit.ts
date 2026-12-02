@@ -1,15 +1,19 @@
 import {
   variationIdSchema,
   marksInputSchema,
+  moveKeySchema,
+  positionKeySchema,
+  sanSchema,
   type EditOp,
 } from '@mychess/chess';
 import { variationNameSchema, commentSchema } from '@mychess/domain';
 import { z } from 'zod';
 
 // A variation id has one shape (chess's variationIdSchema), the one a page's
-// `?variation=` and a learned result are read with too.
-const from = z.string().min(1).max(100);
-const san = z.string().min(1).max(10);
+// `?variation=` and a learned result are read with too; a move's bounds are
+// chess's too.
+const from = positionKeySchema;
+const san = sanSchema;
 
 /**
  * One builder edit, as the client sends it (parsed at the edge);
@@ -38,7 +42,7 @@ const editOpSchema = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal('editComment'),
-    moveKey: z.string().min(1).max(120),
+    moveKey: moveKeySchema,
     comment: commentSchema,
   }),
   z.object({ kind: z.literal('addVariation') }),

@@ -7,6 +7,7 @@
 import { broadcastMonthSchema, type BroadcastMonth } from '@mychess/domain';
 import {
   broadcastMonths,
+  FIDE_PLAYER_REFUSALS,
   lichessFidePlayer,
   type Fetch,
   type FidePlayer,
@@ -101,25 +102,24 @@ async function publishedMonths(fetch: Fetch): Promise<BroadcastMonth[]> {
 
 /**
  * The player Lichess gives for `id`, null when it gives none (not found, or
- * an answer that does not parse), or undefined when the request failed, so
- * the next search asks again. The header is optional (spec decision 5), so
- * a failure only drops it; it is not logged, as its cause would sit beside
- * the searched ID.
+ * an answer that does not parse), or undefined when Lichess was unavailable,
+ * so the next search asks again. The header is optional (spec decision 5),
+ * so an unavailable Lichess only drops it. An `id` that is no FIDE ID is a
+ * programmer error and fails.
  */
 async function knownPlayer(
   fetch: Fetch,
   id: number,
 ): Promise<FidePlayer | null | undefined> {
-  try {
-    const player = await lichessFidePlayer(
-      fetch,
-      id,
-      AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    );
-    return player.ok ? player.value : null;
-  } catch {
-    return undefined;
-  }
+  const player = await lichessFidePlayer(
+    fetch,
+    id,
+    AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  );
+  if (player.ok) return player.value;
+  return player.refusal.reason === FIDE_PLAYER_REFUSALS.unavailable
+    ? undefined
+    : null;
 }
 
 /** Keeps `entry` as the newest, dropping the oldest past the size cap. */

@@ -19,7 +19,7 @@ export function positionKey(fen: string): string {
 /** A FEN chess.js accepts for a position key; counters do not affect legality. */
 export const fenOf = (key: string): string => `${key} 0 1`;
 
-/** The side to move in a position key: its second field. */
+/** The side to move in a position key or a FEN: its second field. */
 export function sideToMove(key: string): 'w' | 'b' {
   return key.split(' ')[1] === 'b' ? 'b' : 'w';
 }

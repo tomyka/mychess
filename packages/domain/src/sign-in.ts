@@ -90,6 +90,18 @@ export function canStartOAuth(
 }
 
 /**
+ * How long a sign-in lasts, renewed on every visit (R-80). The auth sets it
+ * as Better Auth's session expiry; the Lichess-unlinked note lasts as long.
+ */
+export const SESSION_DAYS = 90;
+
+/**
+ * How long a mailed sign-in link works. The auth sets it as the magic
+ * link's expiry, and the sign-in page and the mail tell the person.
+ */
+export const MAGIC_LINK_MINUTES = 15;
+
+/**
  * How long after signing in a session stays fresh enough to link or unlink
  * a provider (R-84) or download the data export (R-95): a day. The auth
  * sets it as Better Auth's freshAge, so Better Auth's own checks agree.

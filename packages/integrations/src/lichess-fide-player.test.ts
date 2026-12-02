@@ -3,6 +3,7 @@ import { FIDE_PLAYER_REFUSALS, lichessFidePlayer } from './lichess-fide-player';
 import {
   fakeFetch,
   never,
+  stalledResponse,
   streamedResponse,
   trackedResponse,
 } from './test-support';
@@ -97,23 +98,68 @@ describe('lichessFidePlayer', () => {
     });
   });
 
-  it('fails on an answer larger than 64 KB, counted while reading', async () => {
+  const unavailable = {
+    ok: false,
+    refusal: { reason: FIDE_PLAYER_REFUSALS.unavailable },
+  };
+
+  it('refuses an answer larger than 64 KB, counted while reading, as unavailable', async () => {
     const chunk = new TextEncoder().encode(' '.repeat(1024));
     const fetch = fakeFetch({
       [URL]: streamedResponse(Array.from({ length: 65 }, () => chunk)),
     });
-    await expect(lichessFidePlayer(fetch, ID, never)).rejects.toThrow(
-      'larger than 65536 bytes',
+    await expect(lichessFidePlayer(fetch, ID, never)).resolves.toEqual(
+      unavailable,
     );
   });
 
-  it('fails on another error status, and cancels its body', async () => {
-    const answer = trackedResponse([new Uint8Array(2)], 429);
-    const fetch = fakeFetch({ [URL]: answer.response });
-    await expect(lichessFidePlayer(fetch, ID, never)).rejects.toThrow(
-      'the FIDE player answer was 429',
+  it('reads an answer of exactly 64 KB', async () => {
+    const body = JSON.stringify(PLAYER);
+    const padded = body.padEnd(64 * 1024, ' ');
+    const fetch = fakeFetch({
+      [URL]: streamedResponse([new TextEncoder().encode(padded)]),
+    });
+    await expect(lichessFidePlayer(fetch, ID, never)).resolves.toMatchObject({
+      ok: true,
+    });
+  });
+
+  it.each([429, 500, 503])(
+    'refuses a %i answer as unavailable, and cancels its body',
+    async (status) => {
+      const answer = trackedResponse([new Uint8Array(2)], status);
+      const fetch = fakeFetch({ [URL]: answer.response });
+      await expect(lichessFidePlayer(fetch, ID, never)).resolves.toEqual(
+        unavailable,
+      );
+      expect(answer.cancelled()).toBe(true);
+    },
+  );
+
+  it('refuses a failed request as unavailable', async () => {
+    const fetch = (): Promise<Response> =>
+      Promise.reject(new TypeError(`fetch failed for ${URL}`));
+    await expect(lichessFidePlayer(fetch, ID, never)).resolves.toEqual(
+      unavailable,
     );
-    expect(answer.cancelled()).toBe(true);
+  });
+
+  it('refuses an aborted request as unavailable', async () => {
+    const fetch = fakeFetch({ [URL]: json(PLAYER) });
+    const signal = AbortSignal.abort(new Error('timed out'));
+    await expect(lichessFidePlayer(fetch, ID, signal)).resolves.toEqual(
+      unavailable,
+    );
+  });
+
+  it('refuses an answer cut off by an abort as unavailable, and cancels it', async () => {
+    const stalled = stalledResponse();
+    const fetch = fakeFetch({ [URL]: stalled.response });
+    const controller = new AbortController();
+    const pending = lichessFidePlayer(fetch, ID, controller.signal);
+    controller.abort(new Error('timed out'));
+    await expect(pending).resolves.toEqual(unavailable);
+    expect(stalled.cancelled()).toBe(true);
   });
 
   it('cancels the body of a 404', async () => {
@@ -155,59 +201,16 @@ describe('lichessFidePlayer', () => {
     },
   );
 
-  describe('error texts never hold the FIDE ID or its URL', () => {
-    const idFree = (error: unknown): void => {
-      const text = `${String(error)} ${error instanceof Error ? (error.stack ?? '') : ''}`;
-      expect(text).not.toContain(String(ID));
-      expect(text).not.toContain('/api/fide/player');
-    };
-
-    it.each([
-      ['an error status', () => Promise.resolve(json({}, 500))],
-      [
-        'an oversized answer',
-        () =>
-          Promise.resolve(
-            streamedResponse(
-              Array.from({ length: 65 }, () => new Uint8Array(1024)),
-            ),
-          ),
-      ],
-      [
-        'a failed request',
-        () => Promise.reject(new Error(`fetch failed for ${URL}`)),
-      ],
-    ])('on %s', async (_, answer) => {
-      const fetch = (): Promise<Response> => answer();
-      const error: unknown = await lichessFidePlayer(fetch, ID, never).then(
-        () => undefined,
-        (failure: unknown) => failure,
-      );
-      expect(error).toBeInstanceOf(Error);
-      idFree(error);
-    });
-
-    it('on an ID out of range', async () => {
-      const error: unknown = await lichessFidePlayer(
-        fakeFetch({}),
-        1_000_000_000,
-        never,
-      ).then(
-        () => undefined,
-        (failure: unknown) => failure,
-      );
-      expect(error).toBeInstanceOf(RangeError);
-      expect(String(error)).not.toContain('1000000000');
-    });
-
-    it('rethrows the abort reason of an aborted request', async () => {
-      const controller = new AbortController();
-      controller.abort(new Error('timed out'));
-      const fetch = (): Promise<Response> =>
-        Promise.reject(new Error(`aborted ${URL}`));
-      await expect(
-        lichessFidePlayer(fetch, ID, controller.signal),
-      ).rejects.toThrow(/^timed out$/);
-    });
+  it('names no FIDE ID in the error for an ID out of range', async () => {
+    const error: unknown = await lichessFidePlayer(
+      fakeFetch({}),
+      1_000_000_000,
+      never,
+    ).then(
+      () => undefined,
+      (failure: unknown) => failure,
+    );
+    expect(error).toBeInstanceOf(RangeError);
+    expect(String(error)).not.toContain('1000000000');
   });
 });

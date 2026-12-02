@@ -1,6 +1,6 @@
 'use client';
 
-import type { GamePosition } from '@mychess/chess';
+import { sideToMove, type GamePosition } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState, type JSX } from 'react';
 import { Board } from '../../board/board';
@@ -26,7 +26,7 @@ function boardView(
   return {
     fen: position.fen,
     orientation,
-    turnColor: position.fen.split(' ')[1] === 'w' ? 'white' : 'black',
+    turnColor: sideToMove(position.fen) === 'w' ? 'white' : 'black',
     check: position.check,
     lastMove: position.lastMove.filter(isKey),
     dests: new Map(),

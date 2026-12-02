@@ -1,5 +1,4 @@
-import { deleteAccount } from '@mychess/db';
-import { useTestDatabase } from '@mychess/db/testing';
+import { deleteAccount, useTestDatabase } from '@mychess/db/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {

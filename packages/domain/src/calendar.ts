@@ -11,6 +11,13 @@ const DAY = new Intl.DateTimeFormat('en-CA', {
 /** The calendar day of `at` in Vilnius, as `YYYY-MM-DD` (plan decision 10). */
 export const vilniusDay = (at: Date): string => DAY.format(at);
 
+/**
+ * A `YYYY-MM-DD` calendar day as an instant: its noon UTC, which falls on
+ * the same calendar day in Vilnius (UTC+2 or +3), so the day survives
+ * formatting and day arithmetic in that zone.
+ */
+export const noonOf = (day: string): Date => new Date(`${day}T12:00:00Z`);
+
 const SECOND_MS = 1000;
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;

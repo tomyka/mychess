@@ -15,9 +15,9 @@ import {
   type Side,
 } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
-import { editRepertoire, loadRepertoire, shareRepertoire } from '../src';
+import { editRepertoire, loadRepertoire } from '../src';
 import { accounts } from '../src/schema';
-import { useTestDatabase } from '../src/testing';
+import { shareRepertoire, useTestDatabase } from '../src/testing';
 import { seedAccount } from './support/accounts';
 import { seedAssignment } from './support/assignments';
 import {

@@ -54,8 +54,9 @@ const ON_TIME = {
 };
 
 describe('coachRows (R-237)', () => {
-  it('gives each coach its own assignments by name, and its groups', () => {
+  it('gives each coach its own assignments in the given order, and its groups', () => {
     const groups = [{ id: 'g1', name: 'Juniors 2026' }];
+    // playerAssignments has already ordered them (R-160): no re-sort here.
     expect(
       coachRows(
         [coach('c1', 'Rimantas V.', groups), coach('c2', 'Ona')],
@@ -71,8 +72,8 @@ describe('coachRows (R-237)', () => {
         displayName: 'Rimantas V.',
         groups,
         assignments: [
-          { repertoireId: 'r-Alapin', name: 'Alapin', status: ON_TIME },
           { repertoireId: 'r-Najdorf', name: 'Najdorf', status: ON_TIME },
+          { repertoireId: 'r-Alapin', name: 'Alapin', status: ON_TIME },
         ],
       },
       {

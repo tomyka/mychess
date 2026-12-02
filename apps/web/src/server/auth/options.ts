@@ -6,7 +6,9 @@ import {
   FRESH_AGE_SECONDS,
   GOOGLE,
   LICHESS,
+  MAGIC_LINK_MINUTES,
   MAGIC_LINK_RATE_LIMIT,
+  SESSION_DAYS,
   signInEmail,
 } from '@mychess/domain';
 import {
@@ -113,7 +115,7 @@ function userOptions(db: Db) {
 const sessionOptions = {
   modelName: 'sessions',
   fields: { userId: 'accountId' },
-  expiresIn: 90 * DAY,
+  expiresIn: SESSION_DAYS * DAY,
   updateAge: DAY,
   // Unlinking checks it; linking (refuseStaleLink) and the export check
   // the same age through isFreshSession (R-84, R-95).
@@ -160,7 +162,7 @@ const DISABLED_PATHS = [
 
 function magicLinkPlugin(mail: Mailer) {
   return magicLink({
-    expiresIn: 15 * 60,
+    expiresIn: MAGIC_LINK_MINUTES * 60,
     storeToken: 'hashed',
     sendMagicLink: async ({ email, url }) => {
       await mail.send(magicLinkMail(email, url));

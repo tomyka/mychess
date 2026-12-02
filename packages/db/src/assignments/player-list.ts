@@ -1,6 +1,7 @@
 /**
- * The player's list of the repertoires they have by assignment, "From my
- * coach" (R-16, R-46, R-128, R-133, R-134), read through the shared
+ * The player's list of the repertoires they have by assignment, each a
+ * row of Today's repertoire list with its coach, deadline and badges
+ * (R-16, R-46, R-128, R-133, R-134, R-222), read through the shared
  * player-live reads in one repeatable-read snapshot.
  */
 import type { Side } from '@mychess/chess';
@@ -24,7 +25,7 @@ import {
   type LiveAssignment,
 } from './player-live';
 
-/** One repertoire a player has from their coach, for "From my coach". */
+/** One repertoire a player has from their coach, for its row in Today's list (R-222). */
 export interface PlayerAssignment {
   readonly repertoireId: string;
   readonly name: string;

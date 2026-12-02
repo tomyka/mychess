@@ -4,10 +4,10 @@
  * the event and every other tag are not part of it, so the same game from
  * another export is a duplicate. The database hashes it.
  */
+import { foldPlayerName } from './player-name';
 import type { PgnHeaders } from './split-games';
 
-const fold = (name: string | undefined): string =>
-  (name ?? '').normalize('NFC').trim().toLowerCase();
+const fold = (name: string | undefined): string => foldPlayerName(name ?? '');
 
 export function gameFingerprint(game: {
   readonly headers: PgnHeaders;

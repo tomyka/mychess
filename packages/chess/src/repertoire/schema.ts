@@ -20,6 +20,25 @@ export const variationIdSchema = z
   .string()
   .max(VARIATION_ID_MAX)
   .regex(VARIATION_ID);
+
+/*
+ * The bounds of a move a request names. Generous: a position key (a FEN
+ * without the move counters) is at most 81 characters and a SAN at most 7;
+ * they only keep an oversized request out before anything is looked up.
+ * Their issues carry zod's own messages, as variationIdSchema's do.
+ */
+const POSITION_KEY_MAX = 100;
+const SAN_MAX = 10;
+/** Room for a position key, the `|` and a SAN (`moveKey`). */
+const MOVE_KEY_MAX = 120;
+
+/** A position key from a request: the position a move leaves. */
+export const positionKeySchema = z.string().min(1).max(POSITION_KEY_MAX);
+/** A move's SAN from a request. */
+export const sanSchema = z.string().min(1).max(SAN_MAX);
+/** A move key from a request (`moveKey`: position key, `|`, SAN). */
+export const moveKeySchema = z.string().min(1).max(MOVE_KEY_MAX);
+
 const markColorSchema = z.enum(['G', 'R', 'Y', 'B']);
 
 const square = z.string().regex(/^[a-h][1-8]$/);

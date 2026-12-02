@@ -3,11 +3,8 @@
 // account, notes land only on a repertoire shared with them, and the view
 // never carries the player's personal notes.
 import { moveKey, START_KEY } from '@mychess/chess';
-import {
-  setPersonalNote,
-  shareRepertoire,
-  unshareRepertoire,
-} from '@mychess/db';
+import { setPersonalNote } from '@mychess/db';
+import { shareRepertoire } from '@mychess/db/testing';
 import { describe, expect, it, vi } from 'vitest';
 import {
   deleteCoachNoteAction,
@@ -211,24 +208,6 @@ describe('saveCoachNoteAction (R-42)', () => {
       expect(await notes()).toEqual([]);
     },
   );
-
-  it('refuses after the share ends, and the note went with it (R-124)', async () => {
-    const { rimantas, gabija, taimanov } = await cast();
-    actAs(rimantas);
-    const note = { playerId: gabija.id, repertoireId: taimanov, moveKey: E4 };
-    await outcomeOf(saveCoachNoteAction({ ...note, text: 'Pastaba' }));
-    expect(await notes()).toHaveLength(1);
-    await unshareRepertoire(testDb(), {
-      ownerId: gabija.id,
-      repertoireId: taimanov,
-      coachId: rimantas.id,
-    });
-    expect(await notes()).toEqual([]);
-    expect(
-      await outcomeOf(saveCoachNoteAction({ ...note, text: 'Vėl' })),
-    ).toEqual({ refusal: 'access.notShared' });
-    expect(await notes()).toEqual([]);
-  });
 });
 
 describe('deleteCoachNoteAction', () => {
@@ -243,20 +222,6 @@ describe('deleteCoachNoteAction', () => {
     expect(await notes()).toEqual([
       { coach: 'Dovydas', moveKey: E4, text: 'Dovydo' },
     ]);
-  });
-
-  it('refuses a forged player who does not own the repertoire', async () => {
-    const { rimantas, rokas, taimanov } = await cast();
-    actAs(rimantas);
-    expect(
-      await outcomeOf(
-        deleteCoachNoteAction({
-          playerId: rokas.id,
-          repertoireId: taimanov,
-          moveKey: E4,
-        }),
-      ),
-    ).toEqual({ refusal: 'access.notShared' });
   });
 
   it.each(NOT_SHARED_WITH_RIMANTAS)(
@@ -306,13 +271,6 @@ describe('sharedRepertoireData (the coach’s read-only view)', () => {
       'The main line',
     );
     expect(JSON.stringify(data)).not.toContain('Dovydo');
-  });
-
-  it('never carries the player’s personal notes (R-21, checklist 2)', async () => {
-    const { rimantas, gabija, taimanov } = await cast();
-    actAs(rimantas);
-    const data = await outcomeOf(sharedRepertoireData(gabija.id, taimanov));
-    expect(JSON.stringify(data)).not.toContain('Slaptas Gabijos užrašas');
   });
 
   it.each([

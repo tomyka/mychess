@@ -82,7 +82,7 @@ describe('learn pass (R-55)', () => {
   });
 });
 
-describe('mastery of a line and a variation (R-56, R-178)', () => {
+describe('mastery of a set of moves and a variation (R-56, R-178)', () => {
   /** Twelve hours after learning: in review, not yet due (R-58). */
   const evening = later(12 * 3_600_000);
   const viaLearn = (
@@ -98,10 +98,10 @@ describe('mastery of a line and a variation (R-56, R-178)', () => {
     viaLearn(learned(keys, at));
   const italianMain = lineOf(must(italian), 0);
   const philidor = lineOf(must(italian), 1);
+  /** The player's moves of one line, as a set of moves. */
   const lineScope = (line: readonly RepertoireMove[]): Scope => ({
-    kind: 'line',
-    graph: white,
-    line,
+    kind: 'moves',
+    keys: playerKeysOf(line),
   });
   const variationScope = (variationId: string): Scope => ({
     kind: 'variation',
@@ -113,7 +113,7 @@ describe('mastery of a line and a variation (R-56, R-178)', () => {
       .filter((san) => line.some((m) => m.san === san))
       .map((san) => keyOfSan(line, san));
 
-  it("masters a line when the player's moves of that line are recalled", () => {
+  it('masters a set of moves when every one of them is recalled', () => {
     const reviews = learnedTracked(playerKeysOf(italianMain), now);
     expect(mastered(lineScope(italianMain), reviews, evening)).toBe(true);
     expect(mastered(lineScope(philidor), reviews, evening)).toBe(false);
@@ -166,7 +166,7 @@ describe('mastery of a line and a variation (R-56, R-178)', () => {
     );
   });
 
-  it('is not mastered for an unknown variation or an empty line', () => {
+  it('is not mastered for an unknown variation or no moves', () => {
     const reviews = learnedTracked(
       [...playerKeysOf(italianMain), ...playerKeysOf(philidor)],
       now,

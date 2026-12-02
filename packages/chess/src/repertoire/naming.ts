@@ -6,9 +6,8 @@
  * classify. A name its owner typed, or one a PGN header
  * gave, is never replaced.
  */
-import { classifyKeys, ecoName, namedLineAt } from '../openings/classify';
+import { classifyKeys, ecoName } from '../openings/classify';
 import type { EcoEntry } from '../openings/data/eco';
-import type { NamedPositions, Opening } from '../openings/path-opening';
 import { START_KEY } from '../position-key';
 import {
   variationOf,
@@ -30,24 +29,6 @@ export function variationOpening(
 ): EcoEntry | null {
   if (variation.rootKey !== START_KEY) return null;
   return classifyKeys(mainLine.map((move) => move.to));
-}
-
-/**
- * The positions of `graph` the ECO table names, by key, with only their
- * code and name (R-263): what the server sends a page so the browser names
- * the current position (`openingOnPath`) without loading the table (S3
- * decision 17). Every position a move leaves or reaches is looked up, so
- * any path through the graph finds its names here.
- */
-export function namedPositions(graph: RepertoireGraph): NamedPositions {
-  const named: Record<string, Opening> = {};
-  for (const move of graph.moves)
-    for (const key of [move.from, move.to]) {
-      const entry = namedLineAt(key);
-      if (entry !== undefined)
-        named[key] = { code: entry.code, name: entry.name };
-    }
-  return named;
 }
 
 /**

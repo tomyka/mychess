@@ -4,7 +4,9 @@ import {
   FRESH_AGE_SECONDS,
   GOOGLE,
   LICHESS,
+  MAGIC_LINK_MINUTES,
   PROVIDERS,
+  SESSION_DAYS,
   SIGN_IN_REFUSALS,
   canLinkProvider,
   canOpenSession,
@@ -136,6 +138,16 @@ describe('canStartOAuth (security item 7)', () => {
 const NOW = new Date('2026-10-17T12:00:00Z');
 const HOUR = 60 * 60 * 1000;
 const before = (ms: number): Date => new Date(NOW.getTime() - ms);
+
+describe('sign-in durations', () => {
+  it('keeps a sign-in for 90 days (R-80)', () => {
+    expect(SESSION_DAYS).toBe(90);
+  });
+
+  it('lets a magic link work for 15 minutes', () => {
+    expect(MAGIC_LINK_MINUTES).toBe(15);
+  });
+});
 
 describe('isFreshSession (R-84, R-95)', () => {
   it('is a day: Better Auth’s freshAge', () => {

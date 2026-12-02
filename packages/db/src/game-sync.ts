@@ -3,10 +3,17 @@
  * newest game fetched. Every function is scoped to `playerId`, the session
  * account (CLAUDE.md, Q26).
  */
-import type { GameSource } from '@mychess/domain';
+import { GAME_SOURCES, type GameSource } from '@mychess/domain';
 import { and, eq, sql } from 'drizzle-orm';
+import { z } from 'zod';
 import type { Executor } from './client';
 import { gameSync } from './schema';
+
+const lastGameRowsSchema = z.array(z.object({ lastGameAt: z.date() }));
+
+const cursorRowsSchema = z.array(
+  z.object({ source: z.enum(GAME_SOURCES), lastGameAt: z.date() }),
+);
 
 /** The cursor, or null before the first import from `source`. */
 export async function readGameSync(
@@ -14,13 +21,18 @@ export async function readGameSync(
   playerId: string,
   source: GameSource,
 ): Promise<Date | null> {
-  const [row] = await db
-    .select({ lastGameAt: gameSync.lastGameAt })
-    .from(gameSync)
-    .where(
-      and(eq(gameSync.playerAccountId, playerId), eq(gameSync.source, source)),
-    )
-    .limit(1);
+  const [row] = lastGameRowsSchema.parse(
+    await db
+      .select({ lastGameAt: gameSync.lastGameAt })
+      .from(gameSync)
+      .where(
+        and(
+          eq(gameSync.playerAccountId, playerId),
+          eq(gameSync.source, source),
+        ),
+      )
+      .limit(1),
+  );
   return row?.lastGameAt ?? null;
 }
 
@@ -50,13 +62,15 @@ export async function advanceGameSync(
 }
 
 /** The cursor rows of one player, for the account export. */
-export function gameSyncRows(
+export async function gameSyncRows(
   db: Executor,
   playerId: string,
-): Promise<{ source: GameSource; lastGameAt: Date }[]> {
-  return db
-    .select({ source: gameSync.source, lastGameAt: gameSync.lastGameAt })
-    .from(gameSync)
-    .where(eq(gameSync.playerAccountId, playerId))
-    .orderBy(gameSync.source);
+): Promise<GameSyncCursor[]> {
+  return cursorRowsSchema.parse(
+    await db
+      .select({ source: gameSync.source, lastGameAt: gameSync.lastGameAt })
+      .from(gameSync)
+      .where(eq(gameSync.playerAccountId, playerId))
+      .orderBy(gameSync.source),
+  );
 }

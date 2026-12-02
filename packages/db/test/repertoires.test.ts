@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  deleteAccount,
   deleteRepertoire,
   listRepertoires,
   loadRepertoire,
@@ -8,7 +7,7 @@ import {
 } from '../src';
 import { forkOffers } from '../src/assignment-schema';
 import { snapshotSchema } from '../src/assignments/snapshot';
-import { useTestDatabase } from '../src/testing';
+import { deleteAccount, useTestDatabase } from '../src/testing';
 import { offersOf, seedAssignment } from './support/assignments';
 import {
   seedCoach,

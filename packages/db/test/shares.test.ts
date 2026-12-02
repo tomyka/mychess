@@ -9,21 +9,22 @@ import {
   coachAccessFacts,
   coachPlayerProgress,
   coachNotesOn,
-  deleteAccount,
   deleteCoachNote,
   deleteRepertoire,
   sharedCoachIds,
   setPersonalNote,
   setShares,
-  shareRepertoire,
-  sharedRepertoireForCoach,
   sharedRepertoireSnapshot,
   unlink,
-  unshareRepertoire,
   upsertCoachNote,
   type CoachNoteInput,
 } from '../src';
-import { useTestDatabase } from '../src/testing';
+import {
+  deleteAccount,
+  shareRepertoire,
+  unshareRepertoire,
+  useTestDatabase,
+} from '../src/testing';
 import {
   openTransaction,
   seedCoach,
@@ -95,81 +96,12 @@ const noteRows = async (): Promise<unknown[]> =>
     )
   ).rows;
 
-describe('shareRepertoire (R-42)', () => {
-  it('shares an own repertoire with a linked coach, once', async () => {
-    const { taimanov } = await seedCoaching();
-    expect(await share('gabija', taimanov, 'rimantas')).toEqual(ok);
-    expect(await share('gabija', taimanov, 'rimantas')).toEqual(ok);
-    expect(await share('gabija', taimanov, 'dovydas')).toEqual(ok);
-    expect(await sharedCoachIds(db, 'gabija', taimanov)).toEqual([
-      'dovydas',
-      'rimantas',
-    ]);
-  });
+const unshare = (ownerId: string, repertoireId: string, coachId: string) =>
+  unshareRepertoire(db, { ownerId, repertoireId, coachId, now: T1 });
 
-  it("refuses someone else's repertoire as not the owner's", async () => {
-    const { rokasLondon } = await seedCoaching();
-    expect(await share('gabija', rokasLondon, 'rimantas')).toEqual(
-      refused(SHARE_REFUSALS.notOwner),
-    );
-    expect(await sharedCoachIds(db, 'rokas', rokasLondon)).toEqual([]);
-  });
-
-  it.each([UNKNOWN_ID, 'not-a-uuid'])(
-    'refuses a repertoire that does not exist (%s)',
-    async (id) => {
-      await seedCoaching();
-      expect(await share('gabija', id, 'rimantas')).toEqual(
-        refused(SHARE_REFUSALS.notOwner),
-      );
-    },
-  );
-
-  it('refuses a coach the owner is not linked to', async () => {
-    const { taimanov } = await seedCoaching();
-    expect(await share('gabija', taimanov, 'egle')).toEqual(
-      refused(SHARE_REFUSALS.notLinked),
-    );
-    expect(await share('rokas', taimanov, 'dovydas')).toEqual(
-      refused(SHARE_REFUSALS.notOwner),
-    );
-    expect(await sharedCoachIds(db, 'gabija', taimanov)).toEqual([]);
-  });
-});
-
-describe('unshareRepertoire', () => {
-  it("removes only the owner's share with that coach", async () => {
-    const { taimanov } = await seedCoaching();
-    await share('gabija', taimanov, 'rimantas');
-    await share('gabija', taimanov, 'dovydas');
-    await unshareRepertoire(db, {
-      ownerId: 'rokas',
-      repertoireId: taimanov,
-      coachId: 'rimantas',
-    });
-    expect(await sharedCoachIds(db, 'gabija', taimanov)).toEqual([
-      'dovydas',
-      'rimantas',
-    ]);
-    await unshareRepertoire(db, {
-      ownerId: 'gabija',
-      repertoireId: taimanov,
-      coachId: 'rimantas',
-    });
-    expect(await sharedCoachIds(db, 'gabija', taimanov)).toEqual(['dovydas']);
-  });
-
-  it('does nothing for a malformed repertoire id', async () => {
-    await seedCoaching();
-    await expect(
-      unshareRepertoire(db, {
-        ownerId: 'gabija',
-        repertoireId: 'not-a-uuid',
-        coachId: 'rimantas',
-      }),
-    ).resolves.toBeUndefined();
-  });
-});
+/** The coach's view of a shared repertoire, read from the coach page's snapshot. */
+const sharedFor = async (coachId: string, playerId: string, id: string) =>
+  (await sharedRepertoireSnapshot(db, coachId, playerId, id)).shared;
 
 describe('sharedCoachIds', () => {
   it("lists a repertoire's coaches to its owner only", async () => {
@@ -211,11 +143,7 @@ describe('the player page’s shared repertoires (checklist 1-2)', () => {
     const { taimanov, gabijaLondon } = await seedCoaching();
     await share('gabija', taimanov, 'rimantas');
     await share('gabija', gabijaLondon, 'dovydas');
-    await unshareRepertoire(db, {
-      ownerId: 'gabija',
-      repertoireId: taimanov,
-      coachId: 'rimantas',
-    });
+    await unshare('gabija', taimanov, 'rimantas');
     await unlink(db, 'dovydas', 'gabija', T1);
     expect(await sharedList('rimantas', 'gabija')).toEqual([]);
     expect(await sharedList('dovydas', 'gabija')).toBeUndefined();
@@ -544,7 +472,7 @@ describe('coachNotesOn', () => {
   });
 });
 
-describe('sharedRepertoireForCoach (checklist 2)', () => {
+describe('the shared repertoire a coach reads (checklist 2)', () => {
   it('loads a shared repertoire with its comments and the coach’s own notes, never personal notes', async () => {
     const { taimanov } = await seedCoaching();
     await share('gabija', taimanov, 'rimantas');
@@ -561,12 +489,7 @@ describe('sharedRepertoireForCoach (checklist 2)', () => {
       db,
       note({ coachId: 'dovydas', repertoireId: taimanov, text: 'Dovydo' }),
     );
-    const loaded = await sharedRepertoireForCoach(
-      db,
-      'rimantas',
-      'gabija',
-      taimanov,
-    );
+    const loaded = await sharedFor('rimantas', 'gabija', taimanov);
     expect(loaded?.repertoire).toMatchObject({
       id: taimanov,
       ownerId: 'gabija',
@@ -592,15 +515,13 @@ describe('sharedRepertoireForCoach (checklist 2)', () => {
     const { taimanov, gabijaLondon, rokasLondon } = await seedCoaching();
     await share('gabija', taimanov, 'rimantas');
     await share('rokas', rokasLondon, 'rimantas');
-    const load = (coachId: string, playerId: string, id: string) =>
-      sharedRepertoireForCoach(db, coachId, playerId, id);
-    expect(await load('rimantas', 'gabija', gabijaLondon)).toBeUndefined();
-    expect(await load('rimantas', 'gabija', rokasLondon)).toBeUndefined();
-    expect(await load('rimantas', 'rokas', taimanov)).toBeUndefined();
-    expect(await load('dovydas', 'gabija', taimanov)).toBeUndefined();
-    expect(await load('rimantas', 'gabija', 'not-a-uuid')).toBeUndefined();
+    expect(await sharedFor('rimantas', 'gabija', gabijaLondon)).toBeUndefined();
+    expect(await sharedFor('rimantas', 'gabija', rokasLondon)).toBeUndefined();
+    expect(await sharedFor('rimantas', 'rokas', taimanov)).toBeUndefined();
+    expect(await sharedFor('dovydas', 'gabija', taimanov)).toBeUndefined();
+    expect(await sharedFor('rimantas', 'gabija', 'not-a-uuid')).toBeUndefined();
     await unlink(db, 'rimantas', 'gabija', T1);
-    expect(await load('rimantas', 'gabija', taimanov)).toBeUndefined();
+    expect(await sharedFor('rimantas', 'gabija', taimanov)).toBeUndefined();
   });
 });
 
@@ -705,11 +626,7 @@ describe('ending a share ends its coach notes (R-124)', () => {
 
   it("unsharing deletes that coach's notes on the repertoire, and only theirs", async () => {
     const taimanov = await notedTwice();
-    await unshareRepertoire(db, {
-      ownerId: 'gabija',
-      repertoireId: taimanov,
-      coachId: 'rimantas',
-    });
+    await unshare('gabija', taimanov, 'rimantas');
     expect(
       (await coachNotesOn(db, 'gabija', taimanov)).map((n) => n.coachId),
     ).toEqual(['dovydas']);
@@ -728,33 +645,10 @@ describe('ending a share ends its coach notes (R-124)', () => {
 
   it('sharing again starts with no notes', async () => {
     const taimanov = await notedTwice();
-    await unshareRepertoire(db, {
-      ownerId: 'gabija',
-      repertoireId: taimanov,
-      coachId: 'rimantas',
-    });
+    await unshare('gabija', taimanov, 'rimantas');
     await share('gabija', taimanov, 'rimantas');
-    expect(
-      (await sharedRepertoireForCoach(db, 'rimantas', 'gabija', taimanov))
-        ?.notes,
-    ).toEqual([]);
-  });
-});
-
-describe('shareRepertoire against a deleteAccount of the owner', () => {
-  it('waits on the link before the repertoire, the order the delete takes them, so neither deadlocks', async () => {
-    const { taimanov } = await seedCoaching();
-    // The delete has reached the link; it goes on to the repertoire next.
-    const deleting = await openTransaction(client, [
-      `select 1 from coach_links where coach_id = 'rimantas' and player_id = 'gabija' for update`,
-    ]);
-    const sharing = share('gabija', taimanov, 'rimantas');
-    await someoneWaitsForALock(client);
-    await deleting.finish(`delete from accounts where id = 'gabija'`);
-    expect(await sharing).toEqual(refused(SHARE_REFUSALS.notOwner));
-    expect(
-      (await client.query('select count(*)::int as n from repertoire_shares'))
-        .rows,
-    ).toEqual([{ n: 0 }]);
+    expect((await sharedFor('rimantas', 'gabija', taimanov))?.notes).toEqual(
+      [],
+    );
   });
 });

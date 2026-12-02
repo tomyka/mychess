@@ -13,22 +13,24 @@ import {
   assign,
   coachGroupPage,
   coachPlayerProgress,
-  deleteAccount,
   deleteRepertoire,
   forkAssignment,
   listRepertoires,
   openForkOffers,
-  shareRepertoire,
   unassign,
   unlink,
-  unshareRepertoire,
 } from '../src';
 import { progressRepertoire } from '@mychess/domain';
 import { assignments } from '../src/assignment-schema';
 import { MIGRATIONS_FOLDER } from '../src/migrations';
 import { coachProgressFacts } from '../src/progress/facts';
 import { sharedPairs } from '../src/share-scope';
-import { useTestDatabase } from '../src/testing';
+import {
+  deleteAccount,
+  shareRepertoire,
+  unshareRepertoire,
+  useTestDatabase,
+} from '../src/testing';
 import { seedRepertoire } from './support/assignments';
 import {
   seedCoach,
@@ -392,6 +394,7 @@ describe('the coach progress read of a forked assignment (#328) - SECURITY', () 
       ownerId: 'p',
       repertoireId: newer,
       coachId: 'c',
+      now: LATER,
     });
     expect((await forkedRow())?.view).toEqual({
       kind: 'forked',
@@ -415,6 +418,7 @@ describe('the coach progress read of a forked assignment (#328) - SECURITY', () 
       ownerId: 'p',
       repertoireId: forkId,
       coachId: 'c',
+      now: LATER,
     });
     expect((await forkedRow())?.view).toEqual({
       kind: 'forked',

@@ -2,13 +2,12 @@
 // clock in every locale, in the display time zone, and on a date seen
 // against now the year only when it is not the current one. A plain date
 // always has its year.
-import { vilniusDay } from '@mychess/domain';
+import { HOME_TIME_ZONE, vilniusDay } from '@mychess/domain';
 import type { DateTimeFormatOptions } from 'next-intl';
-import { DISPLAY_TIME_ZONE } from './time-zone';
 
 /** A clock time, 24-hour in every locale. */
 export const CLOCK: DateTimeFormatOptions = {
-  timeZone: DISPLAY_TIME_ZONE,
+  timeZone: HOME_TIME_ZONE,
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
@@ -16,13 +15,13 @@ export const CLOCK: DateTimeFormatOptions = {
 
 /** A date with the month written out ("2026 m. spalio 16 d."). */
 export const LONG_DATE: DateTimeFormatOptions = {
-  timeZone: DISPLAY_TIME_ZONE,
+  timeZone: HOME_TIME_ZONE,
   dateStyle: 'long',
 };
 
 /** A date with the month short ("2026-10-16", "Oct 16, 2026"). */
 export const MEDIUM_DATE: DateTimeFormatOptions = {
-  timeZone: DISPLAY_TIME_ZONE,
+  timeZone: HOME_TIME_ZONE,
   dateStyle: 'medium',
 };
 
@@ -48,7 +47,7 @@ export const shortDateFormat = (
   when: Date,
   now: Date,
 ): DateTimeFormatOptions => ({
-  timeZone: DISPLAY_TIME_ZONE,
+  timeZone: HOME_TIME_ZONE,
   month: 'short',
   day: 'numeric',
   ...yearUnlessThis(when, now),

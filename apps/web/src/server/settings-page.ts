@@ -42,12 +42,10 @@ const statusOf = (assignment: PlayerAssignment): LiveStatus => ({
   done: assignment.done,
 });
 
-const byName = (a: MyCoachAssignment, b: MyCoachAssignment): number =>
-  a.name.localeCompare(b.name);
-
 /**
  * One row per coach, in the coaches' order, with that coach's assignments
- * (matched on coachId) by repertoire name. An assignment of a coach no
+ * (matched on coachId) in the order given: `playerAssignments` already
+ * lists them in the one name order (R-160). An assignment of a coach no
  * longer among `coaches` is dropped.
  */
 export function coachRows(
@@ -64,8 +62,7 @@ export function coachRows(
         repertoireId: assignment.repertoireId,
         name: assignment.name,
         status: statusOf(assignment),
-      }))
-      .sort(byName),
+      })),
   }));
 }
 

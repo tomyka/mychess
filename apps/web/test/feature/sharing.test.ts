@@ -2,7 +2,8 @@
 // the owner is always the session account, only linked coaches can be
 // chosen, and the owner's page shows every coach's notes with names.
 import { moveKey, START_KEY } from '@mychess/chess';
-import { shareRepertoire, upsertCoachNote } from '@mychess/db';
+import { upsertCoachNote } from '@mychess/db';
+import { shareRepertoire } from '@mychess/db/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { setSharesAction } from '../../src/app/repertoires/[id]/sharing-actions';
 import {

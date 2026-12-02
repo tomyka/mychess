@@ -45,7 +45,17 @@ describe('magicLinkMail', () => {
     expect(mail.to).toBe('a@b.lt');
     expect(mail.subject).toBe(MESSAGES.mail.magicLink.subject);
     expect(mail.text).toBe(
-      MESSAGES.mail.magicLink.body.replace('{url}', 'https://app/y'),
+      MESSAGES.mail.magicLink.body
+        .replace('{url}', 'https://app/y')
+        .replace('{minutes}', '15'),
+    );
+  });
+
+  it('says how long the link works: 15 minutes, in the text and the styled mail', () => {
+    const mail = magicLinkMail('a@b.lt', 'https://app/y');
+    expect(mail.text).toContain('15 minutes');
+    expect(mail.html).toContain(
+      MESSAGES.mail.magicLink.lead.replace('{minutes}', '15'),
     );
   });
 
@@ -54,7 +64,6 @@ describe('magicLinkMail', () => {
     expect(html).toContain('<!DOCTYPE html>');
     expect(html).toContain('href="https://app/y?a=1&amp;b=2"');
     expect(html).toContain(`>${MESSAGES.mail.magicLink.button}</a>`);
-    expect(html).toContain(MESSAGES.mail.magicLink.lead);
     expect(html).toContain(MESSAGES.mail.magicLink.fallback);
     expect(html).toContain(MESSAGES.mail.magicLink.ignore);
   });

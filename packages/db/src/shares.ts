@@ -19,8 +19,8 @@ import {
 } from '@mychess/domain';
 import { and, asc, eq, notInArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { REPEATABLE_READ, type Executor, type Tx } from './client';
-import { holdLink } from './coach-queries';
+import type { Executor, Tx } from './client';
+import { countSchema, holdLink } from './coach-queries';
 import { coachOwnNotes, type CoachNote } from './coach-notes';
 import { isUuid } from './ids';
 import {
@@ -30,52 +30,6 @@ import {
 import { repertoireScope } from './repertoires/scope';
 import { accounts, repertoireShares, repertoires } from './schema';
 import { holdRepertoireOwner, sharedIds } from './share-scope';
-
-/** A share's three parts. */
-export interface ShareTarget {
-  /** The account sharing: the session's, never one a client names. */
-  readonly ownerId: string;
-  readonly repertoireId: string;
-  readonly coachId: string;
-}
-
-export interface ShareRequest extends ShareTarget {
-  readonly now: Date;
-}
-
-/**
- * Shares the owner's repertoire with a coach linked to them (R-42); sharing
- * again changes nothing. The link and then the repertoire are held while
- * the share is written, the order an unlink and an account delete take
- * them, so either waits rather than racing it or deadlocking with it.
- */
-export async function shareRepertoire(
-  db: Executor,
-  request: ShareRequest,
-): Promise<Result<undefined, ShareRefusal>> {
-  return db.transaction(async (tx) => {
-    const linked = await holdLink(tx, request.coachId, request.ownerId);
-    const ownerId = await holdRepertoireOwner(tx, request.repertoireId);
-    if (ownerId === undefined) return refuse(SHARE_REFUSALS.notOwner);
-    const check = canShare(
-      request.ownerId,
-      { ownerId },
-      request.coachId,
-      linked,
-    );
-    if (!check.ok) return check;
-    await tx
-      .insert(repertoireShares)
-      .values({
-        repertoireId: request.repertoireId,
-        playerId: request.ownerId,
-        coachId: request.coachId,
-        createdAt: request.now,
-      })
-      .onConflictDoNothing();
-    return ok();
-  });
-}
 
 /** Who the owner wants a repertoire shared with: exactly these coaches. */
 export interface SharesRequest {
@@ -130,7 +84,7 @@ async function applyShares(
         })),
       )
       .onConflictDoNothing();
-  return tx.$count(repertoireShares, mine);
+  return countSchema.parse(await tx.$count(repertoireShares, mine));
 }
 
 /**
@@ -170,27 +124,6 @@ export async function setShares(
   });
 }
 
-/**
- * Ends the owner's share of a repertoire with one coach; anyone else's is
- * untouched. That coach's notes on it go in the same statement, by the
- * coach_notes_share_fk cascade (R-124).
- */
-export async function unshareRepertoire(
-  db: Executor,
-  target: ShareTarget,
-): Promise<void> {
-  if (!isUuid(target.repertoireId)) return;
-  await db
-    .delete(repertoireShares)
-    .where(
-      and(
-        eq(repertoireShares.repertoireId, target.repertoireId),
-        eq(repertoireShares.playerId, target.ownerId),
-        eq(repertoireShares.coachId, target.coachId),
-      ),
-    );
-}
-
 const coachIdRowsSchema = z.array(z.object({ coachId: z.string().min(1) }));
 
 /** The coaches the owner shares a repertoire with, by id; none for anyone else. */
@@ -227,24 +160,6 @@ export function sharedRepertoireIds(
 /** A repertoire as its sharing coach sees it: read-only, with their own notes (R-125). */
 export interface SharedRepertoire extends LoadedRepertoire {
   readonly notes: readonly CoachNote[];
-}
-
-/**
- * The player's repertoire `repertoireId` as the coach it is shared with
- * sees it, read in one snapshot: its graph with the move comments (R-102)
- * and the coach's own notes; never personal notes (checklist 2). Undefined
- * unless it is shared with this coach through an active link.
- */
-export function sharedRepertoireForCoach(
-  db: Executor,
-  coachId: string,
-  playerId: string,
-  repertoireId: string,
-): Promise<SharedRepertoire | undefined> {
-  return db.transaction(
-    (tx) => loadShared(tx, coachId, playerId, repertoireId),
-    REPEATABLE_READ,
-  );
 }
 
 /**

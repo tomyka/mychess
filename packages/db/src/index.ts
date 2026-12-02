@@ -12,11 +12,7 @@ export {
   type AccountExportOptions,
   type CoachingExport,
 } from './account-export';
-export {
-  deleteAccount,
-  deleteConfirmedAccount,
-  type DeletionRequest,
-} from './account-delete';
+export { deleteConfirmedAccount, type DeletionRequest } from './account-delete';
 export {
   completeOnboarding,
   findAccountByEmail,
@@ -239,15 +235,10 @@ export {
 } from './repertoires/repository';
 export {
   setShares,
-  shareRepertoire,
   sharedCoachIds,
-  sharedRepertoireForCoach,
-  unshareRepertoire,
   type SharedRepertoire,
-  type ShareRequest,
   type SharesRequest,
   type SharesSet,
-  type ShareTarget,
 } from './shares';
 export {
   assignedByMe,

@@ -2,7 +2,7 @@
 
 import type { InviteTeaser } from '@mychess/db';
 import { EntryTitle } from '../entry-frame';
-import type { Provider } from '@mychess/domain';
+import { MAGIC_LINK_MINUTES, type Provider } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type JSX, type SubmitEvent } from 'react';
 import { authClient } from '../../lib/auth-client';
@@ -244,7 +244,11 @@ export function SignInForm({
         <p className="text-fg-muted">{t('signIn.intro')}</p>
       </header>
       <StatusLine
-        text={message === null ? null : t(message.key)}
+        text={
+          message === null
+            ? null
+            : t(message.key, { minutes: MAGIC_LINK_MINUTES })
+        }
         tone={message?.tone ?? 'info'}
       />
       <EmailForm busy={busy} run={run} urls={urls} />

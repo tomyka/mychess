@@ -7,11 +7,11 @@ import {
 } from '@mychess/domain';
 import { asc } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { shareRepertoire, unlink } from '../src';
+import { unlink } from '../src';
 import { assignmentPlayers } from '../src/assignment-schema';
 import { repertoireScope } from '../src/repertoires/scope';
 import { repertoires } from '../src/schema';
-import { useTestDatabase } from '../src/testing';
+import { shareRepertoire, useTestDatabase } from '../src/testing';
 import { seedAssignment, seedRepertoire } from './support/assignments';
 import {
   seedCoach,

@@ -1,11 +1,11 @@
 import { startReview } from '@mychess/chess';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { forkAssignment, shareRepertoire } from '../src';
+import { forkAssignment } from '../src';
 import { coachProgressFacts, lastTrained } from '../src/progress/facts';
 import { sharedPairs } from '../src/share-scope';
 import { trackedReviews } from '../src/training/reviews';
 import { reviewResults } from '../src/training-schema';
-import { useTestDatabase } from '../src/testing';
+import { shareRepertoire, useTestDatabase } from '../src/testing';
 import { seedAssignment, seedRepertoire } from './support/assignments';
 import { seedCoach, seedLink, seedPlayer } from './support/coaching';
 import { countStatements } from './support/statements';

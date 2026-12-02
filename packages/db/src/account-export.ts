@@ -167,8 +167,8 @@ export interface AccountExport {
 export interface AccountExportOptions {
   /**
    * How a variation's PGN game is titled, given its repertoire (names are
-   * derived from it, R-216): its display name in the account's language
-   * (decision 14). The default is the name source itself.
+   * derived from it, R-216): its English display name, the one language
+   * (R-217). The default is the name source itself.
    */
   readonly variationTitle?: VariationTitles;
 }

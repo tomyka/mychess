@@ -6,18 +6,20 @@ import {
   coachRepertoireProgress,
   forkAssignment,
   pauseAssignment,
-  shareRepertoire,
   sharedRepertoireSnapshot,
   removeMember,
   unlink,
-  unshareRepertoire,
 } from '../src';
 import { eq } from 'drizzle-orm';
 import { assignments } from '../src/assignment-schema';
 import { repertoires } from '../src/schema/repertoires';
 import { graphRows } from '../src/repertoires/repository';
 import { reviewResults } from '../src/training-schema';
-import { useTestDatabase } from '../src/testing';
+import {
+  shareRepertoire,
+  unshareRepertoire,
+  useTestDatabase,
+} from '../src/testing';
 import { seedAssignment, seedRepertoire } from './support/assignments';
 import {
   seedCoach,
@@ -471,11 +473,11 @@ describe('coachRepertoireProgress', () => {
   });
 
   it('is undefined once the player unshares it', async () => {
-    // unshareRepertoire returns nothing; the share is gone once it resolves.
     await unshareRepertoire(db, {
       ownerId: 'p',
       repertoireId: shared,
       coachId: 'c',
+      now: NOW,
     });
     expect(
       await coachRepertoireProgress(

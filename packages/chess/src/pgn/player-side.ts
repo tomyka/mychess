@@ -5,15 +5,9 @@
  * still chooses.
  */
 import type { Side } from '../repertoire/graph';
+import { foldPlayerName as fold } from './player-name';
 import type { PgnHeaders } from './split-games';
 import { readableGames } from './text-games';
-
-/**
- * A name as compared: composed letters (a decomposed "ė" matches a composed
- * one), trimmed, without case, the same in any locale.
- */
-const fold = (name: string): string =>
-  name.normalize('NFC').trim().toLowerCase();
 
 /** The colour one game names the player in; null for neither or both. */
 function sideIn(headers: PgnHeaders, names: ReadonlySet<string>): Side | null {

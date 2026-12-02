@@ -7,6 +7,10 @@
 // Never imported by runtime code; lint enforces that (eslint.config.mjs).
 export { inviteTokenHash } from '../invite-token';
 export { TEST_AUDIT_EMAIL_KEY } from './audit-key';
+// Fixture shortcuts over the person's own paths: a delete confirmed for
+// them (deleteConfirmedAccount) and one share added or ended (setShares).
+export { deleteAccount } from './delete-account';
+export { shareRepertoire, unshareRepertoire, type ShareChange } from './shares';
 // The persona seed (S8 lead decision 3): the definitions, for E2E fixtures,
 // and the seed itself; the seed:personas script runs it on the local stack.
 export {

@@ -7,16 +7,14 @@
  */
 import { lineTextsFromTrunk, numbering } from '../repertoire/notation';
 import {
-  isPlayerMove,
-  moveKey,
   playerKeys,
   type Variation,
   type RepertoireGraph,
-  type RepertoireMove,
 } from '../repertoire/graph';
 import { variationWalks, type VariationWalk } from '../repertoire/walk';
 import { moveState, type MoveState, type TrackedReview } from './move-state';
 import { mastered } from './progress';
+import { playerKeysOf } from './scope';
 
 export type ProgressCounts = Readonly<Record<MoveState, number>>;
 
@@ -97,18 +95,6 @@ function keysStanding(keys: readonly string[], reading: Reading): Standing {
     mastered: mastered({ kind: 'moves', keys }, reading.reviews, reading.now),
   };
 }
-
-/** The player-move keys of `moves`, each once, in order. */
-const playerKeysOf = (
-  graph: RepertoireGraph,
-  moves: readonly RepertoireMove[],
-): string[] => [
-  ...new Set(
-    moves
-      .filter((m) => isPlayerMove(graph, m))
-      .map((m) => moveKey(m.from, m.san)),
-  ),
-];
 
 /** The repertoire's player-move keys, each once. */
 const allPlayerKeys = (graph: RepertoireGraph): string[] => [

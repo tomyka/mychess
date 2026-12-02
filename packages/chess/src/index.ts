@@ -63,12 +63,7 @@ export {
   variationDistinctions,
   type VariationDistinction,
 } from './repertoire/distinctions';
-export { namedPositions, taxonomyNames } from './repertoire/naming';
-export {
-  openingOnPath,
-  type NamedPositions,
-  type Opening,
-} from './openings/path-opening';
+export { taxonomyNames } from './repertoire/naming';
 export {
   variationNumbering,
   lineText,
@@ -110,8 +105,11 @@ export {
   circleSchema,
   marksInputSchema,
   moveChangesSchema,
+  moveKeySchema,
   nagSchema,
+  positionKeySchema,
   repertoireGraphSchema,
+  sanSchema,
   sideSchema,
   SIDES,
 } from './repertoire/schema';

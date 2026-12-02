@@ -288,8 +288,8 @@ export interface BadgeSet {
 }
 
 /**
- * What the player's badges come from: their "From my coach", or their page
- * of the assignment they have opened.
+ * What the player's badges come from: the assignment's row in their
+ * repertoire list (R-222), or their page of the assignment they have opened.
  */
 export type BadgeFacts =
   | {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { importPgn } from '../pgn/import-pgn';
 import { moveKey, type RepertoireGraph, type Side } from '../repertoire/graph';
 import { variationWalks } from '../repertoire/walk';
-import { variationKeysOf, scopeKeys } from './scope';
+import { playerKeysOf, variationKeysOf, scopeKeys } from './scope';
 import { trackedIn } from './training';
 
 function graph(pgn: string, side: Side): RepertoireGraph {
@@ -103,12 +103,25 @@ describe('scopeKeys', () => {
       'b',
     ]);
   });
-  it("gives a line's own moves, in line order", () => {
-    expect(
-      scopeKeys({ kind: 'line', graph: white, line: white.moves }),
-    ).toEqual([keyOf(white, 'e4'), keyOf(white, 'Nf3')]);
+});
+
+describe('playerKeysOf', () => {
+  it("gives the player's own moves, each once, in order", () => {
+    const [e4] = white.moves;
+    if (e4 === undefined) throw new Error('e4');
+    expect(playerKeysOf(white, [...white.moves, e4])).toEqual([
+      keyOf(white, 'e4'),
+      keyOf(white, 'Nf3'),
+    ]);
   });
-  it('gives nothing for an empty line', () => {
-    expect(scopeKeys({ kind: 'line', graph: white, line: [] })).toEqual([]);
+  it("gives the black player's own moves for a black graph", () => {
+    const black = graph('1. e4 e5 2. Nf3 Nc6 *', 'black');
+    expect(playerKeysOf(black, black.moves)).toEqual([
+      keyOf(black, 'e5'),
+      keyOf(black, 'Nc6'),
+    ]);
+  });
+  it('gives nothing for no moves', () => {
+    expect(playerKeysOf(white, [])).toEqual([]);
   });
 });

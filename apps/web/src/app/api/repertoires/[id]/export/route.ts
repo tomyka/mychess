@@ -8,8 +8,8 @@ import { getAccount } from '../../../../../server/session';
 const NO_STORE = { 'cache-control': 'no-store' };
 
 /**
- * One repertoire as PGN (R-96), its variations titled in the account's
- * language (decision 14): the owner's, or one assigned to the account, the
+ * One repertoire as PGN (R-96), its variations titled with their English
+ * display names (R-217): the owner's, or one assigned to the account, the
  * coach's moves and comments included (R-202). Anything else, a foreign,
  * missing or malformed id, is the same empty 404 (decision 12). No fresh
  * sign-in is asked for (decision 13): R-95 is about the whole data export.

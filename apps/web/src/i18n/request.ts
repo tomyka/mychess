@@ -1,5 +1,5 @@
+import { HOME_TIME_ZONE } from '@mychess/domain';
 import { getRequestConfig } from 'next-intl/server';
-import { DISPLAY_TIME_ZONE } from '../lib/time-zone';
 import { LOCALE, MESSAGES } from './catalogue';
 
 // next-intl's per-request configuration (next.config.ts names this file).
@@ -13,7 +13,7 @@ export function requestConfigFor(): Promise<{
   return Promise.resolve({
     locale: LOCALE,
     messages: MESSAGES,
-    timeZone: DISPLAY_TIME_ZONE,
+    timeZone: HOME_TIME_ZONE,
   });
 }
 

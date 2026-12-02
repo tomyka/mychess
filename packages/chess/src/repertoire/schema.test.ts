@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { importPgn } from '../pgn/import-pgn';
 import type { MoveChanges } from './changes';
 import {
+  moveKey,
   nextVariationId,
   type Arrow,
   type VariationNameSource,
@@ -15,7 +16,10 @@ import {
   circleSchema,
   marksInputSchema,
   moveChangesSchema,
+  moveKeySchema,
+  positionKeySchema,
   repertoireGraphSchema,
+  sanSchema,
   sideSchema,
   SIDES,
 } from './schema';
@@ -46,6 +50,36 @@ describe('variationIdSchema', () => {
   ])('refuses an id %s', (_, id) => {
     expect(ok(variationIdSchema)(id)).toBe(false);
   });
+});
+
+describe('request bounds of a move (position key, SAN, move key)', () => {
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
+
+  it('reads a real position key, SAN and move key', () => {
+    expect(positionKeySchema.parse(start)).toBe(start);
+    expect(sanSchema.parse('exd8=Q+')).toBe('exd8=Q+');
+    expect(moveKeySchema.parse(moveKey(start, 'e4'))).toBe(`${start}|e4`);
+  });
+
+  it.each([
+    ['position key', positionKeySchema, 100],
+    ['SAN', sanSchema, 10],
+    ['move key', moveKeySchema, 120],
+  ] as const)(
+    'reads a %s up to %i characters, not one more',
+    (_, schema, max) => {
+      expect(ok(schema)('a'.repeat(max))).toBe(true);
+      expect(ok(schema)('a'.repeat(max + 1))).toBe(false);
+    },
+  );
+
+  it.each([positionKeySchema, sanSchema, moveKeySchema])(
+    'refuses an empty string and a non-string',
+    (schema) => {
+      expect(ok(schema)('')).toBe(false);
+      expect(ok(schema)(7)).toBe(false);
+    },
+  );
 });
 
 describe('repertoire schemas', () => {

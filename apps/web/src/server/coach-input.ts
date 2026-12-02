@@ -1,3 +1,4 @@
+import { moveKeySchema } from '@mychess/chess';
 import {
   ACCESS_REFUSALS,
   COACH_NOTE_ISSUES,
@@ -85,8 +86,7 @@ type CoachNoteParse<T> = Result<T, { readonly reason: CoachNoteRefusalKey }>;
 const coachNoteTargetSchema = z.object({
   playerId: accountIdSchema,
   repertoireId: z.uuid(),
-  // A position key (a FEN without the move counters) and a SAN.
-  moveKey: z.string().min(1).max(120),
+  moveKey: moveKeySchema,
 });
 
 const coachNoteRequestSchema = coachNoteTargetSchema.extend({

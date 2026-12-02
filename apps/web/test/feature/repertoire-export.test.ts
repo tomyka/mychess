@@ -10,10 +10,10 @@ import {
   leaveGroup,
   loadRepertoire,
   pauseAssignment,
-  shareRepertoire,
   unassign,
   unlink,
 } from '@mychess/db';
+import { shareRepertoire } from '@mychess/db/testing';
 import type { AssignmentTarget } from '@mychess/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';

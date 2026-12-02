@@ -1,4 +1,5 @@
 import 'server-only';
+import { MAGIC_LINK_MINUTES } from '@mychess/domain';
 import { createTranslator } from 'next-intl';
 import { LOCALE, MESSAGES } from '../i18n/catalogue';
 import type { WebEnv } from './env';
@@ -31,13 +32,14 @@ const mailText = createTranslator({
 });
 
 export function magicLinkMail(to: string, url: string): MailMessage {
+  const minutes = MAGIC_LINK_MINUTES;
   return {
     to,
     subject: mailText('magicLink.subject'),
-    text: mailText('magicLink.body', { url }),
+    text: mailText('magicLink.body', { url, minutes }),
     html: mailFrame([
       heading(mailText('magicLink.subject')),
-      lead(mailText('magicLink.lead')),
+      lead(mailText('magicLink.lead', { minutes })),
       button(mailText('magicLink.button'), url),
       lead(mailText('magicLink.fallback')),
       fallbackLink(url),

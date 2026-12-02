@@ -4,13 +4,12 @@ import {
   coachDashboard,
   coachPlayerProgress,
   forkAssignment,
-  shareRepertoire,
   unlink,
   type DashboardPlayer,
 } from '../src';
 import { graphRows } from '../src/repertoires/repository';
 import { reviewResults } from '../src/training-schema';
-import { useTestDatabase } from '../src/testing';
+import { shareRepertoire, useTestDatabase } from '../src/testing';
 import { seedAssignment, seedRepertoire } from './support/assignments';
 import {
   seedCoach,

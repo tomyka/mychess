@@ -1,8 +1,8 @@
 /**
- * What a training question is about: a set of moves, a line or a variation
- * (R-56), and the repertoires a player trains. Each resolves to the
- * review keys of its player moves, so no caller filters the opponent's moves
- * or builds a key by hand.
+ * What a training question is about: a set of moves or a variation (R-56),
+ * and the repertoires a player trains. Each resolves to the review keys of
+ * its player moves, so no caller filters the opponent's moves or builds a
+ * key by hand.
  */
 import {
   isPlayerMove,
@@ -27,24 +27,19 @@ export interface TrainingRepertoire {
 }
 
 /**
- * The moves a question covers: review keys as they are, one line of a variation
- * (as `lines` returns it), or a whole variation. A line or a variation covers its
- * player moves only.
+ * The moves a question covers: review keys as they are, or a whole variation.
+ * A variation covers its player moves only.
  */
 export type Scope =
   | { readonly kind: 'moves'; readonly keys: readonly string[] }
-  | {
-      readonly kind: 'line';
-      readonly graph: RepertoireGraph;
-      readonly line: readonly RepertoireMove[];
-    }
   | {
       readonly kind: 'variation';
       readonly graph: RepertoireGraph;
       readonly variationId: string;
     };
 
-const keysOf = (
+/** The review keys of the player's moves among `moves`, each once, in order. */
+export const playerKeysOf = (
   graph: RepertoireGraph,
   moves: readonly RepertoireMove[],
 ): string[] => [
@@ -63,15 +58,13 @@ const keysOf = (
 export const variationKeysOf = (
   graph: RepertoireGraph,
   walk: VariationWalk,
-): string[] => keysOf(graph, walk.moves());
+): string[] => playerKeysOf(graph, walk.moves());
 
 /** The review keys a scope covers, each once, in line order. */
 export function scopeKeys(scope: Scope): string[] {
   switch (scope.kind) {
     case 'moves':
       return [...new Set(scope.keys)];
-    case 'line':
-      return keysOf(scope.graph, scope.line);
     case 'variation':
       return variationKeysOf(
         scope.graph,

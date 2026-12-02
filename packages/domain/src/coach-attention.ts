@@ -5,7 +5,7 @@
  * count in Europe/Vilnius, as overdue does.
  */
 import { percentLearned, type ProgressCounts } from '@mychess/chess';
-import { daysBetween, vilniusDay } from './calendar';
+import { daysBetween, noonOf, vilniusDay } from './calendar';
 import type { CoachRowStatus, CoachView } from './coach-view';
 import { byNameAndId, type NameAndId } from './name-order';
 
@@ -72,9 +72,6 @@ interface DatedRow {
   readonly name: string;
   readonly days: number;
 }
-
-/** A `YYYY-MM-DD` day at noon UTC: the same calendar day in Vilnius. */
-const noonOf = (day: string): Date => new Date(`${day}T12:00:00Z`);
 
 /**
  * Whole Vilnius days from `today` to `deadline` (both `YYYY-MM-DD`),

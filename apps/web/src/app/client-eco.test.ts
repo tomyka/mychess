@@ -8,8 +8,8 @@
 // to its module, and that module's imports (into @mychess/chess too),
 // failing if the walk reaches openings/data/. It works on modules, not
 // names, so it may flag an import tree shaking would have dropped; the fix
-// then is to split the module, as path-opening.ts was split from
-// classify.ts.
+// then is to split the module so the browser imports a part that does not
+// reach the table.
 import {
   mkdtempSync,
   readdirSync,
@@ -342,7 +342,6 @@ describe('the ECO table stays out of the browser', () => {
   });
 
   it('passes a name whose module does not reach the table', () => {
-    expect(chainToEco(CHESS, 'openingOnPath')).toBeUndefined();
     expect(chainToEco(CHESS, 'moveKey')).toBeUndefined();
     expect(chainToEco(DOMAIN, 'canDelete')).toBeUndefined();
   });

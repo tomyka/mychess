@@ -14,9 +14,7 @@ import {
   completeOnboarding,
   createInvite,
   setPersonalNote,
-  shareRepertoire,
   upsertCoachNote,
-  deleteAccount,
   exportAccount,
   findAccountByEmail,
   findAccountById,
@@ -26,7 +24,11 @@ import {
 import { addImportedGames } from '../src/imported-games';
 import { inviteTokenHash } from '../src/invite-token';
 import { providerAccounts, sessions } from '../src/schema';
-import { useTestDatabase } from '../src/testing';
+import {
+  deleteAccount,
+  shareRepertoire,
+  useTestDatabase,
+} from '../src/testing';
 import { reviewResults } from '../src/training-schema';
 import { seedAccount, seedVerification } from './support/accounts';
 import { seedCoach, seedGroup, seedPlayer } from './support/coaching';

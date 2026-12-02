@@ -78,7 +78,7 @@ describe('SignInForm', () => {
       ...URLS,
     });
     await waitFor(() => {
-      expect(status().textContent).toBe(s.sent);
+      expect(status().textContent).toBe(s.sent.replace('{minutes}', '15'));
     });
   });
 

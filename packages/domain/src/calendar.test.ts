@@ -4,6 +4,7 @@ import {
   dayEnd,
   dayStart,
   daysBetween,
+  noonOf,
   vilniusDay,
 } from './calendar';
 
@@ -11,6 +12,19 @@ describe('HOME_TIME_ZONE', () => {
   it('is Vilnius (CLAUDE.md)', () => {
     expect(HOME_TIME_ZONE).toBe('Europe/Vilnius');
   });
+});
+
+describe('noonOf', () => {
+  it('is noon UTC of the day', () => {
+    expect(noonOf('2026-03-29').toISOString()).toBe('2026-03-29T12:00:00.000Z');
+  });
+
+  it.each(['2026-03-29', '2026-10-25', '2026-12-31', '2027-01-01'])(
+    'falls on the same calendar day in Vilnius, on a clock change or a year end (%s)',
+    (day) => {
+      expect(vilniusDay(noonOf(day))).toBe(day);
+    },
+  );
 });
 
 describe('vilniusDay', () => {

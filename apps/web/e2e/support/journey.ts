@@ -115,7 +115,10 @@ export async function requestLink(
   await page.getByLabel(messages.signIn.email, { exact: true }).fill(typed);
   return nextMailTo(request, inbox, async () => {
     await page.getByRole('button', { name: messages.signIn.submit }).click();
-    await expect(page.getByRole('status')).toHaveText(messages.signIn.sent);
+    // The catalogue holds the link's lifetime as a parameter (15 minutes).
+    await expect(page.getByRole('status')).toHaveText(
+      messages.signIn.sent.replace('{minutes}', '15'),
+    );
   });
 }
 

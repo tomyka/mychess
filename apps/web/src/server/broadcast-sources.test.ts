@@ -143,6 +143,31 @@ describe('the FIDE player', () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
+  it('is null, and remembered, for an answer that does not parse', async () => {
+    const fetch = fakeFetch({
+      [playerUrl(7)]: () => Response.json({ id: 7 }),
+    });
+    const { sources } = sourcesWith(fetch);
+    expect(await sources.player(7)).toBeNull();
+    expect(await sources.player(7)).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('is null, and asked again next time, when the request cannot be made', async () => {
+    const fetch = fakeFetch({});
+    const { sources } = sourcesWith(fetch);
+    expect(await sources.player(7)).toBeNull();
+    expect(await sources.player(7)).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('fails for an ID that is no FIDE ID, a programmer error, without asking', async () => {
+    const fetch = fakeFetch({});
+    const { sources } = sourcesWith(fetch);
+    await expect(sources.player(0)).rejects.toThrow(RangeError);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('keeps at most PLAYER_CACHE_SIZE players, dropping the oldest', async () => {
     const answers: Record<string, Answer> = {};
     for (let id = 1; id <= PLAYER_CACHE_SIZE + 1; id += 1)

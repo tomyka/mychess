@@ -42,7 +42,7 @@ function masteredMove(tracked: TrackedReview | undefined, now: Date): boolean {
  * Whether the scope is mastered at `now` (R-56, R-178): every move it covers
  * is learned and recalled well. A due move breaks mastery until it is
  * reviewed; a skipped move counts only after its first Review. A scope
- * without moves (an empty line, an unknown variation) is not mastered: there
+ * without moves (no keys, an unknown variation) is not mastered: there
  * is nothing to master.
  */
 export function mastered(

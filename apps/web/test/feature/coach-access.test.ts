@@ -3,12 +3,8 @@
 // is not linked, as an account without Coach mode, and signed out; and the
 // access ends on the next request after an unlink from either side.
 import { moveKey, START_KEY } from '@mychess/chess';
-import {
-  assign,
-  createInvite,
-  setPersonalNote,
-  shareRepertoire,
-} from '@mychess/db';
+import { assign, createInvite, setPersonalNote } from '@mychess/db';
+import { shareRepertoire } from '@mychess/db/testing';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';

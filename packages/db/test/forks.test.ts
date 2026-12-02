@@ -11,7 +11,6 @@ import {
   acceptForkOffer,
   assign,
   declineForkOffer,
-  deleteAccount,
   deleteRepertoire,
   editRepertoire,
   exportAccount,
@@ -30,7 +29,7 @@ import { assignments } from '../src/assignment-schema';
 import { forkForDeletingCoach } from '../src/assignments/coach-delete';
 import { autoForkAssignment } from '../src/assignments/fork';
 import { repertoires } from '../src/schema';
-import { useTestDatabase } from '../src/testing';
+import { deleteAccount, useTestDatabase } from '../src/testing';
 import {
   openTransaction,
   seedCoach,

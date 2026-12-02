@@ -29,6 +29,49 @@ const DELETE_ATTEMPTS = 3;
 const namesEmail = (email: string): SQL =>
   sql`case when pg_input_is_valid(${verifications.value}, 'jsonb') then lower(btrim(${verifications.value}::jsonb ->> 'email')) end = ${email}`;
 
+/** What the person asked: delete account `id`, confirmed by `typed`. */
+export interface DeletionRequest {
+  readonly id: string;
+  readonly typed: string;
+  readonly now: Date;
+}
+
+/**
+ * The person's own delete (R-40): decided by the domain on the locked
+ * account row, then, when it confirms, the hard delete (`removeLocked`),
+ * in the same transaction. The display name confirms it
+ * (R-82), or the email for an account not yet onboarded (R-86); the answer
+ * says where the confirmation mail goes, only to a proven address (R-87). A
+ * refusal deletes nothing.
+ *
+ * The account row is locked first (the S4 lock order), so an account
+ * onboarded since the caller read it is decided as it now stands, and of
+ * two confirmations that race the second finds no account: it is answered
+ * without a mail.
+ *
+ * A concurrent delete can deadlock with it (a coach's auto-fork against
+ * their player's own delete, #286); Postgres rolls the whole transaction
+ * back, and it runs again, up to DELETE_ATTEMPTS times. It takes the
+ * database, not a transaction: a retry inside a caller's transaction could
+ * not recover it.
+ */
+export function deleteConfirmedAccount(
+  db: Db,
+  request: DeletionRequest,
+): Promise<Result<AccountDeletion, AccountRefusal>> {
+  return retryOnConflict(
+    () =>
+      db.transaction(async (tx) => {
+        const account = await lockAccountById(tx, request.id);
+        const decision = decideDeletion(account, request.typed);
+        if (decision.ok && account !== undefined)
+          await removeLocked(tx, account, request.now);
+        return decision;
+      }),
+    DELETE_ATTEMPTS,
+  );
+}
+
 /**
  * Hard delete (R-40, R-82): the account and, by cascade, its sessions and
  * provider links; its pending magic-link tokens are matched by email.
@@ -57,65 +100,8 @@ const namesEmail = (email: string): SQL =>
  * origin (`repertoires.forked_from_coach_name`, #328), whose
  * `forked_from_repertoire_id` the cascade sets null.
  *
- * A concurrent delete can deadlock with it (a coach's auto-fork against
- * their player's own delete, #286); Postgres rolls the whole transaction
- * back, and it runs again, up to DELETE_ATTEMPTS times. It takes the
- * database, not a transaction: a retry inside a caller's transaction could
- * not recover it.
+ * It runs on an account whose row `tx` has locked.
  */
-export async function deleteAccount(
-  db: Db,
-  id: string,
-  now: Date = new Date(),
-): Promise<void> {
-  await retryOnConflict(
-    () =>
-      db.transaction(async (tx) => {
-        const account = await lockAccountById(tx, id);
-        if (account !== undefined) await removeLocked(tx, account, now);
-      }),
-    DELETE_ATTEMPTS,
-  );
-}
-
-/** What the person asked: delete account `id`, confirmed by `typed`. */
-export interface DeletionRequest {
-  readonly id: string;
-  readonly typed: string;
-  readonly now: Date;
-}
-
-/**
- * The person's own delete (R-40): decided by the domain on the locked
- * account row, then, when it confirms, the same hard delete as
- * `deleteAccount`, in the same transaction. The display name confirms it
- * (R-82), or the email for an account not yet onboarded (R-86); the answer
- * says where the confirmation mail goes, only to a proven address (R-87). A
- * refusal deletes nothing.
- *
- * The account row is locked first (the S4 lock order), so an account
- * onboarded since the caller read it is decided as it now stands, and of
- * two confirmations that race the second finds no account: it is answered
- * without a mail. It runs again on a deadlock, as `deleteAccount` (#286).
- */
-export function deleteConfirmedAccount(
-  db: Db,
-  request: DeletionRequest,
-): Promise<Result<AccountDeletion, AccountRefusal>> {
-  return retryOnConflict(
-    () =>
-      db.transaction(async (tx) => {
-        const account = await lockAccountById(tx, request.id);
-        const decision = decideDeletion(account, request.typed);
-        if (decision.ok && account !== undefined)
-          await removeLocked(tx, account, request.now);
-        return decision;
-      }),
-    DELETE_ATTEMPTS,
-  );
-}
-
-/** The delete itself, on an account whose row `tx` has locked. */
 async function removeLocked(
   tx: Tx,
   account: Account,

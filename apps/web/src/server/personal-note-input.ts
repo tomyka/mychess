@@ -1,3 +1,4 @@
+import { moveKeySchema } from '@mychess/chess';
 import {
   personalNoteSchema,
   REPERTOIRE_ISSUES,
@@ -25,7 +26,7 @@ const NOTE_ISSUES = [REPERTOIRE_ISSUES.personalNoteTooLong] as const;
 
 const noteRequestSchema = z.object({
   repertoireId: z.uuid(),
-  moveKey: z.string().min(1).max(120),
+  moveKey: moveKeySchema,
   text: personalNoteSchema,
 });
 

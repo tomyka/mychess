@@ -1,6 +1,7 @@
 import 'server-only';
 import {
   leavesLichessNotice,
+  SESSION_DAYS,
   showsLichessNotice,
   type LinkEnd,
   type Provider,
@@ -13,7 +14,7 @@ import { z } from 'zod';
 const LICHESS_UNLINKED_COOKIE = 'mychess.lichess_unlinked';
 
 // As long as a sign-in lasts (R-80): the note waits for a visit to settings.
-const NOTE_SECONDS = 90 * 24 * 60 * 60;
+const NOTE_SECONDS = SESSION_DAYS * 24 * 60 * 60;
 
 // The requests that prove an email and end an unproven account's access:
 // a magic link, and a Google sign-in (R-87). Any other deletion is an

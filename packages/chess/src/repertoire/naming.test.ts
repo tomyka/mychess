@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { imported, must, AFTER_E4_E5_TAG } from '../pgn/test-support';
 import { START_KEY } from '../position-key';
-import type { Variation, RepertoireGraph, RepertoireMove } from './graph';
-import { classifyKeys, ecoName } from '../openings/classify';
-import { openingOnPath, pathKeys } from '../openings/path-opening';
+import type { Variation, RepertoireGraph } from './graph';
+import { ecoName } from '../openings/classify';
 import {
   variationOpening,
   namedByMoves,
-  namedPositions,
   renamedByMoves,
   taxonomyNamed,
   taxonomyNames,
@@ -130,88 +128,6 @@ describe('variationOpening (R-216)', () => {
     expect(
       variationOpening(variation({ kind: 'index', number: 1 }), []),
     ).toBeNull();
-  });
-});
-
-describe('namedPositions (R-263, S3 decision 17)', () => {
-  const g = graphOf(
-    '1. e4 e5 (1... c5 2. Nf3) 2. Nf3 Nc6 (2... d6) 3. h4 h5 4. Rh3 Rh6 *',
-  );
-  const named = namedPositions(g);
-  const keys = new Set(g.moves.flatMap((m) => [m.from, m.to]));
-
-  it('names each of the graph’s positions the ECO table names, as the table does', () => {
-    const expected = [...keys].flatMap((key) => {
-      const entry = classifyKeys([key]);
-      return entry === null
-        ? []
-        : [[key, { code: entry.code, name: entry.name }] as const];
-    });
-    expect(expected.length).toBeGreaterThan(3);
-    expect(named).toEqual(Object.fromEntries(expected));
-  });
-
-  it('sends only the code and the name, nothing for an unnamed position', () => {
-    for (const opening of Object.values(named))
-      expect(Object.keys(opening).sort()).toEqual(['code', 'name']);
-    expect(named[START_KEY]).toBeUndefined();
-  });
-
-  it('is empty for a graph without moves', () => {
-    expect(
-      namedPositions({ side: 'white', variations: [], moves: [] }),
-    ).toEqual({});
-  });
-});
-
-describe('openingOnPath over namedPositions (R-263)', () => {
-  /** The path's opening from the graph's named positions, as the page finds it. */
-  const opening = (graph: RepertoireGraph, path: readonly RepertoireMove[]) =>
-    openingOnPath(path, namedPositions(graph));
-
-  /** What `classifyKeys` finds over the same positions, as the page shows it. */
-  const classified = (path: readonly RepertoireMove[]) => {
-    const entry = classifyKeys(pathKeys(path));
-    return entry === null ? null : { code: entry.code, name: entry.name };
-  };
-
-  it('names the current position after the deepest named position the path passes, transpositions included', () => {
-    const g = graphOf(
-      '1. d4 Nf6 2. c4 e6 3. g3 d5 4. Bg2 Be7 5. Nf3 O-O 6. O-O dxc4 *',
-    );
-    expect(opening(g, g.moves)).toEqual({
-      code: 'E05',
-      name: 'Catalan Opening: Open Defense, Classical Line',
-    });
-    expect(opening(g, g.moves)).toEqual(classified(g.moves));
-  });
-
-  it('counts the current position, the last move’s end', () => {
-    const g = graphOf('1. e4 e5 2. Nf3 *');
-    expect(opening(g, g.moves)?.code).toBe('C40');
-    expect(opening(g, g.moves.slice(0, 2))?.code).not.toBe('C40');
-    expect(opening(g, g.moves.slice(0, 2))).toEqual(
-      classified(g.moves.slice(0, 2)),
-    );
-  });
-
-  it('keeps a name passed earlier on the path when later positions have none', () => {
-    const g = graphOf('1. e4 e5 2. Nf3 Nc6 3. h4 h5 4. Rh3 Rh6 *');
-    expect(opening(g, g.moves)).not.toBeNull();
-    expect(opening(g, g.moves)).toEqual(opening(g, g.moves.slice(0, 4)));
-    expect(opening(g, g.moves)).toEqual(classified(g.moves));
-  });
-
-  it('names a path from a variation not rooted at the standard start', () => {
-    const g = graphOf(`${AFTER_E4_E5_TAG}\n\n2. Nf3 *`);
-    expect(opening(g, g.moves)?.code).toBe('C40');
-    expect(opening(g, g.moves)).toEqual(classified(g.moves));
-  });
-
-  it('is null at the root', () => {
-    const g = graphOf('1. e4 e5 *');
-    expect(opening(g, [])).toBeNull();
-    expect(classified([])).toBeNull();
   });
 });
 

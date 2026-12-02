@@ -7,7 +7,6 @@
 import { Chess } from 'chess.js';
 import { positionKey } from '../position-key';
 import { ECO, ECO_FAMILIES, type EcoEntry } from './data/eco';
-import { deepestNamed } from './path-opening';
 
 /** Plays `san` on `chess`; false when it is not a legal move there. */
 function play(chess: Chess, san: string): boolean {
@@ -36,7 +35,7 @@ const FAMILY_BY_CODE: ReadonlyMap<string, EcoEntry> = new Map(
 );
 
 /** The named line that ends in position `key`, if any. */
-export function namedLineAt(key: string): EcoEntry | undefined {
+function namedLineAt(key: string): EcoEntry | undefined {
   return BY_POSITION.get(key);
 }
 
@@ -46,7 +45,13 @@ export function namedLineAt(key: string): EcoEntry | undefined {
  * match, so returning to a shallower opening keeps the one found further on.
  */
 export function classifyKeys(keys: readonly string[]): EcoEntry | null {
-  return deepestNamed(keys, namedLineAt);
+  const reached = new Set<string>();
+  let found: EcoEntry | null = null;
+  for (const key of keys) {
+    if (!reached.has(key)) found = namedLineAt(key) ?? found;
+    reached.add(key);
+  }
+  return found;
 }
 
 /**

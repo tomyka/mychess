@@ -17,6 +17,8 @@ import {
 export const FIDE_PLAYER_REFUSALS = {
   notFound: 'fide.playerNotFound',
   invalid: 'fide.playerInvalid',
+  /** Lichess could not be asked now; asking again later may succeed. */
+  unavailable: 'fide.playerUnavailable',
 } as const;
 
 export interface FidePlayerRefusal {
@@ -40,6 +42,7 @@ const PLAYER_MAX_BYTES = 64 * 1024;
 const FIDE_ID_MAX = 999_999_999;
 
 const INVALID = FIDE_PLAYER_REFUSALS.invalid;
+const UNAVAILABLE = FIDE_PLAYER_REFUSALS.unavailable;
 
 /** What the errors call the endpoint's answer, without the ID. */
 const ANSWER = 'the FIDE player answer';
@@ -66,10 +69,11 @@ const playerSchema = z.object({
 });
 
 /**
- * The FIDE player with `id`, or a refusal when Lichess does not know them
- * or its answer does not parse. Fails on another error status or an answer
- * over 64 KB. Throws for an `id` that is no FIDE ID: callers pass one the
- * domain's fideId parsed. No error text holds the ID or its URL, so a
+ * The FIDE player with `id`, or a refusal: not found when Lichess does not
+ * know them, invalid when its answer does not parse, unavailable when the
+ * request fails or is aborted, another error status comes back or the
+ * answer is over 64 KB. Throws for an `id` that is no FIDE ID: callers pass
+ * one the domain's fideId parsed; that error does not hold the ID, so a
  * logged error does not tell who was searched (security M3).
  */
 export async function lichessFidePlayer(
@@ -77,19 +81,19 @@ export async function lichessFidePlayer(
   id: number,
   signal: AbortSignal,
 ): Promise<Result<FidePlayer, FidePlayerRefusal>> {
-  if (!Number.isInteger(id) || id < 1 || id > FIDE_ID_MAX) {
-    throw new RangeError('the FIDE ID is out of range');
-  }
+  assertFideId(id);
   const response = await playerAnswer(fetch, id, signal);
+  if (response === undefined) return refuse(UNAVAILABLE);
   if (response.status === 404) {
     discard(response);
     return refuse(FIDE_PLAYER_REFUSALS.notFound);
   }
   if (!response.ok) {
     discard(response);
-    throw new Error(`${ANSWER} was ${String(response.status)}`);
+    return refuse(UNAVAILABLE);
   }
-  const text = await readCappedText(response, PLAYER_MAX_BYTES, signal, ANSWER);
+  const text = await answerText(response, signal);
+  if (text === undefined) return refuse(UNAVAILABLE);
   const parsed = playerSchema.safeParse(jsonOrUndefined(text));
   if (!parsed.success || parsed.data.id !== id) return refuse(INVALID);
   const { name, federation, title, standard } = parsed.data;
@@ -101,21 +105,38 @@ export async function lichessFidePlayer(
   });
 }
 
+/** Throws for an `id` that is no FIDE ID, without naming it. */
+function assertFideId(id: number): void {
+  if (!Number.isInteger(id) || id < 1 || id > FIDE_ID_MAX) {
+    throw new RangeError('the FIDE ID is out of range');
+  }
+}
+
 /**
- * The endpoint's answer for `id`. A failed request fails with the abort
- * reason when `signal` was aborted, else with a fixed text: fetch errors may
- * name the URL, which holds the ID.
+ * The endpoint's answer for `id`, or undefined when the request failed:
+ * fetch errors may name the URL, which holds the ID, so they are not kept.
  */
 async function playerAnswer(
   fetch: Fetch,
   id: number,
   signal: AbortSignal,
-): Promise<Response> {
+): Promise<Response | undefined> {
   const url = `https://lichess.org/api/fide/player/${String(id)}`;
   try {
     return await get(fetch, url, signal);
   } catch {
-    signal.throwIfAborted();
-    throw new Error('the FIDE player request failed');
+    return undefined;
+  }
+}
+
+/** The answer's text, or undefined when it is over the cap or cut off. */
+async function answerText(
+  response: Response,
+  signal: AbortSignal,
+): Promise<string | undefined> {
+  try {
+    return await readCappedText(response, PLAYER_MAX_BYTES, signal, ANSWER);
+  } catch {
+    return undefined;
   }
 }

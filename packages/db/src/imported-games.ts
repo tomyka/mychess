@@ -8,6 +8,7 @@ import { SIDES, type Side } from '@mychess/chess';
 import {
   cursorMayAdvance,
   GAME_RESULTS,
+  GAME_SOURCES,
   outcomeFor,
   roomLeft,
   type GameResult,
@@ -16,7 +17,9 @@ import {
   type PlayerOutcome,
 } from '@mychess/domain';
 import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { z } from 'zod';
 import type { Executor } from './client';
+import { countSchema } from './coach-queries';
 import { advanceGameSync, type GameSyncCursor } from './game-sync';
 import { isUuid } from './ids';
 import { importedGames } from './schema';
@@ -70,6 +73,40 @@ const columns = {
   createdAt: importedGames.createdAt,
 };
 
+/** A game's columns as every read parses them (CLAUDE.md: parse at the edges). */
+const gameFields = {
+  source: z.enum(GAME_SOURCES),
+  white: z.string(),
+  black: z.string(),
+  result: z.enum(GAME_RESULTS),
+  playedOn: z.iso.date().nullable(),
+  event: z.string(),
+  opening: z.string().nullable(),
+  side: z.enum(SIDES),
+  createdAt: z.date(),
+};
+
+const storedGameSchema = z.object({
+  ...gameFields,
+  id: z.uuid(),
+  eco: z.string().nullable(),
+});
+
+const storedGameRowsSchema = z.array(storedGameSchema);
+
+const openedGameRowsSchema = z.array(
+  storedGameSchema.extend({
+    pgn: z.string(),
+    sourceGameId: z.string().nullable(),
+  }),
+);
+
+const exportedGameRowsSchema = z.array(
+  z.object({ ...gameFields, pgn: z.string() }),
+);
+
+const countRowsSchema = z.array(z.object({ n: countSchema }));
+
 const ownedBy = (playerId: string): SQL =>
   eq(importedGames.playerAccountId, playerId);
 
@@ -84,10 +121,12 @@ export async function countImportedGames(
   db: Executor,
   playerId: string,
 ): Promise<number> {
-  const [row] = await db
-    .select({ n: count() })
-    .from(importedGames)
-    .where(ownedBy(playerId));
+  const [row] = countRowsSchema.parse(
+    await db
+      .select({ n: count() })
+      .from(importedGames)
+      .where(ownedBy(playerId)),
+  );
   return row?.n ?? 0;
 }
 
@@ -241,21 +280,22 @@ export async function listImportedGames(
   page: { readonly offset: number; readonly limit: number },
 ): Promise<{ readonly games: StoredGame[]; readonly total: number }> {
   const where = filtered(playerId, filter);
-  const games = await db
-    .select(columns)
-    .from(importedGames)
-    .where(where)
-    .orderBy(
-      sql`${importedGames.playedOn} desc nulls last`,
-      desc(importedGames.createdAt),
-      desc(importedGames.id),
-    )
-    .offset(page.offset)
-    .limit(page.limit);
-  const [row] = await db
-    .select({ n: count() })
-    .from(importedGames)
-    .where(where);
+  const games = storedGameRowsSchema.parse(
+    await db
+      .select(columns)
+      .from(importedGames)
+      .where(where)
+      .orderBy(
+        sql`${importedGames.playedOn} desc nulls last`,
+        desc(importedGames.createdAt),
+        desc(importedGames.id),
+      )
+      .offset(page.offset)
+      .limit(page.limit),
+  );
+  const [row] = countRowsSchema.parse(
+    await db.select({ n: count() }).from(importedGames).where(where),
+  );
   return { games, total: row?.n ?? 0 };
 }
 
@@ -274,26 +314,28 @@ export interface ExportedGameRow {
 }
 
 /** All the player's games, oldest added first, for the account export. */
-export function exportedGameRows(
+export async function exportedGameRows(
   db: Executor,
   playerId: string,
 ): Promise<ExportedGameRow[]> {
-  return db
-    .select({
-      source: importedGames.source,
-      white: importedGames.white,
-      black: importedGames.black,
-      result: importedGames.result,
-      playedOn: importedGames.playedOn,
-      event: importedGames.event,
-      opening: importedGames.opening,
-      side: importedGames.side,
-      pgn: importedGames.pgn,
-      createdAt: importedGames.createdAt,
-    })
-    .from(importedGames)
-    .where(ownedBy(playerId))
-    .orderBy(asc(importedGames.createdAt), asc(importedGames.id));
+  return exportedGameRowsSchema.parse(
+    await db
+      .select({
+        source: importedGames.source,
+        white: importedGames.white,
+        black: importedGames.black,
+        result: importedGames.result,
+        playedOn: importedGames.playedOn,
+        event: importedGames.event,
+        opening: importedGames.opening,
+        side: importedGames.side,
+        pgn: importedGames.pgn,
+        createdAt: importedGames.createdAt,
+      })
+      .from(importedGames)
+      .where(ownedBy(playerId))
+      .orderBy(asc(importedGames.createdAt), asc(importedGames.id)),
+  );
 }
 
 export async function getImportedGame(
@@ -302,14 +344,16 @@ export async function getImportedGame(
   id: string,
 ): Promise<(OpenedGame & { readonly pgn: string }) | undefined> {
   if (!isUuid(id)) return undefined;
-  const [row] = await db
-    .select({
-      ...columns,
-      pgn: importedGames.pgn,
-      sourceGameId: importedGames.sourceGameId,
-    })
-    .from(importedGames)
-    .where(and(ownedBy(playerId), eq(importedGames.id, id)));
+  const [row] = openedGameRowsSchema.parse(
+    await db
+      .select({
+        ...columns,
+        pgn: importedGames.pgn,
+        sourceGameId: importedGames.sourceGameId,
+      })
+      .from(importedGames)
+      .where(and(ownedBy(playerId), eq(importedGames.id, id))),
+  );
   return row;
 }
 

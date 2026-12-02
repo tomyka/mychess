@@ -32,7 +32,7 @@ import {
   findAccountByEmail,
   findAccountById,
 } from '../../accounts';
-import { deleteAccount } from '../../account-delete';
+import { deleteAccount } from '../delete-account';
 import { assign } from '../../assignments/assign';
 import { forkAssignment } from '../../assignments/fork';
 import type { Db } from '../../client';
@@ -44,7 +44,7 @@ import { setAssignedPersonalNote, setPersonalNote } from '../../personal-notes';
 import { editRepertoire } from '../../repertoires/edit';
 import { createRepertoire, loadRepertoire } from '../../repertoires/repository';
 import { accounts } from '../../schema';
-import { shareRepertoire } from '../../shares';
+import { shareRepertoire } from '../shares';
 import { recordResults } from '../../training/results';
 import { reviewsOf } from '../../training/reviews';
 import { signedUpAccount } from '../signed-up-account';

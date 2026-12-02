@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { auditEmailHash, findAccountById, grantAdmin } from '../src';
 import {
-  auditEmailHash,
   deleteAccount,
-  findAccountById,
-  grantAdmin,
-} from '../src';
-import { TEST_AUDIT_EMAIL_KEY, useTestDatabase } from '../src/testing';
+  TEST_AUDIT_EMAIL_KEY,
+  useTestDatabase,
+} from '../src/testing';
 import { seedAccount } from './support/accounts';
 
 const { db, client } = useTestDatabase();
