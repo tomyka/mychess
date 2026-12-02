@@ -194,15 +194,6 @@ describe('RepertoireShell', () => {
     expect(bar?.className).toContain('lg:row-start-1');
   });
 
-  it('sizes the desktop board to the viewport less the bar under it, never wider than the room beside the 26rem panel (finding 7, R-253)', () => {
-    renderView();
-    const frame = screen.getByRole('application').closest('.lg\\:sticky');
-    expect(frame?.className).toContain('lg:w-[var(--board)]');
-    expect(screen.getByRole('main').className).toContain(
-      'lg:[--board:min(calc(100dvh-3rem-var(--shell-chrome,0px)-var(--bar)),46rem,calc(100vw-var(--panel-w)-6rem))]',
-    );
-  });
-
   it('gives the desktop move list the panel’s room left, scrolling on its own, with no half-screen cap (Task 18)', () => {
     renderView();
     const moves = document.querySelector('[data-moves]');

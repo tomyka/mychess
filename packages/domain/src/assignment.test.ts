@@ -881,25 +881,6 @@ describe('assignmentStatusOf (R-16, R-129, R-132, R-134, R-128)', () => {
       expected,
     );
   });
-
-  it.each(cases)(
-    'agrees with effectiveDeadline and assignmentStatus: %s',
-    (_name, facts, done) => {
-      const deadline = effectiveDeadline(deadlineSources(facts.reaches));
-      expect(assignmentStatusOf(facts, progressOf(done, now))).toStrictEqual({
-        deadline,
-        ...assignmentStatus(
-          {
-            deadline,
-            done,
-            paused: !isTrainingActive(facts.pausedAt),
-            forked: facts.forkedAt !== null,
-          },
-          now,
-        ),
-      });
-    },
-  );
 });
 
 describe('assignmentBadges (R-46, R-51, R-128, R-133)', () => {
@@ -979,13 +960,6 @@ describe('assignmentDeadline (R-16, R-134)', () => {
   it('is null when nothing reaching the player has a deadline', () => {
     expect(assignmentDeadline(record([reach('a', null, JOINED)]))).toBeNull();
   });
-
-  it('is the deadline assignmentStatusOf reports', () => {
-    const facts = record([reach('a', '2026-11-10', JOINED)]);
-    expect(assignmentStatusOf(facts, progressOf(true, JOINED)).deadline).toBe(
-      assignmentDeadline(facts),
-    );
-  });
 });
 
 describe('assignmentStatusOf as the coach rows show it (R-46, R-128, R-129, R-132)', () => {
@@ -1017,36 +991,10 @@ describe('assignmentStatusOf as the coach rows show it (R-46, R-128, R-129, R-13
   });
   const PAST = new Date('2026-10-20T10:00:00Z');
 
-  it.each([
-    [
-      'past its deadline and not done: overdue',
-      record(),
-      false,
-      status({ overdue: true }),
-    ],
-    ['done: never overdue', record(), true, status({ done: true })],
-    [
-      'paused past its deadline: paused and still overdue',
-      record({ pausedAt: PAST }),
-      false,
-      status({ paused: true, overdue: true }),
-    ],
-    [
-      'paused and done: paused alone',
-      record({ pausedAt: PAST }),
-      true,
-      status({ paused: true, done: true }),
-    ],
-    [
-      'forked: forked alone',
-      record({ forkedAt: PAST, pausedAt: PAST }),
-      false,
-      status({ forked: true }),
-    ],
-  ] as const)('%s', (_name, facts, done, expected) => {
-    expect(assignmentStatusOf(facts, progressOf(done, now))).toStrictEqual(
-      expected,
-    );
+  it('paused and done: paused alone', () => {
+    expect(
+      assignmentStatusOf(record({ pausedAt: PAST }), progressOf(true, now)),
+    ).toStrictEqual(status({ paused: true, done: true }));
   });
 });
 

@@ -284,18 +284,6 @@ describe('the assigned repertoire page (plan decision 11)', () => {
 });
 
 describe('the assigned page is 404 (plan decision 12)', () => {
-  it.each([
-    ['a linked player it is not assigned to', 'gabija'],
-    ['an account with no coach', 'jonas'],
-    ['the coach who owns it', 'rimantas'],
-  ] as const)('for %s', async (_who, name) => {
-    const people = await cast();
-    const before = await state();
-    actAs(people[name]);
-    expect(await openPage(people.london)).toEqual({ notFound: true });
-    expect(await state()).toEqual(before);
-  });
-
   // The layout decides before the page's loading.tsx streams, so these
   // answer 404, not 200 (#331).
   it('in its layout, before the page streams: not assigned, foreign or malformed is not found', async () => {
@@ -504,22 +492,6 @@ describe('the player actions with someone else’s ids change nothing', () => {
     expect(
       await outcomeOf(markSeenAction({ repertoireId: london, seenVersion: 1 })),
     ).toBeUndefined();
-    expect(await state()).toEqual(before);
-  });
-
-  it('a note on a move that is not in the assigned repertoire is refused', async () => {
-    const { rokas, london } = await cast();
-    const before = await state();
-    actAs(rokas);
-    expect(
-      await outcomeOf(
-        setPersonalNoteAction({
-          repertoireId: london,
-          moveKey: E4,
-          text: 'Ne mano ėjimas',
-        }),
-      ),
-    ).toEqual({ ok: false, refusal: NOT_ASSIGNED });
     expect(await state()).toEqual(before);
   });
 

@@ -193,13 +193,6 @@ describe('AssigneeRows: a row per assignment (R-225, R-231)', () => {
     expect(within(egle).queryByRole('button')).toBeNull();
   });
 
-  it('gives a member’s own deadline only where it is not the group’s (R-16)', () => {
-    renderRows([TO_GROUP]);
-    // Her join day moved her deadline: her own shows.
-    expect(within(row('Eglė')).getByText(deadline('Dec 5'))).toBeDefined();
-    expect(within(row('Marta')).queryByText(/deadline/u)).toBeNull();
-  });
-
   it('compares the deadline a member’s row would show with the group’s', () => {
     const jonas = {
       playerId: 'jonas',

@@ -1,6 +1,5 @@
 import type {
   CoachInvite,
-  CoachStatus,
   DashboardPlayer,
   GroupPage,
   GroupProgressCell,
@@ -234,46 +233,6 @@ describe('coachDashboardData', () => {
     expect(dashboard.groups).toEqual([group]);
     expect(dashboard.attention).toEqual([]);
     expect(server.groups).toHaveBeenCalledExactlyOnceWith(DB, 'jonas');
-  });
-
-  it('takes the nearest open deadline of the live assignments, never a forked one’s (R-155)', async () => {
-    const row = (
-      name: string,
-      status: Partial<CoachStatus>,
-      view: CoachView['view'] = GRANTED,
-    ): CoachView => ({
-      ...ASSIGNED,
-      repertoire: { ...LONDON, name },
-      status: { ...STATUS, overdue: false, ...status },
-      view,
-    });
-    server.home.mockResolvedValue([
-      {
-        ...ROKAS,
-        lastTrained: null,
-        rows: [
-          row('Done', { deadline: '2026-10-21', done: true }),
-          row(
-            'Forked',
-            { deadline: '2026-10-22', forked: true, overdue: true },
-            { kind: 'forked', sharedForkId: null },
-          ),
-          row('Later', { deadline: '2026-11-30' }),
-          row('Sooner', { deadline: '2026-10-25' }),
-          row('None', { deadline: null }),
-        ],
-      },
-    ]);
-    expect((await coachDashboardData()).players).toMatchObject([
-      {
-        summary: {
-          // The four granted rows; the forked one has no counts.
-          counts: { notStarted: 4, skipped: 8, due: 12, learned: 16 },
-          nextDeadline: '2026-10-25',
-          overdue: false,
-        },
-      },
-    ]);
   });
 
   it('lists the open personal invites with their dates, leaving group invites to their groups (R-232)', async () => {

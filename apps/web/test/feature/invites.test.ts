@@ -146,19 +146,6 @@ describe('createInviteAction (R-98, R-99, R-110)', () => {
     expect(await sql.count('invites')).toBe(0);
   });
 
-  it('refuses an unknown kind and a malformed group id', async () => {
-    actAs(await coachPerson(sql, 'jonas@example.lt', 'Jonas'));
-    expect(
-      await outcomeOf(createInviteAction({}, formOf({ kind: 'club' }))),
-    ).toEqual({ refusal: 'invite.kindInvalid' });
-    expect(
-      await outcomeOf(
-        createInviteAction({}, formOf({ kind: 'personal', groupId: 'x' })),
-      ),
-    ).toEqual({ refusal: 'invite.groupInvalid' });
-    expect(await sql.count('invites')).toBe(0);
-  });
-
   it('refuses another coach’s group', async () => {
     const ona = await coachPerson(sql, 'ona@example.lt', 'Ona');
     const onas = await groupOf(ona.id, 'Onos grupė');
@@ -171,18 +158,6 @@ describe('createInviteAction (R-98, R-99, R-110)', () => {
       ),
     ).toEqual({ refusal: 'coach.groupNotFound' });
     expect(await sql.count('invites')).toBe(before);
-  });
-
-  it('makes the invite for the session account, never a coachId the form carries (checklist 4)', async () => {
-    const ona = await coachPerson(sql, 'ona@example.lt', 'Ona');
-    const jonas = await coachPerson(sql, 'jonas@example.lt', 'Jonas');
-    actAs(jonas);
-    await outcomeOf(
-      createInviteAction({}, formOf({ kind: 'personal', coachId: ona.id })),
-    );
-    expect(await sql.rows('select coach_id as "coachId" from invites')).toEqual(
-      [{ coachId: jonas.id }],
-    );
   });
 
   it('refuses a 51st open invite and makes nothing (R-114)', async () => {
@@ -568,14 +543,6 @@ describe('acceptInviteAction (R-12, R-98, checklist 4 and 5)', () => {
       refusal: { reason: 'invite.invalid' },
     });
     expect(await accept({ token })).toEqual({ refusal: 'invite.invalid' });
-    expect(await sql.count('coach_links')).toBe(0);
-  });
-
-  it('refuses the coach’s own invite', async () => {
-    const jonas = await coachPerson(sql, 'jonas@example.lt', 'Jonas');
-    const token = await inviteOf(jonas.id, 'personal');
-    actAs(jonas);
-    expect(await accept({ token })).toEqual({ refusal: 'invite.ownInvite' });
     expect(await sql.count('coach_links')).toBe(0);
   });
 

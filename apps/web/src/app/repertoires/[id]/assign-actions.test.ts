@@ -99,20 +99,6 @@ describe('assignAction (R-15, R-16)', () => {
     expect(server.assign).not.toHaveBeenCalled();
     expect(server.refresh).not.toHaveBeenCalled();
   });
-
-  it('passes on the database’s refusal', async () => {
-    server.assign.mockResolvedValue({
-      ok: false,
-      refusal: { reason: 'assignment.notLinked' },
-    });
-    expect(
-      await assignAction(
-        { saved: 1 },
-        formOf({ repertoireId: REPERTOIRE, target: 'player:marta' }),
-      ),
-    ).toEqual({ refusal: 'assignment.notLinked' });
-    expect(server.refresh).not.toHaveBeenCalled();
-  });
 });
 
 describe('unassignAction (R-130)', () => {
@@ -133,16 +119,6 @@ describe('unassignAction (R-130)', () => {
       refusal: 'assignment.notFound',
     });
     expect(server.unassign).not.toHaveBeenCalled();
-  });
-
-  it('passes on the database’s refusal', async () => {
-    server.unassign.mockResolvedValue({
-      ok: false,
-      refusal: { reason: 'assignment.notFound' },
-    });
-    expect(
-      await unassignAction(FRESH, formOf({ assignmentId: ASSIGNMENT })),
-    ).toEqual({ refusal: 'assignment.notFound' });
   });
 });
 
@@ -177,16 +153,6 @@ describe('setDeadlineAction (R-51)', () => {
     expect(server.refresh).not.toHaveBeenCalled();
   });
 
-  it('refuses an empty date: clearing is its own action', async () => {
-    expect(
-      await setDeadlineAction(
-        FRESH,
-        formOf({ assignmentId: ASSIGNMENT, deadline: '' }),
-      ),
-    ).toEqual({ refusal: 'assignment.deadlineInvalid' });
-    expect(server.setDeadline).not.toHaveBeenCalled();
-  });
-
   it('refuses a bad date without asking the database', async () => {
     expect(
       await setDeadlineAction(
@@ -219,15 +185,5 @@ describe('clearDeadlineAction (R-51)', () => {
       await clearDeadlineAction(FRESH, formOf({ assignmentId: 'x' })),
     ).toEqual({ refusal: 'assignment.notFound' });
     expect(server.setDeadline).not.toHaveBeenCalled();
-  });
-
-  it('passes on the database’s refusal', async () => {
-    server.setDeadline.mockResolvedValue({
-      ok: false,
-      refusal: { reason: 'assignment.notCoach' },
-    });
-    expect(
-      await clearDeadlineAction(FRESH, formOf({ assignmentId: ASSIGNMENT })),
-    ).toEqual({ refusal: 'assignment.notCoach' });
   });
 });

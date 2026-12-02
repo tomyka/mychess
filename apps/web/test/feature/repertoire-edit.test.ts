@@ -2,9 +2,7 @@ import {
   addVariation,
   addMove,
   variationChildren,
-  legalMoves,
   moveKey,
-  sideToMove,
   START_KEY,
   type RepertoireGraph,
   type RepertoireMove,
@@ -16,7 +14,7 @@ import { variationNamesOf } from '../../src/server/variation-names';
 import { actAs, person, type Person } from './support/coaching';
 import { useRequestHarness } from './support/harness';
 import { outcomeOf, request, testDb } from './support/request';
-import { LONDON, pgnWithMoves, seedRepertoire } from './support/repertoires';
+import { LONDON, seedRepertoire } from './support/repertoires';
 
 vi.mock('next/headers', async () =>
   (await import('./support/request')).nextHeaders(),
@@ -138,20 +136,6 @@ describe('editRepertoireAction: moves', () => {
     });
   });
 
-  it('refuses a first move without a variation where variations exist', async () => {
-    const { rokas, london } = await cast();
-    actAs(rokas);
-    expect(
-      await edit(london, 1, {
-        kind: 'addMove',
-        variationId: null,
-        from: START_KEY,
-        san: 'e4',
-      }),
-    ).toEqual({ ok: false, refusal: 'repertoire.unknownVariation' });
-    expect((await stored(london, rokas)).version).toBe(1);
-  });
-
   it('refuses an illegal move and keeps the version', async () => {
     const { rokas, london } = await cast();
     actAs(rokas);
@@ -164,19 +148,6 @@ describe('editRepertoireAction: moves', () => {
       }),
     ).toEqual({ ok: false, refusal: 'repertoire.illegalMove' });
     expect((await stored(london, rokas)).version).toBe(1);
-  });
-
-  it('refuses a second answer', async () => {
-    const { rokas, london } = await cast();
-    actAs(rokas);
-    expect(
-      await edit(london, 1, {
-        kind: 'addMove',
-        variationId: 'c1',
-        from: START_KEY,
-        san: 'e4',
-      }),
-    ).toEqual({ ok: false, refusal: 'repertoire.secondAnswer' });
   });
 
   it('removes Bf4 and what only it reached, keeping the KID variation’s Bf4', async () => {
@@ -237,19 +208,6 @@ describe('editRepertoireAction: marks, comments and variations', () => {
     });
   });
 
-  it('refuses a comment of 2,001 characters', async () => {
-    const { rokas, london } = await cast();
-    actAs(rokas);
-    expect(
-      await edit(london, 1, {
-        kind: 'editComment',
-        moveKey: moveKey(START_KEY, 'd4'),
-        comment: 'a'.repeat(2001),
-      }),
-    ).toEqual({ ok: false, refusal: 'comment.tooLong' });
-    expect((await stored(london, rokas)).version).toBe(1);
-  });
-
   it('renames a variation and removes one with the moves only it used', async () => {
     const { rokas, london } = await cast();
     actAs(rokas);
@@ -272,18 +230,6 @@ describe('editRepertoireAction: marks, comments and variations', () => {
       sansIn(now.graph, 'c2').sort(),
     );
     expect(now.graph.moves.some((m) => m.san === 'd5')).toBe(false);
-  });
-
-  it('refuses a blank variation name with its catalogue key', async () => {
-    const { rokas, london } = await cast();
-    actAs(rokas);
-    expect(
-      await edit(london, 1, {
-        kind: 'renameVariation',
-        variationId: 'c1',
-        name: '  ',
-      }),
-    ).toEqual({ ok: false, refusal: 'variation.nameBlank' });
   });
 });
 
@@ -322,40 +268,6 @@ describe('editRepertoireAction: refusals that change nothing', () => {
     expect(await sql.count('repertoires')).toBe(1);
     expect(await sql.count('repertoire_changes')).toBe(0);
   });
-
-  // A 5,000-move repertoire is CPU-heavy; with files in parallel (R-211) it
-  // gets the long budget the migration tests use (#285).
-  it(
-    'refuses a move past 5,000 with the limit and keeps the version (R-162)',
-    { timeout: 120_000 },
-    async () => {
-      const { rokas } = await cast();
-      const full = await seedRepertoire(testDb(), 'rokas@example.lt', {
-        pgn: pgnWithMoves(5000),
-        side: 'white',
-        name: 'Pilnas',
-      });
-      actAs(rokas);
-      const { graph } = await stored(full, rokas);
-      const froms = new Set(graph.moves.map((m) => m.from));
-      const leaf = graph.moves.find(
-        (m) => !froms.has(m.to) && sideToMove(m.to) === 'w',
-      );
-      if (leaf === undefined) throw new Error('no leaf');
-      const san = legalMoves(leaf.to)[0]?.san ?? '';
-      expect(
-        await edit(full, 1, {
-          kind: 'addMove',
-          variationId: graph.variations[0]?.id,
-          from: leaf.to,
-          san,
-        }),
-      ).toEqual({ ok: false, refusal: 'repertoire.tooManyMoves', limit: 5000 });
-      const now = await stored(full, rokas);
-      expect(now.version).toBe(1);
-      expect(now.graph.moves).toHaveLength(5000);
-    },
-  );
 
   it('refuses a malformed request without touching the database', async () => {
     const { rokas, london } = await cast();

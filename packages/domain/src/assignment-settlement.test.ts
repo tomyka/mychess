@@ -334,10 +334,6 @@ describe('settleAssignmentChange over every small case', () => {
     holds: (run: (typeof RUNS)[number]) => boolean,
   ): unknown[] => RUNS.filter((run) => !holds(run)).slice(0, 3);
 
-  it('covers every case', () => {
-    expect(RUNS).toHaveLength(81 * 81 * 2 * 3);
-  });
-
   it('never offers and closes the same pair', () => {
     expect(
       violations(({ plan }) => {

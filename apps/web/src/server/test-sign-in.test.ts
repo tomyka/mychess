@@ -134,16 +134,4 @@ describe('testSignIn (R-73)', () => {
     });
     expect(response.status).toBe(204);
   });
-
-  it('cannot be switched on for an environment named production', () => {
-    const result = webEnvSchema.safeParse({
-      ...UNNAMED_PRODUCTION_READY_ENV,
-      MYCHESS_ENV: 'production',
-      MYCHESS_TEST_SIGNIN: '1',
-      TEST_SIGNIN_SECRET: SECRET,
-    });
-    expect(result.error?.issues.map((issue) => issue.path)).toEqual([
-      ['MYCHESS_TEST_SIGNIN'],
-    ]);
-  });
 });

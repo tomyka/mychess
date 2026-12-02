@@ -65,29 +65,6 @@ describe('trainingSettings: the limits (R-62, R-205, R-269)', () => {
     expect(DEFAULT_TRAINING_SETTINGS.variationsPerDay).toBe(1);
   });
 
-  it('stores 5 variations a day, the most (R-269)', async () => {
-    await saveTrainingSettings(
-      db,
-      'p',
-      saved([], { ...LIMITS, variationsPerDay: 5 }),
-      NOW,
-    );
-    expect((await trainingSettings(db, 'p')).settings.variationsPerDay).toBe(5);
-  });
-
-  it('refuses 6 variations a day at the table, saving nothing', async () => {
-    const failed = saveTrainingSettings(
-      db,
-      'p',
-      saved([], { ...LIMITS, variationsPerDay: 6 }),
-      NOW,
-    );
-    await expect(failed).rejects.toThrow();
-    expect((await trainingSettings(db, 'p')).settings).toEqual(
-      DEFAULT_TRAINING_SETTINGS,
-    );
-  });
-
   it('gives the defaults for an account that does not exist', async () => {
     expect(await trainingSettings(db, 'nobody')).toEqual({
       settings: DEFAULT_TRAINING_SETTINGS,

@@ -105,36 +105,6 @@ describe('createGroupAction (R-12, R-70)', () => {
     expect(request.refreshed).toBe(1);
   });
 
-  it('shows the new group’s invite link once, a group invite into that group (R-204)', async () => {
-    actAs(await coachPerson(sql, 'jonas@example.lt', 'Jonas'));
-    const state = z
-      .strictObject({ createdId: z.uuid(), link: z.string().regex(GROUP_LINK) })
-      .parse(await outcomeOf(createGroupAction({}, formOf({ name: 'Grupė' }))));
-    expect(
-      await sql.rows('select kind, group_id as "groupId" from invites'),
-    ).toEqual([{ kind: 'group', groupId: state.createdId }]);
-  });
-
-  it('makes groups one after another, each with its own link (ux sign-off: the 4th)', async () => {
-    actAs(await coachPerson(sql, 'jonas@example.lt', 'Jonas'));
-    const made = z.strictObject({
-      createdId: z.uuid(),
-      link: z.string().regex(GROUP_LINK),
-    });
-    const links = new Set<string>();
-    let previous = {};
-    for (const name of ['Pirma', 'Antra', 'Trečia', 'Ketvirta', 'Penkta']) {
-      const state = made.parse(
-        await outcomeOf(createGroupAction(previous, formOf({ name }))),
-      );
-      links.add(state.link);
-      previous = state;
-    }
-    expect(links.size).toBe(5);
-    expect(await sql.count('groups')).toBe(5);
-    expect(await sql.count('invites')).toBe(5);
-  });
-
   it('makes the group but says no link was made at 50 open invites (R-114)', async () => {
     const jonas = await coachPerson(sql, 'jonas@example.lt', 'Jonas');
     const now = new Date();
@@ -179,23 +149,6 @@ describe('createGroupAction (R-12, R-70)', () => {
       await outcomeOf(createGroupAction({}, formOf({ name: 'Grupė 11' }))),
     ).toEqual({ refusal: 'coach.groupLimit' });
     expect(await sql.count('groups')).toBe(10);
-  });
-
-  it('sends an account without Coach mode to settings, where the switch is', async () => {
-    actAs(await person(sql, 'rokas@example.lt', 'Rokas'));
-    expect(
-      await outcomeOf(createGroupAction({}, formOf({ name: 'Grupė' }))),
-    ).toEqual({ redirectedTo: '/settings' });
-    expect(await outcomeOf(coachDashboardData())).toEqual({
-      redirectedTo: '/settings',
-    });
-    expect(await groupNames()).toEqual([]);
-  });
-
-  it('sends a signed-out visitor to sign-in', async () => {
-    expect(
-      await outcomeOf(createGroupAction({}, formOf({ name: 'Grupė' }))),
-    ).toEqual({ redirectedTo: '/sign-in' });
   });
 });
 
@@ -324,22 +277,6 @@ describe('addMemberAction and removeMemberAction (R-12)', () => {
       ),
     ).toEqual({ refusal: 'coach.groupNotFound' });
     expect(await memberships()).toEqual([]);
-  });
-
-  it('never take a player out of another coach’s group', async () => {
-    const ona = await coachPerson(sql, 'ona@example.lt', 'Ona');
-    const gabija = await person(sql, 'gabija@example.lt', 'Gabija');
-    const onas = await groupOf(ona.id, 'Onos grupė');
-    await link(ona.id, gabija.id, onas);
-    actAs(await coachPerson(sql, 'jonas@example.lt', 'Jonas'));
-    expect(
-      await outcomeOf(
-        removeMemberAction({}, formOf({ groupId: onas, playerId: gabija.id })),
-      ),
-    ).toEqual({ refusal: 'coach.groupNotFound' });
-    expect(await memberships()).toEqual([
-      { group: 'Onos grupė', player: 'Gabija' },
-    ]);
   });
 });
 

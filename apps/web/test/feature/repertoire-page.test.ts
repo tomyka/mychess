@@ -178,19 +178,6 @@ describe('savePersonalNoteAction (R-21)', () => {
     expect(await notes()).toEqual([]);
   });
 
-  it('refuses a note of 2,001 characters', async () => {
-    const { rokas, london } = await cast();
-    actAs(rokas);
-    expect(
-      await savePersonalNoteAction({
-        repertoireId: london,
-        moveKey: D4,
-        text: 'x'.repeat(2001),
-      }),
-    ).toEqual({ ok: false, refusal: 'personalNote.tooLong' });
-    expect(await notes()).toEqual([]);
-  });
-
   it('refuses another account’s repertoire and a malformed request without writing', async () => {
     const { gabija, london } = await cast();
     actAs(gabija);

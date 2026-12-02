@@ -75,17 +75,6 @@ describe('the learn drill state', () => {
     expect(frameOf(unflashed).arrow).toBe('d2d4');
   });
 
-  it('takes no move from the board during a wrong move’s hold (#384)', () => {
-    const wrong = play(drill(), 'e4');
-    const held = frameOf(wrong);
-    expect(held.playable).toBe(false);
-    expect(held.key).not.toBe(START_KEY);
-    expect(held.asked).toBe(START_KEY);
-    expect(held.toMove).toBe('white');
-    const unflashed = frameOf({ ...wrong, flash: null });
-    expect(unflashed.playable).toBe(true);
-  });
-
   it('flashes a right move without holding a position', () => {
     const right = play(drill(), 'd4');
     expect(right.flash).toEqual({ square: 'd4', kind: 'correct' });

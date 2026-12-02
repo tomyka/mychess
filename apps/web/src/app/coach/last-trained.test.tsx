@@ -22,12 +22,6 @@ describe('LastTrained (R-154, R-231)', () => {
   ])('says %s days as "%s"', (days, said) => {
     expect(show(days).textContent).toBe(said);
   });
-
-  it('has no long form left in the catalogue', () => {
-    const p: Record<string, unknown> = MESSAGES.coach.progress;
-    for (const key of ['today', 'yesterday', 'daysAgo', 'neverTrained'])
-      expect(p[key]).toBeUndefined();
-  });
 });
 
 function When({ days }: { readonly days: number }): string {

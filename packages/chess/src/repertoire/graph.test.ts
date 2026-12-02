@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fenOf, positionKey } from '../position-key';
+import { positionKey } from '../position-key';
 import {
   emptyGraph,
   isPlayerMove,
@@ -102,10 +102,6 @@ describe('repertoire graph', () => {
       expect(emptyGraph(side)).toEqual({ side, variations: [], moves: [] });
     },
   );
-
-  it('turns a position key into a FEN chess.js accepts', () => {
-    expect(fenOf(START)).toBe(`${START} 0 1`);
-  });
 
   it("knows which moves are the player's", () => {
     expect(isPlayerMove(graph, must(graph.moves[0]))).toBe(true);

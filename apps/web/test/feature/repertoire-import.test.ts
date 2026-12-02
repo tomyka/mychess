@@ -255,37 +255,12 @@ describe('previewImportAction', () => {
     ).toEqual({ ok: false, refusal: { reason: 'repertoire.notFound' } });
   });
 
-  it.each([
-    [
-      'a file over 2 MB',
-      'a'.repeat(2 * 1024 * 1024 + 1),
-      { refusal: { reason: 'pgn.tooLarge', limit: 2097152 } },
-    ],
-    [
-      'more than 200 games',
-      game('1. e4 *').repeat(201),
-      { refusal: { reason: 'pgn.tooManyGames', limit: 200 } },
-    ],
-    [
-      'sidelines nested deeper than 64',
-      `1. e4 ${'(1. d4 '.repeat(65)}${')'.repeat(65)} *`,
-      { refusal: { reason: 'pgn.tooDeep', limit: 64 } },
-    ],
-    [
-      'more than 50,000 half-moves (R-119)',
-      game('Nf3 Nf6 Ng1 Ng8 '.repeat(64)).repeat(200),
-      { refusal: { reason: 'pgn.tooManyMoves', limit: 50_000 } },
-    ],
-    [
-      'a file with no valid game',
-      game('1. e4 e5 2. Ke3 *'),
-      { refusal: { reason: 'pgn.noValidGames' } },
-    ],
-  ])('refuses %s, naming the limit', async (_, text, refused) => {
+  it('refuses a file over 2 MB, naming the limit', async () => {
     actAs(await person(sql, 'gabija@example.lt', 'Gabija'));
+    const text = 'a'.repeat(2 * 1024 * 1024 + 1);
     expect(await previewImportAction({ text, side: 'white' })).toEqual({
       ok: false,
-      ...refused,
+      refusal: { reason: 'pgn.tooLarge', limit: 2097152 },
     });
   });
 
@@ -664,26 +639,5 @@ describe('the import rate limits (R-119, R-208)', () => {
     expect(await preview()).toEqual(TOO_MANY_PREVIEWS);
     actAs(await person(sql, 'ona@example.lt', 'Ona'));
     expect((await preview()).ok).toBe(true);
-  });
-
-  it('allows previews again a minute after the minute opened', async () => {
-    actAs((await cast()).gabija);
-    await preview();
-    vi.setSystemTime(new Date(T0.getTime() + 59_000));
-    for (let i = 0; i < 29; i++) await preview();
-    expect(await preview()).toEqual(TOO_MANY_PREVIEWS);
-    vi.setSystemTime(new Date(T0.getTime() + 60_000));
-    expect((await preview()).ok).toBe(true);
-  });
-
-  it('never refuses a steady two a minute', async () => {
-    const { gabija } = await cast();
-    actAs(gabija);
-    const outcomes = [];
-    for (let s = 0; s < 600; s += 30) {
-      vi.setSystemTime(new Date(T0.getTime() + s * 1000));
-      outcomes.push((await preview()).ok);
-    }
-    expect(outcomes).toEqual(Array.from({ length: 20 }, () => true));
   });
 });

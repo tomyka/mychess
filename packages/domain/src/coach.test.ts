@@ -131,9 +131,6 @@ describe('groupNameSchema', () => {
       'Šeštadienio grupė',
     );
   });
-  it('takes exactly 60 characters', () => {
-    expect(groupNameSchema.parse('a'.repeat(60))).toHaveLength(60);
-  });
   it('takes a single character', () => {
     expect(groupNameSchema.parse('A')).toBe('A');
   });

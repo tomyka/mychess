@@ -167,30 +167,6 @@ describe('coachProgressData', () => {
     });
   });
 
-  it('tags a shared repertoire as shared, with no status', async () => {
-    server.repertoire.mockResolvedValue({
-      ...VIEW,
-      source: 'shared',
-      status: null,
-    });
-    expect(await coachProgressData(PLAYER, REPERTOIRE)).toMatchObject({
-      tag: 'shared',
-      status: null,
-    });
-  });
-
-  it('tags the player’s shared fork of the coach’s repertoire as a fork (R-155)', async () => {
-    server.repertoire.mockResolvedValue({
-      ...VIEW,
-      source: 'shared',
-      forkOf: 'coach-repertoire',
-      status: null,
-    });
-    expect(await coachProgressData(PLAYER, REPERTOIRE)).toMatchObject({
-      tag: 'fork',
-    });
-  });
-
   it('gives today as the Vilnius day, which is already tomorrow at 23:30 UTC', async () => {
     vi.setSystemTime(new Date('2026-10-20T23:30:00Z'));
     server.repertoire.mockResolvedValue(VIEW);

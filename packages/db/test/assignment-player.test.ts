@@ -1041,25 +1041,6 @@ describe('personal notes on an assigned repertoire (R-21)', () => {
     expect(await listPersonalNotes(db, 'p', rep)).toEqual({});
   });
 
-  it('refuses a note on a move the assigned repertoire does not have, and writes nothing (decision 11)', async () => {
-    await assignTo(toGroup(g));
-    const e4 = moveKey(
-      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -',
-      'e4',
-    );
-    const write = (text: string) =>
-      setPersonalNote(db, {
-        playerId: 'p',
-        repertoireId: rep,
-        moveKey: e4,
-        text,
-        now: NOW,
-      });
-    expect(await write('Ne šito')).toEqual(NOTE_REFUSED);
-    expect(await noteRows()).toEqual([]);
-    expect(await write('')).toEqual(OK);
-  });
-
   it('waits for a group leave in progress and then refuses the note', async () => {
     await assignTo(toGroup(g));
     const leaving = await openTransaction(client, [

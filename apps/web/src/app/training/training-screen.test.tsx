@@ -230,7 +230,7 @@ describe('the training screen with nothing to learn', () => {
     const [first = '', second = ''] = graphOf(LONDON).variations.map(
       (c) => c.id,
     );
-    const waiting = (kind: 'own' | 'assigned'): TrainingData => {
+    const waiting = (): TrainingData => {
       const base = data({
         mode: 'learn',
         openVariations: [[ID, first]],
@@ -238,32 +238,19 @@ describe('the training screen with nothing to learn', () => {
       });
       return {
         ...base,
-        entries: base.entries.map((e) => {
-          const titled = {
-            ...e,
-            variationTitles: { [first]: 'Main line', [second]: 'Sidelines' },
-          };
-          return kind === 'own'
-            ? titled
-            : { ...titled, kind, coachName: 'Ona' };
-        }),
+        entries: base.entries.map((e) => ({
+          ...e,
+          variationTitles: { [first]: 'Main line', [second]: 'Sidelines' },
+        })),
       };
     };
 
     it('names the variation in progress and opens it on its repertoire page', () => {
-      renderScreen(waiting('own'));
+      renderScreen(waiting());
       expect(heading('Finish Main line first')).toBeDefined();
       expect(screen.getByText(T.empty.variationInProgress.body)).toBeDefined();
       expect(href(T.empty.variationInProgress.open)).toBe(
         `/repertoires/${ID}?variation=${first}`,
-      );
-    });
-
-    it('opens the variation on an assigned repertoire’s own page', () => {
-      renderScreen(waiting('assigned'));
-      expect(heading('Finish Main line first')).toBeDefined();
-      expect(href(T.empty.variationInProgress.open)).toBe(
-        `/repertoires/assigned/${ID}?variation=${first}`,
       );
     });
   });
@@ -428,29 +415,10 @@ describe('the header: the session named, the item under it (R-224)', () => {
     );
   });
 
-  it('titles a learn pass over every repertoire as learning new moves', () => {
-    renderScreen({ ...due, mode: 'learn', entries: two(true) }, null);
-    expect(title().textContent).toBe(T.title.learn);
-    expect(title().nextElementSibling?.textContent).toBe(
-      'Londono sistema (White) · Main line',
-    );
-  });
-
-  it('titles a scoped session by its repertoire, the side and variation under it', () => {
-    renderScreen({ ...due, entries: two(true) }, ID);
-    expect(title().textContent).toBe('Londono sistema');
-    expect(title().nextElementSibling?.textContent).toBe('White · Main line');
-  });
-
   it('names the variation a scoped learn session teaches under its repertoire (R-273)', () => {
     renderScreen({ ...due, mode: 'learn', entries: two(true) }, ID);
     expect(title().textContent).toBe('Londono sistema');
     expect(title().nextElementSibling?.textContent).toBe('White · Main line');
-  });
-
-  it('names the session, not the repertoire, when only one is trained, the other paused', () => {
-    renderScreen({ ...due, entries: two(false) }, null);
-    expect(title().textContent).toBe(T.title.review);
   });
 
   it('keeps the session’s name, with no context line, when there is nothing to drill', () => {

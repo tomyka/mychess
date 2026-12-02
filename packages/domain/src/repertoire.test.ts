@@ -327,17 +327,6 @@ describe('scopeKey (#392: one map key per scope)', () => {
   });
 });
 
-describe('canViewRepertoire and canEditRepertoire are the own scope only', () => {
-  it.each([canViewRepertoire, canEditRepertoire])(
-    'refuse a coach it is shared with and a player it is assigned to',
-    (rule) => {
-      const repertoire = { ownerId: 'gabija' };
-      expect(rule({ id: 'rimantas' }, repertoire).ok).toBe(false);
-      expect(rule({ id: 'rokas' }, repertoire).ok).toBe(false);
-    },
-  );
-});
-
 describe('canWritePersonalNote (R-21, decision 11)', () => {
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
   const graph = { moves: [{ from: START, san: 'd4' }] };

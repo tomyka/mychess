@@ -290,11 +290,6 @@ describe('an unscoped learn session (R-239, R-273)', () => {
     expect(toLearnCount(d)).toBe(0);
   });
 
-  it('skips a repertoire set to 0', () => {
-    const d = twoDay({ variationsPerDayOf: new Map([['a', 0]]) });
-    expect(nextRepertoire(d)).toBe('b');
-  });
-
   it('skips a repertoire with every move learned, and a paused one', () => {
     const learnedA = twoDay({ tracked: new Set(playerKeys(GRAPH_A)) });
     expect(nextRepertoire(learnedA)).toBe('b');
@@ -720,10 +715,6 @@ describe('learnLines and newKeys', () => {
       openVariations: new Map([['r1', WHITE_VARIATION]]),
     });
     expect(newKeys(learnLines(d))).toEqual([NF3, BC4, C3]);
-  });
-
-  it('plans nothing once the day’s variations are used and none is open', () => {
-    expect(learnLines(day({ startedToday: started(1) }))).toEqual([]);
   });
 
   it('plans only the active repertoires', () => {

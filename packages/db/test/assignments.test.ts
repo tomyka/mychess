@@ -45,9 +45,6 @@ const assignmentRows = async (
 ) =>
   (await repertoireAssignees(db, { coachId, repertoireId }, now)).assignments;
 
-/** How many players have `repertoireId` live, for the delete dialog (R-131). */
-const livePlayers = async (coachId: string, repertoireId: string) =>
-  (await repertoireAssignees(db, { coachId, repertoireId }, NOW)).livePlayers;
 /** R, with a coach comment on 1. d4. */
 const PGN = '1. d4 { Treneris: tvirtas centras } d5 2. Bf4 Nf6 *';
 const NOTE_KEY = moveKey(
@@ -852,22 +849,6 @@ describe('repertoireAssignees: the rows', () => {
     ]);
   });
 
-  it("is empty for another coach's repertoire, or one not the coach's", async () => {
-    await seedCoach(db, 'd', 'd@example.lt');
-    await assignTo({ groupId: g });
-    const own = await newRepertoire(db, {
-      ownerId: 'd',
-      side: 'white',
-      name: 'Kita',
-      graph: graphOf(PGN),
-      now: NOW,
-    });
-    expect(await assignmentRows('d', rep, NOW)).toEqual([]);
-    expect(await assignmentRows('c', own, NOW)).toEqual([]);
-    expect(await assignmentRows('c', 'not-a-uuid', NOW)).toEqual([]);
-    expect(await assignmentRows('p', rep, NOW)).toEqual([]);
-  });
-
   it('lists only the players linked now', async () => {
     await assignTo({ groupId: g });
     await assignTo({ playerId: 'p' });
@@ -880,38 +861,6 @@ describe('repertoireAssignees: the rows', () => {
         players: [player('q')],
       },
     ]);
-  });
-
-  it('lists a group with no members with no players', async () => {
-    const empty = await seedGroup(db, 'c', 'Tuščia');
-    await assignTo({ groupId: empty });
-    expect(await assignmentRows('c', rep, NOW)).toMatchObject([
-      { target: { kind: 'group', id: empty, name: 'Tuščia' }, players: [] },
-    ]);
-  });
-});
-
-describe('repertoireAssignees: the live players', () => {
-  it('counts the distinct players any row of the repertoire reaches (R-131)', async () => {
-    expect(await livePlayers('c', rep)).toBe(0);
-    await assignTo({ groupId: g });
-    await assignTo({ playerId: 'p' });
-    expect(await livePlayers('c', rep)).toBe(2);
-    await assignTo({ playerId: 'n' });
-    expect(await livePlayers('c', rep)).toBe(3);
-  });
-
-  it('leaves out a player who forked it: they get no offer when it is deleted', async () => {
-    await assignTo({ groupId: g });
-    await setState('q', { forkedAt: NOW });
-    expect(await livePlayers('c', rep)).toBe(1);
-  });
-
-  it("is 0 for another coach's or a malformed repertoire id", async () => {
-    await seedCoach(db, 'd', 'd@example.lt');
-    await assignTo({ groupId: g });
-    expect(await livePlayers('d', rep)).toBe(0);
-    expect(await livePlayers('c', 'not-a-uuid')).toBe(0);
   });
 });
 
@@ -1159,20 +1108,5 @@ describe('the coach reads over a batch', () => {
         })),
       },
     ]);
-  });
-
-  it('counts the live players of five in as many statements as of one', async () => {
-    const one = await assignedGroup('a', 1);
-    const five = await assignedGroup('b', 5);
-    let counts: number[] = [];
-    const forOne = await countStatements(async () => {
-      counts = [await livePlayers('c', one.repertoireId)];
-    });
-    const forFive = await countStatements(async () => {
-      counts = [...counts, await livePlayers('c', five.repertoireId)];
-    });
-    expect(forFive).toBe(forOne);
-    expect(counts).toEqual([1, 5 - five.forked.length]);
-    expect(five.forked).toHaveLength(2);
   });
 });

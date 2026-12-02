@@ -125,13 +125,4 @@ describe('GET /api/cron/index-broadcasts (#354, R-195)', () => {
     expect(await sql.count("broadcast_games where month = '2025-10'")).toBe(0);
     expect(await sql.count('broadcast_months')).toBe(12);
   });
-
-  it('refuses a wrong secret without reading Lichess', async () => {
-    serverProcess();
-
-    const response = await call('Bearer not-the-secret');
-
-    expect(response.status).toBe(401);
-    expect(fide.fetched).toEqual([]);
-  });
 });

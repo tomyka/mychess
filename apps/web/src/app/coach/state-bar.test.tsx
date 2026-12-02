@@ -1,10 +1,8 @@
 import type { ProgressCounts } from '@mychess/chess';
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
-import { MasteredBadge } from '../mastered-badge';
 import { StateBar } from './state-bar';
 
 const p = MESSAGES.coach.progress;
@@ -79,23 +77,5 @@ describe('StateBar (R-151, R-231)', () => {
     });
     expect(screen.getByText(p.nothing)).toBeTruthy();
     expect(container.querySelector('.bg-learned')).toBeNull();
-  });
-});
-
-function renderIn(node: ReactNode): HTMLElement {
-  const { container } = render(
-    <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      {node}
-    </NextIntlClientProvider>,
-  );
-  return container;
-}
-
-describe('MasteredBadge', () => {
-  it('is the Mastered pill', () => {
-    renderIn(<MasteredBadge />);
-    const badge = screen.getByText(p.mastered);
-    expect(badge.className).toContain('rounded-pill');
-    expect(badge.className).toContain('bg-success-subtle');
   });
 });

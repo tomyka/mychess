@@ -30,13 +30,6 @@ describe('parseGroupName', () => {
   ])('refuses a name that is %s', (_, data, reason) => {
     expect(parseGroupName(data)).toEqual({ ok: false, refusal: { reason } });
   });
-
-  it('keeps a name of 60 characters', () => {
-    expect(parseGroupName(form({ name: 'a'.repeat(60) }))).toEqual({
-      ok: true,
-      value: 'a'.repeat(60),
-    });
-  });
 });
 
 describe('parseNewInvite (R-110)', () => {

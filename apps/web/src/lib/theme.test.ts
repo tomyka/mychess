@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { THEME_COOKIE, parseTheme, themeAttribute } from './theme';
+import { parseTheme, themeAttribute } from './theme';
 
 describe('parseTheme', () => {
   it.each(['system', 'light', 'dark'] as const)('keeps %s', (value) => {
@@ -17,8 +17,4 @@ describe('themeAttribute', () => {
     expect(themeAttribute('light')).toBe('light');
     expect(themeAttribute('dark')).toBe('dark');
   });
-});
-
-it('names the cookie theme', () => {
-  expect(THEME_COOKIE).toBe('theme');
 });

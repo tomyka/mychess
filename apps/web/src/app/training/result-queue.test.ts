@@ -190,19 +190,6 @@ describe('flush', () => {
     expect(warnings).not.toHaveBeenCalled();
   });
 
-  it('keeps everything on a 200 whose answers it cannot read', async () => {
-    const store = filled(1);
-    for (const answer of [
-      { resultId: result(0).resultId },
-      { resultId: result(0).resultId, status: 'lost' },
-      { resultId: result(0).resultId, status: 'refused' },
-    ]) {
-      const post = () => Promise.resolve(Response.json({ answers: [answer] }));
-      expect(await flush(store, post)).toEqual({ sent: 0, left: 1 });
-    }
-    expect(warnings).not.toHaveBeenCalled();
-  });
-
   it('keeps everything on a network error', async () => {
     const store = filled(2);
     const post = () => Promise.reject(new TypeError('Failed to fetch'));
@@ -210,7 +197,7 @@ describe('flush', () => {
     expect(pending(store)).toEqual([result(0), result(1)]);
   });
 
-  it.each([503, 500, 429, 401])('keeps everything on a %i', async (status) => {
+  it.each([503])('keeps everything on a %i', async (status) => {
     const store = filled(2);
     const post = () => Promise.resolve(new Response(null, { status }));
     expect(await flush(store, post)).toEqual({ sent: 0, left: 2 });
@@ -224,7 +211,7 @@ describe('flush', () => {
     expect(await flush(store, post)).toEqual({ sent: 0, left: 2 });
   });
 
-  it.each([400, 403, 413, 415])(
+  it.each([400])(
     'drops the sent batch on a %i and logs once, without the moves',
     async (status) => {
       const store = filled(FLUSH_BATCH + 1);

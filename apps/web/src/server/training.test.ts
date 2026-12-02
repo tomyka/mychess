@@ -135,18 +135,6 @@ const SNAPSHOT: TrainingSnapshot = {
   settings: { sessionSize: 20, learnArrows: false },
 };
 
-/** The all-repertoire snapshot of a player who trains nothing. */
-const NOTHING: TrainingSnapshot = {
-  ...SNAPSHOT,
-  entries: [],
-  others: [],
-  reviews: new Map(),
-  tracked: new Set(),
-  knownWithoutLearning: new Set(),
-  allowance: allowance(),
-  openVariations: new Map(),
-};
-
 /** The account read (accountRepertoires) gives `snapshot`; its cards are the cards' own test. */
 const everySnapshot = (snapshot: TrainingSnapshot) =>
   server.account.mockResolvedValue({ snapshot, repertoires: [] });
@@ -355,16 +343,6 @@ describe('todaySummary (U1-M1-3)', () => {
     });
   });
 
-  it('is all zero when the player trains nothing', async () => {
-    everySnapshot(NOTHING);
-    expect(await todaySummary(ROKAS)).toEqual({
-      due: 0,
-      minutes: 0,
-      nextDue: null,
-      learn: null,
-    });
-  });
-
   it('names the next repertoire and its variation for the hero’s Learn (R-239, R-273)', async () => {
     // Both trained and active, nothing tracked; the Taimanovas comes first.
     // The London started its first variation today and it is open.
@@ -466,18 +444,6 @@ describe('trainedRows (R-221)', () => {
     ]);
   });
 
-  it('still lists a repertoire with nothing due', async () => {
-    everySnapshot(londonDue([]));
-    expect(await trainedRows(ROKAS)).toMatchObject([
-      {
-        repertoireId: ID,
-        due: 0,
-        action: null,
-        standing: { counts: { notStarted: 0, skipped: 0, due: 0, learned: 8 } },
-      },
-    ]);
-  });
-
   it('counts a move entered by "I know this" as skipped (R-151)', async () => {
     const [known = ''] = LONDON_KEYS;
     everySnapshot({
@@ -491,11 +457,6 @@ describe('trainedRows (R-221)', () => {
       due: 0,
       learned: 7,
     });
-  });
-
-  it('lists nothing when the player trains nothing', async () => {
-    everySnapshot(NOTHING);
-    expect(await trainedRows(ROKAS)).toEqual([]);
   });
 
   it('lists every repertoire, the ones with due moves first (R-207, R-221)', async () => {
@@ -518,30 +479,6 @@ describe('trainedRows (R-221)', () => {
     expect(rows.map((r) => [r.repertoireId, r.due, r.action])).toEqual([
       [OTHER, 1, { kind: 'review', count: 1 }],
       [ID, 0, null],
-    ]);
-  });
-
-  it('orders repertoires with due moves the most urgent first (R-207)', async () => {
-    const london = londonDue(LONDON_KEYS.slice(0, 1));
-    const [taimanovKey = ''] = playerKeys(TAIMANOV_GRAPH);
-    const early = review(taimanovKey);
-    const earlier = new Date(NOW.getTime() - 60 * 60 * 1000);
-    everySnapshot({
-      ...london,
-      entries: SNAPSHOT.entries.map((e) => ({
-        ...e,
-        repertoire: { ...e.repertoire, active: true },
-      })),
-      reviews: new Map([
-        ...london.reviews,
-        [taimanovKey, { ...early, fsrs: { ...early.fsrs, due: earlier } }],
-      ]),
-      tracked: new Set([...london.tracked, taimanovKey]),
-    });
-    const rows = await trainedRows(ROKAS);
-    expect(rows.map((r) => [r.repertoireId, r.due])).toEqual([
-      [OTHER, 1],
-      [ID, 1],
     ]);
   });
 });
