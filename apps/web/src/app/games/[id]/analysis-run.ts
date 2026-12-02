@@ -71,14 +71,16 @@ export function runReducer(state: RunState, action: RunAction): RunState {
 
 /**
  * The evaluations of a finished run with one per position of a game of
- * `total` positions, by ply: what is saved (R-291). Null for any other run.
+ * `positionCount` positions, by ply: what is saved (R-291). Null for any other run.
  */
 export function completeEvaluations(
   state: RunState,
-  total: number,
+  positionCount: number,
 ): readonly PositionEvaluation[] | null {
   const known = state.evaluations.filter(
     (e): e is PositionEvaluation => e !== undefined,
   );
-  return state.status === 'done' && known.length === total ? known : null;
+  return state.status === 'done' && known.length === positionCount
+    ? known
+    : null;
 }

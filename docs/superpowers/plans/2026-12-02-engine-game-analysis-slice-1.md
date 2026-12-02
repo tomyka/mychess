@@ -24,7 +24,7 @@
 | File | Responsibility |
 | --- | --- |
 | `packages/chess/src/analysis/score.ts` | `Score` (White's side), conversion from the side to move, `winningChances`, `winPercent` |
-| `packages/chess/src/analysis/advice.ts` | `adviceOf(prev, next, mover)`: lila's Inaccuracy/Mistake/Blunder |
+| `packages/chess/src/analysis/move-label.ts` | `labelOf(prev, next, mover)`: lila's Inaccuracy/Mistake/Blunder |
 | `packages/chess/src/analysis/accuracy.ts` | `gameAccuracy(start, scores)`: lila's per-side accuracy |
 | `packages/chess/src/analysis/uci-line.ts` | `uciLineToSan(fen, uci)`: an engine line as SAN |
 | `packages/chess/src/analysis/game-analysis.ts` | `terminalScore`, `analyseGame`, `ENGINE_NODES_PER_POSITION` |
@@ -213,7 +213,7 @@ Expected: PASS (3 describe blocks).
 ### Task 2: Inaccuracy, Mistake, Blunder
 
 **Files:**
-- Create: `packages/chess/src/analysis/advice.ts`
+- Create: `packages/chess/src/analysis/move-label.ts`
 - Test: `packages/chess/src/analysis/advice.test.ts`
 
 lila's `Advice.apply` tries the centipawn rule first, then the mate rule. `mover` is the side that played the move between `prev` and `next`. lila's `Mate(0)` (the side to move is mated) is our `won` for the other side; lila's `MateGiven` is `won` for the mover.
@@ -223,7 +223,7 @@ lila's `Advice.apply` tries the centipawn rule first, then the mate rule. `mover
 ```ts
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { adviceOf, type MoveLabel } from './advice';
+import { labelOf, type MoveLabel } from './move-label';
 import type { Score } from './score';
 
 const cp = (value: number): Score => ({ kind: 'cp', cp: value });
@@ -235,22 +235,22 @@ const RANK: Record<MoveLabel | 'none', number> = {
   blunder: 3,
 };
 
-describe('adviceOf, centipawns (lila CpAdvice)', () => {
+describe('labelOf, centipawns (lila CpAdvice)', () => {
   it('marks nothing for a move that keeps the evaluation', () => {
-    expect(adviceOf(cp(30), cp(25), 'white')).toBeNull();
+    expect(labelOf(cp(30), cp(25), 'white')).toBeNull();
   });
   it('marks by the drop in winning chances: 0.1, 0.2, 0.3', () => {
     // winningChances: 0 -> 0, -55 -> -0.1009, -112 -> -0.2033, -175 -> -0.3115
-    expect(adviceOf(cp(0), cp(-55), 'white')).toBe('inaccuracy');
-    expect(adviceOf(cp(0), cp(-112), 'white')).toBe('mistake');
-    expect(adviceOf(cp(0), cp(-175), 'white')).toBe('blunder');
+    expect(labelOf(cp(0), cp(-55), 'white')).toBe('inaccuracy');
+    expect(labelOf(cp(0), cp(-112), 'white')).toBe('mistake');
+    expect(labelOf(cp(0), cp(-175), 'white')).toBe('blunder');
   });
   it('reads a drop from Black's side for a Black move', () => {
-    expect(adviceOf(cp(0), cp(175), 'black')).toBe('blunder');
-    expect(adviceOf(cp(0), cp(-175), 'black')).toBeNull();
+    expect(labelOf(cp(0), cp(175), 'black')).toBe('blunder');
+    expect(labelOf(cp(0), cp(-175), 'black')).toBeNull();
   });
   it('never marks a move that improves the mover's chances', () => {
-    expect(adviceOf(cp(-300), cp(200), 'white')).toBeNull();
+    expect(labelOf(cp(-300), cp(200), 'white')).toBeNull();
   });
   it('gives a larger drop a label at least as severe', () => {
     fc.assert(
@@ -259,8 +259,8 @@ describe('adviceOf, centipawns (lila CpAdvice)', () => {
         fc.integer({ min: 0, max: 900 }),
         fc.integer({ min: 0, max: 300 }),
         (start, drop, more) => {
-          const small = adviceOf(cp(start), cp(start - drop), 'white');
-          const big = adviceOf(cp(start), cp(start - drop - more), 'white');
+          const small = labelOf(cp(start), cp(start - drop), 'white');
+          const big = labelOf(cp(start), cp(start - drop - more), 'white');
           expect(RANK[big ?? 'none']).toBeGreaterThanOrEqual(
             RANK[small ?? 'none'],
           );
@@ -270,25 +270,25 @@ describe('adviceOf, centipawns (lila CpAdvice)', () => {
   });
 });
 
-describe('adviceOf, mates (lila MateAdvice)', () => {
+describe('labelOf, mates (lila MateAdvice)', () => {
   it('marks a move that lets the opponent mate, by how lost it was', () => {
-    expect(adviceOf(cp(0), mate(-4), 'white')).toBe('blunder');
-    expect(adviceOf(cp(-800), mate(-4), 'white')).toBe('mistake');
-    expect(adviceOf(cp(-1000), mate(-4), 'white')).toBe('inaccuracy');
-    expect(adviceOf(cp(0), mate(4), 'black')).toBe('blunder');
+    expect(labelOf(cp(0), mate(-4), 'white')).toBe('blunder');
+    expect(labelOf(cp(-800), mate(-4), 'white')).toBe('mistake');
+    expect(labelOf(cp(-1000), mate(-4), 'white')).toBe('inaccuracy');
+    expect(labelOf(cp(0), mate(4), 'black')).toBe('blunder');
   });
   it('marks a move that loses a forced mate, by what is left', () => {
-    expect(adviceOf(mate(3), cp(200), 'white')).toBe('blunder');
-    expect(adviceOf(mate(3), cp(800), 'white')).toBe('mistake');
-    expect(adviceOf(mate(3), cp(1000), 'white')).toBe('inaccuracy');
-    expect(adviceOf(mate(3), mate(-2), 'white')).toBe('blunder');
+    expect(labelOf(mate(3), cp(200), 'white')).toBe('blunder');
+    expect(labelOf(mate(3), cp(800), 'white')).toBe('mistake');
+    expect(labelOf(mate(3), cp(1000), 'white')).toBe('inaccuracy');
+    expect(labelOf(mate(3), mate(-2), 'white')).toBe('blunder');
   });
   it('marks nothing for a slower mate or for mating', () => {
-    expect(adviceOf(mate(2), mate(5), 'white')).toBeNull();
-    expect(adviceOf(mate(1), { kind: 'won', winner: 'white' }, 'white')).toBeNull();
+    expect(labelOf(mate(2), mate(5), 'white')).toBeNull();
+    expect(labelOf(mate(1), { kind: 'won', winner: 'white' }, 'white')).toBeNull();
   });
   it('treats being mated on the board like a mate against the mover', () => {
-    expect(adviceOf(cp(0), { kind: 'won', winner: 'black' }, 'white')).toBe(
+    expect(labelOf(cp(0), { kind: 'won', winner: 'black' }, 'white')).toBe(
       'blunder',
     );
   });
@@ -371,7 +371,7 @@ function mateAdvice(prev: Score, next: Score, mover: Side): MoveLabel | null {
  * side), or null: lila's centipawn rule when both are centipawns, else its
  * mate rule.
  */
-export function adviceOf(prev: Score, next: Score, mover: Side): MoveLabel | null {
+export function labelOf(prev: Score, next: Score, mover: Side): MoveLabel | null {
   if (prev.kind === 'cp' && next.kind === 'cp')
     return cpAdvice(prev.cp, next.cp, mover);
   return mateAdvice(prev, next, mover);
@@ -387,7 +387,7 @@ Note on `sequenceOf` `lost`: lila's three cases are `(Mate(p>0), Cp)`, `(Mate(p>
 Run: `pnpm --filter @mychess/chess exec vitest run src/analysis/advice.test.ts`
 Expected: PASS. If a boundary case fails, recompute `winningChances` for that input in the test comment and fix the test input, never the thresholds.
 
-- [ ] **Step 5: Commit** (lead): `git add packages/chess/src/analysis/advice.ts packages/chess/src/analysis/advice.test.ts && git commit -m "feat(chess): Inaccuracy, Mistake and Blunder, as Lichess (#469)" -- packages/chess/src/analysis/advice.ts packages/chess/src/analysis/advice.test.ts`
+- [ ] **Step 5: Commit** (lead): `git add packages/chess/src/analysis/move-label.ts packages/chess/src/analysis/advice.test.ts && git commit -m "feat(chess): Inaccuracy, Mistake and Blunder, as Lichess (#469)" -- packages/chess/src/analysis/move-label.ts packages/chess/src/analysis/advice.test.ts`
 
 ---
 
@@ -503,7 +503,7 @@ Expected: FAIL, cannot resolve `./accuracy`.
 // modules/analyse/src/main/AccuracyPercent.scala at f8b5c977
 // (fromWinPercents, gameAccuracy: a mean of the volatility-weighted mean
 // and the harmonic mean) and scalalib Maths.scala at d5eceb91. R-287.
-import type { Side } from './advice';
+import type { Side } from './move-label';
 import { winPercent, type Score } from './score';
 
 export interface Accuracy {
@@ -786,7 +786,7 @@ Expected: FAIL, cannot resolve `./game-analysis`.
 ```ts
 import { Chess } from 'chess.js';
 import { gameAccuracy } from './accuracy';
-import { adviceOf, type MoveLabel, type Side } from './advice';
+import { labelOf, type MoveLabel, type Side } from './move-label';
 import type { Score } from './score';
 import { uciLineToSan } from './uci-line';
 
@@ -866,7 +866,7 @@ function moveAt(
   if (here === undefined) throw new RangeError(`no evaluation at ply ${String(ply)}`);
   if (before === undefined || fenBefore === undefined)
     return { score: here.score, label: null, best: null };
-  const label = adviceOf(before.score, here.score, moverOf(fenBefore));
+  const label = labelOf(before.score, here.score, moverOf(fenBefore));
   return {
     score: here.score,
     label,
@@ -936,7 +936,7 @@ export {
 } from './analysis/game-analysis';
 ```
 
-(Export only what `apps/web` imports; `adviceOf`, `gameAccuracy`, `uciLineToSan` stay internal to the package, so knip and #453 stay clean.)
+(Export only what `apps/web` imports; `labelOf`, `gameAccuracy`, `uciLineToSan` stay internal to the package, so knip and #453 stay clean.)
 
 - [ ] **Step 4: Run it to see it pass**
 

@@ -1,13 +1,16 @@
 import { gamePositions, type PositionEvaluation } from '@mychess/chess';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Engine, EngineEvaluation } from '../../engine/engine';
+import type { Engine } from '../../engine/engine';
 import { analysedRun } from './analysis-run';
 import { useGameAnalysis } from './use-game-analysis';
 
 // Three positions: three parts of one position, each with its own engine.
 const FENS = gamePositions(['e4', 'e5']).map((p) => p.fen);
-const CP: EngineEvaluation = { score: { kind: 'cp', cp: 10 }, pv: ['g1f3'] };
+const CP: PositionEvaluation = {
+  score: { kind: 'cp', cp: 10 },
+  best: ['g1f3'],
+};
 
 interface TestEngine extends Engine {
   readonly asked: string[];
@@ -21,7 +24,7 @@ interface TestEngine extends Engine {
 function testEngine(instant = false): TestEngine {
   const asked: string[] = [];
   const open: {
-    resolve: (evaluation: EngineEvaluation) => void;
+    resolve: (evaluation: PositionEvaluation) => void;
     reject: (reason: Error) => void;
   }[] = [];
   let disposed = false;

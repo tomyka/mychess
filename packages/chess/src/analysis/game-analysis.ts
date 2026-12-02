@@ -1,8 +1,8 @@
 import { Chess } from 'chess.js';
 import { gameAccuracy } from './accuracy';
 import { sideToMove } from '../position-key';
-import type { Side } from '../repertoire/graph';
-import { adviceOf, type MoveLabel } from './advice';
+import type { Side } from '../side';
+import { labelOf, type MoveLabel } from './move-label';
 import type { Score } from './score';
 import { uciLineToSan } from './uci-line';
 
@@ -27,6 +27,13 @@ export const ENGINE_NODES_PER_POSITION = 400_000;
  * runs), so a mid-range phone at 4x slower takes about 35 s.
  */
 export const ENGINE_PARTS = 4;
+
+/**
+ * How long a new engine has to say it is ready before analysis stops waiting
+ * and says the engine could not be loaded (R-294). It covers start-up only:
+ * a search that is slow but running is never cut off.
+ */
+export const ENGINE_START_TIMEOUT_MS = 20_000;
 
 /** One position as the engine saw it: its score and its best line (UCI). */
 export interface PositionEvaluation {
@@ -99,7 +106,7 @@ function moveAt(
 ): MoveAnalysis {
   if (before === undefined || fenBefore === undefined)
     return { score: here.score, label: null, best: null };
-  const label = adviceOf(before.score, here.score, moverOf(fenBefore));
+  const label = labelOf(before.score, here.score, moverOf(fenBefore));
   return {
     score: here.score,
     label,
@@ -113,10 +120,9 @@ function summaryOf(
 ): GameAnalysis['summary'] {
   // movers[i] played the move that leads to position i + 1.
   const movers = fens.slice(0, -1).map(moverOf);
-  const [start] = movers;
-  if (start === undefined) return null;
+  if (movers.length === 0) return null;
   const accuracy = gameAccuracy(
-    start,
+    movers,
     moves.map((m) => m.score),
   );
   if (accuracy === null) return null;

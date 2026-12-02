@@ -285,11 +285,12 @@ export {
   type MoverScore,
   type Score,
 } from './analysis/score';
-export { type MoveLabel } from './analysis/advice';
+export { type MoveLabel } from './analysis/move-label';
 export {
   analyseGame,
   ENGINE_NODES_PER_POSITION,
   ENGINE_PARTS,
+  ENGINE_START_TIMEOUT_MS,
   terminalScore,
   type BestMove,
   type GameAnalysis,

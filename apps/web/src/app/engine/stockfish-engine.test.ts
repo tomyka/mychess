@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { ENGINE_START_TIMEOUT_MS } from '@mychess/chess';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStockfishEngine, type WorkerLike } from './stockfish-engine';
 
 /** A worker that answers each command with scripted lines. */
@@ -43,6 +44,53 @@ const READY = { uci: ['uciok'], isready: ['readyok'] };
 const BLACK_TO_MOVE =
   'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 
+describe('createStockfishEngine start-up (R-294)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('fails a search with a load failure when the engine never says readyok', async () => {
+    vi.useFakeTimers();
+    const worker = new FakeWorker({ uci: ['uciok'] });
+    const search = createStockfishEngine(worker).evaluate(BLACK_TO_MOVE, 10);
+    const caught = search.catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(ENGINE_START_TIMEOUT_MS);
+    expect(await caught).toEqual(new Error('engine did not start'));
+  });
+
+  it('keeps waiting until the deadline, not before', async () => {
+    vi.useFakeTimers();
+    const worker = new FakeWorker({ uci: ['uciok'] });
+    const search = createStockfishEngine(worker).evaluate(BLACK_TO_MOVE, 10);
+    const settled = vi.fn();
+    search.then(settled, settled);
+    await vi.advanceTimersByTimeAsync(ENGINE_START_TIMEOUT_MS - 1);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toHaveBeenCalledOnce();
+  });
+
+  it('does not cut a search short once the engine is ready', async () => {
+    vi.useFakeTimers();
+    const worker = new FakeWorker({
+      ...READY,
+      go: ['info depth 5 score cp 10 nodes 9 pv e2e4', 'bestmove e2e4'],
+    });
+    worker.holdGo = true;
+    const search = createStockfishEngine(worker).evaluate(BLACK_TO_MOVE, 10);
+    await vi.advanceTimersByTimeAsync(ENGINE_START_TIMEOUT_MS * 3);
+    worker.answerGo();
+    await expect(search).resolves.toMatchObject({ best: ['e2e4'] });
+  });
+
+  it('stops the clock when the engine is disposed first', () => {
+    vi.useFakeTimers();
+    const engine = createStockfishEngine(new FakeWorker({ uci: ['uciok'] }));
+    engine.dispose();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
 describe('createStockfishEngine', () => {
   it("evaluates a position with a node budget, from White's side", async () => {
     const worker = new FakeWorker({
@@ -56,7 +104,7 @@ describe('createStockfishEngine', () => {
     const engine = createStockfishEngine(worker);
     await expect(engine.evaluate(BLACK_TO_MOVE, 400_000)).resolves.toEqual({
       score: { kind: 'cp', cp: -25 },
-      pv: ['c7c5', 'g1f3'],
+      best: ['c7c5', 'g1f3'],
     });
     expect(worker.sent).toEqual([
       'uci',

@@ -5,14 +5,17 @@ import {
   type PositionEvaluation,
 } from '@mychess/chess';
 import { describe, expect, it, vi } from 'vitest';
-import type { Engine, EngineEvaluation } from './engine';
+import type { Engine } from './engine';
 import { runParts, type PartsRequest } from './engine-pool';
 
 // Eight positions: four parts of two (R-290).
 const FENS = gamePositions(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3']).map(
   (p) => p.fen,
 );
-const CP: EngineEvaluation = { score: { kind: 'cp', cp: 10 }, pv: ['g1f3'] };
+const CP: PositionEvaluation = {
+  score: { kind: 'cp', cp: 10 },
+  best: ['g1f3'],
+};
 
 interface TestEngine extends Engine {
   readonly asked: string[];
@@ -27,11 +30,14 @@ interface TestEngine extends Engine {
  * An engine whose answers wait for `answer`, or come at once when
  * `instant`; dispose rejects what is open, as the real one does.
  */
-function testEngine(instant = false, reply: EngineEvaluation = CP): TestEngine {
+function testEngine(
+  instant = false,
+  reply: PositionEvaluation = CP,
+): TestEngine {
   const asked: string[] = [];
   const budgets: number[] = [];
   const open: {
-    resolve: (evaluation: EngineEvaluation) => void;
+    resolve: (evaluation: PositionEvaluation) => void;
     reject: (reason: Error) => void;
   }[] = [];
   let disposed = false;
@@ -136,7 +142,7 @@ describe('runParts (R-290)', () => {
     expect(reported.map((r) => r.ply).toSorted((a, b) => a - b)).toEqual([
       0, 1, 2, 3, 4, 5, 6, 7,
     ]);
-    expect(reported[0]?.evaluation).toEqual({ score: CP.score, best: CP.pv });
+    expect(reported[0]?.evaluation).toEqual(CP);
     expect(opened.every((e) => e.disposed())).toBe(true);
   });
 
@@ -196,7 +202,7 @@ describe('runParts (R-290)', () => {
       i % 2 === 0 ? 'g1f3' : 'g8f6',
     );
     const { open } = opener(() =>
-      testEngine(true, { score: CP.score, pv: long }),
+      testEngine(true, { score: CP.score, best: long }),
     );
     const { request, reported } = requestFor(open);
     await runParts(request).done;

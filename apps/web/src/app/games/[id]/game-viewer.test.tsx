@@ -246,7 +246,7 @@ function fakeEngine(): Engine {
       const at = FEN.indexOf(position);
       return Promise.resolve({
         score: SCORES[at] ?? { kind: 'cp', cp: 0 },
-        pv: LINES[at] ?? [],
+        best: LINES[at] ?? [],
       });
     },
     dispose: () => undefined,
@@ -542,7 +542,8 @@ describe('GameViewer saved analysis (R-289, R-291 to R-293)', () => {
     expect(long).toHaveLength(SAVED_ANALYSIS_MAX_PLIES + 2);
     const save = saver();
     const level = (): Engine => ({
-      evaluate: () => Promise.resolve({ score: { kind: 'cp', cp: 0 }, pv: [] }),
+      evaluate: () =>
+        Promise.resolve({ score: { kind: 'cp', cp: 0 }, best: [] }),
       dispose: () => undefined,
     });
     openAnalysed(level, { save, positions: long });

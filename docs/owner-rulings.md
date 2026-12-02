@@ -327,6 +327,7 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-291** (#473, 2026-12-02): A game's analysis is saved only when it is complete; a stopped or failed run keeps its results in the page only. A saved analysis is shown as is, with no "Analyse again" for now. The data export (R-40) includes each game's saved analysis, and deleting the game or the account deletes it. The server checks a submitted analysis is well formed for that game and that the game is the Player's; it does not re-run the engine.
 - **R-292** (#473, 2026-12-02): Only a game of at most 1,200 plies has its analysis saved; a longer game can still be analysed on screen but is not saved (the browser does not send it and the server refuses it). Bounds the server's check of a submitted analysis.
 - **R-293** (#473, 2026-12-02): Saving a game's analysis is limited to 10 attempts a minute per account, saved or refused; over the limit the save is skipped silently and the analysis stays on screen.
+- **R-294** (#471, 2026-12-02): If a new analysis engine has not said it is ready 20 seconds after its worker is created, analysis stops waiting and shows that the engine could not be loaded. The wait covers start-up only; a running search is never cut off.
 
 ## Open questions
 

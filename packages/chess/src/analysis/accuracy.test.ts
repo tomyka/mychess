@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { gameAccuracy } from './accuracy';
 import type { Score } from './score';
+import { otherSide, type Side } from '../side';
 
 const INITIAL: Score = { kind: 'cp', cp: 15 }; // lila evals.legacyInitial
 const cps = (values: readonly number[]): Score[] => [
@@ -10,6 +11,13 @@ const cps = (values: readonly number[]): Score[] => [
 ];
 const repeat = (times: number, values: readonly number[]): number[] =>
   Array.from({ length: times }, () => values).flat();
+
+/** `gameAccuracy` with the sides alternating from `start`. */
+function accuracyOf(start: Side, scores: readonly Score[]) {
+  const other = otherSide(start);
+  const movers = scores.slice(1).map((_, i) => (i % 2 === 0 ? start : other));
+  return gameAccuracy(movers, scores);
+}
 
 function close(actual: number, expected: number, delta: number): void {
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(delta);
@@ -24,8 +32,8 @@ type Case = readonly [
 
 describe('gameAccuracy (lila AccuracyPercentTest, White starts)', () => {
   it('is none for an empty game and for a single move', () => {
-    expect(gameAccuracy('white', cps([]))).toBeNull();
-    expect(gameAccuracy('white', cps([15]))).toBeNull();
+    expect(accuracyOf('white', cps([]))).toBeNull();
+    expect(accuracyOf('white', cps([15]))).toBeNull();
   });
   const cases: readonly Case[] = [
     ['two good moves', [15, 15], [100, 1], [100, 1]],
@@ -51,7 +59,7 @@ describe('gameAccuracy (lila AccuracyPercentTest, White starts)', () => {
     ['50 terrible moves each', repeat(50, [-435, 15]), [20, 8], [20, 8]],
   ];
   it.each(cases)('%s', (_name, values, [white, wDelta], [black, bDelta]) => {
-    const accuracy = gameAccuracy('white', cps(values));
+    const accuracy = accuracyOf('white', cps(values));
     expect(accuracy).not.toBeNull();
     close(accuracy?.white ?? -1, white, wDelta);
     close(accuracy?.black ?? -1, black, bDelta);
@@ -60,8 +68,8 @@ describe('gameAccuracy (lila AccuracyPercentTest, White starts)', () => {
 
 describe('gameAccuracy (lila AccuracyPercentTest, Black starts)', () => {
   it('is none for an empty game and for a single move', () => {
-    expect(gameAccuracy('black', cps([]))).toBeNull();
-    expect(gameAccuracy('black', cps([15]))).toBeNull();
+    expect(accuracyOf('black', cps([]))).toBeNull();
+    expect(accuracyOf('black', cps([15]))).toBeNull();
   });
   const cases: readonly Case[] = [
     ['two good moves', [15, 15], [100, 1], [100, 1]],
@@ -70,7 +78,7 @@ describe('gameAccuracy (lila AccuracyPercentTest, Black starts)', () => {
     ['both blunder on the first move', [900, 0], [10, 5], [10, 5]],
   ];
   it.each(cases)('%s', (_name, values, [white, wDelta], [black, bDelta]) => {
-    const accuracy = gameAccuracy('black', cps(values));
+    const accuracy = accuracyOf('black', cps(values));
     expect(accuracy).not.toBeNull();
     close(accuracy?.white ?? -1, white, wDelta);
     close(accuracy?.black ?? -1, black, bDelta);
@@ -86,7 +94,7 @@ describe('gameAccuracy, properties', () => {
           maxLength: 120,
         }),
         (values) => {
-          const accuracy = gameAccuracy('white', cps(values));
+          const accuracy = accuracyOf('white', cps(values));
           expect(accuracy).not.toBeNull();
           for (const value of [accuracy?.white ?? -1, accuracy?.black ?? -1]) {
             expect(value).toBeGreaterThanOrEqual(0);
@@ -99,7 +107,7 @@ describe('gameAccuracy, properties', () => {
   it('is 100 for both sides when no move loses anything', () => {
     fc.assert(
       fc.property(fc.integer({ min: 2, max: 80 }), (moves) => {
-        const accuracy = gameAccuracy('white', cps(repeat(moves, [15])));
+        const accuracy = accuracyOf('white', cps(repeat(moves, [15])));
         expect(accuracy?.white).toBeCloseTo(100, 9);
         expect(accuracy?.black).toBeCloseTo(100, 9);
       }),

@@ -5,12 +5,9 @@
  */
 
 import { sideToMove } from '../position-key';
+import { otherSide, type Side } from '../side';
 
-export type Side = 'white' | 'black';
-
-/** The other side of the board. */
-export const otherSide = (side: Side): Side =>
-  side === 'white' ? 'black' : 'white';
+export { otherSide, type Side };
 export type MarkColor = 'G' | 'R' | 'Y' | 'B';
 export interface Arrow {
   readonly from: string;

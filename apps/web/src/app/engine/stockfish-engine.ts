@@ -1,10 +1,18 @@
-import { fromSideToMove, sideToMove, type MoverScore } from '@mychess/chess';
+import {
+  ENGINE_START_TIMEOUT_MS,
+  fromSideToMove,
+  sideToMove,
+  type MoverScore,
+  type PositionEvaluation,
+} from '@mychess/chess';
 import { z } from 'zod';
-import type { Engine, EngineEvaluation } from './engine';
+import type { Engine } from './engine';
 import { parseBestMove, parseInfo } from './uci';
 
-/** The vendored engine's folder (ADR 0011): versioned, served from this site. */
-const ENGINE_DIR = '/engine/stockfish-19.0.1';
+/** The vendored engine's version (ADR 0011): its folder and its saved name follow it. */
+const ENGINE_VERSION = '19.0.1';
+/** Its folder: versioned, served from this site. */
+const ENGINE_DIR = `/engine/stockfish-${ENGINE_VERSION}`;
 
 /** The engine files: the worker script, its WebAssembly, its licence and its source note. */
 export const ENGINE_FILES = {
@@ -15,7 +23,7 @@ export const ENGINE_FILES = {
 } as const;
 
 /** The engine as a saved analysis names it (#473): this vendored build, lite. */
-export const ENGINE_ID = 'stockfish-19.0.1-lite';
+export const ENGINE_ID = `stockfish-${ENGINE_VERSION}-lite`;
 
 /** What the engine needs of a Web Worker. */
 export interface WorkerLike {
@@ -30,7 +38,7 @@ const lineSchema = z.string();
 interface Search {
   readonly turn: 'w' | 'b';
   last: { readonly score: MoverScore; readonly pv: readonly string[] } | null;
-  readonly resolve: (evaluation: EngineEvaluation) => void;
+  readonly resolve: (evaluation: PositionEvaluation) => void;
   readonly reject: (error: Error) => void;
 }
 
@@ -43,12 +51,35 @@ function openLatch(): { promise: Promise<void>; resolve: () => void } {
   return { promise, resolve };
 }
 
+/**
+ * The latch of "the engine said readyok", with a deadline (R-294): a worker
+ * whose engine file fails to load can stay silent, with no error event, so
+ * `onTimeout` gets a load failure when the wait passes
+ * ENGINE_START_TIMEOUT_MS. It covers start-up only, never a search.
+ */
+function openReadiness(onTimeout: (error: Error) => void): {
+  promise: Promise<void>;
+  ready: () => void;
+} {
+  const { promise, resolve } = openLatch();
+  const timer = setTimeout(() => {
+    onTimeout(new Error('engine did not start'));
+  }, ENGINE_START_TIMEOUT_MS);
+  return {
+    promise,
+    ready: () => {
+      clearTimeout(timer);
+      resolve();
+    },
+  };
+}
+
 function settle(done: Search): void {
   if (done.last === null) done.reject(new Error('engine gave no score'));
   else
     done.resolve({
       score: fromSideToMove(done.last.score, done.turn),
-      pv: done.last.pv,
+      best: done.last.pv,
     });
 }
 
@@ -60,7 +91,7 @@ export function createStockfishEngine(worker: WorkerLike): Engine {
   let chain: Promise<unknown> = Promise.resolve();
   let search: Search | null = null;
   let failure: Error | null = null;
-  const { promise: isReady, resolve: ready } = openLatch();
+  const { promise: isReady, ready } = openReadiness(fail);
 
   function finish(): void {
     const done = search;
@@ -93,7 +124,7 @@ export function createStockfishEngine(worker: WorkerLike): Engine {
   worker.postMessage('uci');
   worker.postMessage('isready');
 
-  async function run(fen: string, nodes: number): Promise<EngineEvaluation> {
+  async function run(fen: string, nodes: number): Promise<PositionEvaluation> {
     await isReady;
     if (failure !== null) throw failure;
     return new Promise((resolve, reject) => {

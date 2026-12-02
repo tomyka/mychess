@@ -52,15 +52,19 @@ function positionsToRun(
     .filter((part) => part.length > 0);
 }
 
-/** A position the game ends in is scored without the engine (slice 1). */
+/**
+ * The one place a game position is evaluated: one the game ends in is scored
+ * without the engine (slice 1), any other by the engine, its best line cut
+ * to BEST_LINE_MAX moves.
+ */
 async function evaluatePosition(
   engine: Engine,
   fen: string,
 ): Promise<PositionEvaluation> {
   const over = terminalScore(fen);
   if (over !== null) return { score: over, best: [] };
-  const { score, pv } = await engine.evaluate(fen, ENGINE_NODES_PER_POSITION);
-  return { score, best: pv.slice(0, BEST_LINE_MAX) };
+  const { score, best } = await engine.evaluate(fen, ENGINE_NODES_PER_POSITION);
+  return { score, best: best.slice(0, BEST_LINE_MAX) };
 }
 
 /** One engine per part, or none: an engine that cannot open closes the others. */

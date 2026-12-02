@@ -2,7 +2,7 @@
 // modules/analyse/src/main/AccuracyPercent.scala at f8b5c977
 // (fromWinPercents, gameAccuracy: a mean of the volatility-weighted mean
 // and the harmonic mean) and scalalib Maths.scala at d5eceb91. R-287.
-import type { Side } from '../repertoire/graph';
+import type { Side } from '../side';
 import { winPercent, type Score } from './score';
 
 interface Accuracy {
@@ -65,19 +65,20 @@ function sideAccuracy(moves: readonly Weighted[], side: Side): number | null {
 
 /**
  * Each side's accuracy, 0..100, from the evaluation of every position of
- * the game including the first (White's side); null until both sides
+ * the game including the first (White's side) and who played each move
+ * (`movers[i]` played the move into position i + 1); null until both sides
  * have moved.
  */
 export function gameAccuracy(
-  start: Side,
+  movers: readonly Side[],
   scores: readonly Score[],
 ): Accuracy | null {
   const wins = scores.map(winPercent);
   const weights = weightsOf(wins);
   const moves: Weighted[] = wins.slice(1).map((after, i) => {
     const before = wins[i] ?? after;
-    const side: Side =
-      (i % 2 === 0) === (start === 'white') ? 'white' : 'black';
+    const side = movers[i];
+    if (side === undefined) throw new RangeError('a move without a mover');
     const accuracy =
       side === 'white'
         ? moveAccuracy(before, after)

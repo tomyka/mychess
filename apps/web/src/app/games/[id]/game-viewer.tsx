@@ -229,11 +229,11 @@ function useViewerAnalysis(
  */
 function savable(
   run: RunState,
-  total: number,
+  positionCount: number,
 ): readonly PositionEvaluation[] | null {
-  const evaluations = completeEvaluations(run, total);
+  const evaluations = completeEvaluations(run, positionCount);
   if (evaluations === null) return null;
-  return checkSavedAnalysisCount(total, evaluations.length).ok
+  return checkSavedAnalysisCount(positionCount, evaluations.length).ok
     ? evaluations
     : null;
 }
@@ -246,25 +246,26 @@ type SaveAnalysis = (
 
 /**
  * Sends a finished analysis of the game `id` to be saved, once (R-289,
- * R-291); one shown from the save (`alreadySaved`) is never sent again. A
+ * R-291); one shown from the save is never sent again: a run that is done
+ * on the first render came from the save. A
  * refused or failed save leaves the analysis on screen, unsaved: the
  * Player loses only the saving, so nothing is said and nothing is retried
  * (R-293).
  */
 function useSaveWhenDone(
   id: string,
-  { run, total }: { readonly run: RunState; readonly total: number },
+  run: RunState,
+  positionCount: number,
   save: SaveAnalysis,
-  alreadySaved: boolean,
 ): void {
-  const sent = useRef(alreadySaved);
+  const sent = useRef(run.status === 'done');
   useEffect(() => {
     if (sent.current) return;
-    const evaluations = savable(run, total);
+    const evaluations = savable(run, positionCount);
     if (evaluations === null) return;
     sent.current = true;
     void save(id, evaluations).catch(() => undefined); // a lost save is not news: see above
-  }, [id, run, total, save]);
+  }, [id, run, positionCount, save]);
 }
 
 /**
@@ -345,7 +346,7 @@ export function GameViewer({
   useStepKeys(last, setPly);
   const viewer = useViewerAnalysis(positions, openEngine, saved);
   const { run, analysis } = viewer;
-  useSaveWhenDone(id, { run, total: positions.length }, save, saved !== null);
+  useSaveWhenDone(id, run, positions.length, save);
   const position = positions[ply];
   const describe = useSquareWords(position?.fen ?? '');
   if (position === undefined) return <></>;

@@ -1,6 +1,6 @@
 // Move labels, ported from lila modules/tree/src/main/Advice.scala at
 // f8b5c977 (CpAdvice, MateSequence, MateAdvice). R-287.
-import type { Side } from '../repertoire/graph';
+import type { Side } from '../side';
 import { winningChances, type Score } from './score';
 
 export type MoveLabel = 'inaccuracy' | 'mistake' | 'blunder';
@@ -73,7 +73,7 @@ function mateAdvice(prev: Score, next: Score, mover: Side): MoveLabel | null {
  * side), or null: lila's centipawn rule when both are centipawns, else its
  * mate rule.
  */
-export function adviceOf(
+export function labelOf(
   prev: Score,
   next: Score,
   mover: Side,

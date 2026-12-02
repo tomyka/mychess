@@ -85,6 +85,8 @@ function shapeRefusal(evaluation: PositionEvaluation): Reason | null {
     (score.moves === 0 || !within(score.moves, MATE_MAX))
   )
     return 'analysis.scoreOutOfRange';
+  // The request schema bounds `best` first, so through the action this is
+  // malformed, never bestTooLong; the rule guards callers that skip the schema.
   return best.length > BEST_LINE_MAX ? 'analysis.bestTooLong' : null;
 }
 

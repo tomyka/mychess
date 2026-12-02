@@ -130,7 +130,7 @@ test(
       exact: true,
     });
     await expect(summary).toBeVisible({ timeout: 150_000 });
-    expect((await saved).ok()).toBe(true);
+    await saved; // answered, so the reload below finds it; a refused save is also a 200, the reload is the proof
     await expectBothAccuracies(summary);
 
     // 3... Nf6?? walks into mate: the list marks it, its name says so.

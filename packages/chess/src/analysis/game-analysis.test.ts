@@ -1,3 +1,4 @@
+import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { gamePositions } from '../pgn/game-positions';
 import {
@@ -127,5 +128,27 @@ describe('analyseGame', () => {
     expect(analyseGame(FENS, lastMissing).summary).toBeNull();
     const filled: (PositionEvaluation | undefined)[] = [...evaluations];
     expect(analyseGame(FENS, filled)).toEqual(analyseGame(FENS, evaluations));
+  });
+});
+
+describe('analyseGame, a game that starts with Black to move', () => {
+  const chess = new Chess(
+    'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
+  );
+  const fens = [chess.fen()];
+  for (const san of ['e5', 'Nf3', 'Nc6']) {
+    chess.move(san);
+    fens.push(chess.fen());
+  }
+
+  it('credits each move to the side that played it', () => {
+    // Black's first move drops 380 centipawns; White's reply and Black's second keep the balance.
+    const analysis = analyseGame(fens, [cp(20), cp(400), cp(390), cp(395)]);
+    expect(analysis.moves[1]?.label).toBe('blunder');
+    expect(analysis.summary?.black.blunder).toBe(1);
+    expect(analysis.summary?.white.blunder).toBe(0);
+    expect(analysis.summary?.black.accuracy).toBeLessThan(
+      analysis.summary?.white.accuracy ?? 0,
+    );
   });
 });
