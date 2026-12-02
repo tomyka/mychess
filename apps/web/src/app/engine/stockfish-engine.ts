@@ -1,4 +1,4 @@
-import { fromSideToMove, type MoverScore } from '@mychess/chess';
+import { fromSideToMove, sideToMove, type MoverScore } from '@mychess/chess';
 import { z } from 'zod';
 import type { Engine, EngineEvaluation } from './engine';
 import { parseBestMove, parseInfo } from './uci';
@@ -94,7 +94,7 @@ export function createStockfishEngine(worker: WorkerLike): Engine {
     if (failure !== null) throw failure;
     return new Promise((resolve, reject) => {
       search = {
-        turn: fen.split(' ')[1] === 'b' ? 'b' : 'w',
+        turn: sideToMove(fen),
         last: null,
         resolve,
         reject,
@@ -117,7 +117,16 @@ export function createStockfishEngine(worker: WorkerLike): Engine {
   };
 }
 
-/** The real engine: a Web Worker on the vendored file. */
+/**
+ * The real engine: a Web Worker on the vendored file. Throws where the
+ * browser has no WebAssembly, before any download, so the panel says the
+ * browser cannot analyse instead of waiting on an engine that never starts.
+ */
 export function openStockfish(): Engine {
+  if (typeof WebAssembly === 'undefined')
+    throw new Error('no WebAssembly in this browser');
+  // The worker URL stays this constant, with no `#fragment`: stockfish.js
+  // reads the address of its .wasm from location.hash, so a fragment here
+  // would load the engine binary from wherever the fragment points.
   return createStockfishEngine(new Worker(ENGINE_FILES.worker));
 }

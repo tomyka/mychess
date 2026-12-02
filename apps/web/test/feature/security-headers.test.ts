@@ -29,9 +29,11 @@ describe('the security headers on every page', () => {
         source: '/games/opponents',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
-      // The engine (ADR 0011): versioned folders, so cached for good.
+      // The engine binaries (ADR 0011): versioned folders, so cached for
+      // good. Only the .js and .wasm directly in a version folder: its
+      // licence and source note, and any other address, are not.
       {
-        source: '/engine/:path*',
+        source: '/engine/:version/:file([^/]+\\.(?:js|wasm))',
         headers: [
           {
             key: 'Cache-Control',

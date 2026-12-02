@@ -5,24 +5,13 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type JSX } from 'react';
 import { revealInScroller } from '../../repertoire-view/reveal-in-scroller';
 import { evalText } from './eval-text';
+import { LABEL_STYLE } from './label-style';
 
 /** What the analysis says about a ply's move, when it is analysed. */
 export interface MoveMark {
   readonly score: Score;
   readonly label: MoveLabel | null;
 }
-
-const GLYPH: Record<MoveLabel, string> = {
-  inaccuracy: '?!',
-  mistake: '?',
-  blunder: '??',
-};
-
-const LABEL_CLASS: Record<MoveLabel, string> = {
-  inaccuracy: 'text-inaccuracy',
-  mistake: 'text-mistake',
-  blunder: 'text-blunder',
-};
 
 /** The score as the list shows it; none once the game is decided (the mate). */
 function shownScore(score: Score): string | null {
@@ -80,9 +69,9 @@ function Mark({
       {mark.label !== null && (
         <span
           aria-hidden="true"
-          className={`font-semibold ${current ? '' : LABEL_CLASS[mark.label]}`}
+          className={`font-semibold ${current ? '' : LABEL_STYLE[mark.label].colour}`}
         >
-          {GLYPH[mark.label]}
+          {LABEL_STYLE[mark.label].glyph}
         </span>
       )}
       {shown !== null && (

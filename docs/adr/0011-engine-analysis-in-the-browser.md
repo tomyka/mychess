@@ -15,7 +15,7 @@ adapter interface in `apps/web`.
 ## Consequences
 
 - No server CPU per analysis, no queue, no new server attack surface; the
-  cost is a one-time download of about 7 MB and analysis time on the
+  cost is a one-time download of about 2 MB (corrected from 7 MB, 2026-12-02: the lite single-threaded build is 1.85 MB) and analysis time on the
   Player's device (target 30-60 s per 40-move game on a laptop, 1-2 min on
   a phone).
 - A fixed node budget on a single thread gives the same analysis of a game

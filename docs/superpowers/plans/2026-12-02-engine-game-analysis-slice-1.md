@@ -61,6 +61,8 @@ ESLint lints `.` and `eslint.config.mjs` is gate config that agents cannot edit;
 
 Tasks 1-5 and 7-10 do not depend on this; Task 6 does.
 
+Done 2026-12-02 (4157463d). The owner also approved, the same day, adding `apps/web/public/engine/**` to `knip.json` `ignore`: the worker loads the file by URL, so knip saw it as unused (5613f645).
+
 ---
 
 ### Task 1: Score and win %

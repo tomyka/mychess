@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { gameAccuracy } from './accuracy';
+import { sideToMove } from '../position-key';
 import type { Side } from '../repertoire/graph';
 import { adviceOf, type MoveLabel } from './advice';
 import type { Score } from './score';
@@ -63,7 +64,7 @@ export function terminalScore(fen: string): Score | null {
 }
 
 const moverOf = (fen: string): Side =>
-  fen.split(' ')[1] === 'b' ? 'black' : 'white';
+  sideToMove(fen) === 'b' ? 'black' : 'white';
 
 function bestMove(
   fen: string,

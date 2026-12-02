@@ -1,19 +1,17 @@
 'use client';
 
-import type { SideSummary } from '@mychess/chess';
+import type { GameAnalysis, MoveLabel, SideSummary } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type JSX, type ReactNode } from 'react';
 import { SECONDARY_BUTTON } from '../../buttons';
 import { ENGINE_FILES } from '../../engine/stockfish-engine';
 import type { RunStatus } from './analysis-run';
+import { LABEL_STYLE } from './label-style';
 
 /** Moves of progress between two announcements of it. */
 const ANNOUNCE_EVERY = 10;
 
-interface Summary {
-  readonly white: SideSummary;
-  readonly black: SideSummary;
-}
+type Summary = NonNullable<GameAnalysis['summary']>;
 
 type Action = 'analyse' | 'stop' | 'continue' | 'tryAgain';
 type Note = 'downloadNote' | 'failed' | 'loadFailed' | 'unsupported';
@@ -162,24 +160,18 @@ function NewTabLink({
   );
 }
 
-const COUNT_CLASS = {
-  inaccuracy: 'text-inaccuracy',
-  mistake: 'text-mistake',
-  blunder: 'text-blunder',
-} as const;
-
 /** A count of labelled moves: coloured when there are any, muted at 0. */
 function Count({
   label,
   count,
   children,
 }: {
-  readonly label: keyof typeof COUNT_CLASS;
+  readonly label: MoveLabel;
   readonly count: number;
   readonly children: ReactNode;
 }): JSX.Element {
   return (
-    <p className={count > 0 ? COUNT_CLASS[label] : 'text-fg-muted'}>
+    <p className={count > 0 ? LABEL_STYLE[label].colour : 'text-fg-muted'}>
       {children}
     </p>
   );

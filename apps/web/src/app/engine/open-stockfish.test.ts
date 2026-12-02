@@ -32,4 +32,11 @@ describe('openStockfish', () => {
       /^\/engine\/stockfish-19\.0\.1\/stockfish-19-lite-single\.js$/,
     );
   });
+
+  it('refuses to start where the browser has no WebAssembly, so the panel says unsupported', () => {
+    vi.stubGlobal('Worker', RecordingWorker);
+    vi.stubGlobal('WebAssembly', undefined);
+    expect(() => openStockfish()).toThrow();
+    expect(opened).toEqual([]);
+  });
 });

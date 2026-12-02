@@ -69,10 +69,12 @@ const config: NextConfig = {
         source: '/games/opponents',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
-      // The engine (ADR 0011): each version has its own folder, so a file
-      // never changes under its address.
+      // The engine binaries (ADR 0011): each version has its own folder, so
+      // they never change under their address. Only the .js and .wasm in a
+      // version folder: the licence, the source note and any address that
+      // is not a file (a 404 included) are not cached for a year.
       {
-        source: '/engine/:path*',
+        source: '/engine/:version/:file([^/]+\\.(?:js|wasm))',
         headers: [
           {
             key: 'Cache-Control',

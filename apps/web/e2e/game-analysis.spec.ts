@@ -30,6 +30,20 @@ test('the engine is served as WebAssembly', async ({ request }) => {
   expect(wasm.headers()['content-type']).toBe('application/wasm');
 });
 
+test('only the engine binaries are cached for good', async ({ request }) => {
+  const cacheControl = async (path: string): Promise<string> =>
+    (await request.get(path)).headers()['cache-control'] ?? '';
+  for (const binary of [
+    'stockfish-19-lite-single.wasm',
+    'stockfish-19-lite-single.js',
+  ])
+    expect(await cacheControl(`${ENGINE_DIR}/${binary}`), binary).toContain(
+      'immutable',
+    );
+  for (const other of [`${ENGINE_DIR}/Copying.txt`, '/engine/nope'])
+    expect(await cacheControl(other), other).not.toContain('immutable');
+});
+
 test(
   'U1: Rokas analyses a short game and sees the blunder, the better move and the accuracy',
   { tag: '@mobile' },

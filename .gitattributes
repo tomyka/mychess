@@ -1,4 +1,4 @@
 * text=auto eol=lf
 *.png binary
 *.wasm binary
-apps/web/public/engine/** -text -diff linguist-vendored
+apps/web/public/engine/** -text linguist-vendored

@@ -70,15 +70,19 @@ the slice's start; the commit is recorded in the comment).
 ## Web (apps/web, client only)
 
 - **Engine adapter** (`app/engine/`): a small interface,
-  `evaluate(fen, nodes) => Promise<{ score, bestMove, line }>` plus `stop()`
-  and `dispose()`, implemented over UCI to Stockfish in a Web Worker. Tests
-  use a fake implementation of the same interface. The Worker starts only
-  when Analyse is pressed and ends when the page unmounts.
-- **Engine files:** the `stockfish` npm package, pinned to an exact version
-  (subject to the 7-day `minimumReleaseAge`), its single-threaded lite NNUE
-  build. A build step copies its `.js` and `.wasm` into
-  `apps/web/public/engine/<version>/` (same origin, immutable cache); they are
-  never bundled into the app's chunks. Single-threaded needs no
+  `evaluate(fen, nodes) => Promise<{ score, pv }>` and `dispose()`,
+  implemented over UCI to Stockfish in a Web Worker. Stop disposes the
+  worker and Continue opens a new one from the position reached. Tests use
+  a fake implementation of the same interface. The Worker starts only when
+  Analyse is pressed and ends when the run ends, is stopped or the page
+  unmounts.
+- **Engine files:** Stockfish.js 19.0.1's single-threaded lite NNUE build,
+  taken from the `stockfish` npm package with its integrity checked and
+  vendored unmodified in `apps/web/public/engine/stockfish-19.0.1/`
+  (`SOURCE.md` there records the hashes and the source commit; a gated test
+  checks them). Same origin, versioned path, immutable cache for the `.js`
+  and `.wasm`; they are never bundled into the app's chunks (an E2E checks
+  it). Single-threaded needs no
   cross-origin isolation (COOP/COEP), so sign-in and the board are
   unaffected; the CSP has no `script-src`, so no header change. When the
   service worker lands (#442) it may cache these files; this slice does
