@@ -1,14 +1,28 @@
 'use client';
 
-import { sideToMove, type GamePosition } from '@mychess/chess';
+import type { DrawShape } from '@lichess-org/chessground/draw';
+import {
+  analyseGame,
+  sideToMove,
+  type GameAnalysis,
+  type GamePosition,
+  type Score,
+} from '@mychess/chess';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
 import { Board } from '../../board/board';
 import type { BoardView } from '../../board/board-config';
 import { useSquareWords } from '../../board/square-words';
 import { isKey } from '../../board/squares';
+import type { Engine } from '../../engine/engine';
+import { openStockfish } from '../../engine/stockfish-engine';
 import { Icon } from '../../line-icon';
-import { GameMoves, moveText } from './game-moves';
+import { AnalysisControl, AnalysisResults } from './analysis-panel';
+import type { RunState } from './analysis-run';
+import { BestMoveLine, bestArrow } from './best-move';
+import { EvalGraph } from './eval-graph';
+import { GameMoves, moveText, type MoveMark } from './game-moves';
+import { useGameAnalysis } from './use-game-analysis';
 
 const STEP_BUTTON =
   'inline-flex min-h-touch min-w-touch items-center justify-center rounded-control border border-border-strong bg-surface text-fg disabled:opacity-60';
@@ -18,10 +32,14 @@ const BACK_ICON = 'M15 6l-6 6 6 6';
 const NEXT_ICON = 'M9 6l6 6-6 6';
 const END_ICON = 'M17 6v12M7 6l6 6-6 6';
 
-/** The board of a stored position: the player's side below, nothing to move. */
+/**
+ * The board of a stored position: the player's side below, nothing to move,
+ * and `autoShapes` (the analysis's better move) drawn on it.
+ */
 function boardView(
   position: GamePosition,
   orientation: 'white' | 'black',
+  autoShapes: readonly DrawShape[],
 ): BoardView {
   return {
     fen: position.fen,
@@ -31,7 +49,7 @@ function boardView(
     lastMove: position.lastMove.filter(isKey),
     dests: new Map(),
     shapes: [],
-    autoShapes: [],
+    autoShapes,
     drawing: false,
     picking: false,
     picked: null,
@@ -153,37 +171,132 @@ function Steps({
   );
 }
 
+interface ViewerAnalysis {
+  readonly run: RunState;
+  readonly start: () => void;
+  readonly stop: () => void;
+  readonly analysis: GameAnalysis;
+  readonly scores: readonly Score[];
+  readonly marks: readonly (MoveMark | undefined)[];
+}
+
+/** The game's analysis run (R-286) and what it says so far, per move. */
+function useViewerAnalysis(
+  positions: readonly GamePosition[],
+  openEngine: () => Engine,
+): ViewerAnalysis {
+  const fens = useMemo(() => positions.map((p) => p.fen), [positions]);
+  const { state, start, stop } = useGameAnalysis(fens, openEngine);
+  const analysis = useMemo(
+    () => analyseGame(fens, state.evaluations),
+    [fens, state.evaluations],
+  );
+  const scores = useMemo(() => analysis.moves.map((m) => m.score), [analysis]);
+  const marks = useMemo(
+    () =>
+      analysis.moves.map((m, i) =>
+        i === 0 ? undefined : { score: m.score, label: m.label },
+      ),
+    [analysis],
+  );
+  return { run: state, start, stop, analysis, scores, marks };
+}
+
+/**
+ * Beside the board on a wide screen, under it on a phone: the graph, the
+ * better move, the move list, then each side's summary and the credit.
+ */
+function SidePanel({
+  positions,
+  ply,
+  viewer,
+  onGoto,
+}: {
+  readonly positions: readonly GamePosition[];
+  readonly ply: number;
+  readonly viewer: ViewerAnalysis;
+  readonly onGoto: (ply: number) => void;
+}): JSX.Element {
+  const { run, analysis, scores } = viewer;
+  return (
+    <div className="flex flex-col gap-3">
+      {scores.length > 1 && (
+        <EvalGraph
+          scores={scores}
+          total={positions.length}
+          ply={ply}
+          onGoto={onGoto}
+        />
+      )}
+      <BestMoveLine
+        ply={ply}
+        san={positions[ply + 1]?.san ?? null}
+        next={analysis.moves[ply + 1]}
+      />
+      <GameMoves
+        positions={positions}
+        ply={ply}
+        marks={viewer.marks}
+        onGoto={onGoto}
+      />
+      <AnalysisResults
+        status={run.status}
+        evaluated={run.evaluations.length}
+        summary={analysis.summary}
+      />
+    </div>
+  );
+}
+
 /**
  * A stored game to step through (#434): the board on the player's side,
  * the step buttons and keys, and the move list. It plays nothing: the board
- * has no moves to offer.
+ * has no moves to offer. Analyse runs `openEngine` (Stockfish by default)
+ * over it in the browser (R-286).
  */
 export function GameViewer({
   positions,
   orientation,
+  openEngine = openStockfish,
 }: {
   readonly positions: readonly GamePosition[];
   readonly orientation: 'white' | 'black';
+  readonly openEngine?: () => Engine;
 }): JSX.Element {
   const t = useTranslations('games.game');
   const [ply, setPly] = useState(0);
   const last = positions.length - 1;
   useStepKeys(last, setPly);
+  const viewer = useViewerAnalysis(positions, openEngine);
+  const { run, analysis } = viewer;
   const position = positions[ply];
   const describe = useSquareWords(position?.fen ?? '');
   if (position === undefined) return <></>;
+  const next = analysis.moves[ply + 1];
   return (
     <section className="grid gap-4 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
       <div className="flex flex-col gap-3">
         <Board
-          view={boardView(position, orientation)}
+          view={boardView(position, orientation, bestArrow(next))}
           label={t('boardLabel')}
           describe={describe}
           onMove={() => undefined}
         />
         <Steps ply={ply} last={last} goto={setPly} />
+        <AnalysisControl
+          status={run.status}
+          evaluated={run.evaluations.length}
+          total={last}
+          onStart={viewer.start}
+          onStop={viewer.stop}
+        />
       </div>
-      <GameMoves positions={positions} ply={ply} onGoto={setPly} />
+      <SidePanel
+        positions={positions}
+        ply={ply}
+        viewer={viewer}
+        onGoto={setPly}
+      />
       <p role="status" className="sr-only">
         {position.san === null
           ? t('startPosition')

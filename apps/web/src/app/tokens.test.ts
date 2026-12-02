@@ -94,6 +94,14 @@ const PAIRS: readonly (readonly [fg: string, bg: string, min: number])[] = [
         ['on-state', s, TEXT],
       ] as const,
   ),
+  // Game analysis labels (R-286): text on the page and on cards.
+  ...(['inaccuracy', 'mistake', 'blunder'] as const).flatMap(
+    (s) =>
+      [
+        [s, 'bg', TEXT],
+        [s, 'surface', TEXT],
+      ] as const,
+  ),
 ];
 
 describe('tokens.css contrast (WCAG 2.2 AA)', () => {

@@ -1,9 +1,10 @@
-import { gamePositions } from '@mychess/chess';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { gamePositions, type Score } from '@mychess/chess';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../../i18n/catalogue';
 import type { BoardProps } from '../../board/board';
+import type { Engine } from '../../engine/engine';
 import { GameViewer } from './game-viewer';
 
 vi.mock('../../board/board', () => ({
@@ -17,6 +18,7 @@ vi.mock('../../board/board', () => ({
       data-last={view.lastMove.join(',')}
       data-check={String(view.check)}
       data-dests={String(view.dests.size)}
+      data-shapes={String(view.autoShapes.length)}
     />
   ),
 }));
@@ -40,6 +42,17 @@ const fen = (): string | null =>
   screen.getByTestId('board').getAttribute('data-fen');
 const button = (name: string): HTMLButtonElement =>
   screen.getByRole<HTMLButtonElement>('button', { name });
+const control = (): HTMLElement => screen.getByTestId('analysis-control');
+/** The analysis's live line, inside its control. */
+const analysisSaid = (): string | null =>
+  within(control()).getByRole('status').textContent;
+/** The viewer's own live line, the current move: the other one. */
+const movesSaid = (): string | null => {
+  const [said] = screen
+    .getAllByRole('status')
+    .filter((s) => !control().contains(s));
+  return said?.textContent ?? null;
+};
 const press = (key: string, init: KeyboardEventInit = {}): void => {
   fireEvent.keyDown(window, { key, ...init });
 };
@@ -166,11 +179,11 @@ describe('GameViewer (#434)', () => {
         .filter((b) => b.getAttribute('aria-current') === 'true'),
     ).toHaveLength(0);
     press('ArrowRight');
-    expect(screen.getByRole('status').textContent).toBe('1. e4');
+    expect(movesSaid()).toBe('1. e4');
     press('ArrowRight');
-    expect(screen.getByRole('status').textContent).toBe('e5');
+    expect(movesSaid()).toBe('e5');
     press('Home');
-    expect(screen.getByRole('status').textContent).toBe(g.startPosition);
+    expect(movesSaid()).toBe(g.startPosition);
   });
 
   it('copes with a game of no moves', () => {
@@ -180,5 +193,195 @@ describe('GameViewer (#434)', () => {
     expect(button(g.end).disabled).toBe(true);
     press('ArrowRight');
     expect(fen()).toBe(FEN[0]);
+  });
+});
+
+/** White's view of each position of 1. e4 e5 2. Nf3: 2... e5 throws +2.3. */
+const SCORES: readonly Score[] = [
+  { kind: 'cp', cp: 20 },
+  { kind: 'cp', cp: 20 },
+  { kind: 'cp', cp: 250 },
+  { kind: 'cp', cp: 250 },
+];
+/** The engine's best line from each position (UCI). */
+const LINES: readonly (readonly string[])[] = [
+  ['e2e4'],
+  ['g7g6', 'd2d4'],
+  ['g1f3'],
+  ['d7d6'],
+];
+
+/** An engine that answers each position from the scripted scores and lines. */
+function fakeEngine(): Engine {
+  return {
+    evaluate: (position) => {
+      const at = FEN.indexOf(position);
+      return Promise.resolve({
+        score: SCORES[at] ?? { kind: 'cp', cp: 0 },
+        pv: LINES[at] ?? [],
+      });
+    },
+    dispose: () => undefined,
+  };
+}
+
+function openAnalysed(openEngine: () => Engine = fakeEngine): void {
+  render(
+    <NextIntlClientProvider locale="en" messages={MESSAGES}>
+      <GameViewer
+        positions={POSITIONS}
+        orientation="white"
+        openEngine={openEngine}
+      />
+    </NextIntlClientProvider>,
+  );
+}
+
+const moveButton = (text: RegExp): HTMLElement =>
+  screen.getByRole('button', { name: text });
+
+async function analyse(): Promise<void> {
+  fireEvent.click(button(g.analyse));
+  await screen.findByRole('group', { name: MESSAGES.games.filters.black });
+}
+
+describe('GameViewer analysis (R-286)', () => {
+  it('offers Analyse and shows no marks before a run', () => {
+    openAnalysed();
+    expect(button(g.analyse)).toBeDefined();
+    const list = screen.getByRole('list', { name: g.moves });
+    expect(
+      [...list.querySelectorAll('button')].map((b) => b.textContent),
+    ).toEqual(['1. e4', 'e5', '2. Nf3']);
+    expect(screen.queryByRole('img', { name: g.graph })).toBeNull();
+  });
+
+  it('marks each move with its evaluation and labels the blunder', async () => {
+    openAnalysed();
+    await analyse();
+    const list = screen.getByRole('list', { name: g.moves });
+    expect(
+      [...list.querySelectorAll('button')].map((b) => b.textContent),
+    ).toEqual(['1. e4+0.2', 'e5??+2.5', '2. Nf3+2.5']);
+    expect(button('1. e4, +0.2')).toBeDefined();
+    expect(button('e5, Blunder, +2.5')).toBeDefined();
+    expect(button('2. Nf3, +2.5')).toBeDefined();
+    const black = screen.getByRole('group', {
+      name: MESSAGES.games.filters.black,
+    });
+    expect(black.textContent).toContain('1 blunder');
+  });
+
+  it('announces the end and puts the focus on the summary', async () => {
+    openAnalysed();
+    button(g.analyse).focus();
+    await analyse();
+    expect(analysisSaid()).toBe(g.announce.done);
+    expect(document.activeElement).toBe(
+      screen.getByRole('region', { name: g.summary.title }),
+    );
+  });
+
+  it('leaves the focus on a move the Player went to during the run', async () => {
+    openAnalysed();
+    fireEvent.click(button(g.analyse));
+    const move = button('e5');
+    move.focus();
+    await screen.findByRole('region', { name: g.summary.title });
+    expect(document.activeElement).toBe(move);
+  });
+
+  it('lists the graph, the moves, then the summary and the credit', async () => {
+    openAnalysed();
+    await analyse();
+    const follows = (first: Node, then: Node): boolean =>
+      (first.compareDocumentPosition(then) &
+        Node.DOCUMENT_POSITION_FOLLOWING) !==
+      0;
+    const steps = screen.getByRole('button', { name: g.next });
+    const graph = screen.getByRole('img', { name: g.graph });
+    const list = screen.getByRole('list', { name: g.moves });
+    const summary = screen.getByRole('region', { name: g.summary.title });
+    const credit = screen.getByRole('link', { name: /GPLv3/ });
+    expect(follows(steps, graph)).toBe(true);
+    expect(follows(graph, list)).toBe(true);
+    expect(follows(list, summary)).toBe(true);
+    expect(follows(summary, credit)).toBe(true);
+  });
+
+  it('says the engine could not be loaded when it never answered', async () => {
+    openAnalysed(() => ({
+      evaluate: () => Promise.reject(new Error('no engine file')),
+      dispose: () => undefined,
+    }));
+    fireEvent.click(button(g.analyse));
+    expect(await screen.findAllByText(g.loadFailed)).toHaveLength(2);
+    expect(analysisSaid()).toBe(g.loadFailed);
+    expect(screen.queryByRole('button', { name: g.tryAgain })).toBeNull();
+    expect(screen.queryByRole('button', { name: g.analyse })).toBeNull();
+    expect(screen.queryByRole('link', { name: /GPLv3/ })).toBeNull();
+    expect(button(g.next)).toBeDefined();
+  });
+
+  it('keeps what was analysed and offers Try again when the engine stops later', async () => {
+    openAnalysed(() => ({
+      evaluate: (position) =>
+        FEN.indexOf(position) < 2
+          ? fakeEngine().evaluate(position, 0)
+          : Promise.reject(new Error('engine crashed')),
+      dispose: () => undefined,
+    }));
+    fireEvent.click(button(g.analyse));
+    expect(
+      await screen.findByRole('button', { name: g.tryAgain }),
+    ).toBeDefined();
+    expect(analysisSaid()).toBe(g.failed);
+    expect(button('1. e4, +0.2')).toBeDefined();
+  });
+
+  it('shows the better move as a line and an arrow before the blunder', async () => {
+    openAnalysed();
+    await analyse();
+    const board = screen.getByTestId('board');
+    expect(board.getAttribute('data-shapes')).toBe('0');
+    fireEvent.click(moveButton(/^1\. e4/));
+    expect(
+      screen.getByText(
+        '1... e5: Blunder. Best was 1... g6 (+0.2): 1... g6 2. d4',
+      ),
+    ).toBeDefined();
+    expect(board.getAttribute('data-shapes')).toBe('1');
+    fireEvent.click(moveButton(/^e5/));
+    expect(screen.queryByText(/Best was/)).toBeNull();
+    expect(board.getAttribute('data-shapes')).toBe('0');
+  });
+
+  it('counts the moves analysed while the engine works', async () => {
+    const slow = (): Engine => ({
+      ...fakeEngine(),
+      evaluate: (position) =>
+        FEN.indexOf(position) < 2
+          ? fakeEngine().evaluate(position, 0)
+          : new Promise(() => undefined),
+    });
+    openAnalysed(slow);
+    fireEvent.click(button(g.analyse));
+    expect(await screen.findByText('Analysing 1 of 3 moves')).toBeDefined();
+    expect(button(g.stop)).toBeDefined();
+  });
+
+  it('jumps to the move pressed on the graph', async () => {
+    openAnalysed();
+    await analyse();
+    fireEvent.click(screen.getByTestId('graph-ply-2'));
+    expect(fen()).toBe(FEN[2]);
+  });
+
+  it('says so where the browser cannot run the engine', () => {
+    openAnalysed(() => {
+      throw new Error('no WebAssembly');
+    });
+    fireEvent.click(button(g.analyse));
+    expect(analysisSaid()).toBe(g.unsupported);
   });
 });

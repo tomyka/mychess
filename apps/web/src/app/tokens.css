@@ -57,6 +57,13 @@
   --color-error-subtle: light-dark(#fbe9e7, #3b1714);
   --color-due: light-dark(#9a5200, #f2a94a);
   --color-due-subtle: light-dark(#fdf0dc, #36270f);
+  /* Game analysis labels (R-286): 4.5:1 text on bg and surface in both
+     themes. Inaccuracy is Lichess's blue; mistake is a yellow-olive and
+     blunder a crimson so neither reads as the due amber or the error red
+     on the same screen (#469 sign-off; numbers in docs/design/README.md). */
+  --color-inaccuracy: light-dark(#1a6fa3, #7cc4f0);
+  --color-mistake: light-dark(#7a6400, #e8c547);
+  --color-blunder: light-dark(#a3154a, #ff7aa8);
   /* The brand green (accent), so the progress bars and the counts beside
      them match the brand (R-280). Success stays yellow-green, so a saved
      change is not read as progress. */

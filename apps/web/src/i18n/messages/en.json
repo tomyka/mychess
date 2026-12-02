@@ -956,7 +956,42 @@
       "confirmDelete": "Delete this game? This cannot be undone.",
       "confirm": "Delete",
       "cancel": "Cancel",
-      "openOnLichess": "Open on Lichess"
+      "openOnLichess": "Open on Lichess",
+      "analyse": "Analyse",
+      "stop": "Stop",
+      "continue": "Continue",
+      "tryAgain": "Try again",
+      "downloadNote": "The first analysis downloads the engine (about 2 MB) once.",
+      "progress": "Analysing {done} of {total} moves",
+      "unsupported": "This browser cannot run the engine, so the game cannot be analysed here.",
+      "failed": "The engine stopped. The moves analysed so far are kept.",
+      "loadFailed": "The engine could not be loaded, so the game cannot be analysed now.",
+      "announce": {
+        "stopped": "Analysis stopped after {done} of {total} moves.",
+        "done": "Analysis finished."
+      },
+      "markSr": {
+        "both": "{label}, {eval}",
+        "label": "{label}",
+        "eval": "{eval}"
+      },
+      "markedMove": "{move}, {mark}",
+      "mateIn": "{side, select, black {Black mates in {moves}} other {White mates in {moves}}}",
+      "graph": "Evaluation over the game",
+      "credit": "Analysis by <engine>Stockfish</engine> (<licence>GPLv3</licence>)",
+      "label": {
+        "inaccuracy": "Inaccuracy",
+        "mistake": "Mistake",
+        "blunder": "Blunder"
+      },
+      "best": "{move}: {label}. Best was {best} ({eval}): {line}",
+      "summary": {
+        "title": "Analysis",
+        "inaccuracies": "{count, plural, one {# inaccuracy} other {# inaccuracies}}",
+        "mistakes": "{count, plural, one {# mistake} other {# mistakes}}",
+        "blunders": "{count, plural, one {# blunder} other {# blunders}}",
+        "accuracy": "Accuracy {accuracy}%"
+      }
     },
     "more": "Show more",
     "shown": "{shown} of {total} games",

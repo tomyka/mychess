@@ -160,6 +160,13 @@ inside Tailwind 4's `@theme`, so each one is also a utility class.
 | `error` | a Lapse (wrong move in a drill), a failed request | red; always paired with an icon or words, never colour alone |
 | `due` | Reviews whose time has come (CONTEXT.md "Due") | amber count and bar segment |
 | `learned` | Moves past their Learn pass, in Review | green count and bar segment (the brand accent, R-280) |
+| `inaccuracy`, `mistake`, `blunder` | Game analysis labels (R-286, R-287): a move's `?!`, `?`, `??` and the summary counts | blue, yellow-olive, crimson; text only, always with the glyph or the word, never colour alone |
+
+The three analysis labels keep clear of the state colours that share the
+game page (the tab bar's `due` badge, an `error` message): mistake is a
+yellow-olive, not Lichess's amber, which was ΔE 5 - 7 from `due`; blunder is
+a crimson, not Lichess's red, which was the `error` value itself (#469
+sign-off, 2026-12-02).
 
 To-learn Moves are the bar's grey track, `border` (not `sunken`: about
 1.1:1 on the page in both themes, it would vanish), with `fg-muted` text.
@@ -238,6 +245,10 @@ the maskable 512 and the Apple icon are full-bleed with the M scaled to 90%
 | The repertoire card (2026-11-30, #412): its tonal button, `accent` on `accent-subtle`; the button's fill against the card's `surface` (the label names it a button, WCAG 1.4.11 needs no edge); the Own copy tag, `fg-muted` on `sunken`; the card's focus ring (`focus`, 2px, offset 2px) on `bg` | 5.67; 1.18; 5.34; 6.12 | 6.21; 1.23; 7.66; 8.46 |
 | Loading skeletons: `sunken` blocks on `bg` (2026-11-30; decorative, no minimum) | 1.09 | 1.04 |
 | The repertoire move list (2026-11-30, #419, R-260, R-262, R-267): sideline moves `fg-muted` on `surface`; the player's moves in a sideline `fg` at 80% (`text-fg/80`, #434851 / #bdc0c8 over `surface`) on `surface`; `fg/80` against `fg-muted` (a tone step, with the semibold weight; not a meaning); the "+N" badge `fg-muted` on `sunken`; the evaluation glyphs `fg-muted` on `surface` | 6.31; 9.19; 1.46; 5.34; 6.31 | 6.66; 9.29; 1.39; 7.66; 6.66 |
+| Game analysis labels (2026-12-02, #469, R-286): `inaccuracy` / `mistake` / `blunder` on `bg` (the move list) | 5.01 / 5.28 / 6.97 | 9.83 / 11.17 / 7.68 |
+| Game analysis labels on `surface` | 5.46 / 5.75 / 7.60 | 8.86 / 10.07 / 6.92 |
+| Game analysis labels, distinctness (CIELAB ΔE76, not a contrast ratio; 20+ reads as a different colour): inaccuracy-mistake / inaccuracy-blunder / mistake-blunder; `mistake` to `due`; `blunder` to `error`; `inaccuracy` to `accent` (links) | 85.1 / 76.0 / 71.5; 25.5; 33.0; 58.2 | 94.3 / 72.4 / 86.7; 21.1; 28.2; 59.8 |
+| The evaluation graph (2026-12-02, #469): the curve (`fg`) and the ply marker (`accent`) on its `sunken` well (graphic, 3:1); the midline (`border`) on `sunken` and the well against `bg` (below 3:1, #470 adds the area fill) | 14.72; 5.64; 1.25; 1.09 | 15.99; 8.77; 1.73; 1.04 |
 
 `apps/web/src/app/tokens.test.ts` enforces the text, control and focus
 pairs above (AA, both themes) on every run, so a token change that drops
