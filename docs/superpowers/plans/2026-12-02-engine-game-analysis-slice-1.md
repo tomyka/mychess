@@ -221,12 +221,12 @@ lila's `Advice.apply` tries the centipawn rule first, then the mate rule. `mover
 ```ts
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { adviceOf, type Judgement } from './advice';
+import { adviceOf, type MoveLabel } from './advice';
 import type { Score } from './score';
 
 const cp = (value: number): Score => ({ kind: 'cp', cp: value });
 const mate = (moves: number): Score => ({ kind: 'mate', moves });
-const RANK: Record<Judgement | 'none', number> = {
+const RANK: Record<MoveLabel | 'none', number> = {
   none: 0,
   inaccuracy: 1,
   mistake: 2,
@@ -305,10 +305,10 @@ Expected: FAIL, cannot resolve `./advice`.
 // f8b5c977 (CpAdvice, MateSequence, MateAdvice). R-287.
 import { winningChances, type Score } from './score';
 
-export type Judgement = 'inaccuracy' | 'mistake' | 'blunder';
+export type MoveLabel = 'inaccuracy' | 'mistake' | 'blunder';
 export type Side = 'white' | 'black';
 
-const DROPS: readonly (readonly [number, Judgement])[] = [
+const DROPS: readonly (readonly [number, MoveLabel])[] = [
   [0.3, 'blunder'],
   [0.2, 'mistake'],
   [0.1, 'inaccuracy'],
@@ -328,7 +328,7 @@ function pov(score: Score, side: Side): PovScore {
   return score.winner === side ? { kind: 'mateGiven' } : { kind: 'mated' };
 }
 
-function cpAdvice(prev: number, next: number, mover: Side): Judgement | null {
+function cpAdvice(prev: number, next: number, mover: Side): MoveLabel | null {
   const change = winningChances(next) - winningChances(prev);
   const drop = mover === 'white' ? -change : change;
   return DROPS.find(([threshold]) => threshold <= drop)?.[1] ?? null;
@@ -349,13 +349,13 @@ function sequenceOf(prev: PovScore, next: PovScore): Sequence | null {
 const cpOrZero = (score: PovScore): number =>
   score.kind === 'cp' ? score.cp : 0;
 
-function bySize(value: number, inaccuracy: number, mistake: number): Judgement {
+function bySize(value: number, inaccuracy: number, mistake: number): MoveLabel {
   if (value > inaccuracy) return 'inaccuracy';
   if (value > mistake) return 'mistake';
   return 'blunder';
 }
 
-function mateAdvice(prev: Score, next: Score, mover: Side): Judgement | null {
+function mateAdvice(prev: Score, next: Score, mover: Side): MoveLabel | null {
   const before = pov(prev, mover);
   const after = pov(next, mover);
   const sequence = sequenceOf(before, after);
@@ -369,7 +369,7 @@ function mateAdvice(prev: Score, next: Score, mover: Side): Judgement | null {
  * side), or null: lila's centipawn rule when both are centipawns, else its
  * mate rule.
  */
-export function adviceOf(prev: Score, next: Score, mover: Side): Judgement | null {
+export function adviceOf(prev: Score, next: Score, mover: Side): MoveLabel | null {
   if (prev.kind === 'cp' && next.kind === 'cp')
     return cpAdvice(prev.cp, next.cp, mover);
   return mateAdvice(prev, next, mover);
@@ -784,7 +784,7 @@ Expected: FAIL, cannot resolve `./game-analysis`.
 ```ts
 import { Chess } from 'chess.js';
 import { gameAccuracy } from './accuracy';
-import { adviceOf, type Judgement, type Side } from './advice';
+import { adviceOf, type MoveLabel, type Side } from './advice';
 import type { Score } from './score';
 import { uciLineToSan } from './uci-line';
 
@@ -812,7 +812,7 @@ export interface BestMove {
 /** The position after a ply's move (ply 0: the start, no move). */
 export interface MoveAnalysis {
   readonly score: Score;
-  readonly label: Judgement | null;
+  readonly label: MoveLabel | null;
   readonly best: BestMove | null;
 }
 
@@ -885,7 +885,7 @@ function summaryOf(
     const own = moves.filter(
       (_, ply) => ply > 0 && moverOf(fens[ply - 1] ?? '') === who,
     );
-    const count = (label: Judgement): number =>
+    const count = (label: MoveLabel): number =>
       own.filter((m) => m.label === label).length;
     return {
       inaccuracy: count('inaccuracy'),
@@ -921,7 +921,7 @@ export {
   type MoverScore,
   type Score,
 } from './analysis/score';
-export { type Judgement } from './analysis/advice';
+export { type MoveLabel } from './analysis/advice';
 export {
   analyseGame,
   ENGINE_NODES_PER_POSITION,
@@ -1894,16 +1894,16 @@ Run the test: FAIL first, then PASS.
 /** What the analysis says about a ply's move, when it is analysed. */
 export interface MoveMark {
   readonly evalText: string;
-  readonly label: Judgement | null;
+  readonly label: MoveLabel | null;
 }
 
-const GLYPH: Record<Judgement, string> = {
+const GLYPH: Record<MoveLabel, string> = {
   inaccuracy: '?!',
   mistake: '?',
   blunder: '??',
 };
 
-const LABEL_CLASS: Record<Judgement, string> = {
+const LABEL_CLASS: Record<MoveLabel, string> = {
   inaccuracy: 'text-inaccuracy',
   mistake: 'text-mistake',
   blunder: 'text-blunder',
@@ -1925,7 +1925,7 @@ const LABEL_CLASS: Record<Judgement, string> = {
       )}
 ```
 
-`GameMoves` gets `marks?: readonly (MoveMark | undefined)[]` and passes `mark={marks?.[index]}`. Import `type Judgement` from `@mychess/chess`. Add to `game-viewer.test.tsx` (Step 8) the assertions that a labelled move shows its glyph and eval; an unanalysed one shows neither.
+`GameMoves` gets `marks?: readonly (MoveMark | undefined)[]` and passes `mark={marks?.[index]}`. Import `type MoveLabel` from `@mychess/chess`. Add to `game-viewer.test.tsx` (Step 8) the assertions that a labelled move shows its glyph and eval; an unanalysed one shows neither.
 
 - [ ] **Step 6: `best-move.tsx`, test first.** It returns both the text line and the arrow:
 

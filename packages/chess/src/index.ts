@@ -279,3 +279,20 @@ export {
   type TrainingRepertoire,
   type WeakSpot,
 } from './training/training';
+export {
+  fromSideToMove,
+  winPercent,
+  type MoverScore,
+  type Score,
+} from './analysis/score';
+export { type MoveLabel } from './analysis/advice';
+export {
+  analyseGame,
+  ENGINE_NODES_PER_POSITION,
+  terminalScore,
+  type BestMove,
+  type GameAnalysis,
+  type MoveAnalysis,
+  type PositionEvaluation,
+  type SideSummary,
+} from './analysis/game-analysis';
