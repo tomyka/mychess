@@ -1,5 +1,16 @@
-import { gamePositions, type Score } from '@mychess/chess';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  gamePositions,
+  SAVED_ANALYSIS_MAX_PLIES,
+  type PositionEvaluation,
+  type Score,
+} from '@mychess/chess';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../../i18n/catalogue';
@@ -23,6 +34,13 @@ vi.mock('../../board/board', () => ({
   ),
 }));
 
+vi.mock('./actions', () => ({
+  saveGameAnalysisAction: vi.fn(() =>
+    Promise.resolve({ ok: true, value: undefined }),
+  ),
+}));
+
+const ID = '0b6c8f2e-8f3a-4f0e-9a52-6c1f3d2b7a10';
 const g = MESSAGES.games.game;
 const POSITIONS = gamePositions(['e4', 'e5', 'Nf3']);
 const FEN = POSITIONS.map((p) => p.fen);
@@ -33,7 +51,12 @@ function open(
 ): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <GameViewer positions={gamePositions(moves)} orientation={orientation} />
+      <GameViewer
+        id={ID}
+        positions={gamePositions(moves)}
+        orientation={orientation}
+        saved={null}
+      />
     </NextIntlClientProvider>,
   );
 }
@@ -150,7 +173,12 @@ describe('GameViewer (#434)', () => {
   it('stops listening when it is gone', () => {
     const { unmount } = render(
       <NextIntlClientProvider locale="en" messages={MESSAGES}>
-        <GameViewer positions={POSITIONS} orientation="white" />
+        <GameViewer
+          id={ID}
+          positions={POSITIONS}
+          orientation="white"
+          saved={null}
+        />
       </NextIntlClientProvider>,
     );
     unmount();
@@ -225,16 +253,49 @@ function fakeEngine(): Engine {
   };
 }
 
-function openAnalysed(openEngine: () => Engine = fakeEngine): void {
-  render(
+/** The analysis a finished run of the fake engine gives, by ply. */
+const SAVED: readonly PositionEvaluation[] = SCORES.map((score, i) => ({
+  score,
+  best: [...(LINES[i] ?? [])],
+}));
+
+type Save = (
+  id: string,
+  evaluations: readonly PositionEvaluation[],
+) => Promise<unknown>;
+
+const saver = () =>
+  vi.fn<Save>(() => Promise.resolve({ ok: true, value: undefined }));
+
+function openAnalysed(
+  openEngine: () => Engine = fakeEngine,
+  {
+    save = saver(),
+    saved = null,
+    positions = POSITIONS,
+  }: {
+    save?: Save;
+    saved?: readonly PositionEvaluation[] | null;
+    positions?: typeof POSITIONS;
+  } = {},
+): (next: Save) => void {
+  const view = (with_: Save) => (
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <GameViewer
-        positions={POSITIONS}
+        id={ID}
+        positions={positions}
         orientation="white"
+        saved={saved}
         openEngine={openEngine}
+        save={with_}
       />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
+  const { rerender } = render(view(save));
+  /** Renders the same viewer again with another `save`. */
+  return (next) => {
+    rerender(view(next));
+  };
 }
 
 const moveButton = (text: RegExp): HTMLElement =>
@@ -383,5 +444,134 @@ describe('GameViewer analysis (R-286)', () => {
     });
     fireEvent.click(button(g.analyse));
     expect(analysisSaid()).toBe(g.unsupported);
+  });
+});
+
+const flush = () => new Promise<void>((r) => setTimeout(r, 0));
+
+/** The summary and the done announcement are on screen, and nothing alarms. */
+function expectAnalysisShown(): void {
+  expect(
+    screen.getByRole('group', { name: MESSAGES.games.filters.black }),
+  ).toBeDefined();
+  expect(analysisSaid()).toBe(g.announce.done);
+  expect(screen.queryByRole('alert')).toBeNull();
+}
+
+describe('GameViewer saved analysis (R-289, R-291 to R-293)', () => {
+  it('saves the finished analysis once, every position by ply', async () => {
+    const save = saver();
+    openAnalysed(fakeEngine, { save });
+    await analyse();
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledExactlyOnceWith(ID, SAVED);
+    });
+    fireEvent.click(button(g.next));
+    await flush();
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  it('sends a done analysis no more, even through a new save function', async () => {
+    const save = saver();
+    const again = openAnalysed(fakeEngine, { save });
+    await analyse();
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledOnce();
+    });
+    const later = saver();
+    again(later);
+    await flush();
+    expect(later).not.toHaveBeenCalled();
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  it('saves nothing for a run that stopped', async () => {
+    const save = saver();
+    const slow = (): Engine => ({
+      ...fakeEngine(),
+      evaluate: (position) =>
+        FEN.indexOf(position) < 2
+          ? fakeEngine().evaluate(position, 0)
+          : new Promise(() => undefined),
+    });
+    openAnalysed(slow, { save });
+    fireEvent.click(button(g.analyse));
+    await screen.findByText('Analysing 1 of 3 moves');
+    fireEvent.click(button(g.stop));
+    await flush();
+    expect(button(g.continue)).toBeDefined();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('keeps the analysis on screen, saying nothing more and not retrying, when the save fails', async () => {
+    const save = vi.fn<Save>(() => Promise.reject(new Error('offline')));
+    openAnalysed(fakeEngine, { save });
+    await analyse();
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledOnce();
+    });
+    await flush();
+    expectAnalysisShown();
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  it.each(['analysis.tooManySaves', 'analysis.alreadyAnalysed'])(
+    'keeps the analysis on screen, saying nothing more and not retrying, when the save is refused (%s)',
+    async (reason) => {
+      const save = vi.fn<Save>(() =>
+        Promise.resolve({ ok: false, refusal: { reason } }),
+      );
+      openAnalysed(fakeEngine, { save });
+      await analyse();
+      await waitFor(() => {
+        expect(save).toHaveBeenCalledOnce();
+      });
+      await flush();
+      expectAnalysisShown();
+      expect(screen.queryByText(reason)).toBeNull();
+      expect(save).toHaveBeenCalledOnce();
+    },
+  );
+
+  it(`analyses a game of over ${String(SAVED_ANALYSIS_MAX_PLIES)} plies on screen but does not send it (R-292)`, async () => {
+    const shuffle = ['Nf3', 'Nf6', 'Ng1', 'Ng8'];
+    const moves = [
+      ...Array.from({ length: SAVED_ANALYSIS_MAX_PLIES / 4 }, () => shuffle),
+    ].flat();
+    const long = gamePositions([...moves, 'e4']);
+    expect(long).toHaveLength(SAVED_ANALYSIS_MAX_PLIES + 2);
+    const save = saver();
+    const level = (): Engine => ({
+      evaluate: () => Promise.resolve({ score: { kind: 'cp', cp: 0 }, pv: [] }),
+      dispose: () => undefined,
+    });
+    openAnalysed(level, { save, positions: long });
+    fireEvent.click(button(g.analyse));
+    await screen.findByRole('region', { name: g.summary.title });
+    await flush();
+    expect(analysisSaid()).toBe(g.announce.done);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('opens on a saved analysis: marks and summary at once, no Analyse, no note, no engine, no save', async () => {
+    const openEngine = vi.fn<() => Engine>(fakeEngine);
+    const save = saver();
+    openAnalysed(openEngine, { save, saved: SAVED });
+    expect(
+      screen.getByRole('group', { name: MESSAGES.games.filters.black })
+        .textContent,
+    ).toContain('1 blunder');
+    const list = screen.getByRole('list', { name: g.moves });
+    expect(
+      [...list.querySelectorAll('button')].map((b) => b.textContent),
+    ).toEqual(['1. e4+0.2', 'e5??+2.5', '2. Nf3+2.5']);
+    expect(screen.queryByRole('button', { name: g.analyse })).toBeNull();
+    expect(screen.queryByText(g.downloadNote)).toBeNull();
+    expect(screen.getByRole('img', { name: g.graph })).toBeDefined();
+    expect(document.activeElement).toBe(document.body);
+    expect(analysisSaid()).toBe('');
+    await flush();
+    expect(openEngine).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
   });
 });

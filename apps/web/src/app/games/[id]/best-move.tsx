@@ -1,7 +1,7 @@
 'use client';
 
 import type { DrawShape } from '@lichess-org/chessground/draw';
-import type { MoveAnalysis } from '@mychess/chess';
+import { BEST_LINE_MAX, type MoveAnalysis } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
 import { isKey } from '../../board/squares';
@@ -15,13 +15,10 @@ export function bestArrow(next: MoveAnalysis | undefined): DrawShape[] {
   return [{ orig: best.from, dest: best.to, brush: 'green' }];
 }
 
-/** Plies of the better line shown before it is cut. */
-const LINE_PLIES = 6;
-
 /**
- * "3... Nf6: Blunder. Best was 3... g6 (-0.4): 3... g6 4. Qf3 …" for the
+ * "3... Nf6: Blunder. Best was 3... g6 (-0.4): 3... g6 4. Qf3 Nf6" for the
  * move after `ply` (R-286), numbered as the move list (R-268); `san` is
- * that move's SAN.
+ * that move's SAN. The line is the engine's first BEST_LINE_MAX moves.
  */
 export function BestMoveLine({
   ply,
@@ -43,7 +40,7 @@ export function BestMoveLine({
         label: t(`label.${label}`),
         best: numberedLine(ply + 1, best.san.slice(0, 1), 1),
         eval: evalText(best.score),
-        line: numberedLine(ply + 1, best.san, LINE_PLIES),
+        line: numberedLine(ply + 1, best.san, BEST_LINE_MAX),
       })}
     </p>
   );

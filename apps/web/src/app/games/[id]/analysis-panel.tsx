@@ -41,18 +41,21 @@ function noteOf(status: RunStatus, evaluated: number): Note | null {
 /**
  * The run's spoken state. It changes only when the run starts, stops,
  * fails, finishes or cannot run, and every ten moves of progress, so a
- * screen reader is not flooded with each move.
+ * screen reader is not flooded with each move. A saved analysis shown on
+ * opening (`fromSave`, R-289) finished nothing just now: it says nothing.
  */
 function Announcement({
   status,
   evaluated,
   done,
   total,
+  fromSave,
 }: {
   readonly status: RunStatus;
   readonly evaluated: number;
   readonly done: number;
   readonly total: number;
+  readonly fromSave: boolean;
 }): JSX.Element {
   const t = useTranslations('games.game');
   const note = noteOf(status, evaluated);
@@ -62,7 +65,7 @@ function Announcement({
     running: t('progress', { done: stepped, total }),
     stopped: t('announce.stopped', { done, total }),
     failed: note === null ? '' : t(note),
-    done: t('announce.done'),
+    done: fromSave ? '' : t('announce.done'),
     unsupported: t('unsupported'),
   };
   return (
@@ -105,6 +108,7 @@ function RunNote({
  * Analyse and its run (R-286): the button for where the run stands, the
  * download note, the progress and what went wrong. `evaluated` counts the
  * positions analysed (the start included); `total` the game's moves.
+ * `fromSave`: the analysis was saved and is shown on opening (R-289).
  */
 export function AnalysisControl({
   status,
@@ -112,12 +116,14 @@ export function AnalysisControl({
   total,
   onStart,
   onStop,
+  fromSave,
 }: {
   readonly status: RunStatus;
   readonly evaluated: number;
   readonly total: number;
   readonly onStart: () => void;
   readonly onStop: () => void;
+  readonly fromSave: boolean;
 }): JSX.Element {
   const t = useTranslations('games.game');
   const action = neverLoaded(status, evaluated) ? undefined : ACTION[status];
@@ -134,7 +140,7 @@ export function AnalysisControl({
         </button>
       )}
       <RunNote {...run} />
-      <Announcement {...run} />
+      <Announcement {...run} fromSave={fromSave} />
     </div>
   );
 }
@@ -210,17 +216,24 @@ const focusLost = (): boolean =>
   document.activeElement === null || document.activeElement === document.body;
 
 /**
- * Each side's summary. It appears when the run finishes and takes the
- * focus then if the focus was lost, as when the button that had it goes;
- * a focus the Player moved elsewhere stays there.
+ * Each side's summary. When a run finishes it takes the focus if the focus
+ * was lost, as when the button that had it goes; a focus the Player moved
+ * elsewhere stays there. A saved analysis shown on opening never takes it
+ * (`takeFocus` false): the page has only just loaded.
  */
-function SummaryCards({ summary }: { readonly summary: Summary }): JSX.Element {
+function SummaryCards({
+  summary,
+  takeFocus,
+}: {
+  readonly summary: Summary;
+  readonly takeFocus: boolean;
+}): JSX.Element {
   const t = useTranslations('games.game');
   const sides = useTranslations('games.filters');
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (focusLost()) ref.current?.focus({ preventScroll: true });
-  }, []);
+    if (takeFocus && focusLost()) ref.current?.focus({ preventScroll: true });
+  }, [takeFocus]);
   return (
     <section
       ref={ref}
@@ -251,20 +264,23 @@ function Credit(): JSX.Element {
 /**
  * What the run found (R-286): each side's summary once done, and the
  * credit once the engine has analysed a position (`evaluated` > 0).
+ * `fromSave`: the analysis was saved and is shown on opening (R-289).
  */
 export function AnalysisResults({
   status,
   evaluated,
   summary,
+  fromSave,
 }: {
   readonly status: RunStatus;
   readonly evaluated: number;
   readonly summary: Summary | null;
+  readonly fromSave: boolean;
 }): JSX.Element {
   return (
     <>
       {status === 'done' && summary !== null && (
-        <SummaryCards summary={summary} />
+        <SummaryCards summary={summary} takeFocus={!fromSave} />
       )}
       {evaluated > 0 && <Credit />}
     </>

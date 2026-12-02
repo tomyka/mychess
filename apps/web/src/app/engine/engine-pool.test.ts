@@ -151,6 +151,46 @@ describe('runParts (R-290)', () => {
     expect(reported.map((r) => r.ply)).toEqual([6, 0]);
   });
 
+  it('releases the engine of a walked part at once, before the slowest part ends', async () => {
+    const { open, opened } = opener(() => testEngine());
+    const { request, reported } = requestFor(open);
+    const run = runParts(request);
+    opened[0]?.answer();
+    await flush();
+    opened[0]?.answer();
+    await flush();
+    expect(reported.map((r) => r.ply)).toEqual([0, 1]);
+    expect(opened.map((e) => e.disposed())).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+    for (const engine of opened.slice(1)) {
+      engine.answer();
+      await flush();
+      engine.answer();
+      await flush();
+    }
+    await run.done;
+    expect(reported).toHaveLength(8);
+    expect(opened.every((e) => e.disposed())).toBe(true);
+  });
+
+  it('on Stop after a part is walked disposes the others and settles', async () => {
+    const { open, opened } = opener(() => testEngine());
+    const { request, reported } = requestFor(open);
+    const run = runParts(request);
+    opened[0]?.answer();
+    await flush();
+    opened[0]?.answer();
+    await flush();
+    run.stop();
+    await expect(run.done).resolves.toBeUndefined();
+    expect(opened.every((e) => e.disposed())).toBe(true);
+    expect(reported.map((r) => r.ply)).toEqual([0, 1]);
+  });
+
   it(`keeps the first ${String(BEST_LINE_MAX)} moves of a longer line`, async () => {
     const long = Array.from({ length: 60 }, (_, i) =>
       i % 2 === 0 ? 'g1f3' : 'g8f6',

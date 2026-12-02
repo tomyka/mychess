@@ -31,6 +31,7 @@ const intl = (children: ReactNode): ReactNode => (
 function control(
   status: RunStatus,
   evaluated = 4,
+  fromSave = false,
 ): {
   onStart: () => void;
   onStop: () => void;
@@ -46,6 +47,7 @@ function control(
         total={40}
         onStart={onStart}
         onStop={onStop}
+        fromSave={fromSave}
       />,
     );
   const { rerender } = render(view(status, evaluated));
@@ -62,6 +64,7 @@ function results(
   status: RunStatus,
   summary: { white: SideSummary; black: SideSummary } | null = null,
   evaluated = 41,
+  fromSave = false,
 ): void {
   render(
     intl(
@@ -69,6 +72,7 @@ function results(
         status={status}
         evaluated={evaluated}
         summary={summary}
+        fromSave={fromSave}
       />,
     ),
   );
@@ -138,6 +142,12 @@ describe('AnalysisControl', () => {
     expect(announced()).toBe(g.announce.done);
     expect(screen.queryByRole('button')).toBeNull();
   });
+  it('says nothing for a saved analysis shown on opening (R-289)', () => {
+    control('done', 41, true);
+    expect(announced()).toBe('');
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByText(g.downloadNote)).toBeNull();
+  });
 });
 
 describe('AnalysisResults', () => {
@@ -157,6 +167,11 @@ describe('AnalysisResults', () => {
     expect(document.activeElement).toBe(
       screen.getByRole('region', { name: g.summary.title }),
     );
+  });
+  it('leaves the focus alone for a saved analysis shown on opening (R-289)', () => {
+    results('done', { white: WHITE, black: BLACK }, 41, true);
+    expect(screen.getByRole('region', { name: g.summary.title })).toBeDefined();
+    expect(document.activeElement).toBe(document.body);
   });
   it('leaves the focus where the Player put it', () => {
     const field = document.body.appendChild(document.createElement('button'));

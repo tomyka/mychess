@@ -11,6 +11,7 @@ const ID = '0b6c8f2e-8f3a-4f0e-9a52-6c1f3d2b7a10';
 const server = vi.hoisted(() => ({
   account: vi.fn<() => Promise<unknown>>(),
   myGame: vi.fn<(account: unknown, id: string) => Promise<unknown>>(),
+  analysis: vi.fn<(account: unknown, game: unknown) => Promise<unknown>>(),
   notFound: vi.fn<() => never>(),
 }));
 
@@ -18,13 +19,25 @@ vi.mock('../../../server/session', () => ({
   requireOnboarded: server.account,
 }));
 vi.mock('../../../server/imported-games', () => ({ myGame: server.myGame }));
+vi.mock('../../../server/game-analysis', () => ({
+  myGameAnalysis: server.analysis,
+}));
 vi.mock('next/navigation', () => ({
   notFound: server.notFound,
   usePathname: () => `/games/${ID}`,
 }));
 vi.mock('./game-viewer', () => ({
-  GameViewer: (props: { positions: unknown[]; orientation: string }) => (
-    <p data-testid="viewer">{`${String(props.positions.length)} ${props.orientation}`}</p>
+  GameViewer: (props: {
+    id: string;
+    positions: unknown[];
+    orientation: string;
+    saved: unknown[] | null;
+  }) => (
+    <p
+      data-testid="viewer"
+      data-id={props.id}
+      data-saved={props.saved === null ? 'none' : String(props.saved.length)}
+    >{`${String(props.positions.length)} ${props.orientation}`}</p>
   ),
 }));
 vi.mock('./game-actions', () => ({
@@ -54,6 +67,7 @@ const GAME: GameView = {
 beforeEach(() => {
   server.account.mockReset().mockResolvedValue({ id: 'rokas' });
   server.myGame.mockReset().mockResolvedValue(GAME);
+  server.analysis.mockReset().mockResolvedValue(null);
   server.notFound.mockReset().mockImplementation(() => {
     throw new Error('NEXT_NOT_FOUND');
   });
@@ -115,6 +129,54 @@ describe('the game page (#434)', () => {
     await open();
     expect(screen.getByTestId('viewer').textContent).toBe('3 black');
     expect(screen.getByTestId('actions').textContent).toBe(`${ID} black`);
+  });
+
+  describe('a saved analysis (R-289)', () => {
+    const SAVED = [0, 1, 2].map(() => ({
+      score: { kind: 'cp', cp: 0 },
+      best: ['g1f3'],
+    }));
+    const prefetched = (): (string | null)[] =>
+      [...document.querySelectorAll('link[rel="prefetch"]')].map((l) =>
+        l.getAttribute('href'),
+      );
+
+    it("gives the viewer the saved analysis of the session account's own game", async () => {
+      server.analysis.mockResolvedValue(SAVED);
+      await open();
+      expect(server.analysis).toHaveBeenCalledExactlyOnceWith(
+        { id: 'rokas' },
+        GAME,
+      );
+      const viewer = screen.getByTestId('viewer');
+      expect(viewer.getAttribute('data-saved')).toBe('3');
+      expect(viewer.getAttribute('data-id')).toBe(ID);
+    });
+
+    it('reads no analysis for a game that is not the players', async () => {
+      server.myGame.mockResolvedValue(null);
+      await expect(
+        GamePage({ params: Promise.resolve({ id: ID }) }),
+      ).rejects.toThrow('NEXT_NOT_FOUND');
+      expect(server.analysis).not.toHaveBeenCalled();
+    });
+
+    it('fetches the engine ahead for a game with no saved analysis: the worker and its binary', async () => {
+      await open();
+      expect(screen.getByTestId('viewer').getAttribute('data-saved')).toBe(
+        'none',
+      );
+      expect(prefetched()).toEqual([
+        '/engine/stockfish-19.0.1/stockfish-19-lite-single.js',
+        '/engine/stockfish-19.0.1/stockfish-19-lite-single.wasm',
+      ]);
+    });
+
+    it('fetches nothing ahead for a game whose analysis is saved', async () => {
+      server.analysis.mockResolvedValue(SAVED);
+      await open();
+      expect(prefetched()).toEqual([]);
+    });
   });
 
   describe('Open on Lichess (#435)', () => {

@@ -86,7 +86,9 @@ function openParts(
  * device. Continue resumes each part at its first missing ply with a new
  * worker, so the rest of that part is searched from a fresh hash and can
  * differ from an uninterrupted run (the accepted trade-off, #473). A part's
- * failure fails the run and stops the other parts.
+ * failure fails the run and stops the other parts. A part's engine is
+ * released as soon as its part is walked: on a phone each worker holds its
+ * own engine's memory, and the parts rarely end together.
  */
 export function runParts(request: PartsRequest): PartsRun {
   const { fens, onEvaluation } = request;
@@ -94,12 +96,16 @@ export function runParts(request: PartsRequest): PartsRun {
     request.open,
     positionsToRun(fens, request.evaluated),
   );
+  const live = new Set(parts.map((part) => part.engine));
+  const release = (engine: Engine): void => {
+    if (live.delete(engine)) engine.dispose();
+  };
   let ended = false;
   let stopped = false;
   const end = (): void => {
     if (ended) return;
     ended = true;
-    for (const part of parts) part.engine.dispose();
+    for (const engine of [...live]) release(engine);
   };
   async function walk({ engine, positions }: Part): Promise<void> {
     for (const { ply, fen } of positions) {
@@ -107,6 +113,7 @@ export function runParts(request: PartsRequest): PartsRun {
       if (ended) return;
       onEvaluation(ply, evaluation);
     }
+    release(engine);
   }
   const done = Promise.all(parts.map(walk)).then(end, (error: unknown) => {
     const byStop = stopped;

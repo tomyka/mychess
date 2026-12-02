@@ -19,8 +19,7 @@ export function useGameAnalysis(
 ): { state: RunState; start: () => void; stop: () => void } {
   const [state, dispatch] = useReducer(runReducer, initial);
   const current = useRef<PartsRun | null>(null);
-  const evaluations = useRef(state.evaluations);
-  evaluations.current = state.evaluations;
+  const known = state.evaluations;
 
   const stop = useCallback(() => {
     const run = current.current;
@@ -31,7 +30,6 @@ export function useGameAnalysis(
 
   const start = useCallback(() => {
     if (current.current !== null) stop();
-    const known = evaluations.current;
     let run: PartsRun;
     try {
       run = runParts({
@@ -55,7 +53,7 @@ export function useGameAnalysis(
       dispatch({ type: action });
     };
     void run.done.then(settle('finished'), settle('fail'));
-  }, [fens, open, stop]);
+  }, [fens, open, stop, known]);
 
   useEffect(
     () => () => {

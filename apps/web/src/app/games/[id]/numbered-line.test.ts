@@ -8,10 +8,10 @@ describe('numberedLine (R-268)', () => {
   it('numbers a line that starts with White', () => {
     expect(numberedLine(1, ['e4', 'e5', 'Nf3'], 6)).toBe('1. e4 e5 2. Nf3');
   });
-  it('cuts a longer line with an ellipsis', () => {
+  it('keeps the first moves of a longer line, with no ellipsis', () => {
     expect(
       numberedLine(6, ['g6', 'Qf3', 'Nf6', 'Ne2', 'd6', 'Nbc3', 'Bg7'], 6),
-    ).toBe('3... g6 4. Qf3 Nf6 5. Ne2 d6 6. Nbc3…');
+    ).toBe('3... g6 4. Qf3 Nf6 5. Ne2 d6 6. Nbc3');
   });
   it('keeps a line of exactly the limit whole', () => {
     expect(numberedLine(1, ['e4', 'e5'], 2)).toBe('1. e4 e5');

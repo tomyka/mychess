@@ -1,4 +1,8 @@
-import type { BestMove, MoveAnalysis } from '@mychess/chess';
+import {
+  BEST_LINE_MAX,
+  type BestMove,
+  type MoveAnalysis,
+} from '@mychess/chess';
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
@@ -48,9 +52,9 @@ describe('bestArrow', () => {
 });
 
 describe('BestMoveLine', () => {
-  it('names the move, its label and the better line', () => {
+  it(`names the move, its label and the first ${String(BEST_LINE_MAX)} moves of the better line`, () => {
     expect(line(BLUNDER, 'Nf6')).toBe(
-      '3... Nf6: Blunder. Best was 3... g6 (-0.4): 3... g6 4. Qf3 Nf6 5. Ne2 d6 6. Nbc3…',
+      '3... Nf6: Blunder. Best was 3... g6 (-0.4): 3... g6 4. Qf3 Nf6 5. Ne2 d6 6. Nbc3',
     );
     expect(screen.getByText(/Best was 3\.\.\. g6/)).toBeDefined();
   });

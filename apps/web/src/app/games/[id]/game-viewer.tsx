@@ -3,13 +3,15 @@
 import type { DrawShape } from '@lichess-org/chessground/draw';
 import {
   analyseGame,
+  checkSavedAnalysisCount,
   sideToMove,
   type GameAnalysis,
   type GamePosition,
+  type PositionEvaluation,
   type Score,
 } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState, type JSX } from 'react';
+import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { Board } from '../../board/board';
 import type { BoardView } from '../../board/board-config';
 import { useSquareWords } from '../../board/square-words';
@@ -18,7 +20,13 @@ import type { Engine } from '../../engine/engine';
 import { openStockfish } from '../../engine/stockfish-engine';
 import { Icon } from '../../line-icon';
 import { AnalysisControl, AnalysisResults } from './analysis-panel';
-import type { RunState } from './analysis-run';
+import { saveGameAnalysisAction } from './actions';
+import {
+  analysedRun,
+  completeEvaluations,
+  IDLE,
+  type RunState,
+} from './analysis-run';
 import { BestMoveLine, bestArrow } from './best-move';
 import { EvalGraph } from './eval-graph';
 import { GameMoves, moveText, type MoveMark } from './game-moves';
@@ -182,13 +190,21 @@ interface ViewerAnalysis {
   readonly marks: readonly (MoveMark | undefined)[];
 }
 
-/** The game's analysis run (R-286) and what it says so far, per move. */
+/**
+ * The game's analysis run (R-286) and what it says so far, per move. A
+ * saved analysis (R-289) starts the run done.
+ */
 function useViewerAnalysis(
   positions: readonly GamePosition[],
   openEngine: () => Engine,
+  saved: readonly PositionEvaluation[] | null,
 ): ViewerAnalysis {
   const fens = useMemo(() => positions.map((p) => p.fen), [positions]);
-  const { state, start, stop } = useGameAnalysis(fens, openEngine);
+  const { state, start, stop } = useGameAnalysis(
+    fens,
+    openEngine,
+    saved === null ? IDLE : analysedRun(saved),
+  );
   const analysis = useMemo(
     () => analyseGame(fens, state.evaluations),
     [fens, state.evaluations],
@@ -208,6 +224,50 @@ function useViewerAnalysis(
 }
 
 /**
+ * What of a run to save: its evaluations once it is done with one per
+ * position, for a game short enough to be saved (R-292); else null.
+ */
+function savable(
+  run: RunState,
+  total: number,
+): readonly PositionEvaluation[] | null {
+  const evaluations = completeEvaluations(run, total);
+  if (evaluations === null) return null;
+  return checkSavedAnalysisCount(total, evaluations.length).ok
+    ? evaluations
+    : null;
+}
+
+/** Sends the analysis of the game `id` to be saved; its answer is not read. */
+type SaveAnalysis = (
+  id: string,
+  evaluations: readonly PositionEvaluation[],
+) => Promise<unknown>;
+
+/**
+ * Sends a finished analysis of the game `id` to be saved, once (R-289,
+ * R-291); one shown from the save (`alreadySaved`) is never sent again. A
+ * refused or failed save leaves the analysis on screen, unsaved: the
+ * Player loses only the saving, so nothing is said and nothing is retried
+ * (R-293).
+ */
+function useSaveWhenDone(
+  id: string,
+  { run, total }: { readonly run: RunState; readonly total: number },
+  save: SaveAnalysis,
+  alreadySaved: boolean,
+): void {
+  const sent = useRef(alreadySaved);
+  useEffect(() => {
+    if (sent.current) return;
+    const evaluations = savable(run, total);
+    if (evaluations === null) return;
+    sent.current = true;
+    void save(id, evaluations).catch(() => undefined); // a lost save is not news: see above
+  }, [id, run, total, save]);
+}
+
+/**
  * Beside the board on a wide screen, under it on a phone: the graph, the
  * better move, the move list, then each side's summary and the credit.
  */
@@ -216,11 +276,13 @@ function SidePanel({
   ply,
   viewer,
   onGoto,
+  fromSave,
 }: {
   readonly positions: readonly GamePosition[];
   readonly ply: number;
   readonly viewer: ViewerAnalysis;
   readonly onGoto: (ply: number) => void;
+  readonly fromSave: boolean;
 }): JSX.Element {
   const { run, analysis, scores, evaluated } = viewer;
   return (
@@ -248,6 +310,7 @@ function SidePanel({
         status={run.status}
         evaluated={evaluated}
         summary={analysis.summary}
+        fromSave={fromSave}
       />
     </div>
   );
@@ -257,23 +320,32 @@ function SidePanel({
  * A stored game to step through (#434): the board on the player's side,
  * the step buttons and keys, and the move list. It plays nothing: the board
  * has no moves to offer. Analyse runs `openEngine` (Stockfish by default)
- * over it in the browser (R-286).
+ * over it in the browser (R-286, R-290); a finished analysis is sent to
+ * `save` once (R-289). A `saved` analysis, read by the page for the
+ * session Player's own game, is shown at once, with no Analyse.
  */
 export function GameViewer({
+  id,
   positions,
   orientation,
+  saved,
   openEngine = openStockfish,
+  save = saveGameAnalysisAction,
 }: {
+  readonly id: string;
   readonly positions: readonly GamePosition[];
   readonly orientation: 'white' | 'black';
+  readonly saved: readonly PositionEvaluation[] | null;
   readonly openEngine?: () => Engine;
+  readonly save?: SaveAnalysis;
 }): JSX.Element {
   const t = useTranslations('games.game');
   const [ply, setPly] = useState(0);
   const last = positions.length - 1;
   useStepKeys(last, setPly);
-  const viewer = useViewerAnalysis(positions, openEngine);
+  const viewer = useViewerAnalysis(positions, openEngine, saved);
   const { run, analysis } = viewer;
+  useSaveWhenDone(id, { run, total: positions.length }, save, saved !== null);
   const position = positions[ply];
   const describe = useSquareWords(position?.fen ?? '');
   if (position === undefined) return <></>;
@@ -294,6 +366,7 @@ export function GameViewer({
           total={last}
           onStart={viewer.start}
           onStop={viewer.stop}
+          fromSave={saved !== null}
         />
       </div>
       <SidePanel
@@ -301,6 +374,7 @@ export function GameViewer({
         ply={ply}
         viewer={viewer}
         onGoto={setPly}
+        fromSave={saved !== null}
       />
       <p role="status" className="sr-only">
         {position.san === null

@@ -3,8 +3,10 @@ import { useTranslations } from 'next-intl';
 import { notFound } from 'next/navigation';
 import type { JSX } from 'react';
 import { ROUTES } from '../../../lib/routes';
+import { myGameAnalysis } from '../../../server/game-analysis';
 import { myGame, type GameView } from '../../../server/imported-games';
 import { requireOnboarded } from '../../../server/session';
+import { ENGINE_FILES } from '../../engine/stockfish-engine';
 import { PageHeader } from '../../shell/page-header';
 import { CONTENT } from '../../surfaces';
 import { useGameDate } from '../game-date';
@@ -15,8 +17,10 @@ import { GameViewer } from './game-viewer';
 
 /**
  * One of the player's stored games (#434): the board to step through, its
- * moves, and what to change about it. A game that is not the session
- * player's, a malformed id included, is a 404.
+ * moves, its saved analysis if any (R-289), and what to change about it.
+ * A game that is not the session player's, a malformed id included, is a
+ * 404. The analysis is read for the game the server loaded, never for
+ * anything from the browser.
  */
 export default async function GamePage({
   params,
@@ -27,13 +31,34 @@ export default async function GamePage({
   const { id } = await params;
   const game = await myGame(account, id);
   if (game === null) notFound();
+  const saved = await myGameAnalysis(account, game);
   return (
     <main className={`${CONTENT} gap-6`}>
+      {saved === null && <EngineWarmUp />}
       <GameHeader game={game} />
-      <GameViewer positions={game.positions} orientation={game.side} />
+      <GameViewer
+        id={game.id}
+        positions={game.positions}
+        orientation={game.side}
+        saved={saved}
+      />
       <LichessLink game={game} />
       <GameActions id={game.id} side={game.side} />
     </main>
+  );
+}
+
+/**
+ * Lets the browser fetch the engine before Analyse, for a game with no
+ * saved analysis (#473): the files only, no worker starts. React places
+ * the links in the head.
+ */
+function EngineWarmUp(): JSX.Element {
+  return (
+    <>
+      <link rel="prefetch" href={ENGINE_FILES.worker} />
+      <link rel="prefetch" href={ENGINE_FILES.wasm} />
+    </>
   );
 }
 
