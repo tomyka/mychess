@@ -1,15 +1,21 @@
-import { expect } from '@playwright/test';
+import {
+  expect,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import { readGames } from '@mychess/chess';
 import { PLAYER, SCHOLARS_MATE, pgnOf } from './support/games-fixture';
 import { addGames, expectCounts, rowAgainst } from './support/games-page';
 import { en, format, newOnboardedAccount, test } from './support/journey';
 import { openTab } from './support/nav';
 
-// Analyse on a game of My games (#469, R-286 to R-288, docs/personas/u1400.md):
+// Analyse on a game of My games (#469, #473, R-286 to R-291, docs/personas/u1400.md):
 // Rokas runs the real Stockfish in his browser over a short game and finds
 // the blunder, the better move, the evaluation graph and each side's
 // accuracy. Nothing is faked: the vendored engine files are served as the
 // production build serves them.
+// The finished analysis is saved with the game; reopening shows it at once.
 
 const t = en.games.game;
 const ENGINE_DIR = '/engine/stockfish-19.0.1';
@@ -17,6 +23,54 @@ const ENGINE_DIR = '/engine/stockfish-19.0.1';
 /** Escapes `text` for use inside a regular expression. */
 const literal = (text: string): string =>
   text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The summary's accuracy line, with any number. */
+const ACCURACY = new RegExp(
+  literal(t.summary.accuracy).replace(literal('{accuracy}'), '\\d+'),
+);
+
+/** The page's links that fetch the engine's files ahead. */
+const enginePrefetch = (page: Page): Locator =>
+  page.locator('link[rel="prefetch"][href^="/engine/"]');
+
+/** The summary gives each side's accuracy. */
+async function expectBothAccuracies(summary: Locator): Promise<void> {
+  for (const side of [en.games.filters.white, en.games.filters.black]) {
+    await expect(
+      summary.getByRole('group', { name: side, exact: true }),
+    ).toContainText(ACCURACY);
+  }
+}
+
+/** The credit names the engine and its licence, both served. */
+async function expectCreditServed(
+  page: Page,
+  request: APIRequestContext,
+): Promise<void> {
+  for (const name of ['Stockfish', 'GPLv3']) {
+    const link = page.getByRole('link', { name: new RegExp(`^${name}`) });
+    await expect(link).toBeVisible();
+    const href = await link.getAttribute('href');
+    expect(href).toMatch(new RegExp(`^${literal(ENGINE_DIR)}/`));
+    const response = await request.get(href ?? '');
+    expect(response.status(), name).toBe(200);
+  }
+}
+
+/** Reopened: the saved analysis is there at once, with nothing to run. */
+async function expectShownAtOnce(page: Page, summary: Locator): Promise<void> {
+  await page.reload();
+  await expect(summary).toBeVisible();
+  await expectBothAccuracies(summary);
+  await expect(
+    page.getByRole('list', { name: t.moves, exact: true }),
+  ).toContainText('Nf6??');
+  await expect(
+    page.getByRole('button', { name: t.analyse, exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByText(t.downloadNote, { exact: true })).toHaveCount(0);
+  await expect(enginePrefetch(page)).toHaveCount(0);
+}
 
 test('the analysis game is legal and read whole', () => {
   const read = readGames(pgnOf(SCHOLARS_MATE));
@@ -57,24 +111,27 @@ test(
     await openTab(page, en, 'games');
     await rowAgainst(page, SCHOLARS_MATE.black).click();
     await expect(page.getByText(t.downloadNote, { exact: true })).toBeVisible();
+    // Not analysed yet: the engine's files are fetched ahead.
+    await expect(enginePrefetch(page)).toHaveCount(2);
+    // The save is the only server action after Analyse (R-289).
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        response.request().headers()['next-action'] !== undefined,
+    );
     await page.getByRole('button', { name: t.analyse, exact: true }).click();
     // No check for Stop here: 7 positions can finish before it is seen;
     // Stop and Continue are covered by the component tests.
 
-    // The real engine: 7 positions, a few seconds each on a CI runner.
+    // The real engine: 7 positions in four parallel parts (R-290), a few
+    // seconds on a CI runner; the timeout keeps slice 1's margin.
     const summary = page.getByRole('region', {
       name: t.summary.title,
       exact: true,
     });
     await expect(summary).toBeVisible({ timeout: 150_000 });
-    const accuracy = new RegExp(
-      literal(t.summary.accuracy).replace(literal('{accuracy}'), '\\d+'),
-    );
-    for (const side of [en.games.filters.white, en.games.filters.black]) {
-      await expect(
-        summary.getByRole('group', { name: side, exact: true }),
-      ).toContainText(accuracy);
-    }
+    expect((await saved).ok()).toBe(true);
+    await expectBothAccuracies(summary);
 
     // 3... Nf6?? walks into mate: the list marks it, its name says so.
     const moves = page.getByRole('list', { name: t.moves, exact: true });
@@ -97,14 +154,7 @@ test(
       page.getByText(new RegExp(`^${literal(bestLine)}3\\.\\.\\. `)),
     ).toBeVisible();
 
-    // The credit names the engine and its licence, both served.
-    for (const name of ['Stockfish', 'GPLv3']) {
-      const link = page.getByRole('link', { name: new RegExp(`^${name}`) });
-      await expect(link).toBeVisible();
-      const href = await link.getAttribute('href');
-      expect(href).toMatch(new RegExp(`^${literal(ENGINE_DIR)}/`));
-      const response = await request.get(href ?? '');
-      expect(response.status(), name).toBe(200);
-    }
+    await expectCreditServed(page, request);
+    await expectShownAtOnce(page, summary);
   },
 );

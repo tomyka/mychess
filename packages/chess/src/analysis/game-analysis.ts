@@ -22,8 +22,9 @@ export const ENGINE_NODES_PER_POSITION = 400_000;
  * Engines run side by side over a game (R-290): its positions split into
  * this many contiguous parts (splitIntoParts), the same on every device,
  * each walked forward by its own single-threaded worker. Measured in #473
- * on the same 41-move game, Apple M4: 26.7 s on one worker, 10.4 s on
- * four, so a mid-range phone at 4x slower takes about 42 s.
+ * on the same 41-move game, production build, Chromium on an Apple M4:
+ * 26.7 s on one worker; with the pool, 8.5-9.0 s (mean 8.7 s, three
+ * runs), so a mid-range phone at 4x slower takes about 35 s.
  */
 export const ENGINE_PARTS = 4;
 

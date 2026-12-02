@@ -1,6 +1,6 @@
 # Engine analysis in the browser
 
-Status: accepted (2026-12-02, #469; owner-rulings R-286, R-287, R-288). Supersedes ADR 0001's "Left behind: Stockfish analysis". Amended 2026-12-02 by R-289: an Imported game's finished analysis is saved with the game (the engine still runs in the browser).
+Status: accepted (2026-12-02, #469; owner-rulings R-286, R-287, R-288). Supersedes ADR 0001's "Left behind: Stockfish analysis". Amended 2026-12-02 by R-289: an Imported game's finished analysis is saved with the game (the engine still runs in the browser). Amended 2026-12-02 by R-290: four single-threaded engines run in parallel, each on a fixed quarter of the game's positions, so an uninterrupted analysis is still the same on every device.
 
 A Player can have a game analysed by Stockfish: an evaluation per move, a
 graph, Inaccuracy/Mistake/Blunder labels with the better move, and an
