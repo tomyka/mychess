@@ -59,3 +59,18 @@ test('no client chunk carries an ECO opening name', async () => {
   }
   expect(found).toEqual([]);
 });
+
+// The engine is vendored under public/engine/ and loaded by its own Worker
+// (#469): no client chunk may bundle Stockfish's WebAssembly loader.
+test('no client chunk carries the engine', async () => {
+  test.skip(test.info().project.name !== 'desktop-chromium');
+  const files = await scripts(STATIC);
+  expect(files.length).toBeGreaterThan(0);
+  const found: string[] = [];
+  for (const file of files) {
+    const text = await readFile(file, 'utf8');
+    if (text.includes('Stockfish') && text.includes('WebAssembly.instantiate'))
+      found.push(file);
+  }
+  expect(found).toEqual([]);
+});

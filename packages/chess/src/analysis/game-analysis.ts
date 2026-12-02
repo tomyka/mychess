@@ -7,9 +7,13 @@ import { uciLineToSan } from './uci-line';
 
 /**
  * Nodes the engine searches per position (R-288): about depth 16-18 for
- * Stockfish 19 lite. Calibrated in #469 task 11 so a 40-move game takes
- * 30-60 s on a recent laptop and 1-2 min on a mid-range phone; a fixed
- * count on one thread gives every device the same analysis.
+ * Stockfish 19 lite. A fixed count on one thread gives every device the
+ * same analysis. Calibrated in #469 task 11 on a 41-move game (82
+ * positions), production build, Chromium 159 on an Apple M4: Analyse to
+ * the summary in 29-31 s (mean 30 s, four runs). A mid-range phone at 4x
+ * slower takes about 120 s, computed: DevTools CPU throttling does not reach
+ * the engine's Web Worker ("only supported for pages, not workers").
+ * 450,000 would put the phone over 2 minutes, so 400,000 stays.
  */
 export const ENGINE_NODES_PER_POSITION = 400_000;
 

@@ -87,7 +87,7 @@ the slice's start; the commit is recorded in the comment).
   page shows "Analysis by Stockfish" with links to its licence and source.
 - **Analyse flow** (`app/games/[id]/`):
   - Before: an Analyse button by the step buttons; under it, a muted note
-    that the first use downloads the engine (about 7 MB) once.
+    that the first use downloads the engine (about 2 MB) once.
   - Running: the button becomes Stop; a progress line, "Analysing 23 of 84
     moves". Positions are evaluated from the first ply forward and each
     result shows at once. Stop keeps what is done and offers Continue;

@@ -48,8 +48,18 @@ export const STRANGERS: FixtureGame = {
     '1. c4 e5 2. Nc3 Nf6 3. Nf3 Nc6 4. g3 d5 5. cxd5 Nxd5 6. Bg2 Nb6 7. O-O Be7 8. d3 O-O 9. a3 Be6 10. b4 f6 0-1',
 };
 
+/** A short game with a clear blunder (3... Nf6?? Qxf7#), for the analysis journey (#469). */
+export const SCHOLARS_MATE: FixtureGame = {
+  event: 'Kaunas club blitz',
+  date: '2026.11.30',
+  white: PLAYER,
+  black: 'Tomas Engine',
+  result: '1-0',
+  moves: '1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0',
+};
+
 /** One game as PGN text: the seven tag roster, a blank line, the moves. */
-function pgnOf(game: FixtureGame): string {
+export function pgnOf(game: FixtureGame): string {
   const tags = [
     ['Event', game.event],
     ['Site', 'Lithuania'],
