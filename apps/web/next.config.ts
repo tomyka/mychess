@@ -69,6 +69,17 @@ const config: NextConfig = {
         source: '/games/opponents',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
+      // The engine (ADR 0011): each version has its own folder, so a file
+      // never changes under its address.
+      {
+        source: '/engine/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
     ]),
 };
 

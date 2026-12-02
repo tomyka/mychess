@@ -15,3 +15,5 @@ node_modules
 .agents/
 # Opening data files: large generated JSON.
 data/openings/
+# Stockfish.js, vendored unmodified (ADR 0011).
+apps/web/public/engine/

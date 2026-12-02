@@ -29,6 +29,16 @@ describe('the security headers on every page', () => {
         source: '/games/opponents',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
+      // The engine (ADR 0011): versioned folders, so cached for good.
+      {
+        source: '/engine/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
     ]);
   });
 });
