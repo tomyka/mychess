@@ -3,7 +3,6 @@ import type { GameToStore } from '@mychess/domain';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  hasSavedAnalysis,
   saveAnalysis,
   savedAnalysis,
   type AnalysisRecord,
@@ -32,6 +31,8 @@ const RECORD: AnalysisRecord = {
   parts: 4,
   evaluations: EVALUATIONS,
 };
+
+const SAVE = { record: RECORD, now: NOW, positionCount: 2 };
 
 const game = (n: number): GameToStore => ({
   game: n,
@@ -84,9 +85,7 @@ beforeEach(async () => {
 describe('game analyses repository (R-289, R-291)', () => {
   it("saves an analysis of the owner's game and reads it back", async () => {
     const id = await storedGame('p1');
-    expect(
-      await saveAnalysis(db, 'p1', id, { record: RECORD, now: NOW }),
-    ).toEqual({
+    expect(await saveAnalysis(db, 'p1', id, SAVE)).toEqual({
       ok: true,
       value: undefined,
     });
@@ -99,7 +98,7 @@ describe('game analyses repository (R-289, R-291)', () => {
   it("reads nothing for a game with no analysis, another player's game or a malformed id", async () => {
     const id = await storedGame('p1');
     expect(await savedAnalysis(db, 'p1', id)).toEqual({ kind: 'none' });
-    await saveAnalysis(db, 'p1', id, { record: RECORD, now: NOW });
+    await saveAnalysis(db, 'p1', id, SAVE);
     expect(await savedAnalysis(db, 'p2', id)).toEqual({ kind: 'none' });
     expect(await savedAnalysis(db, 'p1', 'not-a-uuid')).toEqual({
       kind: 'none',
@@ -108,9 +107,10 @@ describe('game analyses repository (R-289, R-291)', () => {
 
   it('refuses a second save of the same game and keeps the first', async () => {
     const id = await storedGame('p1');
-    await saveAnalysis(db, 'p1', id, { record: RECORD, now: NOW });
+    await saveAnalysis(db, 'p1', id, SAVE);
     expect(
       await saveAnalysis(db, 'p1', id, {
+        ...SAVE,
         record: { ...RECORD, nodes: 1 },
         now: LATER,
       }),
@@ -124,48 +124,59 @@ describe('game analyses repository (R-289, R-291)', () => {
   it("refuses to save for another player's game, a game not there or a malformed id", async () => {
     const id = await storedGame('p1');
     const missing = { ok: false, refusal: { reason: 'analysis.gameMissing' } };
-    expect(
-      await saveAnalysis(db, 'p2', id, { record: RECORD, now: NOW }),
-    ).toEqual(missing);
+    expect(await saveAnalysis(db, 'p2', id, SAVE)).toEqual(missing);
     expect(
       await saveAnalysis(db, 'p1', '0b9e7c1e-3f4a-4c5b-8d6e-7f8091a2b3c4', {
-        record: RECORD,
-        now: NOW,
+        ...SAVE,
       }),
     ).toEqual(missing);
-    expect(
-      await saveAnalysis(db, 'p1', 'nope', { record: RECORD, now: NOW }),
-    ).toEqual(missing);
+    expect(await saveAnalysis(db, 'p1', 'nope', SAVE)).toEqual(missing);
     expect(await analysisCount()).toBe(0);
   });
 
   it('saves one of two saves that race, and refuses the other', async () => {
     const id = await storedGame('p1');
     const answers = await Promise.all([
-      saveAnalysis(db, 'p1', id, { record: RECORD, now: NOW }),
-      saveAnalysis(db, 'p1', id, { record: RECORD, now: NOW }),
+      saveAnalysis(db, 'p1', id, SAVE),
+      saveAnalysis(db, 'p1', id, SAVE),
     ]);
     expect(answers.map((a) => a.ok).toSorted()).toEqual([false, true]);
     expect(await analysisCount()).toBe(1);
   });
 
-  it("tells whether the owner's game has an analysis, without reading it", async () => {
-    const id = await storedGame('p1');
-    expect(await hasSavedAnalysis(db, 'p1', id)).toBe(false);
-    await saveAnalysis(db, 'p1', id, { record: RECORD, now: NOW });
-    expect(await hasSavedAnalysis(db, 'p1', id)).toBe(true);
-    expect(await hasSavedAnalysis(db, 'p2', id)).toBe(false);
-    expect(await hasSavedAnalysis(db, 'p1', 'not-a-uuid')).toBe(false);
-  });
-
-  it('counts a row that no longer parses as an analysis there', async () => {
+  it('replaces a row that no longer parses, and keeps one that reads and fits (R-295)', async () => {
     const id = await storedGame('p1');
     await client.query(
       `insert into game_analyses (game_id, engine, nodes, parts, evaluations, created_at)
        values ($1, 'stockfish-19.0.1-lite', 400000, 4, '[{"score":{"kind":"cp"}}]', now())`,
       [id],
     );
-    expect(await hasSavedAnalysis(db, 'p1', id)).toBe(true);
+    expect(await saveAnalysis(db, 'p1', id, { ...SAVE, now: LATER })).toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(await savedAnalysis(db, 'p1', id)).toEqual({
+      kind: 'saved',
+      analysis: { ...RECORD, analysedAt: LATER },
+    });
+    expect(await saveAnalysis(db, 'p1', id, SAVE)).toEqual({
+      ok: false,
+      refusal: { reason: 'analysis.alreadyAnalysed' },
+    });
+    expect(await analysisCount()).toBe(1);
+  });
+
+  it('replaces a row that reads but does not fit a game of this many positions', async () => {
+    const id = await storedGame('p1');
+    await saveAnalysis(db, 'p1', id, SAVE);
+    expect(
+      await saveAnalysis(db, 'p1', id, {
+        ...SAVE,
+        positionCount: 3,
+        now: LATER,
+      }),
+    ).toEqual({ ok: true, value: undefined });
+    expect(await analysisCount()).toBe(1);
   });
 
   it('reads a row that no longer parses as unreadable', async () => {
@@ -180,7 +191,7 @@ describe('game analyses repository (R-289, R-291)', () => {
 
   it('goes with its game', async () => {
     const id = await storedGame('p1');
-    await saveAnalysis(db, 'p1', id, { record: RECORD, now: NOW });
+    await saveAnalysis(db, 'p1', id, SAVE);
     await db.delete(importedGames).where(eq(importedGames.id, id));
     expect(await analysisCount()).toBe(0);
   });
@@ -188,8 +199,8 @@ describe('game analyses repository (R-289, R-291)', () => {
   it("goes with the account, keeping another player's", async () => {
     const mine = await storedGame('p1');
     const theirs = await storedGame('p2', 2);
-    await saveAnalysis(db, 'p1', mine, { record: RECORD, now: NOW });
-    await saveAnalysis(db, 'p2', theirs, { record: RECORD, now: NOW });
+    await saveAnalysis(db, 'p1', mine, SAVE);
+    await saveAnalysis(db, 'p2', theirs, SAVE);
     await deleteAccount(db, 'p1');
     const { rows } = await client.query<{ game_id: string }>(
       'select game_id from game_analyses',

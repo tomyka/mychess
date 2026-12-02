@@ -29,14 +29,12 @@ const db = vi.hoisted(() => ({
   read: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   save: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   count: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-  has: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
 }));
 
 vi.mock('@mychess/db', () => ({
   savedAnalysis: db.read,
   saveAnalysis: db.save,
   countRateLimited: db.count,
-  hasSavedAnalysis: db.has,
 }));
 vi.mock('./db', () => ({ getDb: () => DB }));
 
@@ -73,10 +71,9 @@ const savedRow = (evaluations: readonly PositionEvaluation[]) => ({
 });
 
 beforeEach(() => {
-  db.read.mockReset();
+  db.read.mockReset().mockResolvedValue({ kind: 'none' });
   db.save.mockReset().mockResolvedValue({ ok: true, value: undefined });
   db.count.mockReset().mockResolvedValue({ ok: true, value: undefined });
-  db.has.mockReset().mockResolvedValue(false);
 });
 
 afterEach(() => {
@@ -201,6 +198,7 @@ describe('saveMyGameAnalysis (R-291)', () => {
         evaluations: EVALUATIONS,
       },
       now: NOW,
+      positionCount: GAME.positions.length,
     });
   });
 
@@ -278,16 +276,30 @@ describe('saveMyGameAnalysis (R-291)', () => {
   });
 
   it('refuses a game already analysed before it reads the body, saving nothing', async () => {
-    db.has.mockResolvedValue(true);
+    db.read.mockResolvedValue({
+      kind: 'saved',
+      analysis: { evaluations: EVALUATIONS },
+    });
     // An illegal line would be refused by the check: it never runs.
     const illegal = EVALUATIONS.map((e) => ({ ...e, best: ['a1a8'] }));
     expect(await submit(illegal)).toEqual({
       ok: false,
       refusal: { reason: 'analysis.alreadyAnalysed' },
     });
-    expect(db.has).toHaveBeenCalledExactlyOnceWith(DB, 'rokas', ID);
+    expect(db.read).toHaveBeenCalledExactlyOnceWith(DB, 'rokas', ID);
     expect(db.save).not.toHaveBeenCalled();
     expect(errors).toEqual([]);
+  });
+
+  it('saves over a saved analysis that does not read, telling the store how many positions fit (R-295)', async () => {
+    db.read.mockResolvedValue({ kind: 'unreadable' });
+    expect(await submit(EVALUATIONS)).toEqual({ ok: true, value: undefined });
+    expect(db.save).toHaveBeenCalledExactlyOnceWith(
+      DB,
+      'rokas',
+      ID,
+      expect.objectContaining({ positionCount: GAME.positions.length }),
+    );
   });
 
   it('refuses a best line that is illegal on the board, saving nothing', async () => {

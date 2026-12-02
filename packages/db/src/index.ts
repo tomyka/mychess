@@ -153,7 +153,6 @@ export {
   type StoredGame,
 } from './imported-games';
 export {
-  hasSavedAnalysis,
   saveAnalysis,
   savedAnalysis,
   type SavedAnalysisStoreRefusal,

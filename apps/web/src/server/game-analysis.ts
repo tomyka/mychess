@@ -19,7 +19,6 @@ import {
 } from '@mychess/chess';
 import {
   countRateLimited,
-  hasSavedAnalysis,
   saveAnalysis,
   savedAnalysis,
   type SavedAnalysisStoreRefusal,
@@ -152,19 +151,21 @@ function checkedSubmission(
 }
 
 /**
- * Saves a finished analysis of one of the account's games (R-291): refused
- * at once when the game has one already, else checked (checkedSubmission)
+ * Saves a finished analysis of one of the account's games (R-291, R-295):
+ * refused at once when the game has a usable one already (myGameAnalysis:
+ * a row that does not read or fit is replaced), else checked (checkedSubmission)
  * and stored once with the engine, the node budget and the parts it ran
  * at. The caller has counted the attempt (countAnalysisSave) and loaded
  * the game for the session account. The db's saveAnalysis checks only the
  * owner and a save that races, nothing of the evaluations: every caller of
- * it parses, checks and rate-limits first, as this and its action do.
+ * it parses, checks and rate-limits first, as this and its action do; it
+ * does decide, under the lock, whether the analysis already there is usable.
  */
 export async function saveMyGameAnalysis(
   account: Account,
   { game, evaluations, engine, now }: Submission,
 ): Promise<SaveGameAnalysisAnswer> {
-  if (await hasSavedAnalysis(getDb(), account.id, game.id))
+  if ((await myGameAnalysis(account, game)) !== null)
     return refuse('analysis.alreadyAnalysed');
   const checked = checkedSubmission(game, evaluations);
   if (!checked.ok) return loggedRefusal(checked.refusal);
@@ -176,5 +177,6 @@ export async function saveMyGameAnalysis(
       evaluations: checked.value,
     },
     now,
+    positionCount: game.positions.length,
   });
 }

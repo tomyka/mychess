@@ -5,6 +5,7 @@
  * a form (CLAUDE.md, Q26); a malformed id names nothing (isUuid).
  */
 import {
+  checkSavedAnalysisShape,
   ok,
   positionEvaluationsSchema,
   refuse,
@@ -86,37 +87,36 @@ export async function savedAnalysis(
     : { kind: 'unreadable' };
 }
 
-/**
- * Whether the player's game `gameId` has an analysis saved, readable or
- * not, without reading it: a save can be refused before its body is
- * checked. False for anyone else's game.
- */
-export async function hasSavedAnalysis(
-  db: Executor,
-  playerId: string,
-  gameId: string,
-): Promise<boolean> {
-  if (!isUuid(gameId)) return false;
-  const rows = await db
-    .select({ gameId: gameAnalyses.gameId })
-    .from(gameAnalyses)
-    .innerJoin(importedGames, eq(importedGames.id, gameAnalyses.gameId))
-    .where(ownGame(playerId, gameId))
-    .limit(1);
-  return rows.length > 0;
+/** Whether a stored row is an analysis of a game of `positionCount` positions. */
+function isUsable(row: unknown, positionCount: number): boolean {
+  const parsed = savedRowSchema.safeParse(row);
+  return (
+    parsed.success &&
+    checkSavedAnalysisShape(positionCount, parsed.data.evaluations).ok
+  );
 }
 
 /**
- * Saves the analysis of the player's game, once. The game's row is locked
- * first, so a delete of the game waits for it (or it finds no game), then
- * the insert does nothing when an analysis is already there: a second save,
- * racing or later, is refused and the first stays.
+ * Saves the analysis of the player's game, once (R-289, R-295). The game's
+ * row is locked first, so a delete of the game waits for it (or it finds no
+ * game) and two saves take turns. An analysis already there that reads and
+ * fits a game of `positionCount` positions stays and the save is refused; a
+ * row that does not read, or does not fit, is replaced: the page offers
+ * Analyse for it, so the save must be able to land.
  */
 export function saveAnalysis(
   db: Executor,
   playerId: string,
   gameId: string,
-  { record, now }: { readonly record: AnalysisRecord; readonly now: Date },
+  {
+    record,
+    now,
+    positionCount,
+  }: {
+    readonly record: AnalysisRecord;
+    readonly now: Date;
+    readonly positionCount: number;
+  },
 ): Promise<Result<undefined, SavedAnalysisStoreRefusal>> {
   if (!isUuid(gameId)) return Promise.resolve(refuse(GAME_MISSING));
   return db.transaction(
@@ -127,12 +127,24 @@ export function saveAnalysis(
         .where(ownGame(playerId, gameId))
         .for('update');
       if (owned.length === 0) return refuse(GAME_MISSING);
-      const inserted = await tx
+      const [existing] = await tx
+        .select({
+          engine: gameAnalyses.engine,
+          nodes: gameAnalyses.nodes,
+          parts: gameAnalyses.parts,
+          evaluations: gameAnalyses.evaluations,
+          analysedAt: gameAnalyses.createdAt,
+        })
+        .from(gameAnalyses)
+        .where(eq(gameAnalyses.gameId, gameId));
+      if (existing !== undefined && isUsable(existing, positionCount))
+        return refuse('analysis.alreadyAnalysed');
+      const row = { ...record, createdAt: now };
+      await tx
         .insert(gameAnalyses)
-        .values({ gameId, ...record, createdAt: now })
-        .onConflictDoNothing()
-        .returning({ gameId: gameAnalyses.gameId });
-      return inserted.length > 0 ? ok() : refuse('analysis.alreadyAnalysed');
+        .values({ gameId, ...row })
+        .onConflictDoUpdate({ target: gameAnalyses.gameId, set: row });
+      return ok();
     },
   );
 }

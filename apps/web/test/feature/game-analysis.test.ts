@@ -126,6 +126,32 @@ describe('saveGameAnalysisAction (R-289, R-291)', () => {
     expect(await savedRows()).toHaveLength(1);
   });
 
+  it('saves over a stored analysis that no longer reads, once, and keeps the new one (R-295)', async () => {
+    request.cookie = await onboarded(RUTA, 'Rūta');
+    const id = await storedGame(RUTA);
+    await sql.rows(
+      `insert into game_analyses (game_id, engine, nodes, parts, evaluations, created_at)
+       values ($1, 'stockfish-19.0.1-lite', 400000, 4, '[{"score":{"kind":"cp"}}]', now())`,
+      [id],
+    );
+    expect(await outcomeOf(saveGameAnalysisAction(id, ANALYSIS))).toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(await savedRows()).toEqual([
+      {
+        engine: 'stockfish-19.0.1-lite',
+        nodes: ENGINE_NODES_PER_POSITION,
+        parts: ENGINE_PARTS,
+        positions: 8,
+      },
+    ]);
+    expect(await outcomeOf(saveGameAnalysisAction(id, ANALYSIS))).toEqual({
+      ok: false,
+      refusal: { reason: 'analysis.alreadyAnalysed' },
+    });
+  });
+
   it('refuses an analysis that does not fit the game, saving nothing', async () => {
     request.cookie = await onboarded(RUTA, 'Rūta');
     const id = await storedGame(RUTA);

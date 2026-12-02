@@ -370,6 +370,7 @@ describe('exportAccount', () => {
         evaluations,
       },
       now: NOW,
+      positionCount: 1,
     });
     const data = await exportAccount(db, 'a1', NOW);
     expect(data?.games.map((g) => g.analysis)).toEqual([
