@@ -329,21 +329,27 @@ describe('importFromLichess', () => {
     });
   });
 
-  it('measures the limit against the window of a later press, 1000, not 200', async () => {
-    db.cursor.mockResolvedValue(new Date(5000));
-    const games = Array.from({ length: 999 }, (_, i) =>
-      game(`g${String(i).padStart(7, '0')}`, 6000 + i),
-    );
-    client.games.mockResolvedValue(found(games, 1));
-    expect(summaryOf(await importFromLichess(ACCOUNT, NOW))).toMatchObject({
-      fetched: 999,
-      atLimit: true,
-    });
-    client.games.mockResolvedValue(found(games.slice(0, 199), 1));
-    expect(summaryOf(await importFromLichess(ACCOUNT, NOW))).toMatchObject({
-      atLimit: false,
-    });
-  });
+  // The boundary needs 999 games, whose import takes seconds, longer with
+  // the gate's projects in parallel (R-211): it timed out at 5 s in CI.
+  it(
+    'measures the limit against the window of a later press, 1000, not 200',
+    { timeout: 60_000 },
+    async () => {
+      db.cursor.mockResolvedValue(new Date(5000));
+      const games = Array.from({ length: 999 }, (_, i) =>
+        game(`g${String(i).padStart(7, '0')}`, 6000 + i),
+      );
+      client.games.mockResolvedValue(found(games, 1));
+      expect(summaryOf(await importFromLichess(ACCOUNT, NOW))).toMatchObject({
+        fetched: 999,
+        atLimit: true,
+      });
+      client.games.mockResolvedValue(found(games.slice(0, 199), 1));
+      expect(summaryOf(await importFromLichess(ACCOUNT, NOW))).toMatchObject({
+        atLimit: false,
+      });
+    },
+  );
 
   it('lists the games left out by the game limit as limit reached', async () => {
     client.games.mockResolvedValue(

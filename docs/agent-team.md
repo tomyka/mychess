@@ -202,8 +202,11 @@ Three to five teammates at a time; each one costs tokens.
 - **The lead commits only on a check's exit code**, never through a pipe
   (`check | tail && git commit` hides a failure and the commit goes through,
   S5, e7d9de8). During the development phase (R-193) the check before a
-  commit is format, lint, strict typecheck, the tests of the changed
-  packages and the secret scan of the staged files (`git add` first, then
+  commit is the static gate (`node quality/gate.mjs check --static`:
+  format, lint, strict typecheck of every package, markers, dead code and
+  architecture; about 2.5 minutes, and the cheapest check that catches the
+  cross-package type, knip and unused-local breaks that kept `main` red in
+  #446), the tests of the changed packages and the secret scan of the staged files (`git add` first, then
   `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo
   --pre-commit --staged --no-banner --redact`, prefixed with
   `MSYS_NO_PATHCONV=1` in Git Bash, which otherwise rewrites `/repo` to a

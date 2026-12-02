@@ -233,10 +233,12 @@ jobs:
   # Playwright's --shard splits by test count, and the training journeys are
   # few but slow, so the desktop parts are cut by spec file instead: the
   # slowest file, then the next slowest three, then `rest`, every desktop
-  # test the first two leave (a new spec always runs). Each part's "E2E" step
-  # time is in the run; when one grows well past the others, move a file
-  # between DESKTOP_1 and DESKTOP_2. fail-fast is off, so one failing part
-  # does not cancel the others' results.
+  # test the first two leave (a new spec always runs). The phone tests are cut
+  # the same way in two: mobile-1 the @mobile tests of those four slow files,
+  # mobile-rest every other @mobile test (one part was 31 tests in 5.9 min,
+  # the critical path). Each part's "E2E" step time is in the run; when one
+  # grows well past the others, move a file between DESKTOP_1 and DESKTOP_2.
+  # fail-fast is off, so one failing part does not cancel the others' results.
   e2e:
     needs: image
     runs-on: ubuntu-24.04-arm
@@ -244,12 +246,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [desktop-1, desktop-2, desktop-rest, mobile]
+        part: [desktop-1, desktop-2, desktop-rest, mobile-1, mobile-rest]
     env:
       APP_IMAGE: mychess:${{ github.sha }}-arm64
       PROJECT: mychess-e2e-${{ github.run_id }}-${{ matrix.part }}
       IMAGE_SHA256: ${{ needs.image.outputs.sha256 }}
-      # Playwright --grep patterns over the spec file names (see above).
+      # Playwright --grep patterns over the spec file names (see above); the
+      # mobile parts use them too.
       DESKTOP_1: training-learn\.spec
       DESKTOP_2: (training-review|training-arrows|repertoires)\.spec
     steps:
@@ -304,7 +307,8 @@ jobs:
             desktop-1) selection=(--project=desktop-chromium "--grep=$DESKTOP_1") ;;
             desktop-2) selection=(--project=desktop-chromium "--grep=$DESKTOP_2") ;;
             desktop-rest) selection=(--project=desktop-chromium "--grep-invert=$DESKTOP_1|$DESKTOP_2") ;;
-            mobile) selection=(--project=pixel-7) ;;
+            mobile-1) selection=(--project=pixel-7 "--grep=$DESKTOP_1|$DESKTOP_2") ;;
+            mobile-rest) selection=(--project=pixel-7 "--grep-invert=$DESKTOP_1|$DESKTOP_2") ;;
             *) echo "::error::unknown part $PART"; exit 1 ;;
           esac
           pnpm exec playwright test --list "${selection[@]}" | tail -n 1

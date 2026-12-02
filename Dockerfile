@@ -54,11 +54,14 @@ COPY --from=build /repo/apps/web/public ./apps/web/public
 # The database's commands: each bundle finds ../migrations from its own file.
 COPY --from=build /repo/packages/db/dist ./db/dist
 COPY --from=build /repo/packages/db/migrations ./db/migrations
-# The one directory the server writes at run time: Next's prerender and data
-# cache. The standalone tree is root-owned, so without this mkdir fails with
-# EACCES for `node`. It lives in the container's own layer and starts empty on
-# every deploy, which is enough: the caches are rebuilt on demand.
-RUN mkdir -p apps/web/.next/cache && chown node:node apps/web/.next/cache
+# The directories the server writes at run time: Next's data cache
+# (.next/cache) and its route cache (.next/server/route-cache, where a
+# revalidated prerender such as /sw.js is kept). The standalone tree is
+# root-owned, so without this mkdir fails with EACCES for `node`. They live
+# in the container's own layer and start empty on every deploy, which is
+# enough: the caches are rebuilt on demand.
+RUN mkdir -p apps/web/.next/cache apps/web/.next/server/route-cache \
+  && chown node:node apps/web/.next/cache apps/web/.next/server/route-cache
 USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]

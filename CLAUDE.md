@@ -83,8 +83,8 @@ details.
   typecheck, suppression markers, tests with coverage thresholds, CRAP, dead
   code (knip) and architecture (dependency-cruiser). During the development
   phase CI runs it on every push and the Stop hook is off (R-193); before a
-  commit the lead runs format, lint, typecheck and the changed packages'
-  tests.
+  commit the lead runs the static gate (`node quality/gate.mjs check
+  --static`) and the changed packages' tests (#446).
 - CI/CD (`.github/workflows/ci.yml`, #310) runs on every push: the gate
   (static, test shards, merged coverage and CRAP; R-212), the one image
   built and scanned, and E2E against it (desktop every journey, Pixel 7 the

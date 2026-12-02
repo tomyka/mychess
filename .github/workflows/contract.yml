@@ -1,0 +1,44 @@
+# The contract tests with the real Lichess endpoints
+# (packages/integrations/src/*.contract.test.ts). The gate never runs them:
+# tests there do not call the network, so these skip unless MYCHESS_CONTRACT=1.
+# This runs them weekly (Mondays 05:17 UTC) and by hand, so a change on
+# Lichess's side shows up as a failed run, which GitHub mails to whoever last
+# edited this schedule (the owner). Only public endpoints are called and no
+# secret is used, so the broadcast API tests, which need a study:read token
+# (MYCHESS_LICHESS_TOKEN), skip here; run those by hand (see the test file).
+name: Lichess contract
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contract
+  cancel-in-progress: false
+
+jobs:
+  lichess:
+    # Not in forks: a fork's schedule would call Lichess for nobody.
+    if: github.repository == 'tomyka/mychess'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # Only the integrations package and what it depends on.
+      - run: pnpm install --frozen-lockfile --filter '@mychess/integrations...'
+      - name: The Lichess contract tests
+        env:
+          MYCHESS_CONTRACT: '1'
+        # vitest's file filter: only the *.contract.test.ts files run.
+        run: pnpm --filter @mychess/integrations test contract
