@@ -6,12 +6,16 @@ import { parseBestMove, parseInfo } from './uci';
 /** The vendored engine's folder (ADR 0011): versioned, served from this site. */
 const ENGINE_DIR = '/engine/stockfish-19.0.1';
 
-/** The engine files: the worker script, its licence and its source note. */
+/** The engine files: the worker script, its WebAssembly, its licence and its source note. */
 export const ENGINE_FILES = {
   worker: `${ENGINE_DIR}/stockfish-19-lite-single.js`,
+  wasm: `${ENGINE_DIR}/stockfish-19-lite-single.wasm`,
   licence: `${ENGINE_DIR}/Copying.txt`,
   source: `${ENGINE_DIR}/SOURCE.md`,
 } as const;
+
+/** The engine as a saved analysis names it (#473): this vendored build, lite. */
+export const ENGINE_ID = 'stockfish-19.0.1-lite';
 
 /** What the engine needs of a Web Worker. */
 export interface WorkerLike {

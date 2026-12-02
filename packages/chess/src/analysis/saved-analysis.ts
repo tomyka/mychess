@@ -9,8 +9,11 @@ import { terminalScore, type PositionEvaluation } from './game-analysis';
 import type { Score } from './score';
 import { uciLineToSan } from './uci-line';
 
-/** The longest best line kept per position, in moves (half-moves). */
-export const BEST_LINE_MAX = 40;
+/**
+ * The longest best line kept per position, in moves (half-moves): the page
+ * shows at most this many (#473).
+ */
+export const BEST_LINE_MAX = 6;
 
 /**
  * The longest game whose analysis is saved, in plies (R-292): it bounds the

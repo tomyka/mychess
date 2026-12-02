@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ENGINE_FILES } from './stockfish-engine';
+import { ENGINE_FILES, ENGINE_ID } from './stockfish-engine';
 
 // The vendored engine runs in every visitor's browser (ADR 0011): a file
 // changed or added there without its SOURCE.md note changing with it is a
@@ -56,8 +56,14 @@ describe('the vendored engine (ADR 0011)', () => {
     expect(sha256(WASM)).toBe(recorded.get(WASM));
   });
 
-  it('is the file the worker loads', () => {
+  it('is the files the worker loads', () => {
     expect(ENGINE_FILES.worker).toBe(`/engine/${VERSION_DIR}/${JS}`);
     expect(path.join(PUBLIC_DIR, ENGINE_FILES.worker)).toBe(engineFile(JS));
+    expect(ENGINE_FILES.wasm).toBe(`/engine/${VERSION_DIR}/${WASM}`);
+    expect(path.join(PUBLIC_DIR, ENGINE_FILES.wasm)).toBe(engineFile(WASM));
+  });
+
+  it('is the engine a saved analysis names: this version, lite (#473)', () => {
+    expect(ENGINE_ID).toBe(`${VERSION_DIR}-lite`);
   });
 });

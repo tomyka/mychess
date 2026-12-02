@@ -21,6 +21,13 @@
 
 **Running tests (docs/quality-gates.md):** chess `pnpm --filter @mychess/chess exec vitest run <file>`; db `pnpm --filter @mychess/db exec vitest run test/<name>` (Docker); web component and server tests from `apps/web`: `pnpm exec vitest run --config vitest.component.config.ts <file>`; web feature tests from `apps/web`: `pnpm exec vitest run --config vitest.feature.config.ts <file>` (Docker). Never `pnpm --filter @mychess/web exec vitest`.
 
+**Amendments during execution (2026-12-02; they override the task text below):**
+- `BEST_LINE_MAX` is 6, not 40 (the page shows at most 6 plies); every "40 moves" below reads 6.
+- Saved-analysis refusal reasons: `analysis.tooLong`, `analysis.wrongCount`, `analysis.scoreOutOfRange`, `analysis.bestTooLong`, `analysis.bestIllegal`, `analysis.notAsOnBoard` (chess), `analysis.alreadyAnalysed`, `analysis.gameMissing` (db); `wonNotCheckmate` and `bestMissing` no longer exist. R-292: games over 1,200 plies are not saved (`SAVED_ANALYSIS_MAX_PLIES`).
+- `saveAnalysis(db, playerId, gameId, { record, now })`.
+- R-293: the save action counts every attempt, 10 a minute per account, before parsing; over the limit it answers `rateLimited`.
+- Reading a saved analysis runs only the cheap checks (count, shapes, bounds), never the board replay.
+
 ---
 
 ## File structure

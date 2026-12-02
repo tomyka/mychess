@@ -176,9 +176,10 @@ describe('checkSavedAnalysis (R-291)', () => {
     });
   });
 
-  it(`keeps a best line to ${String(BEST_LINE_MAX)} legal moves`, () => {
-    expect(reasonOf(withAt(0, cp(0, shuffle(BEST_LINE_MAX))))).toBe('ok');
-    expect(reasonOf(withAt(0, cp(0, shuffle(BEST_LINE_MAX + 1))))).toEqual({
+  it('keeps a best line to 6 legal moves, what the page shows', () => {
+    expect(BEST_LINE_MAX).toBe(6);
+    expect(reasonOf(withAt(0, cp(0, shuffle(6))))).toBe('ok');
+    expect(reasonOf(withAt(0, cp(0, shuffle(7))))).toEqual({
       reason: 'analysis.bestTooLong',
       ply: 0,
     });

@@ -1,65 +1,44 @@
-import { gamePositions } from '@mychess/chess';
+import { gamePositions, type PositionEvaluation } from '@mychess/chess';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi, type Mock } from 'vitest';
-import type { Engine } from '../../engine/engine';
+import { describe, expect, it, vi } from 'vitest';
+import type { Engine, EngineEvaluation } from '../../engine/engine';
+import { analysedRun } from './analysis-run';
 import { useGameAnalysis } from './use-game-analysis';
 
+// Three positions: three parts of one position, each with its own engine.
 const FENS = gamePositions(['e4', 'e5']).map((p) => p.fen);
+const CP: EngineEvaluation = { score: { kind: 'cp', cp: 10 }, pv: ['g1f3'] };
 
-interface FakeEngine extends Engine {
-  readonly asked: string[];
-  readonly evaluate: Mock<Engine['evaluate']>;
-  readonly disposed: () => boolean;
-}
-
-function fakeEngine(): FakeEngine {
-  const asked: string[] = [];
-  let disposed = false;
-  return {
-    asked,
-    disposed: () => disposed,
-    evaluate: vi.fn<Engine['evaluate']>((fen) => {
-      asked.push(fen);
-      return Promise.resolve({
-        score: { kind: 'cp', cp: 10 } as const,
-        pv: ['g1f3'],
-      });
-    }),
-    dispose: () => {
-      disposed = true;
-    },
-  };
-}
-
-const CP = { score: { kind: 'cp', cp: 10 } as const, pv: ['g1f3'] };
-
-interface GatedEngine extends Engine {
+interface TestEngine extends Engine {
   readonly asked: string[];
   readonly disposed: () => boolean;
-  /** Answers the oldest unanswered question. */
+  /** Answers the oldest open question; `fail` rejects it. */
   readonly answer: () => void;
+  readonly fail: () => void;
 }
 
-/** Each evaluate waits for `answer`; dispose rejects what is open, as the real one. */
-function gatedEngine(): GatedEngine {
+/** Answers wait for `answer` (or come at once when `instant`); dispose rejects what is open. */
+function testEngine(instant = false): TestEngine {
   const asked: string[] = [];
-  const open: { resolve: () => void; reject: (reason: Error) => void }[] = [];
+  const open: {
+    resolve: (evaluation: EngineEvaluation) => void;
+    reject: (reason: Error) => void;
+  }[] = [];
   let disposed = false;
   return {
     asked,
     disposed: () => disposed,
     answer: () => {
-      open.shift()?.resolve();
+      open.shift()?.resolve(CP);
+    },
+    fail: () => {
+      open.shift()?.reject(new Error('engine failed'));
     },
     evaluate: (fen) => {
       asked.push(fen);
+      if (instant) return Promise.resolve(CP);
       return new Promise((resolve, reject) => {
-        open.push({
-          resolve: () => {
-            resolve(CP);
-          },
-          reject,
-        });
+        open.push({ resolve, reject });
       });
     },
     dispose: () => {
@@ -70,76 +49,70 @@ function gatedEngine(): GatedEngine {
   };
 }
 
+function opener(make: () => TestEngine = () => testEngine(true)): {
+  readonly open: () => Engine;
+  readonly opened: TestEngine[];
+} {
+  const opened: TestEngine[] = [];
+  return {
+    opened,
+    open: () => {
+      const engine = make();
+      opened.push(engine);
+      return engine;
+    },
+  };
+}
+
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
+const counted = (
+  evaluations: readonly (PositionEvaluation | undefined)[],
+): number => evaluations.filter((e) => e !== undefined).length;
 
 describe('useGameAnalysis', () => {
-  it('evaluates every position in order, ends done and releases the engine', async () => {
-    const engine = fakeEngine();
-    const { result } = renderHook(() => useGameAnalysis(FENS, () => engine));
+  it('evaluates every position, one engine per part, ends done and releases every engine', async () => {
+    const { open, opened } = opener();
+    const { result } = renderHook(() => useGameAnalysis(FENS, open));
     act(() => {
       result.current.start();
     });
     await waitFor(() => {
       expect(result.current.state.status).toBe('done');
     });
-    expect(engine.asked).toEqual(FENS);
-    expect(result.current.state.evaluations).toHaveLength(3);
-    expect(engine.disposed()).toBe(true);
+    expect(opened.map((e) => e.asked)).toEqual(FENS.map((fen) => [fen]));
+    expect(counted(result.current.state.evaluations)).toBe(FENS.length);
+    expect(opened.every((e) => e.disposed())).toBe(true);
   });
 
-  it('scores a finished game without the engine', async () => {
-    const mate = gamePositions(['f3', 'e5', 'g4', 'Qh4#']).map((p) => p.fen);
-    const engine = fakeEngine();
-    const { result } = renderHook(() => useGameAnalysis(mate, () => engine));
-    act(() => {
-      result.current.start();
-    });
-    await waitFor(() => {
-      expect(result.current.state.status).toBe('done');
-    });
-    expect(engine.asked).toHaveLength(4);
-    expect(result.current.state.evaluations[4]?.score).toEqual({
-      kind: 'won',
-      winner: 'black',
-    });
-  });
-
-  it('stops the engine on Stop', () => {
-    const engine = fakeEngine();
-    const { result } = renderHook(() => useGameAnalysis(FENS, () => engine));
+  it('stops every engine on Stop', () => {
+    const { open, opened } = opener(() => testEngine());
+    const { result } = renderHook(() => useGameAnalysis(FENS, open));
     act(() => {
       result.current.start();
       result.current.stop();
     });
     expect(result.current.state.status).toBe('stopped');
-    expect(engine.disposed()).toBe(true);
+    expect(opened).toHaveLength(3);
+    expect(opened.every((e) => e.disposed())).toBe(true);
   });
 
-  it('stops the engine when the page goes, and asks nothing more', async () => {
-    const engine = gatedEngine();
-    const { result, unmount } = renderHook(() =>
-      useGameAnalysis(FENS, () => engine),
-    );
+  it('stops every engine when the page goes, and asks nothing more', async () => {
+    const { open, opened } = opener(() => testEngine());
+    const { result, unmount } = renderHook(() => useGameAnalysis(FENS, open));
     act(() => {
       result.current.start();
-    });
-    await waitFor(() => {
-      expect(engine.asked).toHaveLength(1);
     });
     unmount();
     await flush();
-    expect(engine.disposed()).toBe(true);
-    expect(engine.asked).toHaveLength(1);
+    expect(opened.every((e) => e.disposed())).toBe(true);
+    expect(opened.flatMap((e) => e.asked)).toHaveLength(3);
   });
 
-  it('stays stopped when Stop rejects the search in flight', async () => {
-    const engine = gatedEngine();
-    const { result } = renderHook(() => useGameAnalysis(FENS, () => engine));
+  it('stays stopped when Stop rejects the searches in flight', async () => {
+    const { open } = opener(() => testEngine());
+    const { result } = renderHook(() => useGameAnalysis(FENS, open));
     act(() => {
       result.current.start();
-    });
-    await waitFor(() => {
-      expect(engine.asked).toHaveLength(1);
     });
     act(() => {
       result.current.stop();
@@ -149,59 +122,57 @@ describe('useGameAnalysis', () => {
       status: 'stopped',
       evaluations: [],
     });
-    expect(engine.asked).toHaveLength(1);
   });
 
-  it('continues after Stop without asking a position twice', async () => {
-    const first = gatedEngine();
-    const second = fakeEngine();
-    const engines = [first, second];
-    const { result } = renderHook(() =>
-      useGameAnalysis(FENS, () => engines.shift() ?? second),
-    );
+  it('continues after Stop from each part’s first missing ply, asking no position twice', async () => {
+    const first = opener(() => testEngine());
+    const second = opener();
+    let open = first.open;
+    const { result } = renderHook(() => useGameAnalysis(FENS, () => open()));
     act(() => {
       result.current.start();
     });
-    await waitFor(() => {
-      expect(first.asked).toHaveLength(1);
-    });
     act(() => {
-      first.answer();
+      first.opened[0]?.answer();
     });
     await waitFor(() => {
-      expect(result.current.state.evaluations).toHaveLength(1);
-    });
-    await waitFor(() => {
-      expect(first.asked).toHaveLength(2);
+      expect(counted(result.current.state.evaluations)).toBe(1);
     });
     act(() => {
       result.current.stop();
     });
     await act(flush);
-    expect(result.current.state.evaluations).toHaveLength(1);
+    open = second.open;
     act(() => {
       result.current.start();
     });
     await waitFor(() => {
       expect(result.current.state.status).toBe('done');
     });
-    expect(second.asked).toEqual(FENS.slice(1));
-    expect(result.current.state.evaluations).toHaveLength(FENS.length);
+    expect(second.opened.map((e) => e.asked)).toEqual([[FENS[1]], [FENS[2]]]);
+    expect(counted(result.current.state.evaluations)).toBe(FENS.length);
   });
 
-  it('fails keeping what is done when the engine fails', async () => {
-    const engine = fakeEngine();
-    engine.evaluate.mockResolvedValueOnce(CP);
-    engine.evaluate.mockRejectedValueOnce(new Error('engine failed'));
-    const { result } = renderHook(() => useGameAnalysis(FENS, () => engine));
+  it('fails keeping what is done when one engine fails, and stops the others', async () => {
+    const { open, opened } = opener(() => testEngine());
+    const { result } = renderHook(() => useGameAnalysis(FENS, open));
     act(() => {
       result.current.start();
+    });
+    act(() => {
+      opened[0]?.answer();
+    });
+    await waitFor(() => {
+      expect(counted(result.current.state.evaluations)).toBe(1);
+    });
+    act(() => {
+      opened[1]?.fail();
     });
     await waitFor(() => {
       expect(result.current.state.status).toBe('failed');
     });
-    expect(result.current.state.evaluations).toHaveLength(1);
-    expect(engine.disposed()).toBe(true);
+    expect(counted(result.current.state.evaluations)).toBe(1);
+    expect(opened.every((e) => e.disposed())).toBe(true);
   });
 
   it('says unsupported when no engine can start', () => {
@@ -214,5 +185,21 @@ describe('useGameAnalysis', () => {
       result.current.start();
     });
     expect(result.current.state.status).toBe('unsupported');
+  });
+
+  it('starts from a saved analysis without opening an engine (R-289)', () => {
+    const open = vi.fn<() => Engine>();
+    const saved = FENS.map(() => ({
+      score: { kind: 'cp', cp: 0 } as const,
+      best: ['g1f3'],
+    }));
+    const { result } = renderHook(() =>
+      useGameAnalysis(FENS, open, analysedRun(saved)),
+    );
+    expect(result.current.state).toEqual({
+      status: 'done',
+      evaluations: saved,
+    });
+    expect(open).not.toHaveBeenCalled();
   });
 });

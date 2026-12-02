@@ -1,91 +1,66 @@
 'use client';
 
-import {
-  ENGINE_NODES_PER_POSITION,
-  terminalScore,
-  type PositionEvaluation,
-} from '@mychess/chess';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import type { Engine } from '../../engine/engine';
+import { runParts, type PartsRun } from '../../engine/engine-pool';
 import { IDLE, runReducer, type RunState } from './analysis-run';
 
-async function evaluatePosition(
-  engine: Engine,
-  fen: string,
-): Promise<PositionEvaluation> {
-  const over = terminalScore(fen);
-  if (over !== null) return { score: over, best: [] };
-  const { score, pv } = await engine.evaluate(fen, ENGINE_NODES_PER_POSITION);
-  return { score, best: pv };
-}
-
-/** The engine, or null where this browser cannot start one. */
-function openEngine(open: () => Engine): Engine | null {
-  try {
-    return open();
-  } catch {
-    return null; // no WebAssembly or Worker: the panel says so (unsupported)
-  }
-}
-
 /**
- * Runs the game's positions through an engine from where it stopped
- * (R-286). `open` makes the engine; the real one is `openStockfish`. A
- * position the game ends in is scored without it. One game per mount: the
+ * Runs the game's positions through engines side by side (R-286, R-290),
+ * each part from its first position not evaluated yet. `open` makes one
+ * engine; the real one is `openStockfish`. `initial` is where the run
+ * starts: a saved analysis starts done (R-289). One game per mount: the
  * page remounts per game id, so `fens` does not change under a run.
  */
 export function useGameAnalysis(
   fens: readonly string[],
   open: () => Engine,
+  initial: RunState = IDLE,
 ): { state: RunState; start: () => void; stop: () => void } {
-  const [state, dispatch] = useReducer(runReducer, IDLE);
-  const engine = useRef<Engine | null>(null);
-  const evaluated = useRef(0);
-  evaluated.current = state.evaluations.length;
-
-  const walk = useCallback(
-    async (current: Engine, from: number): Promise<void> => {
-      try {
-        for (const [offset, fen] of fens.slice(from).entries()) {
-          const evaluation = await evaluatePosition(current, fen);
-          if (engine.current !== current) return; // stopped or left
-          dispatch({ type: 'evaluated', ply: from + offset, evaluation });
-        }
-        dispatch({ type: 'finished' });
-      } catch {
-        // A failed engine is a state the panel shows (Try again).
-        if (engine.current === current) dispatch({ type: 'fail' });
-      } finally {
-        if (engine.current === current) engine.current = null;
-        current.dispose(); // idempotent: Stop may have disposed it already
-      }
-    },
-    [fens],
-  );
+  const [state, dispatch] = useReducer(runReducer, initial);
+  const current = useRef<PartsRun | null>(null);
+  const evaluations = useRef(state.evaluations);
+  evaluations.current = state.evaluations;
 
   const stop = useCallback(() => {
-    const current = engine.current;
-    engine.current = null;
-    current?.dispose();
+    const run = current.current;
+    current.current = null;
+    run?.stop();
     dispatch({ type: 'stop' });
   }, []);
 
   const start = useCallback(() => {
-    if (engine.current !== null) stop();
-    const current = openEngine(open);
-    if (current === null) {
-      dispatch({ type: 'unsupported' });
+    if (current.current !== null) stop();
+    const known = evaluations.current;
+    let run: PartsRun;
+    try {
+      run = runParts({
+        fens,
+        open,
+        evaluated: (ply) => known[ply] !== undefined,
+        onEvaluation: (ply, evaluation) => {
+          dispatch({ type: 'evaluated', ply, evaluation });
+        },
+      });
+    } catch {
+      dispatch({ type: 'unsupported' }); // no WebAssembly or Worker: the panel says so
       return;
     }
-    engine.current = current;
+    current.current = run;
     dispatch({ type: 'start' });
-    void walk(current, evaluated.current);
-  }, [open, walk, stop]);
+    // Only the run still current may end the state: a stopped one's end is old news.
+    const settle = (action: 'finished' | 'fail') => () => {
+      if (current.current !== run) return;
+      current.current = null;
+      dispatch({ type: action });
+    };
+    void run.done.then(settle('finished'), settle('fail'));
+  }, [fens, open, stop]);
 
   useEffect(
     () => () => {
-      engine.current?.dispose();
-      engine.current = null;
+      current.current?.stop();
+      current.current = null;
     },
     [],
   );
