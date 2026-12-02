@@ -240,7 +240,7 @@ The first point where an Imported game leaves a Repertoire. Two kinds:
 _Avoid_: Error, blunder, out-of-book (unqualified)
 
 **Game analysis**:
-Stockfish's evaluation of every move of an Imported game or a Broadcast game, run in the Player's browser on demand: an evaluation per move, Inaccuracy/Mistake/Blunder labels with the better move, and an accuracy per side (R-286, R-287). A complete Game analysis of an Imported game is saved with the game (a **Saved analysis**, R-289, R-291); one of a Broadcast game is not. Not seen by a Coach. Its labels are about engine evaluation, not the Repertoire: a Blunder is not a Deviation, and a Deviation is not a Blunder.
+Stockfish's evaluation of every move of an Imported game or a Broadcast game, run in the Player's browser on demand: an evaluation per move, Inaccuracy/Mistake/Blunder labels with the better move, and an accuracy per side (R-286, R-287). A complete Game analysis of an Imported game is saved with the game (a **Saved analysis**, R-289, R-291); one of a Broadcast game is not. Not seen by a Coach today (not decided, R-289). Its labels are about engine evaluation, not the Repertoire: a Blunder is not a Deviation, and a Deviation is not a Blunder.
 _Avoid_: Review (that is FSRS training), computer analysis
 
 **Broadcast game**:
