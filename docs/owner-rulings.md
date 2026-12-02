@@ -322,6 +322,7 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-286** (#469, 2026-12-02): A Player can have one of their Imported games, or a game found on the Opponents page (opened on an in-app board), analysed by Stockfish move by move: an evaluation per move and a graph, Inaccuracy/Mistake/Blunder labels with the better move, and an accuracy per side. Analysis starts when the Player presses Analyse, runs in the Player's browser, is computed again on every visit and is never stored or sent to the server, so no Coach sees it. Reverses ADR 0001's "Stockfish left behind" (ADR 0011).
 - **R-287** (#469, 2026-12-02): Game analysis follows Lichess's conventions: evaluations from White's side; labels and accuracy exactly as lila computes them (winning-chance drop of 0.1, 0.2, 0.3 for Inaccuracy, Mistake, Blunder, with lila's mate cases; lila's accuracy formula).
 - **R-288** (#469, 2026-12-02): Game analysis uses a balanced budget, about depth 16-18: a fixed number of nodes per position, chosen so a 40-move game takes 30-60 s on a recent laptop and 1-2 min on a mid-range phone. There is no depth setting in the UI.
+- **R-289** (#473, 2026-12-02): The finished analysis of an Imported game is saved with the game, so reopening it shows the analysis at once. Amends R-286's "computed again on every visit and never stored or sent to the server" for Imported games; whether a Coach sees a saved analysis, and whether Deviation uses it, are separate decisions not yet made.
 
 ## Open questions
 
