@@ -3,6 +3,7 @@ import type { GameToStore } from '@mychess/domain';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  hasSavedAnalysis,
   saveAnalysis,
   savedAnalysis,
   type AnalysisRecord,
@@ -146,6 +147,25 @@ describe('game analyses repository (R-289, R-291)', () => {
     ]);
     expect(answers.map((a) => a.ok).toSorted()).toEqual([false, true]);
     expect(await analysisCount()).toBe(1);
+  });
+
+  it("tells whether the owner's game has an analysis, without reading it", async () => {
+    const id = await storedGame('p1');
+    expect(await hasSavedAnalysis(db, 'p1', id)).toBe(false);
+    await saveAnalysis(db, 'p1', id, { record: RECORD, now: NOW });
+    expect(await hasSavedAnalysis(db, 'p1', id)).toBe(true);
+    expect(await hasSavedAnalysis(db, 'p2', id)).toBe(false);
+    expect(await hasSavedAnalysis(db, 'p1', 'not-a-uuid')).toBe(false);
+  });
+
+  it('counts a row that no longer parses as an analysis there', async () => {
+    const id = await storedGame('p1');
+    await client.query(
+      `insert into game_analyses (game_id, engine, nodes, parts, evaluations, created_at)
+       values ($1, 'stockfish-19.0.1-lite', 400000, 4, '[{"score":{"kind":"cp"}}]', now())`,
+      [id],
+    );
+    expect(await hasSavedAnalysis(db, 'p1', id)).toBe(true);
   });
 
   it('reads a row that no longer parses as unreadable', async () => {

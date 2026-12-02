@@ -38,8 +38,8 @@ export type SavedAnalysisRead =
   | { readonly kind: 'saved'; readonly analysis: SavedAnalysis }
   | { readonly kind: 'unreadable' };
 
-/** Why an analysis is not saved: a message-catalogue key. */
-export interface AnalysisSaveRefusal {
+/** Why the store does not save an analysis: a message-catalogue key. */
+export interface SavedAnalysisStoreRefusal {
   readonly reason: 'analysis.alreadyAnalysed' | 'analysis.gameMissing';
 }
 
@@ -87,6 +87,26 @@ export async function savedAnalysis(
 }
 
 /**
+ * Whether the player's game `gameId` has an analysis saved, readable or
+ * not, without reading it: a save can be refused before its body is
+ * checked. False for anyone else's game.
+ */
+export async function hasSavedAnalysis(
+  db: Executor,
+  playerId: string,
+  gameId: string,
+): Promise<boolean> {
+  if (!isUuid(gameId)) return false;
+  const rows = await db
+    .select({ gameId: gameAnalyses.gameId })
+    .from(gameAnalyses)
+    .innerJoin(importedGames, eq(importedGames.id, gameAnalyses.gameId))
+    .where(ownGame(playerId, gameId))
+    .limit(1);
+  return rows.length > 0;
+}
+
+/**
  * Saves the analysis of the player's game, once. The game's row is locked
  * first, so a delete of the game waits for it (or it finds no game), then
  * the insert does nothing when an analysis is already there: a second save,
@@ -97,10 +117,10 @@ export function saveAnalysis(
   playerId: string,
   gameId: string,
   { record, now }: { readonly record: AnalysisRecord; readonly now: Date },
-): Promise<Result<undefined, AnalysisSaveRefusal>> {
+): Promise<Result<undefined, SavedAnalysisStoreRefusal>> {
   if (!isUuid(gameId)) return Promise.resolve(refuse(GAME_MISSING));
   return db.transaction(
-    async (tx): Promise<Result<undefined, AnalysisSaveRefusal>> => {
+    async (tx): Promise<Result<undefined, SavedAnalysisStoreRefusal>> => {
       const owned = await tx
         .select({ id: importedGames.id })
         .from(importedGames)

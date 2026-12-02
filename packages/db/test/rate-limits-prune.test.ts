@@ -1,7 +1,10 @@
 import {
+  ANALYSIS_SAVE_RATE_LIMIT,
   FIDE_SEARCH_RATE_LIMIT,
+  GAMES_ADD_RATE_LIMIT,
   IMPORT_PREVIEW_RATE_LIMIT,
   IMPORT_RATE_LIMIT,
+  LICHESS_IMPORT_RATE_LIMIT,
   MAGIC_LINK_EMAIL_RATE_LIMIT,
   MAGIC_LINK_RATE_LIMIT,
   TRAINING_RATE_LIMIT,
@@ -77,6 +80,15 @@ describe('the retention of each table', () => {
     );
     expect(REQUEST_COUNTER_RETENTION_MS).toBeGreaterThanOrEqual(
       FIDE_SEARCH_RATE_LIMIT.windowMs,
+    );
+    expect(REQUEST_COUNTER_RETENTION_MS).toBeGreaterThanOrEqual(
+      GAMES_ADD_RATE_LIMIT.windowMs,
+    );
+    expect(REQUEST_COUNTER_RETENTION_MS).toBeGreaterThanOrEqual(
+      LICHESS_IMPORT_RATE_LIMIT.windowMs,
+    );
+    expect(REQUEST_COUNTER_RETENTION_MS).toBeGreaterThanOrEqual(
+      ANALYSIS_SAVE_RATE_LIMIT.windowMs,
     );
   });
 

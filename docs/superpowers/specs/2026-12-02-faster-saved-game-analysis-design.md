@@ -108,7 +108,7 @@ run to run, needs COOP/COEP headers and a second engine path).
 - **Rate limit (R-293):** at most 10 save attempts a minute per account,
   counted before the body is checked, with the existing rate-limit rule
   (`packages/domain/src/rate-limit.ts`) and store; over the limit the
-  action answers `rateLimited` and the viewer skips silently. A refused
+  action answers `analysis.tooManySaves` and the viewer skips silently. A refused
   save costs up to ~2 s of checking (R-292 cap), so attempts, not only
   saves, are counted.
 

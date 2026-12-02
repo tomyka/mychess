@@ -1,13 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { deleteGameAction, flipGameSideAction } from './actions';
+import {
+  deleteGameAction,
+  flipGameSideAction,
+  saveGameAnalysisAction,
+} from './actions';
 
 const ACCOUNT = { id: 'rokas', displayName: 'Rokas' };
 const ID = '0b6c8f2e-8f3a-4f0e-9a52-6c1f3d2b7a10';
+const GAME = { id: ID, positions: [] };
+const EVALUATIONS = [{ score: { kind: 'cp', cp: 0 }, best: [] }];
 
 const server = vi.hoisted(() => ({
   account: vi.fn<() => Promise<unknown>>(),
   flip: vi.fn<(account: unknown, id: string) => Promise<boolean>>(),
   remove: vi.fn<(account: unknown, id: string) => Promise<boolean>>(),
+  myGame: vi.fn<(account: unknown, id: string) => Promise<unknown>>(),
+  count: vi.fn<(account: unknown, now: Date) => Promise<unknown>>(),
+  saveAnalysis:
+    vi.fn<(account: unknown, submission: unknown) => Promise<unknown>>(),
   notFound: vi.fn<() => never>(),
   redirect: vi.fn<(to: string) => void>(),
 }));
@@ -17,7 +27,12 @@ vi.mock('../../../server/session', () => ({
 }));
 vi.mock('../../../server/imported-games', () => ({
   flipGameSide: server.flip,
+  myGame: server.myGame,
   removeGame: server.remove,
+}));
+vi.mock('../../../server/game-analysis', () => ({
+  countAnalysisSave: server.count,
+  saveMyGameAnalysis: server.saveAnalysis,
 }));
 vi.mock('next/navigation', () => ({
   notFound: server.notFound,
@@ -28,6 +43,11 @@ beforeEach(() => {
   server.account.mockReset().mockResolvedValue(ACCOUNT);
   server.flip.mockReset().mockResolvedValue(true);
   server.remove.mockReset().mockResolvedValue(true);
+  server.myGame.mockReset().mockResolvedValue(GAME);
+  server.count.mockReset().mockResolvedValue({ ok: true, value: undefined });
+  server.saveAnalysis
+    .mockReset()
+    .mockResolvedValue({ ok: true, value: undefined });
   server.redirect.mockReset();
   server.notFound.mockReset().mockImplementation(() => {
     throw new Error('NEXT_NOT_FOUND');
@@ -81,5 +101,74 @@ describe('deleteGameAction', () => {
     server.account.mockRejectedValue(new Error('redirect to sign-in'));
     await expect(deleteGameAction(ID)).rejects.toThrow('redirect');
     expect(server.remove).not.toHaveBeenCalled();
+  });
+});
+
+describe('saveGameAnalysisAction (R-289, R-291, R-293)', () => {
+  it("counts the attempt, then hands the body, the session account's game and the server's engine to the use case", async () => {
+    expect(await saveGameAnalysisAction(ID, EVALUATIONS)).toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(server.count).toHaveBeenCalledOnce();
+    const [counted, at] = server.count.mock.calls[0] ?? [];
+    expect(counted).toBe(ACCOUNT);
+    expect(at).toBeInstanceOf(Date);
+    expect(server.myGame).toHaveBeenCalledExactlyOnceWith(ACCOUNT, ID);
+    expect(server.saveAnalysis).toHaveBeenCalledExactlyOnceWith(ACCOUNT, {
+      game: GAME,
+      evaluations: EVALUATIONS,
+      engine: 'stockfish-19.0.1-lite',
+      now: at,
+    });
+  });
+
+  it('over the limit answers tooManySaves without loading the game or reading the body', async () => {
+    server.count.mockResolvedValue({
+      ok: false,
+      refusal: { reason: 'analysis.tooManySaves', limit: 10 },
+    });
+    expect(await saveGameAnalysisAction(ID, EVALUATIONS)).toEqual({
+      ok: false,
+      refusal: { reason: 'analysis.tooManySaves', limit: 10 },
+    });
+    expect(server.myGame).not.toHaveBeenCalled();
+    expect(server.saveAnalysis).not.toHaveBeenCalled();
+  });
+
+  it('counts an attempt with an id that is not a uuid', async () => {
+    await expect(saveGameAnalysisAction('nope', EVALUATIONS)).rejects.toThrow(
+      'NEXT_NOT_FOUND',
+    );
+    expect(server.count).toHaveBeenCalledOnce();
+    expect(server.myGame).not.toHaveBeenCalled();
+  });
+
+  it("answers the use case's refusal", async () => {
+    server.saveAnalysis.mockResolvedValue({
+      ok: false,
+      refusal: { reason: 'analysis.alreadyAnalysed' },
+    });
+    expect(await saveGameAnalysisAction(ID, EVALUATIONS)).toEqual({
+      ok: false,
+      refusal: { reason: 'analysis.alreadyAnalysed' },
+    });
+  });
+
+  it('is a 404 for a game that is not the players, saving nothing', async () => {
+    server.myGame.mockResolvedValue(null);
+    await expect(saveGameAnalysisAction(ID, EVALUATIONS)).rejects.toThrow(
+      'NEXT_NOT_FOUND',
+    );
+    expect(server.saveAnalysis).not.toHaveBeenCalled();
+  });
+
+  it('does nothing for a signed-out request, not even count it', async () => {
+    server.account.mockRejectedValue(new Error('redirect to sign-in'));
+    await expect(saveGameAnalysisAction(ID, EVALUATIONS)).rejects.toThrow(
+      'redirect',
+    );
+    expect(server.count).not.toHaveBeenCalled();
+    expect(server.myGame).not.toHaveBeenCalled();
   });
 });

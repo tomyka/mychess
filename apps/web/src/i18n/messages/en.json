@@ -436,6 +436,18 @@
     "tooLong": "This game is too long to store.",
     "customStart": "This game starts from a custom position, which is not supported."
   },
+  "analysis": {
+    "malformed": "The analysis could not be read.",
+    "tooManySaves": "Too many attempts to save an analysis in a minute. Try again shortly.",
+    "tooLong": "This game is too long for its analysis to be saved.",
+    "wrongCount": "The analysis does not match the game's moves.",
+    "scoreOutOfRange": "An evaluation in the analysis is out of range.",
+    "bestTooLong": "A best line in the analysis is too long.",
+    "bestIllegal": "A best line in the analysis has an illegal move.",
+    "notAsOnBoard": "The analysis does not match a position on the board.",
+    "alreadyAnalysed": "This game's analysis is already saved.",
+    "gameMissing": "This game is not there any more."
+  },
   "personalNote": {
     "tooLong": "The note is too long: at most 2,000 characters."
   },

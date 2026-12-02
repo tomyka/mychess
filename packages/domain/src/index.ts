@@ -259,6 +259,8 @@ export {
   type PlayerOutcome,
 } from './game-fields';
 export {
+  ANALYSIS_SAVE_RATE_LIMIT,
+  analysisSaveRateKey,
   FIDE_SEARCH_RATE_LIMIT,
   GAMES_ADD_RATE_LIMIT,
   gamesAddRateKey,

@@ -169,6 +169,21 @@ export const TRAINING_RESULTS_RATE_LIMIT = {
 export const trainingResultsKey = (accountId: string): string =>
   `training-results:${accountId}`;
 
+/**
+ * Game analysis saves an account may attempt a minute, saved or refused
+ * (#473, R-293): counted before the body is read, so it bounds the
+ * server's check of submitted analyses.
+ */
+export const ANALYSIS_SAVE_RATE_LIMIT = {
+  windowMs: 60_000,
+  max: 10,
+  reason: 'analysis.tooManySaves',
+} as const satisfies RateRule;
+
+/** The one counter of an account's analysis saves (R-293). */
+export const analysisSaveRateKey = (accountId: string): string =>
+  `analysis-save:${accountId}`;
+
 /** FIDE ID searches an account may start a minute (#316, spec decision 6). */
 export const FIDE_SEARCH_RATE_LIMIT = {
   windowMs: 60_000,

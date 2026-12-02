@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ANALYSIS_SAVE_RATE_LIMIT,
   FIDE_SEARCH_RATE_LIMIT,
   GAMES_ADD_RATE_LIMIT,
   IMPORT_PREVIEW_RATE_LIMIT,
@@ -9,6 +10,7 @@ import {
   MAGIC_LINK_RATE_LIMIT,
   TRAINING_RATE_LIMIT,
   TRAINING_RESULTS_RATE_LIMIT,
+  analysisSaveRateKey,
   countRequest,
   fideSearchRateKey,
   gamesAddRateKey,
@@ -283,5 +285,21 @@ describe('FIDE_SEARCH_RATE_LIMIT (#316, spec decision 6)', () => {
   it('counts each account under its own key', () => {
     expect(fideSearchRateKey('a')).toBe('fide-search:a');
     expect(fideSearchRateKey('b')).not.toBe(fideSearchRateKey('a'));
+  });
+});
+
+describe('ANALYSIS_SAVE_RATE_LIMIT (#473, R-293)', () => {
+  it('allows 10 analysis saves a minute per account', () => {
+    expect(ANALYSIS_SAVE_RATE_LIMIT).toEqual({
+      windowMs: 60_000,
+      max: 10,
+      reason: 'analysis.tooManySaves',
+    });
+  });
+
+  it('counts each account under its own key, apart from other limits', () => {
+    expect(analysisSaveRateKey('a')).toBe('analysis-save:a');
+    expect(analysisSaveRateKey('b')).not.toBe(analysisSaveRateKey('a'));
+    expect(analysisSaveRateKey('a')).not.toBe(gamesAddRateKey('a'));
   });
 });

@@ -38,13 +38,21 @@ const scoreSchema = z.discriminatedUnion('kind', [
   }),
 ]) satisfies z.ZodType<Score>;
 
+/** The longest move in UCI notation: a promotion such as `e7e8q`. */
+const UCI_MOVE_MAX = 5;
+
 const positionEvaluationSchema = z.strictObject({
   score: scoreSchema,
-  best: z.array(z.string()),
+  best: z.array(z.string().max(UCI_MOVE_MAX)).max(BEST_LINE_MAX),
 }) satisfies z.ZodType<PositionEvaluation>;
 
-/** A game's evaluations by ply, as a request or a stored row carries them. */
-export const positionEvaluationsSchema = z.array(positionEvaluationSchema);
+/**
+ * A game's evaluations by ply, as a request or a stored row carries them:
+ * bounded, so a parse never holds more than a game at the cap could need.
+ */
+export const positionEvaluationsSchema = z
+  .array(positionEvaluationSchema)
+  .max(SAVED_ANALYSIS_MAX_PLIES + 1);
 
 type Reason =
   | 'analysis.tooLong'
@@ -55,7 +63,7 @@ type Reason =
   | 'analysis.notAsOnBoard';
 
 /** Why an analysis is not saved: a catalogue key, and the ply it is about. */
-export interface SavedAnalysisRefusal {
+export interface SavedAnalysisCheckRefusal {
   readonly reason: Reason;
   /** The first ply refused; absent when the game or the count is wrong. */
   readonly ply?: number;
@@ -114,7 +122,7 @@ function boardRefusal(
 function firstRefusal(
   evaluations: readonly PositionEvaluation[],
   check: (evaluation: PositionEvaluation, ply: number) => Reason | null,
-): SavedAnalysisRefusal | null {
+): SavedAnalysisCheckRefusal | null {
   for (const [ply, evaluation] of evaluations.entries()) {
     const reason = check(evaluation, ply);
     if (reason !== null) return { reason, ply };
@@ -123,25 +131,53 @@ function firstRefusal(
 }
 
 /**
+ * Whether `evaluationCount` evaluations can be an analysis of a game of
+ * `positionCount` positions: a game of at most SAVED_ANALYSIS_MAX_PLIES
+ * plies (checked first), exactly one evaluation per position. It needs
+ * only the counts, so a server can apply it before it parses a body.
+ */
+export function checkSavedAnalysisCount(
+  positionCount: number,
+  evaluationCount: number,
+): Result<undefined, SavedAnalysisCheckRefusal> {
+  if (positionCount - 1 > SAVED_ANALYSIS_MAX_PLIES)
+    return refuse('analysis.tooLong');
+  if (positionCount === 0 || evaluationCount !== positionCount)
+    return refuse('analysis.wrongCount');
+  return ok();
+}
+
+/**
+ * The checks of an analysis that need no board, for a game of
+ * `positionCount` positions: the counts (checkSavedAnalysisCount), then
+ * every score within bounds and every line no longer than BEST_LINE_MAX.
+ * Cheap enough for every read of a saved analysis.
+ */
+export function checkSavedAnalysisShape(
+  positionCount: number,
+  evaluations: readonly PositionEvaluation[],
+): Result<readonly PositionEvaluation[], SavedAnalysisCheckRefusal> {
+  const counted = checkSavedAnalysisCount(positionCount, evaluations.length);
+  if (!counted.ok) return counted;
+  const refusal = firstRefusal(evaluations, shapeRefusal);
+  return refusal === null ? ok(evaluations) : { ok: false, refusal };
+}
+
+/**
  * Whether `evaluations` is a well-formed analysis of the game whose
- * positions are `fens` (the start first): a game of at most
- * SAVED_ANALYSIS_MAX_PLIES plies, exactly one evaluation per position, each
- * score within bounds and as the board has it, each best line legal. The
- * cheap checks run over the whole game before any position is read, so a
- * payload the server refuses costs it little.
+ * positions are `fens` (the start first): its shape
+ * (checkSavedAnalysisShape), then each score as the board has it and each
+ * best line legal. The cheap checks run over the whole game before any
+ * position is read, so a payload the server refuses costs it little.
  */
 export function checkSavedAnalysis(
   fens: readonly string[],
   evaluations: readonly PositionEvaluation[],
-): Result<readonly PositionEvaluation[], SavedAnalysisRefusal> {
-  if (fens.length - 1 > SAVED_ANALYSIS_MAX_PLIES)
-    return refuse('analysis.tooLong');
-  if (fens.length === 0 || evaluations.length !== fens.length)
-    return refuse('analysis.wrongCount');
-  const refusal =
-    firstRefusal(evaluations, shapeRefusal) ??
-    firstRefusal(evaluations, (evaluation, ply) =>
-      boardRefusal(fens[ply], evaluation),
-    );
+): Result<readonly PositionEvaluation[], SavedAnalysisCheckRefusal> {
+  const shaped = checkSavedAnalysisShape(fens.length, evaluations);
+  if (!shaped.ok) return shaped;
+  const refusal = firstRefusal(evaluations, (evaluation, ply) =>
+    boardRefusal(fens[ply], evaluation),
+  );
   return refusal === null ? ok(evaluations) : { ok: false, refusal };
 }

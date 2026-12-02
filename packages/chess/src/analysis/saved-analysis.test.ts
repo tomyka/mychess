@@ -4,6 +4,8 @@ import type { PositionEvaluation } from './game-analysis';
 import {
   BEST_LINE_MAX,
   checkSavedAnalysis,
+  checkSavedAnalysisCount,
+  checkSavedAnalysisShape,
   positionEvaluationsSchema,
   SAVED_ANALYSIS_MAX_PLIES,
 } from './saved-analysis';
@@ -215,9 +217,94 @@ describe('checkSavedAnalysis (R-291)', () => {
   });
 });
 
+describe('checkSavedAnalysisCount (R-292)', () => {
+  const reason = (positions: number, evaluations: number): unknown => {
+    const result = checkSavedAnalysisCount(positions, evaluations);
+    return result.ok ? 'ok' : result.refusal;
+  };
+
+  it('takes one evaluation per position of a game within the cap', () => {
+    expect(reason(8, 8)).toBe('ok');
+    expect(
+      reason(SAVED_ANALYSIS_MAX_PLIES + 1, SAVED_ANALYSIS_MAX_PLIES + 1),
+    ).toBe('ok');
+  });
+
+  it('refuses a game over the cap before it compares the count', () => {
+    expect(reason(SAVED_ANALYSIS_MAX_PLIES + 2, 3)).toEqual({
+      reason: 'analysis.tooLong',
+    });
+  });
+
+  it('refuses another count than the positions, and a game of none', () => {
+    expect(reason(8, 7)).toEqual({ reason: 'analysis.wrongCount' });
+    expect(reason(8, 9)).toEqual({ reason: 'analysis.wrongCount' });
+    expect(reason(0, 0)).toEqual({ reason: 'analysis.wrongCount' });
+  });
+});
+
+describe('checkSavedAnalysisShape (the checks that need no board)', () => {
+  const reason = (
+    positions: number,
+    evaluations: readonly PositionEvaluation[],
+  ): unknown => {
+    const result = checkSavedAnalysisShape(positions, evaluations);
+    return result.ok ? 'ok' : result.refusal;
+  };
+
+  it('takes a well-formed analysis, and never reads a board', () => {
+    const illegal = ANALYSIS.map((e) => ({ ...e, best: ['a1a8'] }));
+    expect(checkSavedAnalysisShape(8, illegal)).toEqual({
+      ok: true,
+      value: illegal,
+    });
+  });
+
+  it('refuses a game over the cap, then another count', () => {
+    expect(reason(SAVED_ANALYSIS_MAX_PLIES + 2, ANALYSIS)).toEqual({
+      reason: 'analysis.tooLong',
+    });
+    expect(reason(9, ANALYSIS)).toEqual({ reason: 'analysis.wrongCount' });
+  });
+
+  it('refuses a score out of bounds or a line too long, naming the ply', () => {
+    expect(reason(8, withAt(3, cp(200_000, ['b8c6'])))).toEqual({
+      reason: 'analysis.scoreOutOfRange',
+      ply: 3,
+    });
+    expect(reason(8, withAt(5, cp(0, shuffle(BEST_LINE_MAX + 1))))).toEqual({
+      reason: 'analysis.bestTooLong',
+      ply: 5,
+    });
+  });
+});
+
 describe('positionEvaluationsSchema', () => {
   it('reads what a browser sends', () => {
     expect(positionEvaluationsSchema.parse(ANALYSIS)).toEqual(ANALYSIS);
+  });
+
+  it('reads a line of BEST_LINE_MAX moves of up to 5 characters, and a game at the cap', () => {
+    const line = [{ score: { kind: 'cp', cp: 0 }, best: shuffle(6) }];
+    expect(positionEvaluationsSchema.safeParse(line).success).toBe(true);
+    const promotion = [{ score: { kind: 'cp', cp: 0 }, best: ['e7e8q'] }];
+    expect(positionEvaluationsSchema.safeParse(promotion).success).toBe(true);
+    const atCap = Array.from({ length: SAVED_ANALYSIS_MAX_PLIES + 1 }, () =>
+      cp(0, []),
+    );
+    expect(positionEvaluationsSchema.safeParse(atCap).success).toBe(true);
+  });
+
+  it('is bounded: no longer line, no longer move, no more evaluations than a game at the cap has', () => {
+    const longLine = [
+      { score: { kind: 'cp', cp: 0 }, best: shuffle(BEST_LINE_MAX + 1) },
+    ];
+    const longMove = [{ score: { kind: 'cp', cp: 0 }, best: ['e7e8qq'] }];
+    const overCap = Array.from({ length: SAVED_ANALYSIS_MAX_PLIES + 2 }, () =>
+      cp(0, []),
+    );
+    for (const input of [longLine, longMove, overCap])
+      expect(positionEvaluationsSchema.safeParse(input).success).toBe(false);
   });
 
   it.each([

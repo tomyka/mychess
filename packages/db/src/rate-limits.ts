@@ -1,16 +1,20 @@
 /**
  * Our request counters (security A6), for limits Better Auth does not
  * cover, such as the PGN import's previews and confirms (R-119, R-208), the
- * magic link's per email
- * (#264), the training results' (S6) and the FIDE ID search's (#316).
+ * magic link's per email (#264), the training results' (S6), the FIDE ID
+ * search's (#316), the game uploads' (#434), the Lichess imports' (#435)
+ * and the game analysis saves' (R-293).
  * The domain's countRequest decides; this counts atomically per key, in
  * the request_counters table: Better Auth's rate_limits table is pruned by
  * Better Auth itself at its own one-minute horizon.
  */
 import {
+  ANALYSIS_SAVE_RATE_LIMIT,
   FIDE_SEARCH_RATE_LIMIT,
+  GAMES_ADD_RATE_LIMIT,
   IMPORT_PREVIEW_RATE_LIMIT,
   IMPORT_RATE_LIMIT,
+  LICHESS_IMPORT_RATE_LIMIT,
   MAGIC_LINK_EMAIL_RATE_LIMIT,
   MAGIC_LINK_RATE_LIMIT,
   TRAINING_RATE_LIMIT,
@@ -55,6 +59,9 @@ export const REQUEST_COUNTER_RETENTION_MS = Math.max(
   TRAINING_RATE_LIMIT.windowMs,
   TRAINING_RESULTS_RATE_LIMIT.windowMs,
   FIDE_SEARCH_RATE_LIMIT.windowMs,
+  GAMES_ADD_RATE_LIMIT.windowMs,
+  LICHESS_IMPORT_RATE_LIMIT.windowMs,
+  ANALYSIS_SAVE_RATE_LIMIT.windowMs,
 );
 
 const counterRowsSchema = z.array(

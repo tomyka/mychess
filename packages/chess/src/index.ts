@@ -301,7 +301,9 @@ export { splitIntoParts, type PartRange } from './analysis/parts';
 export {
   BEST_LINE_MAX,
   checkSavedAnalysis,
+  checkSavedAnalysisCount,
+  checkSavedAnalysisShape,
   positionEvaluationsSchema,
   SAVED_ANALYSIS_MAX_PLIES,
-  type SavedAnalysisRefusal,
+  type SavedAnalysisCheckRefusal,
 } from './analysis/saved-analysis';
