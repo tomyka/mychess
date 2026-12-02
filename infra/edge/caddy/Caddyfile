@@ -6,7 +6,17 @@
 # X-Real-IP is set here from the connection, so neither header can be forged.
 # The app reads x-real-ip first, then x-forwarded-for, for its per-IP rate
 # limits (apps/web/src/server/auth.ts).
+#
+# The request body cap: the largest legitimate body is a PGN upload, refused
+# by the app over 2 MB (PGN_LIMITS.bytes, R-66) and posted to a server action
+# whose own cap is 3 MB (apps/web/next.config.ts bodySizeLimit, which leaves
+# room for the form's encoding). 4 MB sits above both, so the edge never
+# refuses a body the app would take, yet a huge body stops here with 413
+# before it reaches Node.
 {$APP_DOMAIN} {
+	request_body {
+		max_size 4MB
+	}
 	encode zstd gzip
 	reverse_proxy production-web:3000 {
 		header_up X-Real-IP {remote_host}

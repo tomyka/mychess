@@ -1,10 +1,15 @@
 # Weekly dependency updates (Mondays), grouped so a week is a few pull requests
 # instead of dozens. Minor and patch bumps are grouped; a major is never
 # grouped, so it arrives alone and is merged by hand. What may merge itself
-# is decided by .github/workflows/dependabot-automerge.yml (patches only, and
-# only after CI/CD is green). Dependabot leaves pnpm-lock.yaml stale in the
-# development group, so .github/workflows/dependabot-lockfile.yml completes
-# those pull requests.
+# is decided by .github/workflows/dependabot-automerge.yml (patches of
+# development dependencies only, and only after CI/CD is green). Dependabot
+# leaves pnpm-lock.yaml stale in the development group, so
+# .github/workflows/dependabot-lockfile.yml completes those pull requests.
+#
+# Every ecosystem has a 7-day cooldown: a version must be 7 days old before
+# Dependabot proposes it (security updates are not held back). A hijacked
+# release is usually found and pulled within days. pnpm-workspace.yaml's
+# minimumReleaseAge holds pnpm itself to the same 7 days.
 version: 2
 updates:
   # One pnpm workspace with one lockfile at the root; each package.json is
@@ -19,6 +24,8 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     labels: [dependencies]
+    cooldown:
+      default-days: 7
     groups:
       npm-development:
         dependency-type: development
@@ -55,6 +62,8 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     labels: [dependencies]
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         update-types: [minor, patch]
@@ -68,6 +77,8 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     labels: [dependencies]
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: node
 

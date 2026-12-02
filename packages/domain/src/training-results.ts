@@ -43,7 +43,8 @@ export const resultBatchSchema = z
 
 /**
  * The largest body a batch is read from: the largest batch is far smaller.
- * A body with no declared length is left to the platform's own cap.
+ * A body declared longer is refused unread (unreadRefusal); any other,
+ * such as a chunked one that declares no length, is read no further.
  */
 export const MAX_BATCH_BODY_BYTES = 256 * 1024;
 

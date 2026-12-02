@@ -5,6 +5,13 @@ packages:
 saveExact: true
 engineStrict: true
 
+# A version must have been on the registry for 7 days (10080 minutes) before
+# pnpm resolves to it: a hijacked release is usually found and pulled within
+# days, so this keeps it out of a fresh resolution. Dependabot waits the same
+# 7 days (cooldown in .github/dependabot.yml). A security fix needed sooner
+# is let through by name, by hand, under minimumReleaseAgeExclude.
+minimumReleaseAge: 10080
+
 onlyBuiltDependencies:
   - esbuild
 

@@ -2,16 +2,24 @@ import { describe, expect, it } from 'vitest';
 import config from '../../next.config';
 
 describe('the security headers on every page', () => {
-  it('forbid framing and type sniffing, and keep URLs off other sites', async () => {
+  it('forbid framing, plugins, a foreign base or form target and type sniffing, keep URLs off other sites and hold to https', async () => {
     expect(await config.headers?.()).toEqual([
       {
         source: '/:path*',
         headers: [
-          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+          },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           // An invite link carries its token in the path (/invite/<token>): a
           // link followed from that page must not send it on.
           { key: 'Referrer-Policy', value: 'same-origin' },
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=31536000; includeSubDomains',
+          },
         ],
       },
       // The FIDE ID search (#316): no referrer at all, not even to this

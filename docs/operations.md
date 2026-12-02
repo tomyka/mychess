@@ -160,7 +160,8 @@ not production: set them locally only (see "Local persona stack"), never
 on production. A production deployment with `MYCHESS_TEST_SIGNIN` on refuses
 to start (#268), and production's compose file never passes either.
 
-The admin CLI (`admin:grant`, `admin:disable`) keys the email hash in its
+The admin CLI (`admin:grant`, `admin:disable`) records the operator who ran
+it (`ADMIN_ACTOR`, required) and keys the email hash in its
 audit rows with `AUDIT_EMAIL_KEY` (R-94; at least 32 random characters,
 `openssl rand -base64 32`) and refuses to run without it. Set it per
 environment, never the same value locally and in production, and keep it
@@ -522,12 +523,16 @@ on main), a smoke check of the site, and the retirement below.
 
 ```sh
 cd /srv/mychess/production
-sudo env APP_IMAGE="mychess:$(cat deployed-tag)" docker compose -p mychess-production \
+sudo env APP_IMAGE="mychess:$(cat deployed-tag)" ADMIN_ACTOR="$USER" docker compose -p mychess-production \
   --env-file .env -f app.yml -f production.yml run --rm admin db/dist/admin-grant.mjs <email>
 ```
 
-`admin-disable.mjs` the same way. `AUDIT_EMAIL_KEY` comes from the `.env`
-(written once by `production-env.sh`, never rotated).
+`admin-disable.mjs` the same way. `ADMIN_ACTOR` is the operator's name, kept
+in the audit rows as who ran the command; the CLI refuses to run without it.
+`"$USER"` is expanded by your own shell before `sudo`,
+so it is your login name, not `root`; write your name instead if the login
+is shared. `AUDIT_EMAIL_KEY` comes from the `.env` (written once by
+`production-env.sh`, never rotated).
 
 ### Backups and restoring one
 

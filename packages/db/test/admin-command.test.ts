@@ -1,4 +1,3 @@
-import { userInfo } from 'node:os';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { auditEmailHash, disableAccount, grantAdmin } from '../src';
 import { cliActor, runAdminCommand } from '../src/bin/admin-command';
@@ -29,8 +28,8 @@ vi.mock('../src/client', async (importOriginal) => {
 
 const { db, client, url } = useTestDatabase();
 const RUTA_HASH = auditEmailHash('ruta@example.lt', TEST_AUDIT_EMAIL_KEY);
-/** Who the commands record as having acted: the OS user running the tests. */
-const ACTOR = `cli:${userInfo().username}`;
+/** Who the commands record as having acted: the operator in ADMIN_ACTOR. */
+const ACTOR = 'cli:ruta.admin';
 const argv = process.argv;
 let out: string[];
 let err: string[];
@@ -42,6 +41,7 @@ beforeEach(() => {
   pools.closed = 0;
   vi.stubEnv('DATABASE_URL', url);
   vi.stubEnv('AUDIT_EMAIL_KEY', TEST_AUDIT_EMAIL_KEY);
+  vi.stubEnv('ADMIN_ACTOR', 'ruta.admin');
   vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
     out.push(String(chunk));
     return true;
@@ -73,7 +73,7 @@ const audit = async (): Promise<unknown> =>
   ).rows;
 
 describe('runAdminCommand', () => {
-  it('canonicalises the email, grants as the OS user and reports it', async () => {
+  it('canonicalises the email, grants as the operator in ADMIN_ACTOR and reports it', async () => {
     await seedAccount(db, 'a1', 'ruta@example.lt');
     await runWith(['  Ruta@Example.LT '], () =>
       runAdminCommand('admin:grant', 'granted', grantAdmin),
@@ -184,6 +184,46 @@ describe('runAdminCommand', () => {
     expect(out).toEqual(['admin: granted ruta@example.lt\n']);
   });
 
+  it.each([
+    ['missing', undefined],
+    ['empty, as compose passes a forgotten one', ''],
+    ['only whitespace', '   '],
+    ['over 64 characters', 'a'.repeat(65)],
+    ['holding a character outside the allowed set', 'ruta; drop table'],
+  ])(
+    'refuses to run with ADMIN_ACTOR %s, before opening a connection',
+    async (_case, actor) => {
+      vi.stubEnv('ADMIN_ACTOR', actor);
+      const change = vi.fn(grantAdmin);
+      await runWith(['ruta@example.lt'], () =>
+        runAdminCommand('admin:grant', 'granted', change),
+      );
+      expect(change).not.toHaveBeenCalled();
+      expect(pools).toEqual({ opened: 0, closed: 0 });
+      expect(out).toEqual([]);
+      expect(err).toEqual([
+        'admin:grant: set ADMIN_ACTOR to the name of the operator running this command (1-64 letters, digits or . _ @ + -)\n',
+      ]);
+      expect(process.exitCode).toBe(1);
+    },
+  );
+
+  it('records a trimmed ADMIN_ACTOR of exactly 64 characters', async () => {
+    const name = `o.${'p'.repeat(62)}`;
+    vi.stubEnv('ADMIN_ACTOR', `  ${name} `);
+    await seedAccount(db, 'a1', 'ruta@example.lt');
+    await runWith(['ruta@example.lt'], () =>
+      runAdminCommand('admin:grant', 'granted', grantAdmin),
+    );
+    expect(await audit()).toEqual([
+      {
+        action: 'grant-admin',
+        target_email_hash: RUTA_HASH,
+        actor: `cli:${name}`,
+      },
+    ]);
+  });
+
   it('refuses a missing email before touching the database', async () => {
     const change = vi.fn(grantAdmin);
     await runWith([], () => runAdminCommand('admin:disable', 'x', change));
@@ -196,22 +236,29 @@ describe('runAdminCommand', () => {
 });
 
 describe('cliActor', () => {
-  it('names the OS user who ran the command', () => {
-    expect(cliActor(() => ({ username: 'ruta' }))).toBe('cli:ruta');
+  it.each(['ruta', 'ops@mychess.lt', 'Ruta_V-2', 'a+b'])(
+    'names the operator %s as cli:<name>',
+    (name) => {
+      expect(cliActor(name)).toEqual({ ok: true, value: `cli:${name}` });
+    },
+  );
+
+  it('trims the name', () => {
+    expect(cliActor(' ruta\n')).toEqual({ ok: true, value: 'cli:ruta' });
   });
 
-  it('falls back to unknown when the OS cannot name the user', () => {
-    const throwing = (): { username: string } => {
-      throw new Error('no passwd entry');
-    };
-    expect(cliActor(throwing)).toBe('cli:unknown');
-  });
-
-  it('falls back to unknown for an empty user name', () => {
-    expect(cliActor(() => ({ username: '' }))).toBe('cli:unknown');
-  });
-
-  it('asks the OS by default', () => {
-    expect(cliActor()).toBe(ACTOR);
+  it.each([
+    undefined,
+    '',
+    ' \t ',
+    'a'.repeat(65),
+    'ruta admin',
+    'ruta/../x',
+    'rūta',
+  ])('refuses %j: no operator named', (value) => {
+    expect(cliActor(value)).toEqual({
+      ok: false,
+      refusal: { reason: 'admin.actorMissing' },
+    });
   });
 });

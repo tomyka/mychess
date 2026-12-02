@@ -12,6 +12,7 @@ const server = vi.hoisted(() => ({
   signOut: vi.fn<() => Promise<void>>(),
   saveTraining: vi.fn<(...args: unknown[]) => Promise<void>>(),
   refresh: vi.fn(),
+  fresh: true,
 }));
 
 /** The error the mocked `redirect` throws, naming where it sends. */
@@ -50,6 +51,7 @@ vi.mock('../../server/lichess-unlinked', () => ({
 vi.mock('../../server/session', () => ({
   requireAccount: () => Promise.resolve({ id: 'a1' }),
   requireOnboarded: () => Promise.resolve({ id: 'a1' }),
+  hasFreshSession: () => Promise.resolve(server.fresh),
 }));
 
 /** The delete form, confirmed by `typed`. */
@@ -71,6 +73,7 @@ beforeEach(() => {
   server.signOut.mockReset().mockResolvedValue(undefined);
   server.saveTraining.mockReset().mockResolvedValue(undefined);
   server.refresh.mockReset();
+  server.fresh = true;
   logged.mockClear();
   return () => {
     vi.useRealTimers();
@@ -139,6 +142,17 @@ describe('deleteAccountAction (R-40, R-82, R-87)', () => {
     expect(await deleteAccountAction({}, formOf('x'))).toEqual({
       refusal: ACCOUNT_REFUSALS.deleteNameMismatch,
     });
+    expect(server.send).not.toHaveBeenCalled();
+    expect(server.signOut).not.toHaveBeenCalled();
+  });
+
+  // A stolen old session cannot delete the account (R-285, as R-84, R-95).
+  it('asks a session signed in over a day ago to sign in again, deleting nothing', async () => {
+    server.fresh = false;
+    expect(await deleteAccountAction({}, formOf('Rūta'))).toEqual({
+      refusal: 'settings.delete.notFresh',
+    });
+    expect(server.deleteAccount).not.toHaveBeenCalled();
     expect(server.send).not.toHaveBeenCalled();
     expect(server.signOut).not.toHaveBeenCalled();
   });

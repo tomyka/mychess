@@ -21,7 +21,11 @@ import {
   parseProfileInput,
   type ProfileRefusalKey,
 } from '../../server/profile-input';
-import { requireAccount, requireOnboarded } from '../../server/session';
+import {
+  hasFreshSession,
+  requireAccount,
+  requireOnboarded,
+} from '../../server/session';
 import { signOutHere } from '../../server/sign-out';
 import { repertoireFields } from './training-fields';
 
@@ -79,9 +83,12 @@ export async function updateTrainingSettingsAction(
   return { saved: true };
 }
 
+/** The ask to sign in again before deleting (R-285). */
+const NOT_FRESH = 'settings.delete.notFresh';
+
 /** What the delete section shows after a refused submit. */
 export interface DeleteState {
-  readonly refusal?: AccountRefusal['reason'];
+  readonly refusal?: AccountRefusal['reason'] | typeof NOT_FRESH;
 }
 
 // The account is already gone, so a failed confirmation mail must not undo
@@ -100,17 +107,19 @@ async function mailDeleted(message: ReturnType<typeof deletedMail>) {
 
 /**
  * Deletes the account for good once it is confirmed (R-40, R-82): by its
- * display name, or by its email before onboarding (R-86). The domain
- * decides on the locked row, as it is deleted: whether the typed text
- * confirms, and whether the confirmation mail goes, in its language and
- * only to a proven address (R-87). Then signs this browser out: the
- * session row went with the account, the cookie goes here.
+ * display name, or by its email before onboarding (R-86), from a session
+ * signed in within the last day (R-285), so a stolen old session cannot.
+ * The domain decides on the locked row, as it is deleted: whether the
+ * typed text confirms, and whether the confirmation mail goes, only to a
+ * proven address (R-87). Then signs this browser out: the session row
+ * went with the account, the cookie goes here.
  */
 export async function deleteAccountAction(
   _previous: DeleteState,
   form: FormData,
 ): Promise<DeleteState> {
   const account = await requireAccount();
+  if (!(await hasFreshSession())) return { refusal: NOT_FRESH };
   const typed = form.get('confirmation');
   const deletion = await deleteConfirmedAccount(getDb(), {
     id: account.id,

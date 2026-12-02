@@ -39,7 +39,11 @@ services:
   #   docker compose -p mychess-production --env-file /srv/mychess/production/.env \
   #     -f /srv/mychess/production/app.yml -f /srv/mychess/production/production.yml \
   #     run --rm admin db/dist/admin-grant.mjs <email>
-  # APP_IMAGE=mychess:<deployed tag> must be set for that command too.
+  # APP_IMAGE=mychess:<deployed tag> and ADMIN_ACTOR=<operator name> must be set
+  # for that command too. ADMIN_ACTOR names who ran it in the audit rows; the
+  # CLI refuses to run without it. It is not required here (`:?`) because
+  # compose checks required variables of every service, profiles included, so
+  # the deploy's `up web` would fail on it.
   admin:
     image: ${APP_IMAGE:?APP_IMAGE is required}
     profiles: [tasks]
@@ -47,6 +51,7 @@ services:
     environment:
       DATABASE_URL: postgres://mychess:${POSTGRES_PASSWORD}@postgres:5432/mychess
       AUDIT_EMAIL_KEY: ${AUDIT_EMAIL_KEY:?AUDIT_EMAIL_KEY is required}
+      ADMIN_ACTOR: ${ADMIN_ACTOR:-}
     depends_on:
       postgres:
         condition: service_healthy

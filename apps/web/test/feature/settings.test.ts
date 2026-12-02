@@ -226,6 +226,33 @@ describe('deleteAccountAction', () => {
     expect(sessionCookieCleared()).toBe(true);
   });
 
+  // A stolen old session cannot delete the account (R-285, as R-84, R-95).
+  it('refuses a session signed in more than a day ago and deletes nothing', async () => {
+    request.cookie = await onboarded(RUTA, 'Rūta');
+    await client.query(
+      "update sessions set created_at = now() - interval '25 hours'",
+    );
+    const before = await rowsOf(RUTA);
+    expect(
+      await outcomeOf(deleteAccountAction({}, deleteForm('Rūta'))),
+    ).toEqual({ refusal: 'settings.delete.notFresh' });
+    expect(await rowsOf(RUTA)).toEqual(before);
+    expect(before).toMatchObject({ accounts: 1, sessions: 1 });
+    expect(request.mailed).toEqual([]);
+    expect(request.set).toEqual([]);
+  });
+
+  it('deletes for a session signed in less than a day ago', async () => {
+    request.cookie = await onboarded(RUTA, 'Rūta');
+    await client.query(
+      "update sessions set created_at = now() - interval '23 hours'",
+    );
+    expect(
+      await outcomeOf(deleteAccountAction({}, deleteForm('Rūta'))),
+    ).toEqual({ redirectedTo: '/sign-in?deleted=1' });
+    expect(await sql.count('accounts')).toBe(0);
+  });
+
   it('sends a signed-out visitor to sign-in', async () => {
     await onboarded(RUTA, 'Rūta');
     expect(

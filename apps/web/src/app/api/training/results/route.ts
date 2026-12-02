@@ -2,14 +2,18 @@ import { countRateLimited, countWeighted, recordResults } from '@mychess/db';
 import {
   accountStage,
   batchResponse,
+  MAX_BATCH_BODY_BYTES,
   resultBatchSchema,
   TRAINING_RATE_LIMIT,
+  TRAINING_REFUSALS,
   TRAINING_RESULTS_RATE_LIMIT,
   trainingRateKey,
   trainingResultsKey,
   unreadRefusal,
   type BatchOutcome,
+  type TrainingResult,
 } from '@mychess/domain';
+import { z } from 'zod';
 import { getDb } from '../../../../server/db';
 import { getAccount } from '../../../../server/session';
 
@@ -45,22 +49,83 @@ export async function POST(request: Request): Promise<Response> {
   );
   if (!limited.ok)
     return respond({ kind: 'rateLimited', reason: limited.refusal.reason });
-  const unread = unreadRefusal({
-    contentType: request.headers.get('content-type'),
-    contentLength: request.headers.get('content-length'),
-  });
-  if (unread !== undefined) return respond(unread);
-  const body: unknown = await request.json().catch(() => null);
-  const batch = resultBatchSchema.safeParse(body);
-  if (!batch.success) return respond({ kind: 'malformed' });
+  const read = await readBatch(request);
+  if (read.kind !== 'parsed') return respond(read);
   const results = await countWeighted(getDb(), {
     key: trainingResultsKey(account.id),
     rule: TRAINING_RESULTS_RATE_LIMIT,
     now,
-    weight: batch.data.length,
+    weight: read.batch.length,
   });
   if (!results.ok)
     return respond({ kind: 'rateLimited', reason: results.refusal.reason });
-  const answers = await recordResults(getDb(), account.id, batch.data, now);
+  const answers = await recordResults(getDb(), account.id, read.batch, now);
   return respond({ kind: 'recorded', answers });
+}
+
+/** A request body as read, or why it was not. */
+type ReadBatch =
+  | { readonly kind: 'parsed'; readonly batch: readonly TrainingResult[] }
+  | { readonly kind: 'tooLarge' | 'notJson' | 'malformed' };
+
+/**
+ * The batch in the body: refused unread by its headers (unreadRefusal),
+ * then read up to MAX_BATCH_BODY_BYTES whatever length it declares, since
+ * a chunked request declares none.
+ */
+async function readBatch(request: Request): Promise<ReadBatch> {
+  const unread = unreadRefusal({
+    contentType: request.headers.get('content-type'),
+    contentLength: request.headers.get('content-length'),
+  });
+  if (unread !== undefined) return unread;
+  const body = await readCapped(request.body, MAX_BATCH_BODY_BYTES);
+  if (body.kind === 'tooLarge') return body;
+  const batch = batchTextSchema.safeParse(body.text);
+  return batch.success
+    ? { kind: 'parsed', batch: batch.data }
+    : { kind: 'malformed' };
+}
+
+/** The text of a body as JSON, then as a batch. */
+const batchTextSchema = z
+  .string()
+  .transform((text, context): unknown => {
+    try {
+      return JSON.parse(text);
+    } catch {
+      context.addIssue({ code: 'custom', message: TRAINING_REFUSALS.badBatch });
+      return z.NEVER;
+    }
+  })
+  .pipe(resultBatchSchema);
+
+type CappedBody =
+  | { readonly kind: 'read'; readonly text: string }
+  | { readonly kind: 'tooLarge' };
+
+/**
+ * The body's text, or tooLarge as soon as it passes `maxBytes`: the rest
+ * is cancelled, never pulled from the client.
+ */
+async function readCapped(
+  body: ReadableStream<Uint8Array> | null,
+  maxBytes: number,
+): Promise<CappedBody> {
+  if (body === null) return { kind: 'read', text: '' };
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = '';
+  let next = await reader.read();
+  while (!next.done) {
+    size += next.value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      return { kind: 'tooLarge' };
+    }
+    text += decoder.decode(next.value, { stream: true });
+    next = await reader.read();
+  }
+  return { kind: 'read', text: text + decoder.decode() };
 }

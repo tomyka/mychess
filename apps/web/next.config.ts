@@ -6,13 +6,29 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const workspaceRoot = path.resolve(process.cwd(), '../..');
 
 // On every page in every environment: no other site may frame one
-// (clickjacking), no browser may guess a response's type, and no URL is
-// sent to another site as the referrer: an invite link carries its token
-// in the path (/invite/<token>).
+// (clickjacking), no plugin object loads, no injected <base> or form sends
+// a page's links or fields to another site, no browser may guess a
+// response's type, no URL is sent to another site as the referrer (an
+// invite link carries its token in the path, /invite/<token>), and a
+// browser that has seen the site keeps to https for a year.
+// form-action 'self' leaves the Google and Lichess sign-in alone: Better
+// Auth's client starts it with fetch and then navigates by script, which
+// no form submission governs.
+const CONTENT_SECURITY_POLICY = [
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 const SECURITY_HEADERS = [
-  { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+  { key: 'Content-Security-Policy', value: CONTENT_SECURITY_POLICY },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'same-origin' },
+  {
+    key: 'Strict-Transport-Security',
+    value: 'max-age=31536000; includeSubDomains',
+  },
 ];
 
 const config: NextConfig = {
