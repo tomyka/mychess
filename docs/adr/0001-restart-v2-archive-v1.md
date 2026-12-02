@@ -7,7 +7,7 @@ v1 (SvelteKit + Supabase, 1243 commits) had drifted through several training mod
 ## Consequences
 
 - v1 code is reference material, not a dependency. Pieces worth keeping (opening data, LT names and terminology, taxonomy, PGN parser, board, and at M3 the FIDE/chess-results/OAuth integrations) are re-implemented in v2 with tests, never imported from `archive/`. See `archive/README.md`.
-- Left behind: Stockfish analysis, gamification, Google Drive picker, repertoire encryption.
+- Left behind: Stockfish analysis, gamification, Google Drive picker, repertoire encryption. (Stockfish analysis came back in the browser, ADR 0011.)
 - Tooling must keep `archive/` out of every glob (lint, tests, typecheck, knip, dependency-cruiser).
 
 ## Considered options

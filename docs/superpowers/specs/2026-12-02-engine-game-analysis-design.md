@@ -1,6 +1,6 @@
 # Games: engine analysis of a game, in the browser
 
-Date: 2026-12-02. Status: draft for owner review. Epic #469. Reverses ADR-0001's
+Date: 2026-12-02. Status: approved by the owner 2026-12-02 (R-286, R-287, R-288, ADR 0011). Epic #469. Reverses ADR-0001's
 "Stockfish analysis left behind" (owner, 2026-12-02). Builds on My games
 (#434, R-283), the Lichess import (#435, R-284) and the Opponents search
 (R-171, R-172).
