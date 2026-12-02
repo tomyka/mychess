@@ -326,6 +326,7 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-290** (#473, 2026-12-02): Game analysis runs four engines in parallel, each on a fixed quarter of the game's positions (contiguous, the same split on every device), still at a fixed number of nodes per position, so an uninterrupted analysis is the same on every device. A 40-move game takes about 10 s on a recent laptop and under a minute on a mid-range phone. Amends R-288's timing.
 - **R-291** (#473, 2026-12-02): A game's analysis is saved only when it is complete; a stopped or failed run keeps its results in the page only. A saved analysis is shown as is, with no "Analyse again" for now. The data export (R-40) includes each game's saved analysis, and deleting the game or the account deletes it. The server checks a submitted analysis is well formed for that game and that the game is the Player's; it does not re-run the engine.
 - **R-292** (#473, 2026-12-02): Only a game of at most 1,200 plies has its analysis saved; a longer game can still be analysed on screen but is not saved (the browser does not send it and the server refuses it). Bounds the server's check of a submitted analysis.
+- **R-293** (#473, 2026-12-02): Saving a game's analysis is limited to 10 attempts a minute per account, saved or refused; over the limit the save is skipped silently and the analysis stays on screen.
 
 ## Open questions
 

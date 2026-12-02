@@ -105,9 +105,12 @@ run to run, needs COOP/COEP headers and a second engine path).
 - **Warm-up:** a game page with no saved analysis adds
   `<link rel="prefetch">` for the engine's `.js` and `.wasm`
   (`ENGINE_FILES`); workers start only on Analyse.
-- **No separate rate limit:** a game can be saved once (`alreadyAnalysed`
-  refuses repeats), a Player has at most 5,000 games (R-283), and the
-  server action's 3 MB body limit bounds each request.
+- **Rate limit (R-293):** at most 10 save attempts a minute per account,
+  counted before the body is checked, with the existing rate-limit rule
+  (`packages/domain/src/rate-limit.ts`) and store; over the limit the
+  action answers `rateLimited` and the viewer skips silently. A refused
+  save costs up to ~2 s of checking (R-292 cap), so attempts, not only
+  saves, are counted.
 
 ## Errors
 
