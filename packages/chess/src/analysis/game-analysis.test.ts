@@ -100,4 +100,32 @@ describe('analyseGame', () => {
     expect(analysis.moves).toHaveLength(3);
     expect(analysis.summary).toBeNull();
   });
+
+  it('analyses a move only when both its positions are evaluated', () => {
+    const gaps = evaluations.map((e, ply) =>
+      ply === 2 || ply === 5 ? undefined : e,
+    );
+    const analysis = analyseGame(FENS, gaps);
+    expect(analysis.moves).toHaveLength(8);
+    expect(analysis.moves[2]).toBeUndefined();
+    expect(analysis.moves[3]).toEqual({
+      score: { kind: 'cp', cp: 0 },
+      label: null,
+      best: null,
+    });
+    expect(analysis.moves[6]).toEqual({
+      score: { kind: 'mate', moves: 1 },
+      label: null,
+      best: null,
+    });
+    expect(analysis.moves[7]?.score).toEqual({ kind: 'won', winner: 'white' });
+    expect(analysis.summary).toBeNull();
+  });
+
+  it('has no summary while one position is missing, and the same analysis once none is', () => {
+    const lastMissing = [...evaluations.slice(0, 7), undefined];
+    expect(analyseGame(FENS, lastMissing).summary).toBeNull();
+    const filled: (PositionEvaluation | undefined)[] = [...evaluations];
+    expect(analyseGame(FENS, filled)).toEqual(analyseGame(FENS, evaluations));
+  });
 });

@@ -289,6 +289,7 @@ export { type MoveLabel } from './analysis/advice';
 export {
   analyseGame,
   ENGINE_NODES_PER_POSITION,
+  ENGINE_PARTS,
   terminalScore,
   type BestMove,
   type GameAnalysis,
@@ -296,3 +297,11 @@ export {
   type PositionEvaluation,
   type SideSummary,
 } from './analysis/game-analysis';
+export { splitIntoParts, type PartRange } from './analysis/parts';
+export {
+  BEST_LINE_MAX,
+  checkSavedAnalysis,
+  positionEvaluationsSchema,
+  SAVED_ANALYSIS_MAX_PLIES,
+  type SavedAnalysisRefusal,
+} from './analysis/saved-analysis';

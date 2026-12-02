@@ -176,7 +176,9 @@ interface ViewerAnalysis {
   readonly start: () => void;
   readonly stop: () => void;
   readonly analysis: GameAnalysis;
-  readonly scores: readonly Score[];
+  /** Positions evaluated so far, the start included; a gap is not counted. */
+  readonly evaluated: number;
+  readonly scores: readonly (Score | undefined)[];
   readonly marks: readonly (MoveMark | undefined)[];
 }
 
@@ -191,15 +193,18 @@ function useViewerAnalysis(
     () => analyseGame(fens, state.evaluations),
     [fens, state.evaluations],
   );
-  const scores = useMemo(() => analysis.moves.map((m) => m.score), [analysis]);
+  const scores = useMemo(() => analysis.moves.map((m) => m?.score), [analysis]);
+  const evaluated = scores.filter((s) => s !== undefined).length;
   const marks = useMemo(
     () =>
       analysis.moves.map((m, i) =>
-        i === 0 ? undefined : { score: m.score, label: m.label },
+        i === 0 || m === undefined
+          ? undefined
+          : { score: m.score, label: m.label },
       ),
     [analysis],
   );
-  return { run: state, start, stop, analysis, scores, marks };
+  return { run: state, start, stop, analysis, evaluated, scores, marks };
 }
 
 /**
@@ -217,10 +222,10 @@ function SidePanel({
   readonly viewer: ViewerAnalysis;
   readonly onGoto: (ply: number) => void;
 }): JSX.Element {
-  const { run, analysis, scores } = viewer;
+  const { run, analysis, scores, evaluated } = viewer;
   return (
     <div className="flex flex-col gap-3">
-      {scores.length > 1 && (
+      {evaluated > 1 && (
         <EvalGraph
           scores={scores}
           total={positions.length}
@@ -241,7 +246,7 @@ function SidePanel({
       />
       <AnalysisResults
         status={run.status}
-        evaluated={run.evaluations.length}
+        evaluated={evaluated}
         summary={analysis.summary}
       />
     </div>
@@ -285,7 +290,7 @@ export function GameViewer({
         <Steps ply={ply} last={last} goto={setPly} />
         <AnalysisControl
           status={run.status}
-          evaluated={run.evaluations.length}
+          evaluated={viewer.evaluated}
           total={last}
           onStart={viewer.start}
           onStop={viewer.stop}

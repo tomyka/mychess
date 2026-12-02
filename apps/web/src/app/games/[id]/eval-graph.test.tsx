@@ -89,4 +89,46 @@ describe('EvalGraph', () => {
     expect(screen.getByTestId('graph-ply-0')).toBeDefined();
     expect(screen.queryByTestId('graph-ply-3')).toBeNull();
   });
+  it('draws one line per run of analysed positions, open where one is missing', () => {
+    const { container } = render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <EvalGraph
+          scores={[
+            { kind: 'cp', cp: 20 },
+            { kind: 'cp', cp: 30 },
+            undefined,
+            { kind: 'cp', cp: -40 },
+            { kind: 'cp', cp: -50 },
+          ]}
+          total={5}
+          ply={0}
+          onGoto={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    const lines = [...container.querySelectorAll('polyline')].map((l) =>
+      (l.getAttribute('points') ?? '')
+        .split(' ')
+        .map((point) => Number(point.split(',')[0])),
+    );
+    expect(lines).toEqual([
+      [0, 25],
+      [75, 100],
+    ]);
+  });
+  it('has no target for a position not analysed yet', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <EvalGraph
+          scores={[{ kind: 'cp', cp: 20 }, undefined, { kind: 'cp', cp: 0 }]}
+          total={3}
+          ply={0}
+          onGoto={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId('graph-ply-0')).toBeDefined();
+    expect(screen.queryByTestId('graph-ply-1')).toBeNull();
+    expect(screen.getByTestId('graph-ply-2')).toBeDefined();
+  });
 });
