@@ -10,7 +10,9 @@ const workspaceRoot = path.resolve(process.cwd(), '../..');
 // a page's links or fields to another site, no browser may guess a
 // response's type, no URL is sent to another site as the referrer (an
 // invite link carries its token in the path, /invite/<token>), and a
-// browser that has seen the site keeps to https for a year.
+// browser that has seen the site keeps to https for a year (this host only:
+// includeSubDomains would bind every subdomain for that year, and browsers
+// cannot be told to forget it).
 // form-action 'self' leaves the Google and Lichess sign-in alone: Better
 // Auth's client starts it with fetch and then navigates by script, which
 // no form submission governs.
@@ -27,7 +29,7 @@ const SECURITY_HEADERS = [
   { key: 'Referrer-Policy', value: 'same-origin' },
   {
     key: 'Strict-Transport-Security',
-    value: 'max-age=31536000; includeSubDomains',
+    value: 'max-age=31536000',
   },
 ];
 

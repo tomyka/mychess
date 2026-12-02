@@ -18,7 +18,7 @@ describe('the security headers on every page', () => {
           { key: 'Referrer-Policy', value: 'same-origin' },
           {
             key: 'Strict-Transport-Security',
-            value: 'max-age=31536000; includeSubDomains',
+            value: 'max-age=31536000',
           },
         ],
       },
