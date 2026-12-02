@@ -22,7 +22,7 @@ import type { Executor } from './client';
 import { countSchema } from './coach-queries';
 import { advanceGameSync, type GameSyncCursor } from './game-sync';
 import { isUuid } from './ids';
-import { importedGames } from './schema';
+import { gameAnalyses, importedGames } from './schema';
 
 export interface StoredGame {
   readonly id: string;
@@ -102,8 +102,19 @@ const openedGameRowsSchema = z.array(
 );
 
 const exportedGameRowsSchema = z.array(
-  z.object({ ...gameFields, pgn: z.string() }),
+  z.object({
+    ...gameFields,
+    pgn: z.string(),
+    engine: z.string().nullable(),
+    nodes: z.number().int().nullable(),
+    parts: z.number().int().nullable(),
+    // As stored: the export hands the person their data, never refuses it.
+    evaluations: z.json(),
+    analysedAt: z.date().nullable(),
+  }),
 );
+
+type ExportedGameColumns = z.infer<typeof exportedGameRowsSchema>[number];
 
 const countRowsSchema = z.array(z.object({ n: countSchema }));
 
@@ -299,6 +310,15 @@ export async function listImportedGames(
   return { games, total: row?.n ?? 0 };
 }
 
+/** A game's saved analysis as the export holds it (R-291); labels and accuracy are derived. */
+interface ExportedAnalysisRow {
+  readonly engine: string;
+  readonly nodes: number;
+  readonly parts: number;
+  readonly evaluations: unknown;
+  readonly analysedAt: Date;
+}
+
 /** A stored game as the data export holds it: no id, no content hash. */
 export interface ExportedGameRow {
   readonly source: GameSource;
@@ -311,14 +331,31 @@ export interface ExportedGameRow {
   readonly side: Side;
   readonly pgn: string;
   readonly createdAt: Date;
+  /** Its saved analysis (R-291), or null. */
+  readonly analysis: ExportedAnalysisRow | null;
 }
 
-/** All the player's games, oldest added first, for the account export. */
+/** The analysis columns of a left-joined row; null when the game has none. */
+function exportedAnalysis(
+  row: ExportedGameColumns,
+): ExportedAnalysisRow | null {
+  const { engine, nodes, parts, evaluations, analysedAt } = row;
+  if (
+    engine === null ||
+    nodes === null ||
+    parts === null ||
+    analysedAt === null
+  )
+    return null;
+  return { engine, nodes, parts, evaluations, analysedAt };
+}
+
+/** All the player's games with their analyses, oldest added first, for the account export. */
 export async function exportedGameRows(
   db: Executor,
   playerId: string,
 ): Promise<ExportedGameRow[]> {
-  return exportedGameRowsSchema.parse(
+  const rows = exportedGameRowsSchema.parse(
     await db
       .select({
         source: importedGames.source,
@@ -331,11 +368,31 @@ export async function exportedGameRows(
         side: importedGames.side,
         pgn: importedGames.pgn,
         createdAt: importedGames.createdAt,
+        engine: gameAnalyses.engine,
+        nodes: gameAnalyses.nodes,
+        parts: gameAnalyses.parts,
+        evaluations: gameAnalyses.evaluations,
+        analysedAt: gameAnalyses.createdAt,
       })
       .from(importedGames)
+      .leftJoin(gameAnalyses, eq(gameAnalyses.gameId, importedGames.id))
       .where(ownedBy(playerId))
       .orderBy(asc(importedGames.createdAt), asc(importedGames.id)),
   );
+  // Field by field, so no analysis column lands on the game itself.
+  return rows.map((row) => ({
+    source: row.source,
+    white: row.white,
+    black: row.black,
+    result: row.result,
+    playedOn: row.playedOn,
+    event: row.event,
+    opening: row.opening,
+    side: row.side,
+    pgn: row.pgn,
+    createdAt: row.createdAt,
+    analysis: exportedAnalysis(row),
+  }));
 }
 
 export async function getImportedGame(

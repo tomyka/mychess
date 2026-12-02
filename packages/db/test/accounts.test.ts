@@ -21,7 +21,8 @@ import {
   revokeInvite,
   updateProfile,
 } from '../src';
-import { addImportedGames } from '../src/imported-games';
+import { saveAnalysis } from '../src/game-analyses';
+import { addImportedGames, listImportedGames } from '../src/imported-games';
 import { inviteTokenHash } from '../src/invite-token';
 import { providerAccounts, sessions } from '../src/schema';
 import {
@@ -332,6 +333,7 @@ describe('exportAccount', () => {
         side: 'white',
         pgn: '1. e4 *1',
         addedAt: NOW.toISOString(),
+        analysis: null,
       },
     ]);
     expect(JSON.stringify(data?.games)).not.toMatch(/Opp 2|fp-|contentHash/);
@@ -344,6 +346,43 @@ describe('exportAccount', () => {
     expect(
       (await exportAccount(db, 'a1', NOW))?.games.map((g) => g.black),
     ).toEqual(['Opp 2', 'Opp 1']);
+  });
+
+  it("carries each game's saved analysis, null for a game without one (R-291)", async () => {
+    await seedAccount(db, 'a1', 'ruta@example.lt');
+    await addImportedGames(db, 'a1', [storedGame(1)], NOW);
+    await addImportedGames(db, 'a1', [storedGame(2)], T0);
+    const { games } = await listImportedGames(
+      db,
+      'a1',
+      { side: null, outcome: null },
+      { offset: 0, limit: 5 },
+    );
+    const id = games.find((g) => g.black === 'Opp 1')?.id ?? '';
+    const evaluations = [
+      { score: { kind: 'cp', cp: 20 } as const, best: ['e2e4'] },
+    ];
+    await saveAnalysis(db, 'a1', id, {
+      record: {
+        engine: 'stockfish-19.0.1-lite',
+        nodes: 400_000,
+        parts: 4,
+        evaluations,
+      },
+      now: NOW,
+    });
+    const data = await exportAccount(db, 'a1', NOW);
+    expect(data?.games.map((g) => g.analysis)).toEqual([
+      null,
+      {
+        engine: 'stockfish-19.0.1-lite',
+        nodes: 400_000,
+        parts: 4,
+        analysedAt: NOW.toISOString(),
+        evaluations,
+      },
+    ]);
+    expect(JSON.stringify(data?.games)).not.toMatch(/label|accuracy|gameId/);
   });
 
   it('holds the picture and the onboarding time once they are set', async () => {

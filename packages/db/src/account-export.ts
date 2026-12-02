@@ -156,6 +156,18 @@ export interface AccountExport {
     readonly side: Side;
     readonly pgn: string;
     readonly addedAt: string;
+    /**
+     * Its saved analysis (R-291): the engine, its budget and parts, and one
+     * `{ score, best }` per position; labels and accuracy are derived, so
+     * not exported. Null for a game not analysed.
+     */
+    readonly analysis: {
+      readonly engine: string;
+      readonly nodes: number;
+      readonly parts: number;
+      readonly analysedAt: string;
+      readonly evaluations: unknown;
+    } | null;
   }[];
   /** Where the account's game imports stopped (#435), by source; no ids. */
   readonly gameSync: readonly {
@@ -364,15 +376,27 @@ async function exportedForkNotes(
   }));
 }
 
-/** The account's own games (#434), oldest added first. */
+/** The account's own games (#434) with their saved analyses (R-291), oldest added first. */
 async function exportedGames(
   db: Executor,
   id: string,
 ): Promise<AccountExport['games']> {
-  return (await exportedGameRows(db, id)).map(({ createdAt, ...game }) => ({
-    ...game,
-    addedAt: createdAt.toISOString(),
-  }));
+  return (await exportedGameRows(db, id)).map(
+    ({ createdAt, analysis, ...game }) => ({
+      ...game,
+      addedAt: createdAt.toISOString(),
+      analysis:
+        analysis === null
+          ? null
+          : {
+              engine: analysis.engine,
+              nodes: analysis.nodes,
+              parts: analysis.parts,
+              analysedAt: analysis.analysedAt.toISOString(),
+              evaluations: analysis.evaluations,
+            },
+    }),
+  );
 }
 
 /** Where the account's game imports stopped (#435), by source. */

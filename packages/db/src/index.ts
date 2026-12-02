@@ -153,6 +153,11 @@ export {
   type StoredGame,
 } from './imported-games';
 export {
+  saveAnalysis,
+  savedAnalysis,
+  type AnalysisSaveRefusal,
+} from './game-analyses';
+export {
   addMember,
   coachGroup,
   coachGroups,
