@@ -34,9 +34,27 @@ function runsOf(scores: readonly (Score | undefined)[]): Point[][] {
 }
 
 /**
+ * White's area for one run: the curve through its positions, closed along
+ * the bottom of the graph. Its top edge is the curve.
+ */
+function areaOf(
+  run: readonly Point[],
+  step: number,
+  y: (score: Score) => number,
+): string {
+  const curve = run.map((p) => `${String(p.ply * step)},${String(y(p.score))}`);
+  const first = run[0];
+  const last = run[run.length - 1];
+  const bottom = [last, first].map(
+    (p) => `${String((p?.ply ?? 0) * step)},${String(HEIGHT)}`,
+  );
+  return [...curve, ...bottom].join(' ');
+}
+
+/**
  * White's win % over the game (R-286): White above the middle, Black
- * below. Each analysed position is a column the Player can press to go
- * there; a position not analysed yet leaves a gap (R-290: parts finish in
+ * below, White's area filled under the curve over Black's well (#470).
+ * Each analysed position is a column the Player can press to go there; a position not analysed yet leaves a gap (R-290: parts finish in
  * any order). `total` is the number of positions, so the graph grows in place.
  * The graph is a pointer shortcut; the move list stays the keyboard and
  * screen-reader way to jump, so the columns need no role of their own.
@@ -62,33 +80,29 @@ export function EvalGraph({
       aria-label={t('graph')}
       viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
       preserveAspectRatio="none"
-      className="h-20 w-full rounded-control bg-sunken"
+      className="h-20 w-full rounded-control bg-eval-black"
     >
+      {runsOf(scores).map((run, index) => (
+        <polygon
+          key={index}
+          points={areaOf(run, step, y)}
+          className="fill-eval-white"
+        />
+      ))}
       <line
         x1={0}
         x2={WIDTH}
         y1={HEIGHT / 2}
         y2={HEIGHT / 2}
-        className="stroke-border"
+        className="stroke-border-strong"
         strokeWidth={0.3}
       />
-      {runsOf(scores).map((run, index) => (
-        <polyline
-          key={index}
-          points={run
-            .map((p) => `${String(p.ply * step)},${String(y(p.score))}`)
-            .join(' ')}
-          fill="none"
-          className="stroke-fg"
-          strokeWidth={0.6}
-        />
-      ))}
       <line
         x1={markerX(ply * step)}
         x2={markerX(ply * step)}
         y1={0}
         y2={HEIGHT}
-        className="stroke-accent"
+        className="stroke-eval-marker"
         strokeWidth={MARKER_WIDTH}
       />
       <Columns

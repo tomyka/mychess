@@ -102,6 +102,13 @@ const PAIRS: readonly (readonly [fg: string, bg: string, min: number])[] = [
         [s, 'surface', TEXT],
       ] as const,
   ),
+  // The evaluation graph (#470): the two areas apart, the midline and the
+  // ply marker visible on both (graphics, 3:1).
+  ['eval-white', 'eval-black', UI],
+  ['border-strong', 'eval-white', UI],
+  ['border-strong', 'eval-black', UI],
+  ['eval-marker', 'eval-white', UI],
+  ['eval-marker', 'eval-black', UI],
 ];
 
 describe('tokens.css contrast (WCAG 2.2 AA)', () => {

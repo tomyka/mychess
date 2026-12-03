@@ -64,6 +64,14 @@
   --color-inaccuracy: light-dark(#1a6fa3, #7cc4f0);
   --color-mistake: light-dark(#7a6400, #e8c547);
   --color-blunder: light-dark(#a3154a, #ff7aa8);
+  /* The evaluation graph (R-286, #470): Black's area is the well and
+     White's the fill under the curve, so the curve is the edge between two
+     colours at 13-14:1. The midline is border-strong and the ply marker
+     eval-marker, a mid-luminance green: each at 3:1 or more on both areas
+     in both themes (numbers in docs/design/README.md). Not for text. */
+  --color-eval-white: light-dark(#ffffff, #d8dce6);
+  --color-eval-black: light-dark(#2b3140, #0b0d12);
+  --color-eval-marker: light-dark(#1f9461, #1c8a58);
   /* The brand green (accent), so the progress bars and the counts beside
      them match the brand (R-280). Success stays yellow-green, so a saved
      change is not read as progress. */

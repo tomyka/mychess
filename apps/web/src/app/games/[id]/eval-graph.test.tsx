@@ -51,10 +51,13 @@ describe('EvalGraph', () => {
     )
       .split(' ')
       .map(Number);
+    // The curve is the top edge of the area; its last two points close the
+    // area along the bottom.
     const ys = (
-      container.querySelector('polyline')?.getAttribute('points') ?? ''
+      container.querySelector('polygon')?.getAttribute('points') ?? ''
     )
       .split(' ')
+      .slice(0, -2)
       .map((point) => Number(point.split(',')[1]));
     const middle = (height ?? 0) / 2;
     expect(ys).toHaveLength(3);
@@ -89,7 +92,34 @@ describe('EvalGraph', () => {
     expect(screen.getByTestId('graph-ply-0')).toBeDefined();
     expect(screen.queryByTestId('graph-ply-3')).toBeNull();
   });
-  it('draws one line per run of analysed positions, open where one is missing', () => {
+  it("fills White's area down to the bottom, closed along it", () => {
+    const { container } = render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <EvalGraph
+          scores={[
+            { kind: 'cp', cp: 400 },
+            { kind: 'cp', cp: -400 },
+          ]}
+          total={2}
+          ply={0}
+          onGoto={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    const [, , , height] = (
+      container.querySelector('svg')?.getAttribute('viewBox') ?? ''
+    )
+      .split(' ')
+      .map(Number);
+    const points = (
+      container.querySelector('polygon')?.getAttribute('points') ?? ''
+    ).split(' ');
+    expect(points.slice(-2)).toEqual([
+      `100,${String(height)}`,
+      `0,${String(height)}`,
+    ]);
+  });
+  it('draws one area per run of analysed positions, open where one is missing', () => {
     const { container } = render(
       <NextIntlClientProvider locale="en" messages={MESSAGES}>
         <EvalGraph
@@ -106,12 +136,13 @@ describe('EvalGraph', () => {
         />
       </NextIntlClientProvider>,
     );
-    const lines = [...container.querySelectorAll('polyline')].map((l) =>
-      (l.getAttribute('points') ?? '')
+    const runs = [...container.querySelectorAll('polygon')].map((area) =>
+      (area.getAttribute('points') ?? '')
         .split(' ')
+        .slice(0, -2)
         .map((point) => Number(point.split(',')[0])),
     );
-    expect(lines).toEqual([
+    expect(runs).toEqual([
       [0, 25],
       [75, 100],
     ]);

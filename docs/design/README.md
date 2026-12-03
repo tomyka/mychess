@@ -248,7 +248,7 @@ the maskable 512 and the Apple icon are full-bleed with the M scaled to 90%
 | Game analysis labels (2026-12-02, #469, R-286): `inaccuracy` / `mistake` / `blunder` on `bg` (the move list) | 5.01 / 5.28 / 6.97 | 9.83 / 11.17 / 7.68 |
 | Game analysis labels on `surface` | 5.46 / 5.75 / 7.60 | 8.86 / 10.07 / 6.92 |
 | Game analysis labels, distinctness (CIELAB ΔE76, not a contrast ratio; 20+ reads as a different colour): inaccuracy-mistake / inaccuracy-blunder / mistake-blunder; `mistake` to `due`; `blunder` to `error`; `inaccuracy` to `accent` (links) | 85.1 / 76.0 / 71.5; 25.5; 33.0; 58.2 | 94.3 / 72.4 / 86.7; 21.1; 28.2; 59.8 |
-| The evaluation graph (2026-12-02, #469): the curve (`fg`) and the ply marker (`accent`) on its `sunken` well (graphic, 3:1); the midline (`border`) on `sunken` and the well against `bg` (below 3:1, #470 adds the area fill) | 14.72; 5.64; 1.25; 1.09 | 15.99; 8.77; 1.73; 1.04 |
+| The evaluation graph (2026-12-02, #469, #470): White's area (`eval-white`) against Black's well (`eval-black`), so the curve is the edge between them; the midline (`border-strong`) on `eval-white` / on `eval-black`; the ply marker (`eval-marker`) on `eval-white` / on `eval-black` (graphics, 3:1); the well against `bg` (decorative; in dark the white area carries the shape) | 12.99; 3.70 / 3.51; 3.84 / 3.38; 11.92 | 14.16; 3.46 / 4.09; 3.17 / 4.47; 1.04 |
 
 `apps/web/src/app/tokens.test.ts` enforces the text, control and focus
 pairs above (AA, both themes) on every run, so a token change that drops
