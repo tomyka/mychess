@@ -552,7 +552,8 @@ describe('GameViewer saved analysis (R-289, R-291 to R-293)', () => {
     await flush();
     expect(analysisSaid()).toBe(g.announce.done);
     expect(save).not.toHaveBeenCalled();
-  });
+    // 1,200 plies take about 3.5 s here: the default 5 s fails on a loaded runner.
+  }, 20_000);
 
   it('opens on a saved analysis: marks and summary at once, no Analyse, no note, no engine, no save', async () => {
     const openEngine = vi.fn<() => Engine>(fakeEngine);
