@@ -304,10 +304,11 @@ function BoardColumn({
 /**
  * A stored game to step through (#434): the board on the player's side,
  * the step buttons and keys, and the move list. It plays nothing: the board
- * has no moves to offer. Analyse runs `openEngine` (Stockfish by default)
- * over it in the browser (R-286, R-290); a finished analysis is sent to
- * `save` once (R-289). A `saved` analysis, read by the page for the
- * session Player's own game, is shown at once, with no Analyse.
+ * has no moves to offer. With the engine switched on (R-299) `openEngine`
+ * (Stockfish by default) evaluates it in the browser, nearest the move on
+ * screen first (R-297), and the advantage bar follows (R-298); a finished
+ * analysis is sent to `save` once (R-289). A `saved` analysis, read by the
+ * page for the session Player's own game, is shown at once, with no switch.
  */
 export function GameViewer({
   id,

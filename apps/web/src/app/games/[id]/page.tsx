@@ -49,7 +49,7 @@ export default async function GamePage({
 }
 
 /**
- * Lets the browser fetch the engine before Analyse, for a game with no
+ * Lets the browser fetch the engine before the engine is switched on, for a game with no
  * saved analysis (#473): the files only, no worker starts. React places
  * the links in the head.
  */
