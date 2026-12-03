@@ -112,9 +112,12 @@ function baseUrl(): { baseUrl?: string } {
 }
 
 /** Where the last import stopped: the window of this one. */
-async function windowOf(account: Account): Promise<LichessImportWindow> {
+async function windowOf(
+  account: Account,
+  now: Date,
+): Promise<LichessImportWindow> {
   const cursor = await readGameSync(getDb(), account.id, 'lichess');
-  return lichessImportWindow(cursor);
+  return lichessImportWindow(cursor, now);
 }
 
 /**
@@ -179,7 +182,7 @@ export async function importFromLichess(
   if (linked === null) return refuse({ reason: NOT_LINKED });
   // Lichess ids are lower case; the stored one is not relied on to be.
   const username = linked.toLowerCase();
-  const window = await windowOf(account);
+  const window = await windowOf(account, now);
   const fetched = await fetchGames(username, window);
   if (!fetched.ok) return refuse(fetched.refusal);
   const summary = await summarise(

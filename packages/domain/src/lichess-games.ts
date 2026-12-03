@@ -6,6 +6,7 @@
  */
 import { ok, readSingleGame, type Result, type Side } from '@mychess/chess';
 import { LICHESS_GAME_URL } from './broadcast-game';
+import { importSince } from './import-period';
 import {
   decide,
   playersOf,
@@ -54,19 +55,27 @@ const isWanted = (game: LichessGameInput): boolean =>
 
 /** What one press fetches: `since` in epoch milliseconds, `max` games. */
 export interface LichessImportWindow {
-  readonly since: number | null;
+  readonly since: number;
   readonly max: number;
 }
 
 /**
- * What one press fetches: the last 200 games the first time (no cursor), up
- * to 1000 games after the cursor (the creation time of the newest game
- * fetched) later.
+ * What one press fetches (R-284, R-296): never a game older than twelve
+ * months before `now`. The first time (no cursor) the last 200 games since
+ * then; later up to 1000 games after the cursor (the creation time of the
+ * newest game fetched), or since then when the cursor is older.
  */
-export function lichessImportWindow(cursor: Date | null): LichessImportWindow {
+export function lichessImportWindow(
+  cursor: Date | null,
+  now: Date,
+): LichessImportWindow {
+  const floor = importSince(now).getTime();
   return cursor === null
-    ? { since: null, max: LICHESS_FIRST_IMPORT }
-    : { since: cursor.getTime() + 1, max: LICHESS_LATER_IMPORT };
+    ? { since: floor, max: LICHESS_FIRST_IMPORT }
+    : {
+        since: Math.max(cursor.getTime() + 1, floor),
+        max: LICHESS_LATER_IMPORT,
+      };
 }
 
 /** What a fetched batch of games comes to. */

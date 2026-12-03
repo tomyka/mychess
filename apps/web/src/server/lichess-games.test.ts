@@ -28,7 +28,7 @@ type Fetched =
 
 interface GamesRequest {
   id: string;
-  since: number | null;
+  since: number;
   max: number;
   perfTypes: readonly string[];
   signal: AbortSignal;
@@ -198,18 +198,32 @@ describe('importFromLichess', () => {
     await expect(importFromLichess(ACCOUNT, NOW)).rejects.toThrow(TypeError);
   });
 
-  it('asks for the last 200 games the first time, with the linked id and the domain perfs', async () => {
+  it('asks for the last 200 games of the last 12 months the first time, with the linked id and the domain perfs', async () => {
     await importFromLichess(ACCOUNT, NOW);
     expect(client.games).toHaveBeenCalledTimes(1);
-    expect(asked()).toMatchObject({ id: USERNAME, since: null, max: 200 });
+    expect(asked()).toMatchObject({
+      id: USERNAME,
+      since: Date.parse('2025-12-01T09:00:00Z'),
+      max: 200,
+    });
     expect(asked()?.perfTypes).toBe(LICHESS_IMPORTED_PERFS);
     expect(db.cursor).toHaveBeenCalledWith(DB, 'rokas', 'lichess');
   });
 
-  it('asks for up to 1000 games after the cursor later', async () => {
+  it('asks for up to 1000 games after a recent cursor later', async () => {
+    const cursor = Date.parse('2026-11-20T10:00:00Z');
+    db.cursor.mockResolvedValue(new Date(cursor));
+    await importFromLichess(ACCOUNT, NOW);
+    expect(asked()).toMatchObject({ since: cursor + 1, max: 1000 });
+  });
+
+  it('never asks for games older than 12 months, whatever the cursor (R-296)', async () => {
     db.cursor.mockResolvedValue(new Date(5000));
     await importFromLichess(ACCOUNT, NOW);
-    expect(asked()).toMatchObject({ since: 5001, max: 1000 });
+    expect(asked()).toMatchObject({
+      since: Date.parse('2025-12-01T09:00:00Z'),
+      max: 1000,
+    });
   });
 
   it('asks Lichess at the configured base URL with a 90 second limit', async () => {

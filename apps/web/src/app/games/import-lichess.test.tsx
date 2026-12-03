@@ -77,6 +77,12 @@ describe('ImportLichess (#435)', () => {
     ).toBeNull();
   });
 
+  it('says the import covers the last 12 months (R-296)', () => {
+    show(true);
+    expect(screen.getByText(g.importLichess.hint)).toBeDefined();
+    expect(g.importLichess.hint).toContain('12 months');
+  });
+
   it('links to Settings instead when Lichess is not linked', () => {
     show(false);
     expect(screen.queryByRole('button')).toBeNull();

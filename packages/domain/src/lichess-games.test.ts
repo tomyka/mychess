@@ -274,17 +274,32 @@ describe('decideLichessBatch atLimit', () => {
   });
 });
 
-describe('lichessImportWindow', () => {
-  it('takes the last two hundred games the first time', () => {
-    expect(lichessImportWindow(null)).toEqual({ since: null, max: 200 });
+describe('lichessImportWindow (R-284, R-296)', () => {
+  const NOW = new Date('2026-12-03T09:00:00Z');
+  const FLOOR = Date.parse('2025-12-03T09:00:00Z');
+
+  it('takes the last two hundred games of the last twelve months the first time', () => {
+    expect(lichessImportWindow(null, NOW)).toEqual({ since: FLOOR, max: 200 });
   });
 
-  it('takes up to a thousand games after the cursor later', () => {
-    expect(lichessImportWindow(new Date(1_710_500_000_000))).toEqual({
-      since: 1_710_500_000_001,
+  it('takes up to a thousand games after a recent cursor later', () => {
+    const cursor = Date.parse('2026-11-20T10:00:00Z');
+    expect(lichessImportWindow(new Date(cursor), NOW)).toEqual({
+      since: cursor + 1,
       max: 1000,
     });
-    expect(lichessImportWindow(new Date(0))).toEqual({ since: 1, max: 1000 });
+  });
+
+  it('passes over a cursor older than twelve months', () => {
+    expect(lichessImportWindow(new Date(0), NOW)).toEqual({
+      since: FLOOR,
+      max: 1000,
+    });
+    expect(lichessImportWindow(new Date(FLOOR - 1), NOW).since).toBe(FLOOR);
+  });
+
+  it('keeps a cursor exactly at the floor, one millisecond on', () => {
+    expect(lichessImportWindow(new Date(FLOOR), NOW).since).toBe(FLOOR + 1);
   });
 });
 

@@ -329,6 +329,7 @@ The open questions from the kickoff, answered by the owner. Q-numbers refer to t
 - **R-293** (#473, 2026-12-02): Saving a game's analysis is limited to 10 attempts a minute per account, saved or refused; over the limit the save is skipped silently and the analysis stays on screen.
 - **R-294** (#471, 2026-12-02): If a new analysis engine has not said it is ready 20 seconds after its worker is created, analysis stops waiting and shows that the engine could not be loaded. The wait covers start-up only; a running search is never cut off.
 - **R-295** (#475, 2026-12-02): A saved game analysis that cannot be read, or does not fit its game, counts as no analysis: the Player can analyse the game again and the new analysis replaces it. A readable analysis that fits is never replaced.
+- **R-296** (#476, 2026-12-03): An import from a linked Lichess or Chess.com account brings only recent games: those played in the last 12 months (calendar months back from the press, in UTC). Amends R-284: the first press brings the newest 200 games of that period, later presses the games newer than the last import and no older than that period (up to 1,000), so a cursor older than the period is passed over. The Games page says so. The Chess.com import (#436) follows the same rule.
 
 ## Open questions
 

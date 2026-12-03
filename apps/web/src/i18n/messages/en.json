@@ -1015,6 +1015,7 @@
       "button": "Import from Lichess",
       "pending": "Importing",
       "connect": "Connect Lichess to import your games",
+      "hint": "Brings in your rated blitz, rapid and classical games from the last 12 months.",
       "noteLimit": "Imported the newest {count} games. Older ones were not fetched.",
       "noteIgnored": "{count, plural, one {# game of another kind (bullet, correspondence, casual or variant) was left out.} other {# games of another kind (bullet, correspondence, casual or variant) were left out.}}"
     },

@@ -230,7 +230,7 @@ _Avoid_: Sparring, practice
 ### Real games
 
 **Imported game**:
-A real game of a Player brought in from a linked Lichess account (rated standard blitz, rapid and classical games, #435), a linked Chess.com account (#436), or an uploaded or pasted PGN (#434). It is stored with its own PGN and the Player's side, once per Player however often it is added, and listed under Games > My games, where it opens on the in-app board. A Player keeps at most 5,000. Until the Deviation slice ships it is private to the Player; after that it is visible to the Player's Coaches.
+A real game of a Player brought in from a linked Lichess account (rated standard blitz, rapid and classical games, #435), a linked Chess.com account (#436), both only the last 12 months (R-296), or an uploaded or pasted PGN (#434). It is stored with its own PGN and the Player's side, once per Player however often it is added, and listed under Games > My games, where it opens on the in-app board. A Player keeps at most 5,000. Until the Deviation slice ships it is private to the Player; after that it is visible to the Player's Coaches.
 _Avoid_: Game (unqualified, ambiguous with drills)
 
 **Deviation**:

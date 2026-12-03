@@ -95,6 +95,7 @@ export function ImportLichess({
       >
         {pending ? t('pending') : t('button')}
       </button>
+      <p className="text-fg-muted">{t('hint')}</p>
       <Result outcome={outcome} />
     </section>
   );
