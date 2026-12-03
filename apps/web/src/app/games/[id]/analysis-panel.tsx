@@ -13,15 +13,7 @@ const ANNOUNCE_EVERY = 10;
 
 type Summary = NonNullable<GameAnalysis['summary']>;
 
-type Action = 'analyse' | 'stop' | 'continue' | 'tryAgain';
 type Note = 'downloadNote' | 'failed' | 'loadFailed' | 'unsupported';
-
-const ACTION: Partial<Record<RunStatus, Action>> = {
-  idle: 'analyse',
-  running: 'stop',
-  stopped: 'continue',
-  failed: 'tryAgain',
-};
 
 /**
  * Whether the engine failed before it answered once: it could not be
@@ -80,7 +72,9 @@ function RunNote({
   evaluated,
   done,
   total,
+  on,
 }: {
+  readonly on: boolean;
   readonly status: RunStatus;
   readonly evaluated: number;
   readonly done: number;
@@ -94,7 +88,7 @@ function RunNote({
       <p className="text-fg-muted">{t('announce.stopped', { done, total })}</p>
     );
   const note = noteOf(status, evaluated);
-  if (note === null) return null;
+  if (note === null || (note === 'downloadNote' && on)) return null;
   return (
     <p
       className={note === 'downloadNote' ? 'text-sm text-fg-muted' : undefined}
@@ -104,42 +98,81 @@ function RunNote({
   );
 }
 
+/** The engine switch: a button that is on or off, with its state drawn as a pill. */
+function EngineSwitch({
+  on,
+  onSwitch,
+}: {
+  readonly on: boolean;
+  readonly onSwitch: (on: boolean) => void;
+}): JSX.Element {
+  const t = useTranslations('games.game');
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => {
+        onSwitch(!on);
+      }}
+      className={`${SECONDARY_BUTTON} inline-flex items-center gap-2 lg:self-center`}
+    >
+      <span
+        aria-hidden="true"
+        className={`inline-block h-4 w-7 rounded-full border border-border-strong p-px ${on ? 'bg-accent' : 'bg-surface'}`}
+      >
+        <span
+          className={`block h-3 w-3 rounded-full bg-eval-white shadow transition-transform motion-reduce:transition-none ${on ? 'translate-x-3' : ''}`}
+        />
+      </span>
+      {t('engine')}
+    </button>
+  );
+}
+
 /**
- * Analyse and its run (R-286): the button for where the run stands, the
- * download note, the progress and what went wrong. `evaluated` counts the
- * positions analysed (the start included); `total` the game's moves.
- * `fromSave`: the analysis was saved and is shown on opening (R-289).
+ * The engine switch and its run (R-286, R-299): on starts or continues the
+ * engines, off stops them and keeps what they found. It is not offered when
+ * the browser cannot run an engine or the analysis is complete (a saved one
+ * shown on opening, R-289, included). The download note, the progress and
+ * what went wrong follow; Try again after a failure that kept results.
+ * `evaluated` counts the positions analysed (the start included); `total`
+ * the game's moves.
  */
 export function AnalysisControl({
   status,
   evaluated,
   total,
-  onStart,
-  onStop,
+  on,
+  onSwitch,
+  onRetry,
   fromSave,
 }: {
   readonly status: RunStatus;
   readonly evaluated: number;
   readonly total: number;
-  readonly onStart: () => void;
-  readonly onStop: () => void;
+  readonly on: boolean;
+  readonly onSwitch: (on: boolean) => void;
+  readonly onRetry: () => void;
   readonly fromSave: boolean;
 }): JSX.Element {
   const t = useTranslations('games.game');
-  const action = neverLoaded(status, evaluated) ? undefined : ACTION[status];
+  const switchable = status !== 'done' && status !== 'unsupported';
+  const retry = status === 'failed' && !neverLoaded(status, evaluated);
   const run = { status, evaluated, total, done: Math.max(0, evaluated - 1) };
   return (
     <div data-testid="analysis-control" className="flex flex-col gap-2">
-      {action !== undefined && (
+      {switchable && <EngineSwitch on={on} onSwitch={onSwitch} />}
+      {retry && (
         <button
           type="button"
-          onClick={status === 'running' ? onStop : onStart}
+          onClick={onRetry}
           className={`${SECONDARY_BUTTON} lg:self-center`}
         >
-          {t(action)}
+          {t('tryAgain')}
         </button>
       )}
-      <RunNote {...run} />
+      <RunNote {...run} on={on} />
       <Announcement {...run} fromSave={fromSave} />
     </div>
   );

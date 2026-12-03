@@ -2,17 +2,14 @@
 
 import type { DrawShape } from '@lichess-org/chessground/draw';
 import {
-  analyseGame,
-  checkSavedAnalysisCount,
   sideToMove,
-  type GameAnalysis,
   type GamePosition,
   type PositionEvaluation,
   type Score,
 } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import { Board } from '../../board/board';
+import { useEffect, useState, type JSX } from 'react';
+import { Board, type BoardProps } from '../../board/board';
 import type { BoardView } from '../../board/board-config';
 import { useSquareWords } from '../../board/square-words';
 import { isKey } from '../../board/squares';
@@ -21,16 +18,17 @@ import { openStockfish } from '../../engine/stockfish-engine';
 import { Icon } from '../../line-icon';
 import { AnalysisControl, AnalysisResults } from './analysis-panel';
 import { saveGameAnalysisAction } from './actions';
-import {
-  analysedRun,
-  completeEvaluations,
-  IDLE,
-  type RunState,
-} from './analysis-run';
+import { AdvantageBar } from './advantage-bar';
 import { BestMoveLine, bestArrow } from './best-move';
 import { EvalGraph } from './eval-graph';
-import { GameMoves, moveText, type MoveMark } from './game-moves';
-import { useGameAnalysis } from './use-game-analysis';
+import { GameMoves, moveText } from './game-moves';
+import {
+  useEngineRun,
+  useSaveWhenDone,
+  useViewerAnalysis,
+  type SaveAnalysis,
+  type ViewerAnalysis,
+} from './use-viewer-analysis';
 
 const STEP_BUTTON =
   'inline-flex min-h-touch min-w-touch items-center justify-center rounded-control border border-border-strong bg-surface text-fg disabled:opacity-60';
@@ -179,95 +177,6 @@ function Steps({
   );
 }
 
-interface ViewerAnalysis {
-  readonly run: RunState;
-  readonly start: () => void;
-  readonly stop: () => void;
-  readonly analysis: GameAnalysis;
-  /** Positions evaluated so far, the start included; a gap is not counted. */
-  readonly evaluated: number;
-  readonly scores: readonly (Score | undefined)[];
-  readonly marks: readonly (MoveMark | undefined)[];
-}
-
-/**
- * The game's analysis run (R-286) and what it says so far, per move. A
- * saved analysis (R-289) starts the run done.
- */
-function useViewerAnalysis(
-  positions: readonly GamePosition[],
-  openEngine: () => Engine,
-  saved: readonly PositionEvaluation[] | null,
-): ViewerAnalysis {
-  const fens = useMemo(() => positions.map((p) => p.fen), [positions]);
-  const { state, start, stop } = useGameAnalysis(
-    fens,
-    openEngine,
-    saved === null ? IDLE : analysedRun(saved),
-  );
-  const analysis = useMemo(
-    () => analyseGame(fens, state.evaluations),
-    [fens, state.evaluations],
-  );
-  const scores = useMemo(() => analysis.moves.map((m) => m?.score), [analysis]);
-  const evaluated = scores.filter((s) => s !== undefined).length;
-  const marks = useMemo(
-    () =>
-      analysis.moves.map((m, i) =>
-        i === 0 || m === undefined
-          ? undefined
-          : { score: m.score, label: m.label },
-      ),
-    [analysis],
-  );
-  return { run: state, start, stop, analysis, evaluated, scores, marks };
-}
-
-/**
- * What of a run to save: its evaluations once it is done with one per
- * position, for a game short enough to be saved (R-292); else null.
- */
-function savable(
-  run: RunState,
-  positionCount: number,
-): readonly PositionEvaluation[] | null {
-  const evaluations = completeEvaluations(run, positionCount);
-  if (evaluations === null) return null;
-  return checkSavedAnalysisCount(positionCount, evaluations.length).ok
-    ? evaluations
-    : null;
-}
-
-/** Sends the analysis of the game `id` to be saved; its answer is not read. */
-type SaveAnalysis = (
-  id: string,
-  evaluations: readonly PositionEvaluation[],
-) => Promise<unknown>;
-
-/**
- * Sends a finished analysis of the game `id` to be saved, once (R-289,
- * R-291); one shown from the save is never sent again: a run that is done
- * on the first render came from the save. A
- * refused or failed save leaves the analysis on screen, unsaved: the
- * Player loses only the saving, so nothing is said and nothing is retried
- * (R-293).
- */
-function useSaveWhenDone(
-  id: string,
-  run: RunState,
-  positionCount: number,
-  save: SaveAnalysis,
-): void {
-  const sent = useRef(run.status === 'done');
-  useEffect(() => {
-    if (sent.current) return;
-    const evaluations = savable(run, positionCount);
-    if (evaluations === null) return;
-    sent.current = true;
-    void save(id, evaluations).catch(() => undefined); // a lost save is not news: see above
-  }, [id, run, positionCount, save]);
-}
-
 /**
  * Beside the board on a wide screen, under it on a phone: the graph, the
  * better move, the move list, then each side's summary and the credit.
@@ -318,6 +227,81 @@ function SidePanel({
 }
 
 /**
+ * The board with the advantage bar at its left edge (R-298): the bar is
+ * as tall as the board and turns over with it.
+ */
+function BoardWithBar({
+  view,
+  score,
+  describe,
+}: {
+  readonly view: BoardView;
+  readonly score: Score | undefined;
+  readonly describe: BoardProps['describe'];
+}): JSX.Element {
+  const t = useTranslations('games.game');
+  return (
+    <div className="flex items-stretch gap-2">
+      <AdvantageBar score={score} orientation={view.orientation} />
+      <div className="min-w-0 flex-1">
+        <Board
+          view={view}
+          label={t('boardLabel')}
+          describe={describe}
+          onMove={() => undefined}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Under or beside the move list: the board with its bar, the step buttons
+ * and the engine switch with its run (R-298, R-299).
+ */
+function BoardColumn({
+  positions,
+  ply,
+  orientation,
+  viewer,
+  engine,
+  onGoto,
+  fromSave,
+}: {
+  readonly positions: readonly GamePosition[];
+  readonly ply: number;
+  readonly orientation: 'white' | 'black';
+  readonly viewer: ViewerAnalysis;
+  readonly engine: ReturnType<typeof useEngineRun>;
+  readonly onGoto: (ply: number) => void;
+  readonly fromSave: boolean;
+}): JSX.Element {
+  const position = positions[ply];
+  const describe = useSquareWords(position?.fen ?? '');
+  if (position === undefined) return <></>;
+  const arrow = bestArrow(viewer.analysis.moves[ply + 1]);
+  return (
+    <div className="flex flex-col gap-3">
+      <BoardWithBar
+        view={boardView(position, orientation, arrow)}
+        score={viewer.scores[ply]}
+        describe={describe}
+      />
+      <Steps ply={ply} last={positions.length - 1} goto={onGoto} />
+      <AnalysisControl
+        status={viewer.run.status}
+        evaluated={viewer.evaluated}
+        total={positions.length - 1}
+        on={engine.on}
+        onSwitch={engine.setOn}
+        onRetry={viewer.start}
+        fromSave={fromSave}
+      />
+    </div>
+  );
+}
+
+/**
  * A stored game to step through (#434): the board on the player's side,
  * the step buttons and keys, and the move list. It plays nothing: the board
  * has no moves to offer. Analyse runs `openEngine` (Stockfish by default)
@@ -344,32 +328,23 @@ export function GameViewer({
   const [ply, setPly] = useState(0);
   const last = positions.length - 1;
   useStepKeys(last, setPly);
-  const viewer = useViewerAnalysis(positions, openEngine, saved);
-  const { run, analysis } = viewer;
+  const viewer = useViewerAnalysis(positions, openEngine, saved, ply);
+  const { run } = viewer;
+  const engine = useEngineRun(viewer, saved !== null);
   useSaveWhenDone(id, run, positions.length, save);
   const position = positions[ply];
-  const describe = useSquareWords(position?.fen ?? '');
   if (position === undefined) return <></>;
-  const next = analysis.moves[ply + 1];
   return (
     <section className="grid gap-4 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-3">
-        <Board
-          view={boardView(position, orientation, bestArrow(next))}
-          label={t('boardLabel')}
-          describe={describe}
-          onMove={() => undefined}
-        />
-        <Steps ply={ply} last={last} goto={setPly} />
-        <AnalysisControl
-          status={run.status}
-          evaluated={viewer.evaluated}
-          total={last}
-          onStart={viewer.start}
-          onStop={viewer.stop}
-          fromSave={saved !== null}
-        />
-      </div>
+      <BoardColumn
+        positions={positions}
+        ply={ply}
+        orientation={orientation}
+        viewer={viewer}
+        engine={engine}
+        onGoto={setPly}
+        fromSave={saved !== null}
+      />
       <SidePanel
         positions={positions}
         ply={ply}

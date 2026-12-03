@@ -2,54 +2,30 @@ import {
   BEST_LINE_MAX,
   ENGINE_NODES_PER_POSITION,
   ENGINE_PARTS,
-  splitIntoParts,
   terminalScore,
+  visitOrder,
   type PositionEvaluation,
 } from '@mychess/chess';
 import type { Engine } from './engine';
 
-export interface PartsRequest {
+export interface QueueRequest {
   /** The game's positions, the start first. */
   readonly fens: readonly string[];
-  /** Whether a ply is evaluated already: each part starts at its first one that is not. */
+  /** Whether a ply is evaluated already: it is never taken again. */
   readonly evaluated: (ply: number) => boolean;
+  /** The ply on screen now; read each time a worker takes its next position. */
+  readonly focus: () => number;
   /** Opens one engine; throws where this browser cannot run one. */
   readonly open: () => Engine;
   /** Each evaluation as it comes, with its ply; never after Stop or a failure. */
   readonly onEvaluation: (ply: number, evaluation: PositionEvaluation) => void;
 }
 
-export interface PartsRun {
-  /** Settles once every part is walked, or on Stop; rejects when a part's engine fails. */
+export interface QueueRun {
+  /** Settles once every position is evaluated, or on Stop; rejects when an engine fails. */
   readonly done: Promise<void>;
   /** Disposes every engine: nothing is reported after it. */
   readonly stop: () => void;
-}
-
-interface Position {
-  readonly ply: number;
-  readonly fen: string;
-}
-
-interface Part {
-  readonly engine: Engine;
-  readonly positions: readonly Position[];
-}
-
-/** Each part's positions still to evaluate: from its first missing ply to its end. */
-function positionsToRun(
-  fens: readonly string[],
-  evaluated: (ply: number) => boolean,
-): Position[][] {
-  return splitIntoParts(fens.length, ENGINE_PARTS)
-    .map(({ start, end }) => {
-      const part = fens
-        .slice(start, end)
-        .map((fen, i) => ({ ply: start + i, fen }));
-      const first = part.findIndex(({ ply }) => !evaluated(ply));
-      return first === -1 ? [] : part.slice(first);
-    })
-    .filter((part) => part.length > 0);
 }
 
 /**
@@ -67,40 +43,38 @@ async function evaluatePosition(
   return { score, best: best.slice(0, BEST_LINE_MAX) };
 }
 
-/** One engine per part, or none: an engine that cannot open closes the others. */
-function openParts(
-  open: () => Engine,
-  plan: readonly (readonly Position[])[],
-): Part[] {
-  const parts: Part[] = [];
+/** `count` engines, or none: an engine that cannot open closes the others. */
+function openEngines(open: () => Engine, count: number): Engine[] {
+  const engines: Engine[] = [];
   try {
-    for (const positions of plan) parts.push({ engine: open(), positions });
+    for (let i = 0; i < count; i++) engines.push(open());
   } catch (error) {
-    for (const part of parts) part.engine.dispose();
+    for (const engine of engines) engine.dispose();
     throw error; // the caller says this browser cannot analyse
   }
-  return parts;
+  return engines;
 }
 
 /**
- * Runs a game's positions through engines side by side (R-290): one engine
- * per fixed part (splitIntoParts, ENGINE_PARTS), each walking its part
- * forward at ENGINE_NODES_PER_POSITION. Every part has a new worker, so it
- * starts from an empty hash: an uninterrupted run is the same on every
- * device. Continue resumes each part at its first missing ply with a new
- * worker, so the rest of that part is searched from a fresh hash and can
- * differ from an uninterrupted run (the accepted trade-off, #473). A part's
- * failure fails the run and stops the other parts. A part's engine is
- * released as soon as its part is walked: on a phone each worker holds its
- * own engine's memory, and the parts rarely end together.
+ * Runs a game's positions through ENGINE_PARTS engines side by side
+ * (R-290, amended by R-297): each engine takes, one at a time, the position
+ * not yet taken nearest `focus()`, so the one on screen is answered first
+ * and the rest follow outward as the Player steps. The engine starts every
+ * search from a clean hash, so a position's result does not depend on which
+ * engine took it or when. An engine is released when nothing is left to
+ * take: on a phone each worker holds its own engine's memory. An engine's
+ * failure fails the run and stops the others.
  */
-export function runParts(request: PartsRequest): PartsRun {
+export function runQueue(request: QueueRequest): QueueRun {
   const { fens, onEvaluation } = request;
-  const parts = openParts(
-    request.open,
-    positionsToRun(fens, request.evaluated),
-  );
-  const live = new Set(parts.map((part) => part.engine));
+  const taken = new Set<number>();
+  const untaken = (ply: number): boolean =>
+    request.evaluated(ply) || taken.has(ply);
+  const next = (): number | undefined =>
+    visitOrder(fens.length, request.focus(), untaken)[0];
+  const pending = visitOrder(fens.length, 0, untaken).length;
+  const engines = openEngines(request.open, Math.min(ENGINE_PARTS, pending));
+  const live = new Set(engines);
   const release = (engine: Engine): void => {
     if (live.delete(engine)) engine.dispose();
   };
@@ -111,15 +85,17 @@ export function runParts(request: PartsRequest): PartsRun {
     ended = true;
     for (const engine of [...live]) release(engine);
   };
-  async function walk({ engine, positions }: Part): Promise<void> {
-    for (const { ply, fen } of positions) {
+  async function work(engine: Engine): Promise<void> {
+    for (let ply = next(); ply !== undefined; ply = next()) {
+      taken.add(ply);
+      const fen = fens[ply] ?? '';
       const evaluation = await evaluatePosition(engine, fen);
       if (ended) return;
       onEvaluation(ply, evaluation);
     }
     release(engine);
   }
-  const done = Promise.all(parts.map(walk)).then(end, (error: unknown) => {
+  const done = Promise.all(engines.map(work)).then(end, (error: unknown) => {
     const byStop = stopped;
     end();
     if (!byStop) throw error;

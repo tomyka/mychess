@@ -32,28 +32,30 @@ function control(
   status: RunStatus,
   evaluated = 4,
   fromSave = false,
+  on = false,
 ): {
-  onStart: () => void;
-  onStop: () => void;
+  onSwitch: (on: boolean) => void;
+  onRetry: () => void;
   again: (status: RunStatus, evaluated: number) => void;
 } {
-  const onStart = vi.fn();
-  const onStop = vi.fn();
+  const onSwitch = vi.fn();
+  const onRetry = vi.fn();
   const view = (s: RunStatus, e: number): ReactNode =>
     intl(
       <AnalysisControl
         status={s}
         evaluated={e}
         total={40}
-        onStart={onStart}
-        onStop={onStop}
+        on={on}
+        onSwitch={onSwitch}
+        onRetry={onRetry}
         fromSave={fromSave}
       />,
     );
   const { rerender } = render(view(status, evaluated));
   return {
-    onStart,
-    onStop,
+    onSwitch,
+    onRetry,
     again: (s, e) => {
       rerender(view(s, e));
     },
@@ -84,38 +86,42 @@ const announced = (): string | null => screen.getByRole('status').textContent;
 const credit = (): HTMLElement | null =>
   screen.queryByRole('link', { name: /GPLv3/ });
 
+const engineSwitch = (): HTMLElement =>
+  screen.getByRole('switch', { name: g.engine });
+
 describe('AnalysisControl', () => {
-  it('offers Analyse with the download note before a run', () => {
-    const { onStart } = control('idle', 0);
+  it('offers the engine switch off, with the download note, before a run', () => {
+    const { onSwitch } = control('idle', 0);
     expect(screen.getByText(g.downloadNote)).toBeDefined();
     expect(announced()).toBe('');
-    fireEvent.click(button(g.analyse));
-    expect(onStart).toHaveBeenCalledOnce();
+    expect(engineSwitch().getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(engineSwitch());
+    expect(onSwitch).toHaveBeenCalledWith(true);
   });
-  it('shows the progress and Stop while running', () => {
-    const { onStart, onStop } = control('running');
+  it('shows the progress and the switch on while running; pressing it asks to turn it off', () => {
+    const { onSwitch } = control('running', 4, false, true);
     expect(screen.getByText('Analysing 3 of 40 moves')).toBeDefined();
     expect(screen.queryByText(g.downloadNote)).toBeNull();
-    fireEvent.click(button(g.stop));
-    expect(onStop).toHaveBeenCalledOnce();
-    expect(onStart).not.toHaveBeenCalled();
+    expect(engineSwitch().getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(engineSwitch());
+    expect(onSwitch).toHaveBeenCalledWith(false);
   });
-  it('offers Continue once stopped, saying where it stopped', () => {
-    const { onStart } = control('stopped');
+  it('says where it stopped once switched off, and the switch turns it on again', () => {
+    const { onSwitch } = control('stopped');
     expect(screen.queryByText('Analysing 3 of 40 moves')).toBeNull();
     expect(
       screen.getAllByText('Analysis stopped after 3 of 40 moves.'),
     ).toHaveLength(2);
     expect(announced()).toBe('Analysis stopped after 3 of 40 moves.');
-    fireEvent.click(button(g.continue));
-    expect(onStart).toHaveBeenCalledOnce();
+    fireEvent.click(engineSwitch());
+    expect(onSwitch).toHaveBeenCalledWith(true);
   });
   it('says the engine stopped and offers Try again after a failure', () => {
-    const { onStart } = control('failed');
+    const { onRetry } = control('failed', 4, false, true);
     expect(screen.getAllByText(g.failed).length).toBeGreaterThan(0);
     expect(announced()).toBe(g.failed);
     fireEvent.click(button(g.tryAgain));
-    expect(onStart).toHaveBeenCalledOnce();
+    expect(onRetry).toHaveBeenCalledOnce();
   });
   it('says the engine could not be loaded when it never answered, with no button', () => {
     control('failed', 0);
@@ -127,6 +133,7 @@ describe('AnalysisControl', () => {
     control('unsupported', 0);
     expect(announced()).toBe(g.unsupported);
     expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
   });
   it('announces the start, then every ten moves, then the end', () => {
     const { again } = control('running', 0);
@@ -141,11 +148,12 @@ describe('AnalysisControl', () => {
     again('done', 41);
     expect(announced()).toBe(g.announce.done);
     expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
   });
   it('says nothing for a saved analysis shown on opening (R-289)', () => {
     control('done', 41, true);
     expect(announced()).toBe('');
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByText(g.downloadNote)).toBeNull();
   });
 });

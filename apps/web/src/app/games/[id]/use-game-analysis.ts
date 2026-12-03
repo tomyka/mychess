@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import type { Engine } from '../../engine/engine';
-import { runParts, type PartsRun } from '../../engine/engine-pool';
+import { runQueue, type QueueRun } from '../../engine/engine-pool';
 import { IDLE, runReducer, type RunState } from './analysis-run';
 
 /**
- * Runs the game's positions through engines side by side (R-286, R-290),
- * each part from its first position not evaluated yet. `open` makes one
+ * Runs the game's positions through engines side by side (R-286, R-290,
+ * R-297), nearest `focus` (the ply on screen) first, skipping the ones
+ * already evaluated. `open` makes one
  * engine; the real one is `openStockfish`. `initial` is where the run
  * starts: a saved analysis starts done (R-289). One game per mount: the
  * page remounts per game id, so `fens` does not change under a run.
@@ -15,11 +16,14 @@ import { IDLE, runReducer, type RunState } from './analysis-run';
 export function useGameAnalysis(
   fens: readonly string[],
   open: () => Engine,
+  focus = 0,
   initial: RunState = IDLE,
 ): { state: RunState; start: () => void; stop: () => void } {
   const [state, dispatch] = useReducer(runReducer, initial);
-  const current = useRef<PartsRun | null>(null);
+  const current = useRef<QueueRun | null>(null);
   const known = state.evaluations;
+  const focused = useRef(focus);
+  focused.current = focus; // read by the run as each engine takes its next position
 
   const stop = useCallback(() => {
     const run = current.current;
@@ -30,12 +34,13 @@ export function useGameAnalysis(
 
   const start = useCallback(() => {
     if (current.current !== null) stop();
-    let run: PartsRun;
+    let run: QueueRun;
     try {
-      run = runParts({
+      run = runQueue({
         fens,
         open,
         evaluated: (ply) => known[ply] !== undefined,
+        focus: () => focused.current,
         onEvaluation: (ply, evaluation) => {
           dispatch({ type: 'evaluated', ply, evaluation });
         },

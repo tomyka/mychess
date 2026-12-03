@@ -134,6 +134,8 @@ export function createStockfishEngine(worker: WorkerLike): Engine {
         resolve,
         reject,
       };
+      // A clean hash for every search (R-297): the result is the position's, not the history's.
+      worker.postMessage('ucinewgame');
       worker.postMessage(`position fen ${fen}`);
       worker.postMessage(`go nodes ${String(nodes)}`);
     });

@@ -5,6 +5,7 @@ import {
   type Score,
 } from '@mychess/chess';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -12,11 +13,12 @@ import {
   within,
 } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../../i18n/catalogue';
 import type { BoardProps } from '../../board/board';
 import type { Engine } from '../../engine/engine';
 import { GameViewer } from './game-viewer';
+import { forgetEngineSwitch } from './use-engine-switch';
 
 vi.mock('../../board/board', () => ({
   Board: ({ view, label }: BoardProps) => (
@@ -301,15 +303,92 @@ function openAnalysed(
 const moveButton = (text: RegExp): HTMLElement =>
   screen.getByRole('button', { name: text });
 
+const engineSwitch = (): HTMLElement =>
+  screen.getByRole('switch', { name: g.engine });
+
+afterEach(() => {
+  forgetEngineSwitch();
+  window.localStorage.clear();
+});
+
 async function analyse(): Promise<void> {
-  fireEvent.click(button(g.analyse));
+  fireEvent.click(engineSwitch());
   await screen.findByRole('group', { name: MESSAGES.games.filters.black });
 }
 
 describe('GameViewer analysis (R-286)', () => {
-  it('offers Analyse and shows no marks before a run', () => {
+  it('opens no engine before the switch is on', async () => {
+    const openEngine = vi.fn<() => Engine>(fakeEngine);
+    openAnalysed(openEngine);
+    await flush();
+    expect(openEngine).not.toHaveBeenCalled();
+  });
+
+  it('starts at once, and shows the bar of the position on screen, when the device remembers the switch on', async () => {
+    window.localStorage.setItem('mychess.engine', '1');
     openAnalysed();
-    expect(button(g.analyse)).toBeDefined();
+    const bar = screen.getByTestId('advantage-bar');
+    await waitFor(() => {
+      expect(bar.getAttribute('aria-busy')).toBe('false');
+    });
+    expect(bar.getAttribute('aria-label')).toBe('Evaluation +0.2');
+    fireEvent.click(button(g.next));
+    fireEvent.click(button(g.next));
+    await waitFor(() => {
+      expect(bar.getAttribute('aria-label')).toBe('Evaluation +2.5');
+    });
+  });
+
+  it('shows a busy bar for a position the engine has not reached yet, and the answer when it does', async () => {
+    let release: (() => void) | undefined;
+    const slow = (): Engine => ({
+      ...fakeEngine(),
+      evaluate: (position, nodes) =>
+        FEN.indexOf(position) === 0
+          ? fakeEngine().evaluate(position, nodes)
+          : new Promise((resolve) => {
+              release = () => {
+                resolve(fakeEngine().evaluate(position, nodes));
+              };
+            }),
+    });
+    openAnalysed(slow);
+    fireEvent.click(engineSwitch());
+    fireEvent.click(button(g.end));
+    const bar = screen.getByTestId('advantage-bar');
+    expect(bar.getAttribute('aria-busy')).toBe('true');
+    await act(async () => {
+      release?.();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(bar.getAttribute('aria-busy')).toBe('false');
+    });
+  });
+
+  it('keeps what was found and stops the engines when the switch goes off, and remembers it', async () => {
+    window.localStorage.setItem('mychess.engine', '1');
+    const slow = (): Engine => ({
+      ...fakeEngine(),
+      evaluate: (position, nodes) =>
+        FEN.indexOf(position) < 2
+          ? fakeEngine().evaluate(position, nodes)
+          : new Promise(() => undefined),
+    });
+    openAnalysed(slow);
+    await screen.findByText('Analysing 1 of 3 moves');
+    fireEvent.click(engineSwitch());
+    expect(engineSwitch().getAttribute('aria-checked')).toBe('false');
+    expect(window.localStorage.getItem('mychess.engine')).toBe('0');
+    expect(button('1. e4, +0.2')).toBeDefined();
+  });
+
+  it('offers the engine switch off and shows no marks nor bar fill before a run', () => {
+    openAnalysed();
+    expect(engineSwitch().getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByTestId('advantage-bar').getAttribute('aria-busy')).toBe(
+      'true',
+    );
     const list = screen.getByRole('list', { name: g.moves });
     expect(
       [...list.querySelectorAll('button')].map((b) => b.textContent),
@@ -335,7 +414,7 @@ describe('GameViewer analysis (R-286)', () => {
 
   it('announces the end and puts the focus on the summary', async () => {
     openAnalysed();
-    button(g.analyse).focus();
+    engineSwitch().focus();
     await analyse();
     expect(analysisSaid()).toBe(g.announce.done);
     expect(document.activeElement).toBe(
@@ -345,7 +424,7 @@ describe('GameViewer analysis (R-286)', () => {
 
   it('leaves the focus on a move the Player went to during the run', async () => {
     openAnalysed();
-    fireEvent.click(button(g.analyse));
+    fireEvent.click(engineSwitch());
     const move = button('e5');
     move.focus();
     await screen.findByRole('region', { name: g.summary.title });
@@ -375,11 +454,10 @@ describe('GameViewer analysis (R-286)', () => {
       evaluate: () => Promise.reject(new Error('no engine file')),
       dispose: () => undefined,
     }));
-    fireEvent.click(button(g.analyse));
+    fireEvent.click(engineSwitch());
     expect(await screen.findAllByText(g.loadFailed)).toHaveLength(2);
     expect(analysisSaid()).toBe(g.loadFailed);
     expect(screen.queryByRole('button', { name: g.tryAgain })).toBeNull();
-    expect(screen.queryByRole('button', { name: g.analyse })).toBeNull();
     expect(screen.queryByRole('link', { name: /GPLv3/ })).toBeNull();
     expect(button(g.next)).toBeDefined();
   });
@@ -392,7 +470,7 @@ describe('GameViewer analysis (R-286)', () => {
           : Promise.reject(new Error('engine crashed')),
       dispose: () => undefined,
     }));
-    fireEvent.click(button(g.analyse));
+    fireEvent.click(engineSwitch());
     expect(
       await screen.findByRole('button', { name: g.tryAgain }),
     ).toBeDefined();
@@ -426,9 +504,9 @@ describe('GameViewer analysis (R-286)', () => {
           : new Promise(() => undefined),
     });
     openAnalysed(slow);
-    fireEvent.click(button(g.analyse));
+    fireEvent.click(engineSwitch());
     expect(await screen.findByText('Analysing 1 of 3 moves')).toBeDefined();
-    expect(button(g.stop)).toBeDefined();
+    expect(engineSwitch().getAttribute('aria-checked')).toBe('true');
   });
 
   it('jumps to the move pressed on the graph', async () => {
@@ -442,7 +520,7 @@ describe('GameViewer analysis (R-286)', () => {
     openAnalysed(() => {
       throw new Error('no WebAssembly');
     });
-    fireEvent.click(button(g.analyse));
+    fireEvent.click(engineSwitch());
     expect(analysisSaid()).toBe(g.unsupported);
   });
 });
@@ -495,11 +573,11 @@ describe('GameViewer saved analysis (R-289, R-291 to R-293)', () => {
           : new Promise(() => undefined),
     });
     openAnalysed(slow, { save });
-    fireEvent.click(button(g.analyse));
+    fireEvent.click(engineSwitch());
     await screen.findByText('Analysing 1 of 3 moves');
-    fireEvent.click(button(g.stop));
+    fireEvent.click(engineSwitch());
     await flush();
-    expect(button(g.continue)).toBeDefined();
+    expect(engineSwitch().getAttribute('aria-checked')).toBe('false');
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -547,7 +625,7 @@ describe('GameViewer saved analysis (R-289, R-291 to R-293)', () => {
       dispose: () => undefined,
     });
     openAnalysed(level, { save, positions: long });
-    fireEvent.click(button(g.analyse));
+    fireEvent.click(engineSwitch());
     await screen.findByRole('region', { name: g.summary.title });
     await flush();
     expect(analysisSaid()).toBe(g.announce.done);
@@ -567,7 +645,7 @@ describe('GameViewer saved analysis (R-289, R-291 to R-293)', () => {
     expect(
       [...list.querySelectorAll('button')].map((b) => b.textContent),
     ).toEqual(['1. e4+0.2', 'e5??+2.5', '2. Nf3+2.5']);
-    expect(screen.queryByRole('button', { name: g.analyse })).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByText(g.downloadNote)).toBeNull();
     expect(screen.getByRole('img', { name: g.graph })).toBeDefined();
     expect(document.activeElement).toBe(document.body);

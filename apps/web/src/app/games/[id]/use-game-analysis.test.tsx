@@ -87,6 +87,33 @@ describe('useGameAnalysis', () => {
     expect(opened.every((e) => e.disposed())).toBe(true);
   });
 
+  it('starts at the ply on screen and takes the next from where it is by then', async () => {
+    const long = gamePositions(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5']).map(
+      (p) => p.fen,
+    );
+    const { open, opened } = opener(() => testEngine());
+    const { result, rerender } = renderHook(
+      ({ focus }) => useGameAnalysis(long, open, focus),
+      { initialProps: { focus: 5 } },
+    );
+    act(() => {
+      result.current.start();
+    });
+    expect(opened.map((e) => e.asked)).toEqual([
+      [long[5]],
+      [long[6]],
+      [long[4]],
+      [long[3]],
+    ]);
+    rerender({ focus: 0 });
+    act(() => {
+      opened[0]?.answer();
+    });
+    await waitFor(() => {
+      expect(opened[0]?.asked).toEqual([long[5], long[0]]);
+    });
+  });
+
   it('stops every engine on Stop', () => {
     const { open, opened } = opener(() => testEngine());
     const { result } = renderHook(() => useGameAnalysis(FENS, open));
@@ -197,7 +224,7 @@ describe('useGameAnalysis', () => {
       best: ['g1f3'],
     }));
     const { result } = renderHook(() =>
-      useGameAnalysis(FENS, open, analysedRun(saved)),
+      useGameAnalysis(FENS, open, 0, analysedRun(saved)),
     );
     expect(result.current.state).toEqual({
       status: 'done',

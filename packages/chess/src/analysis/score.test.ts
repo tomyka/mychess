@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  advantageFill,
   fromSideToMove,
   winningChances,
   winPercent,
@@ -64,5 +65,24 @@ describe('fromSideToMove', () => {
       kind: 'mate',
       moves: -2,
     });
+  });
+});
+
+describe('advantageFill', () => {
+  it('is half for an even position and follows the win chance', () => {
+    expect(advantageFill({ kind: 'cp', cp: 0 })).toBe(50);
+    expect(advantageFill({ kind: 'cp', cp: 100 })).toBeGreaterThan(55);
+    expect(advantageFill({ kind: 'cp', cp: -100 })).toBeLessThan(45);
+  });
+
+  it('keeps a sliver for the side that is lost', () => {
+    const mate = advantageFill({ kind: 'mate', moves: 3 });
+    expect(mate).toBeGreaterThan(97);
+    expect(mate).toBeLessThanOrEqual(98);
+    expect(advantageFill({ kind: 'mate', moves: -3 })).toBeCloseTo(100 - mate);
+    expect(advantageFill({ kind: 'won', winner: 'black' })).toBeCloseTo(
+      100 - mate,
+    );
+    expect(advantageFill({ kind: 'cp', cp: 100_000 })).toBe(mate);
   });
 });

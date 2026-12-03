@@ -44,3 +44,15 @@ function ceiledCp(score: Score): number {
 export function winPercent(score: Score): number {
   return 50 + 50 * winningChances(ceiledCp(score));
 }
+
+const FILL_MIN = 2;
+const FILL_MAX = 98;
+
+/**
+ * 2..98: how much of the advantage bar White's side fills (spec: live
+ * advantage bar). Win chance, not centipawns, so it does not saturate; the
+ * clamp leaves a sliver for the side that is losing.
+ */
+export function advantageFill(score: Score): number {
+  return Math.min(FILL_MAX, Math.max(FILL_MIN, winPercent(score)));
+}

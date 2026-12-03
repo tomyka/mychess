@@ -282,6 +282,7 @@ export {
 export {
   fromSideToMove,
   winPercent,
+  advantageFill,
   type MoverScore,
   type Score,
 } from './analysis/score';
@@ -298,7 +299,7 @@ export {
   type PositionEvaluation,
   type SideSummary,
 } from './analysis/game-analysis';
-export { splitIntoParts, type PartRange } from './analysis/parts';
+export { visitOrder } from './analysis/visit-order';
 export {
   BEST_LINE_MAX,
   checkSavedAnalysis,

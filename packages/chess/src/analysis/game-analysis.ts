@@ -9,7 +9,7 @@ import { uciLineToSan } from './uci-line';
 /**
  * Nodes the engine searches per position (R-288): about depth 16-18 for
  * Stockfish 19 lite. A fixed count per position, each part of the game on
- * one thread (R-290), gives every device the same analysis. Calibrated in
+ * one thread, from a clean hash (R-297), gives every device the same analysis. Calibrated in
  * #469 task 11 on a 41-move game (82 positions), production build,
  * Chromium 159 on an Apple M4: 29-31 s on one engine. DevTools CPU
  * throttling does not reach a Web Worker ("only supported for pages, not
@@ -19,9 +19,10 @@ import { uciLineToSan } from './uci-line';
 export const ENGINE_NODES_PER_POSITION = 400_000;
 
 /**
- * Engines run side by side over a game (R-290): its positions split into
- * this many contiguous parts (splitIntoParts), the same on every device,
- * each walked forward by its own single-threaded worker. Measured in #473
+ * Engines run side by side over a game (R-290, amended by R-297): this many
+ * single-threaded workers take the positions nearest the one on screen
+ * first (visitOrder), each search from a clean hash, so a position's
+ * result is the same on every device. Measured in #473
  * on the same 41-move game, production build, Chromium on an Apple M4:
  * 26.7 s on one worker; with the pool, 8.5-9.0 s (mean 8.7 s, three
  * runs), so a mid-range phone at 4x slower takes about 35 s.

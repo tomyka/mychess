@@ -109,6 +109,7 @@ describe('createStockfishEngine', () => {
     expect(worker.sent).toEqual([
       'uci',
       'isready',
+      'ucinewgame',
       `position fen ${BLACK_TO_MOVE}`,
       'go nodes 400000',
     ]);

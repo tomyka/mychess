@@ -66,7 +66,7 @@ async function expectShownAtOnce(page: Page, summary: Locator): Promise<void> {
     page.getByRole('list', { name: t.moves, exact: true }),
   ).toContainText('Nf6??');
   await expect(
-    page.getByRole('button', { name: t.analyse, exact: true }),
+    page.getByRole('switch', { name: t.engine, exact: true }),
   ).toHaveCount(0);
   await expect(page.getByText(t.downloadNote, { exact: true })).toHaveCount(0);
   await expect(enginePrefetch(page)).toHaveCount(0);
@@ -119,7 +119,17 @@ test(
         response.request().method() === 'POST' &&
         response.request().headers()['next-action'] !== undefined,
     );
-    await page.getByRole('button', { name: t.analyse, exact: true }).click();
+    // The bar waits, half filled, until the engine answers for this position.
+    await expect(page.getByTestId('advantage-bar')).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    await page.getByRole('switch', { name: t.engine, exact: true }).click();
+    await expect(page.getByTestId('advantage-bar')).toHaveAttribute(
+      'aria-busy',
+      'false',
+      { timeout: 60_000 },
+    );
     // No check for Stop here: 7 positions can finish before it is seen;
     // Stop and Continue are covered by the component tests.
 

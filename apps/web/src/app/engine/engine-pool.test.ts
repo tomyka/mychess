@@ -6,9 +6,9 @@ import {
 } from '@mychess/chess';
 import { describe, expect, it, vi } from 'vitest';
 import type { Engine } from './engine';
-import { runParts, type PartsRequest } from './engine-pool';
+import { runQueue, type QueueRequest } from './engine-pool';
 
-// Eight positions: four parts of two (R-290).
+// Eight positions, four engines (R-290, R-297).
 const FENS = gamePositions(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3']).map(
   (p) => p.fen,
 );
@@ -93,11 +93,13 @@ function requestFor(
   {
     fens = FENS,
     evaluated = () => false,
+    focus = () => 0,
   }: {
     fens?: readonly string[];
     evaluated?: (ply: number) => boolean;
+    focus?: () => number;
   } = {},
-): { readonly request: PartsRequest; readonly reported: Reported[] } {
+): { readonly request: QueueRequest; readonly reported: Reported[] } {
   const reported: Reported[] = [];
   return {
     reported,
@@ -105,6 +107,7 @@ function requestFor(
       fens,
       open,
       evaluated,
+      focus,
       onEvaluation: (ply, evaluation) => {
         reported.push({ ply, evaluation });
       },
@@ -113,29 +116,47 @@ function requestFor(
 }
 
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
+const askedFens = (engines: TestEngine[]): string[][] =>
+  engines.map((e) => e.asked);
 
-describe('runParts (R-290)', () => {
-  it('opens one engine per part and starts the four parts at once', () => {
+describe('runQueue (R-290, R-297)', () => {
+  it('opens four engines that start on the positions nearest the focus', () => {
     const { open, opened } = opener(() => testEngine());
-    runParts(requestFor(open).request);
-    expect(opened.map((e) => e.asked)).toEqual([
-      [FENS[0]],
-      [FENS[2]],
+    runQueue(requestFor(open, { focus: () => 3 }).request);
+    expect(askedFens(opened)).toEqual([
+      [FENS[3]],
       [FENS[4]],
-      [FENS[6]],
+      [FENS[2]],
+      [FENS[5]],
     ]);
   });
 
-  it('walks each part forward at the fixed budget, reports every ply and releases the engines', async () => {
+  it('opens no more engines than there are positions to take', () => {
+    const { open, opened } = opener(() => testEngine());
+    runQueue(requestFor(open, { evaluated: (ply) => ply > 1 }).request);
+    expect(askedFens(opened)).toEqual([[FENS[0]], [FENS[1]]]);
+  });
+
+  it('takes the next position nearest where the focus is by then', async () => {
+    let focus = 0;
+    const { open, opened } = opener(() => testEngine());
+    runQueue(requestFor(open, { focus: () => focus }).request);
+    focus = 7;
+    opened[0]?.answer();
+    await flush();
+    expect(opened[0]?.asked).toEqual([FENS[0], FENS[7]]);
+    opened[1]?.answer();
+    await flush();
+    expect(opened[1]?.asked).toEqual([FENS[1], FENS[6]]);
+  });
+
+  it('evaluates every position once at the fixed budget and releases the engines', async () => {
     const { open, opened } = opener();
     const { request, reported } = requestFor(open);
-    await runParts(request).done;
-    expect(opened.map((e) => e.asked)).toEqual([
-      [FENS[0], FENS[1]],
-      [FENS[2], FENS[3]],
-      [FENS[4], FENS[5]],
-      [FENS[6], FENS[7]],
-    ]);
+    await runQueue(request).done;
+    expect(opened.flatMap((e) => e.asked).toSorted()).toEqual(
+      [...FENS].toSorted(),
+    );
     expect(opened.flatMap((e) => e.budgets)).toEqual(
       Array.from({ length: 8 }, () => ENGINE_NODES_PER_POSITION),
     );
@@ -146,55 +167,49 @@ describe('runParts (R-290)', () => {
     expect(opened.every((e) => e.disposed())).toBe(true);
   });
 
-  it('reports each evaluation with its ply as it comes, whichever part is first', async () => {
+  it('reports each evaluation with its ply as it comes, whichever engine is first', async () => {
     const { open, opened } = opener(() => testEngine());
     const { request, reported } = requestFor(open);
-    runParts(request);
+    runQueue(request);
     opened[3]?.answer();
     await flush();
     opened[0]?.answer();
     await flush();
-    expect(reported.map((r) => r.ply)).toEqual([6, 0]);
+    expect(reported.map((r) => r.ply)).toEqual([3, 0]);
   });
 
-  it('releases the engine of a walked part at once, before the slowest part ends', async () => {
+  it('releases an engine at once when nothing is left to take', async () => {
     const { open, opened } = opener(() => testEngine());
-    const { request, reported } = requestFor(open);
-    const run = runParts(request);
+    const { request } = requestFor(open, { evaluated: (ply) => ply > 1 });
+    const run = runQueue(request);
     opened[0]?.answer();
     await flush();
-    opened[0]?.answer();
-    await flush();
-    expect(reported.map((r) => r.ply)).toEqual([0, 1]);
-    expect(opened.map((e) => e.disposed())).toEqual([
-      true,
-      false,
-      false,
-      false,
-    ]);
-    for (const engine of opened.slice(1)) {
-      engine.answer();
-      await flush();
-      engine.answer();
-      await flush();
-    }
+    expect(opened.map((e) => e.disposed())).toEqual([true, false]);
+    opened[1]?.answer();
     await run.done;
-    expect(reported).toHaveLength(8);
     expect(opened.every((e) => e.disposed())).toBe(true);
   });
 
-  it('on Stop after a part is walked disposes the others and settles', async () => {
+  it('on Stop disposes every engine, reports nothing more and settles', async () => {
     const { open, opened } = opener(() => testEngine());
     const { request, reported } = requestFor(open);
-    const run = runParts(request);
-    opened[0]?.answer();
-    await flush();
-    opened[0]?.answer();
-    await flush();
+    const run = runQueue(request);
     run.stop();
     await expect(run.done).resolves.toBeUndefined();
     expect(opened.every((e) => e.disposed())).toBe(true);
-    expect(reported.map((r) => r.ply)).toEqual([0, 1]);
+    expect(reported).toEqual([]);
+  });
+
+  it('skips positions already evaluated', async () => {
+    const known = new Set([0, 2, 3, 4]);
+    const { open, opened } = opener();
+    const { request } = requestFor(open, {
+      evaluated: (ply) => known.has(ply),
+    });
+    await runQueue(request).done;
+    expect(opened.flatMap((e) => e.asked).toSorted()).toEqual(
+      [FENS[1], FENS[5], FENS[6], FENS[7]].toSorted(),
+    );
   });
 
   it(`keeps the first ${String(BEST_LINE_MAX)} moves of a longer line`, async () => {
@@ -205,7 +220,7 @@ describe('runParts (R-290)', () => {
       testEngine(true, { score: CP.score, best: long }),
     );
     const { request, reported } = requestFor(open);
-    await runParts(request).done;
+    await runQueue(request).done;
     expect(reported[0]?.evaluation.best).toEqual(long.slice(0, BEST_LINE_MAX));
   });
 
@@ -213,7 +228,7 @@ describe('runParts (R-290)', () => {
     const mate = gamePositions(['f3', 'e5', 'g4', 'Qh4#']).map((p) => p.fen);
     const { open, opened } = opener();
     const { request, reported } = requestFor(open, { fens: mate });
-    await runParts(request).done;
+    await runQueue(request).done;
     expect(opened.flatMap((e) => e.asked)).not.toContain(mate[4]);
     expect(reported.find((r) => r.ply === 4)?.evaluation).toEqual({
       score: { kind: 'won', winner: 'black' },
@@ -221,34 +236,10 @@ describe('runParts (R-290)', () => {
     });
   });
 
-  it('on Stop disposes every engine, reports nothing more and settles', async () => {
+  it('fails when one engine fails, stopping the others, which report nothing more', async () => {
     const { open, opened } = opener(() => testEngine());
     const { request, reported } = requestFor(open);
-    const run = runParts(request);
-    run.stop();
-    await expect(run.done).resolves.toBeUndefined();
-    expect(opened.every((e) => e.disposed())).toBe(true);
-    expect(reported).toEqual([]);
-  });
-
-  it('resumes each part at its first missing ply; a finished part opens no engine', async () => {
-    const known = new Set([0, 2, 3, 4]);
-    const { open, opened } = opener();
-    const { request } = requestFor(open, {
-      evaluated: (ply) => known.has(ply),
-    });
-    await runParts(request).done;
-    expect(opened.map((e) => e.asked)).toEqual([
-      [FENS[1]],
-      [FENS[5]],
-      [FENS[6], FENS[7]],
-    ]);
-  });
-
-  it('fails when one part fails, stopping the others, which report nothing more', async () => {
-    const { open, opened } = opener(() => testEngine());
-    const { request, reported } = requestFor(open);
-    const run = runParts(request);
+    const run = runQueue(request);
     opened[1]?.fail();
     await expect(run.done).rejects.toThrow('engine failed');
     expect(opened.every((e) => e.disposed())).toBe(true);
@@ -257,7 +248,7 @@ describe('runParts (R-290)', () => {
 
   it('opens no engine when every position is evaluated', async () => {
     const open = vi.fn<() => Engine>();
-    await runParts(requestFor(open, { evaluated: () => true }).request).done;
+    await runQueue(requestFor(open, { evaluated: () => true }).request).done;
     expect(open).not.toHaveBeenCalled();
   });
 
@@ -269,7 +260,7 @@ describe('runParts (R-290)', () => {
       if (opened === 1) return first;
       throw new Error('no Worker');
     };
-    expect(() => runParts(requestFor(open).request)).toThrow('no Worker');
+    expect(() => runQueue(requestFor(open).request)).toThrow('no Worker');
     expect(first.disposed()).toBe(true);
   });
 });

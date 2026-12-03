@@ -969,11 +969,13 @@
       "confirm": "Delete",
       "cancel": "Cancel",
       "openOnLichess": "Open on Lichess",
-      "analyse": "Analyse",
-      "stop": "Stop",
-      "continue": "Continue",
+      "engine": "Engine",
       "tryAgain": "Try again",
-      "downloadNote": "The first analysis downloads the engine (about 2 MB) once.",
+      "downloadNote": "Switching the engine on downloads it (about 2 MB) once.",
+      "bar": {
+        "label": "Evaluation {eval}",
+        "waiting": "Evaluation not ready yet"
+      },
       "progress": "Analysing {done} of {total} moves",
       "unsupported": "This browser cannot run the engine, so the game cannot be analysed here.",
       "failed": "The engine stopped. The moves analysed so far are kept.",
