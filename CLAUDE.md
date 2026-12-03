@@ -18,6 +18,12 @@ it, ask the owner.
   closed when its acceptance criteria are met (`docs/agents/issue-tracker.md`).
 - `size/large` work goes grill/brainstorm -> spec -> plan before code;
   specs and plans live in `docs/superpowers/{specs,plans}/`.
+- Cloud sessions (Claude Code on the web) may commit and push straight to
+  `main` when the owner says so in that session (owner, 2026-12-03); without
+  that, a cloud session pushes only to its own branch. `main` is not
+  protected. Before pushing, fetch and fast-forward onto `origin/main`
+  (never force-push `main`): the owner also works from a local environment,
+  so the two can otherwise diverge.
 - Trunk-based: work lands on `main`; only the lead commits. A push to `main`
   deploys to production on the Oracle VM once the gate and E2E have passed;
   a red run deploys nothing and rolling back is the manual button (R-213).
