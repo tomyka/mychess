@@ -293,7 +293,7 @@ function BoardColumn({
   return (
     <div className="contents lg:flex lg:flex-col lg:gap-3">
       <div className="sticky top-0 z-10 flex flex-col gap-2 bg-bg pb-2 lg:static lg:pb-0">
-        <div className="mx-auto w-full max-w-[min(100%,42svh)] lg:max-w-none">
+        <div className="mx-auto w-full max-w-[min(100%,42svh)] max-md:portrait:-mx-gutter max-md:portrait:w-auto max-md:portrait:max-w-none lg:max-w-none">
           <BoardWithBar
             view={boardView(position, orientation, arrow)}
             score={viewer.scores[ply]}
