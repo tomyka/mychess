@@ -16,7 +16,12 @@ import { isKey } from '../../board/squares';
 import type { Engine } from '../../engine/engine';
 import { openStockfish } from '../../engine/stockfish-engine';
 import { Icon } from '../../line-icon';
-import { AnalysisControl, AnalysisResults } from './analysis-panel';
+import {
+  AnalysisNotes,
+  AnalysisResults,
+  EngineControl,
+  RunProgress,
+} from './analysis-panel';
 import { saveGameAnalysisAction } from './actions';
 import { AdvantageBar } from './advantage-bar';
 import { BestMoveLine, bestArrow } from './best-move';
@@ -178,8 +183,8 @@ function Steps({
 }
 
 /**
- * Beside the board on a wide screen, under it on a phone: the graph, the
- * better move, the move list, then each side's summary and the credit.
+ * Beside the board on a wide screen, under it on a phone: the better move,
+ * the graph, the move list, then each side's summary and the credit.
  */
 function SidePanel({
   positions,
@@ -197,6 +202,11 @@ function SidePanel({
   const { run, analysis, scores, evaluated } = viewer;
   return (
     <div className="flex flex-col gap-3">
+      <BestMoveLine
+        ply={ply}
+        san={positions[ply + 1]?.san ?? null}
+        next={analysis.moves[ply + 1]}
+      />
       {evaluated > 1 && (
         <EvalGraph
           scores={scores}
@@ -205,11 +215,6 @@ function SidePanel({
           onGoto={onGoto}
         />
       )}
-      <BestMoveLine
-        ply={ply}
-        san={positions[ply + 1]?.san ?? null}
-        next={analysis.moves[ply + 1]}
-      />
       <GameMoves
         positions={positions}
         ply={ply}
@@ -280,20 +285,40 @@ function BoardColumn({
   const describe = useSquareWords(position?.fen ?? '');
   if (position === undefined) return <></>;
   const arrow = bestArrow(viewer.analysis.moves[ply + 1]);
+  const { status } = viewer.run;
+  const total = positions.length - 1;
+  // On a phone this column's parts are items of the page's own grid
+  // (`contents`), so the pinned block stays while everything under it
+  // scrolls; from lg it is the left column again (#478).
   return (
-    <div className="flex flex-col gap-3">
-      <BoardWithBar
-        view={boardView(position, orientation, arrow)}
-        score={viewer.scores[ply]}
-        describe={describe}
-      />
-      <Steps ply={ply} last={positions.length - 1} goto={onGoto} />
-      <AnalysisControl
-        status={viewer.run.status}
+    <div className="contents lg:flex lg:flex-col lg:gap-3">
+      <div className="sticky top-0 z-10 flex flex-col gap-2 bg-bg pb-2 lg:static lg:pb-0">
+        <div className="mx-auto w-full max-w-[min(100%,42svh)] lg:max-w-none">
+          <BoardWithBar
+            view={boardView(position, orientation, arrow)}
+            score={viewer.scores[ply]}
+            describe={describe}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-2 lg:flex-col lg:items-stretch">
+          <Steps ply={ply} last={total} goto={onGoto} />
+          <EngineControl
+            status={status}
+            on={engine.on}
+            onSwitch={engine.setOn}
+          />
+        </div>
+        <RunProgress
+          status={status}
+          evaluated={viewer.evaluated}
+          total={total}
+        />
+      </div>
+      <AnalysisNotes
+        status={status}
         evaluated={viewer.evaluated}
-        total={positions.length - 1}
+        total={total}
         on={engine.on}
-        onSwitch={engine.setOn}
         onRetry={viewer.start}
         fromSave={fromSave}
       />
@@ -336,7 +361,7 @@ export function GameViewer({
   const position = positions[ply];
   if (position === undefined) return <></>;
   return (
-    <section className="grid gap-4 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
+    <section className="grid gap-3 lg:gap-4 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
       <BoardColumn
         positions={positions}
         ply={ply}

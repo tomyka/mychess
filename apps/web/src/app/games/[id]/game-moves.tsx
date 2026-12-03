@@ -123,7 +123,7 @@ function MoveButton({
       onClick={() => {
         onGoto(ply);
       }}
-      className={`inline-flex min-h-touch min-w-touch items-center justify-center rounded-control px-2 tabular-nums lg:min-h-7 lg:min-w-0 lg:px-1.5 ${
+      className={`flex min-h-8 w-full items-center justify-start rounded-control px-2 tabular-nums lg:inline-flex lg:min-h-7 lg:w-auto lg:justify-center lg:px-1.5 ${
         current ? 'bg-accent font-semibold text-accent-fg' : 'text-fg'
       }`}
     >
@@ -152,7 +152,7 @@ export function GameMoves({
   return (
     <ol
       aria-label={t('moves')}
-      className="flex flex-wrap content-start gap-x-1 lg:max-h-[32rem] lg:overflow-y-auto"
+      className="grid grid-cols-2 gap-x-1 lg:flex lg:max-h-[32rem] lg:flex-wrap lg:content-start lg:overflow-y-auto"
     >
       {positions.map((position, index) =>
         position.san === null ? null : (

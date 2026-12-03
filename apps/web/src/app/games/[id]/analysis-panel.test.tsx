@@ -4,7 +4,12 @@ import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../../i18n/catalogue';
-import { AnalysisControl, AnalysisResults } from './analysis-panel';
+import {
+  AnalysisNotes,
+  AnalysisResults,
+  EngineControl,
+  RunProgress,
+} from './analysis-panel';
 import type { RunStatus } from './analysis-run';
 
 const g = MESSAGES.games.game;
@@ -42,15 +47,18 @@ function control(
   const onRetry = vi.fn();
   const view = (s: RunStatus, e: number): ReactNode =>
     intl(
-      <AnalysisControl
-        status={s}
-        evaluated={e}
-        total={40}
-        on={on}
-        onSwitch={onSwitch}
-        onRetry={onRetry}
-        fromSave={fromSave}
-      />,
+      <>
+        <EngineControl status={s} on={on} onSwitch={onSwitch} />
+        <RunProgress status={s} evaluated={e} total={40} />
+        <AnalysisNotes
+          status={s}
+          evaluated={e}
+          total={40}
+          on={on}
+          onRetry={onRetry}
+          fromSave={fromSave}
+        />
+      </>,
     );
   const { rerender } = render(view(status, evaluated));
   return {
@@ -88,6 +96,27 @@ const credit = (): HTMLElement | null =>
 
 const engineSwitch = (): HTMLElement =>
   screen.getByRole('switch', { name: g.engine });
+
+describe('RunProgress', () => {
+  const widthOf = (): string | undefined => {
+    const fill = screen.getByTestId('run-progress').firstElementChild;
+    return fill instanceof HTMLElement ? fill.style.width : undefined;
+  };
+  it('fills with the moves analysed while running, hidden from assistive technology', () => {
+    control('running', 21); // 20 of 40 moves: the start position is not a move
+    expect(screen.getByTestId('run-progress').getAttribute('aria-hidden')).toBe(
+      'true',
+    );
+    expect(widthOf()).toBe('50%');
+  });
+  it.each<RunStatus>(['idle', 'stopped', 'failed', 'done', 'unsupported'])(
+    'is not drawn when %s',
+    (status) => {
+      control(status, 21);
+      expect(screen.queryByTestId('run-progress')).toBeNull();
+    },
+  );
+});
 
 describe('AnalysisControl', () => {
   it('offers the engine switch off, with the download note, before a run', () => {

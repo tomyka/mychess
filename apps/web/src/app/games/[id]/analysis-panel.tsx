@@ -131,20 +131,67 @@ function EngineSwitch({
 }
 
 /**
- * The engine switch and its run (R-286, R-299): on starts or continues the
- * engines, off stops them and keeps what they found. It is not offered when
- * the browser cannot run an engine or the analysis is complete (a saved one
- * shown on opening, R-289, included). The download note, the progress and
- * what went wrong follow; Try again after a failure that kept results.
- * `evaluated` counts the positions analysed (the start included); `total`
- * the game's moves.
+ * The engine switch (R-286, R-299): on starts or continues the engines,
+ * off stops them and keeps what they found. It is not offered when the
+ * browser cannot run an engine or the analysis is complete (a saved one
+ * shown on opening, R-289, included). It sits with the board, which stays
+ * pinned on a phone (#478).
  */
-export function AnalysisControl({
+export function EngineControl({
+  status,
+  on,
+  onSwitch,
+}: {
+  readonly status: RunStatus;
+  readonly on: boolean;
+  readonly onSwitch: (on: boolean) => void;
+}): JSX.Element | null {
+  const switchable = status !== 'done' && status !== 'unsupported';
+  return switchable ? <EngineSwitch on={on} onSwitch={onSwitch} /> : null;
+}
+
+/**
+ * A thin line under the pinned board: how many of the game's `total`
+ * moves the engines have analysed (`evaluated` counts the start too). Only
+ * while running; the words are in `AnalysisNotes`, so it is hidden from
+ * assistive technology.
+ */
+export function RunProgress({
+  status,
+  evaluated,
+  total,
+}: {
+  readonly status: RunStatus;
+  readonly evaluated: number;
+  readonly total: number;
+}): JSX.Element | null {
+  if (status !== 'running' || total <= 0) return null;
+  const share = Math.min(100, (Math.max(0, evaluated - 1) / total) * 100);
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="run-progress"
+      className="h-0.5 w-full rounded-full bg-border-strong"
+    >
+      <div
+        className="h-full rounded-full bg-accent"
+        style={{ width: `${String(share)}%` }}
+      />
+    </div>
+  );
+}
+
+/**
+ * What the run says in words (R-286), scrolling with the page: the download
+ * note, the progress, what went wrong, and Try again after a failure that
+ * kept results. `evaluated` counts the positions analysed (the start
+ * included); `total` the game's moves.
+ */
+export function AnalysisNotes({
   status,
   evaluated,
   total,
   on,
-  onSwitch,
   onRetry,
   fromSave,
 }: {
@@ -152,17 +199,14 @@ export function AnalysisControl({
   readonly evaluated: number;
   readonly total: number;
   readonly on: boolean;
-  readonly onSwitch: (on: boolean) => void;
   readonly onRetry: () => void;
   readonly fromSave: boolean;
 }): JSX.Element {
   const t = useTranslations('games.game');
-  const switchable = status !== 'done' && status !== 'unsupported';
   const retry = status === 'failed' && !neverLoaded(status, evaluated);
   const run = { status, evaluated, total, done: Math.max(0, evaluated - 1) };
   return (
     <div data-testid="analysis-control" className="flex flex-col gap-2">
-      {switchable && <EngineSwitch on={on} onSwitch={onSwitch} />}
       {retry && (
         <button
           type="button"
