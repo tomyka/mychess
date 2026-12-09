@@ -119,7 +119,13 @@ vi.mock('@mychess/db', async (original) => ({
   trainingSettings: (_db: unknown, playerId: string) => {
     server.trainingOf.push(playerId);
     return Promise.resolve({
-      settings: { sessionSize: 30, variationsPerDay: 3, learnArrows: false },
+      settings: {
+        reviewBudget: 30,
+        breakEvery: 10,
+        learningHold: 40,
+        variationsPerDay: 3,
+        learnArrows: false,
+      },
       repertoires: [
         {
           id: 'r-1',
@@ -279,7 +285,7 @@ describe('the settings page', () => {
     const t = MESSAGES.training.settings;
     expect(server.trainingOf).toEqual(['a1']);
     expect(
-      screen.getByLabelText<HTMLInputElement>(t.sessionSizeLabel).value,
+      screen.getByLabelText<HTMLInputElement>(t.reviewBudgetLabel).value,
     ).toBe('30');
     expect(
       screen.getByLabelText<HTMLInputElement>(t.variationsPerDayLabel).value,

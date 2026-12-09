@@ -13,58 +13,12 @@ import {
   updateTrainingSettingsAction,
   type TrainingSettingsState,
 } from './actions';
+import { PaceFields, type LimitName } from './pace-picker';
 import { SaveRow } from './save-row';
 import { repertoireField } from './training-fields';
 import { SECTION_TITLE, SETTINGS_CARD } from './styles';
 
 const INITIAL: TrainingSettingsState = {};
-
-/** The limits' field names, as the form sends them and the refusals name them. */
-type LimitName = 'sessionSize' | 'variationsPerDay';
-
-/** A whole-number field with its label, its range, and a refusal mark. */
-function LimitField({
-  name,
-  initial,
-  min,
-  max,
-  invalid,
-  statusId,
-}: {
-  readonly name: LimitName;
-  readonly initial: number;
-  readonly min: number;
-  readonly max: number;
-  readonly invalid: boolean;
-  readonly statusId: string;
-}): JSX.Element {
-  const t = useTranslations('training.settings');
-  const fieldId = useId();
-  const hintId = useId();
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={fieldId} className="font-semibold">
-        {t(`${name}Label`)}
-      </label>
-      <input
-        id={fieldId}
-        name={name}
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={max}
-        step={1}
-        defaultValue={initial}
-        aria-invalid={invalid ? true : undefined}
-        aria-describedby={invalid ? `${hintId} ${statusId}` : hintId}
-        className="min-h-touch w-32 rounded-control border border-border-strong bg-surface px-3 text-base text-fg aria-invalid:border-error"
-      />
-      <p id={hintId} className="text-sm text-fg-muted">
-        {t(`${name}Hint`)}
-      </p>
-    </div>
-  );
-}
 
 /**
  * R-205: whether the learn pass shows arrows on new moves. Unticked, the
@@ -94,38 +48,6 @@ function ArrowsField({ initial }: { readonly initial: boolean }): JSX.Element {
         {t('learnArrowsHint')}
       </p>
     </div>
-  );
-}
-
-/** The two limits (R-62, R-269), each with the domain's range. */
-function LimitFields({
-  settings,
-  invalid,
-  statusId,
-}: {
-  readonly settings: TrainingSettings;
-  readonly invalid: (field: LimitName) => boolean;
-  readonly statusId: string;
-}): JSX.Element {
-  return (
-    <>
-      <LimitField
-        name="sessionSize"
-        initial={settings.sessionSize}
-        min={10}
-        max={100}
-        invalid={invalid('sessionSize')}
-        statusId={statusId}
-      />
-      <LimitField
-        name="variationsPerDay"
-        initial={settings.variationsPerDay}
-        min={VARIATIONS_PER_DAY.min}
-        max={VARIATIONS_PER_DAY.max}
-        invalid={invalid('variationsPerDay')}
-        statusId={statusId}
-      />
-    </>
   );
 }
 
@@ -241,8 +163,8 @@ function RepertoireLimits({
 }
 
 /**
- * The player's training settings (R-62, R-205, R-238, R-269): reviews per
- * session, the default variations a day and each repertoire's own, and the
+ * The player's training settings (R-300 to R-303, R-205, R-238, R-269): the
+ * pace, the daily review budget, the break, the learning hold, the default variations a day and each repertoire's own, and the
  * learn arrows. The server parses them with the domain's bounds; a refusal
  * marks its field and keeps what was typed.
  */
@@ -285,11 +207,7 @@ export function TrainingForm({
         onSubmit={submitByHand(action)}
         className="flex flex-col gap-6"
       >
-        <LimitFields
-          settings={settings}
-          invalid={invalid}
-          statusId={statusId}
-        />
+        <PaceFields settings={settings} invalid={invalid} statusId={statusId} />
         <RepertoireLimits
           repertoires={repertoires}
           fallback={settings.variationsPerDay}

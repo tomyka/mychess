@@ -85,7 +85,9 @@ describe('trainingSnapshot', () => {
       skippedAt: hoursAgo(30),
     });
     const settings = {
-      sessionSize: 30,
+      reviewBudget: 30,
+      breakEvery: 15,
+      learningHold: null,
       variationsPerDay: 3,
       learnArrows: false,
     };
@@ -102,7 +104,13 @@ describe('trainingSnapshot', () => {
       // The player's default of 3, no own number, nothing started.
       allowance: allowanceOf({ variationsPerDay: 3 }),
       openVariations: new Map(),
-      settings: { sessionSize: 30, learnArrows: false },
+      settings: {
+        reviewBudget: 30,
+        breakEvery: 15,
+        learningHold: null,
+        learnArrows: false,
+      },
+      reviewedToday: 0,
     });
     // Variations a day is the Allowance's alone.
     expect(snapshot?.settings).not.toHaveProperty('variationsPerDay');

@@ -35,7 +35,7 @@ test(
   async ({ page, request, isMobile }) => {
     test.setTimeout(300_000);
     const email = await newOnboardedAccount(page, request, 'Gabija Navickaitė');
-    await setTrainingLimits(page, en, { sessionSize: 60 });
+    await setTrainingLimits(page, en, { reviewBudget: 60 });
     await importRepertoire(page, en, {
       file: BACKLOG_PGN,
       side: 'white',

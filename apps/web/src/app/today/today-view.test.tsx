@@ -48,6 +48,9 @@ const page = (over: Partial<TodayPage> = {}): TodayPage => ({
   summary: {
     due: 3,
     minutes: 1,
+    waiting: 0,
+    catchUpDays: 0,
+    learningHeld: false,
     nextDue: null,
     learn: null,
   },
@@ -128,6 +131,9 @@ describe('TodayView (#381 part 2)', () => {
         summary: {
           due: 0,
           minutes: 0,
+          waiting: 0,
+          catchUpDays: 0,
+          learningHeld: false,
           nextDue: null,
           learn: null,
         },
@@ -146,6 +152,9 @@ describe('TodayView (#381 part 2)', () => {
         summary: {
           due: 0,
           minutes: 0,
+          waiting: 0,
+          catchUpDays: 0,
+          learningHeld: false,
           nextDue: null,
           learn: null,
         },

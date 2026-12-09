@@ -33,7 +33,13 @@ function renderForm(
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       <TrainingForm
-        settings={{ sessionSize: 20, variationsPerDay: 1, learnArrows }}
+        settings={{
+          reviewBudget: 20,
+          breakEvery: 10,
+          learningHold: 40,
+          variationsPerDay: 1,
+          learnArrows,
+        }}
         repertoires={repertoires}
       />
     </NextIntlClientProvider>,
@@ -64,7 +70,7 @@ const repertoireField = (name: RegExp) =>
   within(perRepertoire()).getByRole<HTMLInputElement>('spinbutton', { name });
 
 const sessionField = () =>
-  screen.getByLabelText<HTMLInputElement>(t.sessionSizeLabel);
+  screen.getByLabelText<HTMLInputElement>(t.reviewBudgetLabel);
 const variationsField = () =>
   screen.getByLabelText<HTMLInputElement>(t.variationsPerDayLabel);
 const arrowsBox = () =>
@@ -85,8 +91,8 @@ const status = (): HTMLElement => {
 const saved = () =>
   within(saveButton().parentElement ?? document.body).getByRole('status');
 
-function save(sessionSize: string, variationsPerDay: string): void {
-  fireEvent.change(sessionField(), { target: { value: sessionSize } });
+function save(reviewBudget: string, variationsPerDay: string): void {
+  fireEvent.change(sessionField(), { target: { value: reviewBudget } });
   fireEvent.change(variationsField(), { target: { value: variationsPerDay } });
   fireEvent.click(screen.getByRole('button', { name: t.submit }));
 }
@@ -112,7 +118,7 @@ describe('TrainingForm (R-62, R-269)', () => {
     expect(variationsField().min).toBe('0');
     expect(variationsField().max).toBe('5');
     expect(sessionField().getAttribute('aria-describedby')).toContain(
-      screen.getByText(t.sessionSizeHint).id,
+      screen.getByText(t.reviewBudgetHint).id,
     );
     expect(variationsField().getAttribute('aria-describedby')).toContain(
       screen.getByText(t.variationsPerDayHint).id,
@@ -131,7 +137,9 @@ describe('TrainingForm (R-62, R-269)', () => {
     expect(saveButton().className).toContain('border-border-strong');
     expect(saveButton().className).not.toContain('bg-accent');
     expect(submitted()).toEqual({
-      sessionSize: '40',
+      reviewBudget: '40',
+      breakEvery: '10',
+      learningHold: '40',
       variationsPerDay: '0',
       learnArrows: 'on',
     });
@@ -163,17 +171,22 @@ describe('TrainingForm (R-62, R-269)', () => {
     await waitFor(() => {
       expect(saved().textContent).toBe('Saved');
     });
-    expect(submitted()).toEqual({ sessionSize: '20', variationsPerDay: '1' });
+    expect(submitted()).toEqual({
+      reviewBudget: '20',
+      breakEvery: '10',
+      learningHold: '40',
+      variationsPerDay: '1',
+    });
   });
 
   it('refuses a session of 9, marks that field and keeps what was typed', async () => {
     server.action.mockResolvedValue({
-      refusal: 'training.settings.sessionSize',
+      refusal: 'training.settings.reviewBudget',
     });
     renderForm();
     save('9', '1');
     await waitFor(() => {
-      expect(status().textContent).toBe(t.sessionSize);
+      expect(status().textContent).toBe(t.reviewBudget);
     });
     expect(sessionField().value).toBe('9');
     expect(saved().textContent).toBe('');

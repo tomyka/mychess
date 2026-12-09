@@ -33,10 +33,15 @@ export const accounts = pgTable(
     /** When Coach mode was switched on (R-11); null while it is off. */
     coachSince: at('coach_since'),
     /**
-     * R-62, R-205, R-269: Reviews per session (10-100), arrows when
-     * learning new moves, and variations a day (0-5).
+     * R-300, R-205, R-269: the daily review budget (10-100; the column
+     * keeps its old name, session_size), arrows when learning new moves,
+     * and variations a day (0-5). R-303: a break every so many Reviews
+     * (5-50). R-302: new variations held above so many Reviews waiting
+     * (10-500; null is off). The pace is derived from these, not stored.
      */
-    sessionSize: integer('session_size').notNull().default(20),
+    reviewBudget: integer('session_size').notNull().default(20),
+    breakEvery: integer('break_every').notNull().default(10),
+    learningHold: integer('learning_hold').default(40),
     variationsPerDay: integer('variations_per_day')
       .notNull()
       .default(DEFAULT_VARIATIONS_PER_DAY),
@@ -52,7 +57,12 @@ export const accounts = pgTable(
       sql`${t.email} = lower(btrim(normalize(${t.email}, NFKC))) and ${t.email} ~ '^[\\x21-\\x7e]+$'`,
     ),
     check('accounts_entitlement_check', oneOf(t.entitlement, ENTITLEMENTS)),
-    check('accounts_session_size_check', between(t.sessionSize, 10, 100)),
+    check('accounts_session_size_check', between(t.reviewBudget, 10, 100)),
+    check('accounts_break_every_check', between(t.breakEvery, 5, 50)),
+    check(
+      'accounts_learning_hold_check',
+      sql`${t.learningHold} is null or ${t.learningHold} between 10 and 500`,
+    ),
     check(
       'accounts_variations_per_day_check',
       between(

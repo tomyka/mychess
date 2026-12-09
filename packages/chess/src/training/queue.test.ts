@@ -98,14 +98,14 @@ describe('queue limits (R-62)', () => {
     expect(q.reviews).toHaveLength(10);
   });
 
-  it('accepts a session size from 10 to 100', () => {
-    for (const reviews of [10, 55, 100]) {
+  it('accepts a limit from 0 to 100', () => {
+    for (const reviews of [0, 10, 55, 100]) {
       expect(buildQueue(wideInput(), now, { reviews }).ok).toBe(true);
     }
   });
 
-  it('refuses a session size outside 10 to 100 or not whole', () => {
-    for (const reviews of [9, 101, 0, -20, 20.5, Number.NaN]) {
+  it('refuses a limit outside 0 to 100 or not whole', () => {
+    for (const reviews of [101, -1, -20, 20.5, Number.NaN]) {
       expect(buildQueue(wideInput(), now, { reviews })).toEqual({
         ok: false,
         refusal: { reason: 'queue.invalidLimit', limit: 'reviews' },
@@ -113,15 +113,14 @@ describe('queue limits (R-62)', () => {
     }
   });
 
-  it('holds every Due Review, earliest due first, with no session size (R-278)', () => {
-    expect(keys.length).toBeGreaterThan(QUEUE_LIMITS.reviews);
-    const q = queueOf(wideInput(), now, { reviews: null });
-    expect(q.reviews.map((i) => i.key)).toEqual([...keys].reverse());
+  it('asks nothing once the budget is spent (R-300)', () => {
+    expect(queueOf(wideInput(), now, { reviews: 0 }).reviews).toEqual([]);
   });
 
-  it("limits Today's review to the session size and one repertoire's to none (R-278)", () => {
-    expect(reviewLimits(30, 'all')).toEqual({ reviews: 30 });
-    expect(reviewLimits(30, 'repertoire')).toEqual({ reviews: null });
+  it('limits every scope to the budget left today (R-300, reversing R-278)', () => {
+    expect(reviewLimits(30, 0)).toEqual({ reviews: 30 });
+    expect(reviewLimits(30, 12)).toEqual({ reviews: 18 });
+    expect(reviewLimits(30, 45)).toEqual({ reviews: 0 });
   });
 
   /** The reviews after grading every key of `batch` with `outcome` at `at`. */

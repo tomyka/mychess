@@ -132,7 +132,13 @@ const SNAPSHOT: TrainingSnapshot = {
   knownWithoutLearning: new Set(['k2|Bf4']),
   allowance: allowance({ own: [[OTHER, 3]], started: [[ID, 1]] }),
   openVariations: new Map([[ID, LONDON_FIRST]]),
-  settings: { sessionSize: 20, learnArrows: false },
+  reviewedToday: 0,
+  settings: {
+    reviewBudget: 20,
+    breakEvery: 10,
+    learningHold: 40,
+    learnArrows: false,
+  },
 };
 
 /** The account read (accountRepertoires) gives `snapshot`; its cards are the cards' own test. */
@@ -211,10 +217,16 @@ describe('loadTraining', () => {
     });
   });
 
-  it('holds every due move in a review of one repertoire (R-278)', async () => {
+  it('cuts a review of one repertoire at the budget too (R-300)', async () => {
     const scope: TrainingScope = { kind: 'repertoire', repertoireId: ID };
     const data = await loadTraining(ROKAS, 'review', scope);
-    expect(data?.limits).toEqual({ reviews: null });
+    expect(data?.limits).toEqual({ reviews: 20 });
+  });
+
+  it('leaves the budget less what was reviewed today (R-300)', async () => {
+    server.snapshot.mockResolvedValue({ ...SNAPSHOT, reviewedToday: 15 });
+    const data = await loadTraining(ROKAS, 'review', { kind: 'all' });
+    expect(data?.limits).toEqual({ reviews: 5 });
   });
 
   it('hands the page the focus to learn, when the URL names one (R-272)', async () => {
@@ -325,6 +337,9 @@ describe('todaySummary (U1-M1-3)', () => {
     // reads this on every page.
     expect(await todaySummary(ROKAS)).toEqual({
       due: 8,
+      waiting: 8,
+      catchUpDays: 1,
+      learningHeld: false,
       minutes: 2,
       nextDue: null,
       learn: null,
@@ -333,10 +348,22 @@ describe('todaySummary (U1-M1-3)', () => {
     expect(await todaySummary(ROKAS)).toMatchObject({ due: 1, minutes: 1 });
   });
 
+  it('cuts today’s share at the budget left and names the backlog (R-300, R-302)', async () => {
+    everySnapshot({ ...londonDue(LONDON_KEYS), reviewedToday: 17 });
+    expect(await todaySummary(ROKAS)).toMatchObject({
+      due: 3,
+      waiting: 8,
+      catchUpDays: 1,
+    });
+  });
+
   it('gives the next review time when nothing is due', async () => {
     everySnapshot(londonDue([]));
     expect(await todaySummary(ROKAS)).toEqual({
       due: 0,
+      waiting: 0,
+      catchUpDays: 0,
+      learningHeld: false,
       minutes: 0,
       nextDue: new Date('2026-10-22T08:00:00Z'),
       learn: null,
@@ -572,7 +599,13 @@ describe('repertoireTraining', () => {
       ...(open === undefined ? [] : [[ID, open] as const]),
       [OTHER, 'c1'],
     ]),
-    settings: { sessionSize: 20, learnArrows: true },
+    reviewedToday: 0,
+    settings: {
+      reviewBudget: 20,
+      breakEvery: 10,
+      learningHold: 40,
+      learnArrows: true,
+    },
   });
 
   // The rules (R-269, R-270) are chess's tests (learn-outlook,

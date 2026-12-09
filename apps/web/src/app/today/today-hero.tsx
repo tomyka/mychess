@@ -25,6 +25,28 @@ function NextReview({
   return next === null ? null : <p>{t('next', { when: reviewTime(next) })}</p>;
 }
 
+/**
+ * The backlog behind today's share (R-300, R-302): how many Reviews wait in
+ * all and how many days clearing them takes; nothing when today's share is
+ * everything that is due.
+ */
+function Backlog({
+  summary,
+}: {
+  readonly summary: TodaySummary;
+}): JSX.Element | null {
+  const t = useTranslations('training.today');
+  if (summary.waiting <= summary.due) return null;
+  return (
+    <p>
+      {t(summary.due === 0 ? 'budgetDone' : 'backlog', {
+        waiting: summary.waiting,
+        days: summary.catchUpDays,
+      })}
+    </p>
+  );
+}
+
 /** The card's headline: the due count, the welcome, or that nothing is due. */
 function Lead({ state, summary }: HeroProps): JSX.Element {
   const t = useTranslations();
@@ -35,6 +57,7 @@ function Lead({ state, summary }: HeroProps): JSX.Element {
           {t('today.dueCount', { count: summary.due })}
         </p>
         <p>{t('today.minutes', { minutes: summary.minutes })}</p>
+        <Backlog summary={summary} />
       </div>
     );
   if (state === 'empty') return <p className="text-lg">{t('today.welcome')}</p>;
@@ -45,6 +68,7 @@ function Lead({ state, summary }: HeroProps): JSX.Element {
           ? t('training.today.nothingDue')
           : t('today.allDone')}
       </p>
+      <Backlog summary={summary} />
       <NextReview next={summary.nextDue} />
     </div>
   );
@@ -58,15 +82,18 @@ function LearnLink({
   repertoireId,
   variationId,
   className,
+  held,
 }: {
   readonly repertoireId: string;
   readonly variationId: string;
   readonly className: string;
+  /** Learning is held (R-302): the button says it overrides the hold. */
+  readonly held: boolean;
 }): JSX.Element {
   const t = useTranslations('training.today');
   return (
     <Link href={learnPath(repertoireId, { variationId })} className={className}>
-      {t('learn')}
+      {t(held ? 'learnAnyway' : 'learn')}
     </Link>
   );
 }
@@ -80,6 +107,7 @@ function HeroLearn({ state, summary }: HeroProps): JSX.Element | null {
       repertoireId={learn.repertoireId}
       variationId={learn.variationId}
       className={state === 'due' ? HERO_SECONDARY_BUTTON : HERO_PRIMARY_BUTTON}
+      held={summary.learningHeld}
     />
   );
 }
@@ -133,6 +161,9 @@ export function TodayHero({ state, summary }: HeroProps): JSX.Element {
         {t('title')}
       </h2>
       <Lead state={state} summary={summary} />
+      {summary.learningHeld ? (
+        <p>{t('learnHeld', { waiting: summary.waiting })}</p>
+      ) : null}
       <Actions state={state} summary={summary} />
     </section>
   );

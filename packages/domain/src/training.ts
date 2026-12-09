@@ -6,17 +6,23 @@
 import {
   VARIATIONS_PER_DAY,
   DEFAULT_VARIATIONS_PER_DAY,
+  DEFAULT_PACE,
+  PACES,
+  paceOf,
   QUEUE_LIMITS,
   ok,
   refuse,
   type Outcome,
+  type PaceChoice,
   type Result,
 } from '@mychess/chess';
 import { z } from 'zod';
 
 /** Message-catalogue keys for the settings form's issues; the UI translates them. */
 export const TRAINING_ISSUES = {
-  sessionSize: 'training.settings.sessionSize',
+  reviewBudget: 'training.settings.reviewBudget',
+  breakEvery: 'training.settings.breakEvery',
+  learningHold: 'training.settings.learningHold',
   variationsPerDay: 'training.settings.variationsPerDay',
   repertoireVariationsPerDay: 'training.settings.repertoireVariationsPerDay',
   learnArrows: 'training.settings.learnArrows',
@@ -31,12 +37,16 @@ const wholeNumber = (min: number, max: number, error: string) =>
     .max(max, { error });
 
 /**
- * R-62: moves in a session; R-269: variations a day; R-205: arrows when
+ * R-300: Reviews a day; R-303: a break offered every so many Reviews;
+ * R-302: new variations held back above so many Reviews waiting (null is
+ * off); R-269: variations a day; R-205: arrows when
  * learning new moves. `learnArrows` is a real boolean, never coerced: the
  * caller turns a form's checkbox into one.
  */
 export const trainingSettingsSchema = z.object({
-  sessionSize: wholeNumber(10, 100, TRAINING_ISSUES.sessionSize),
+  reviewBudget: wholeNumber(10, 100, TRAINING_ISSUES.reviewBudget),
+  breakEvery: wholeNumber(5, 50, TRAINING_ISSUES.breakEvery),
+  learningHold: wholeNumber(10, 500, TRAINING_ISSUES.learningHold).nullable(),
   variationsPerDay: wholeNumber(
     VARIATIONS_PER_DAY.min,
     VARIATIONS_PER_DAY.max,
@@ -46,14 +56,25 @@ export const trainingSettingsSchema = z.object({
 });
 export type TrainingSettings = z.infer<typeof trainingSettingsSchema>;
 /**
- * R-62's and R-205's defaults: the session size as the chess queue keeps
- * it, the variations a day as the Allowance does (R-269).
+ * The defaults: the Steady pace (R-301), whose budget is the chess queue's
+ * default and whose variations a day are the Allowance's (R-269), and the
+ * arrows on (R-205).
  */
 export const DEFAULT_TRAINING_SETTINGS: TrainingSettings = {
-  sessionSize: QUEUE_LIMITS.reviews,
+  reviewBudget: QUEUE_LIMITS.reviews,
+  breakEvery: PACES[DEFAULT_PACE].breakEvery,
+  learningHold: PACES[DEFAULT_PACE].learningHold,
   variationsPerDay: DEFAULT_VARIATIONS_PER_DAY,
   learnArrows: true,
 };
+
+/**
+ * The pace the settings sit on (R-301): one of the four when every number
+ * matches it, else `custom`. Derived, never stored, so editing a number
+ * leaves the paces by itself.
+ */
+export const paceOfSettings = (settings: TrainingSettings): PaceChoice =>
+  paceOf(settings);
 
 /** A blank form field (or none) is "no number of its own", not 0. */
 const blankAsNull = (value: unknown): unknown =>
@@ -90,7 +111,10 @@ export interface PlayerTrainingSettings extends TrainingSettings {
  * repository's to check.
  */
 export interface TrainingSettingsInput {
-  readonly sessionSize: unknown;
+  readonly reviewBudget: unknown;
+  readonly breakEvery: unknown;
+  /** Blank is off (R-302). */
+  readonly learningHold: unknown;
   readonly variationsPerDay: unknown;
   readonly learnArrows: boolean;
   readonly ownVariationsPerDay: Iterable<readonly [string, unknown]>;
@@ -100,7 +124,9 @@ export interface TrainingSettingsInput {
 export type TrainingSettingsRefusal =
   | {
       readonly reason:
-        | typeof TRAINING_ISSUES.sessionSize
+        | typeof TRAINING_ISSUES.reviewBudget
+        | typeof TRAINING_ISSUES.breakEvery
+        | typeof TRAINING_ISSUES.learningHold
         | typeof TRAINING_ISSUES.variationsPerDay;
     }
   | {
@@ -131,29 +157,57 @@ function ownNumbers(
   return ok(numbers);
 }
 
-/**
- * R-62, R-205, R-238, R-269: the player's settings, or a refusal naming
- * the first field out of range: the session size, then the default
- * variations a day, then the first repertoire whose own number is refused.
- */
-export function parseTrainingSettings(
+/** The refusal of the first field of `fields` that does not parse, or its parsed values. */
+function parseLimits(
   input: TrainingSettingsInput,
-): Result<PlayerTrainingSettings, TrainingSettingsRefusal> {
+): Result<
+  Pick<
+    TrainingSettings,
+    'reviewBudget' | 'breakEvery' | 'learningHold' | 'variationsPerDay'
+  >,
+  TrainingSettingsRefusal
+> {
   const { shape } = trainingSettingsSchema;
-  const sessionSize = shape.sessionSize.safeParse(
-    blankAsMissing(input.sessionSize),
+  const reviewBudget = shape.reviewBudget.safeParse(
+    blankAsMissing(input.reviewBudget),
   );
-  if (!sessionSize.success) return refuse(TRAINING_ISSUES.sessionSize);
+  if (!reviewBudget.success) return refuse(TRAINING_ISSUES.reviewBudget);
+  const breakEvery = shape.breakEvery.safeParse(
+    blankAsMissing(input.breakEvery),
+  );
+  if (!breakEvery.success) return refuse(TRAINING_ISSUES.breakEvery);
+  const learningHold = shape.learningHold.safeParse(
+    blankAsNull(input.learningHold),
+  );
+  if (!learningHold.success) return refuse(TRAINING_ISSUES.learningHold);
   const variationsPerDay = shape.variationsPerDay.safeParse(
     blankAsMissing(input.variationsPerDay),
   );
   if (!variationsPerDay.success)
     return refuse(TRAINING_ISSUES.variationsPerDay);
+  return ok({
+    reviewBudget: reviewBudget.data,
+    breakEvery: breakEvery.data,
+    learningHold: learningHold.data,
+    variationsPerDay: variationsPerDay.data,
+  });
+}
+
+/**
+ * R-300 to R-303, R-205, R-238, R-269: the player's settings, or a refusal
+ * naming the first field out of range: the review budget, the break, the
+ * learning hold, the default variations a day, then the first repertoire
+ * whose own number is refused.
+ */
+export function parseTrainingSettings(
+  input: TrainingSettingsInput,
+): Result<PlayerTrainingSettings, TrainingSettingsRefusal> {
+  const limits = parseLimits(input);
+  if (!limits.ok) return limits;
   const own = ownNumbers(input.ownVariationsPerDay);
   if (!own.ok) return own;
   return ok({
-    sessionSize: sessionSize.data,
-    variationsPerDay: variationsPerDay.data,
+    ...limits.value,
     learnArrows: input.learnArrows,
     ownVariationsPerDay: own.value,
   });

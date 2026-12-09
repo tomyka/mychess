@@ -23,7 +23,13 @@ const { db, client } = useTestDatabase();
 const NOW = new Date('2026-10-20T09:00:00Z');
 const LATER = new Date('2026-10-21T09:00:00Z');
 
-const LIMITS = { sessionSize: 40, variationsPerDay: 0, learnArrows: false };
+const LIMITS = {
+  reviewBudget: 40,
+  breakEvery: 15,
+  learningHold: null,
+  variationsPerDay: 0,
+  learnArrows: false,
+};
 
 /** The limits with each repertoire's own number as `own` gives it. */
 const saved = (

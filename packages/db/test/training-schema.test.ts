@@ -202,17 +202,28 @@ describe("a repertoire's own variations a day (R-238, R-269)", () => {
 });
 
 describe('the training settings on accounts', () => {
-  it('defaults to sessions of 20 and 1 variation a day (R-269)', async () => {
+  it('defaults to the Steady pace: 20 Reviews a day, a break every 10, a hold at 40, 1 variation a day (R-269, R-301)', async () => {
     await insertAccount('p');
     const { rows } = await client.query(
-      'select session_size, variations_per_day from accounts',
+      'select session_size, break_every, learning_hold, variations_per_day from accounts',
     );
-    expect(rows).toEqual([{ session_size: 20, variations_per_day: 1 }]);
+    expect(rows).toEqual([
+      {
+        session_size: 20,
+        break_every: 10,
+        learning_hold: 40,
+        variations_per_day: 1,
+      },
+    ]);
   });
 
   it.each([
     ['session_size', 9, /accounts_session_size_check/],
     ['session_size', 101, /accounts_session_size_check/],
+    ['break_every', 4, /accounts_break_every_check/],
+    ['break_every', 51, /accounts_break_every_check/],
+    ['learning_hold', 9, /accounts_learning_hold_check/],
+    ['learning_hold', 501, /accounts_learning_hold_check/],
     ['variations_per_day', -1, /accounts_variations_per_day_check/],
     ['variations_per_day', 6, /accounts_variations_per_day_check/],
   ] as const)('refuses %s %i', async (column, value, check) => {
@@ -225,6 +236,10 @@ describe('the training settings on accounts', () => {
   it.each([
     ['session_size', 10],
     ['session_size', 100],
+    ['break_every', 5],
+    ['break_every', 50],
+    ['learning_hold', 10],
+    ['learning_hold', 500],
     ['variations_per_day', 0],
     ['variations_per_day', 5],
   ] as const)('accepts %s %i', async (column, value) => {
@@ -232,5 +247,12 @@ describe('the training settings on accounts', () => {
     await client.query(`update accounts set ${column} = $1`, [value]);
     const { rows } = await client.query(`select ${column} as v from accounts`);
     expect(rows).toEqual([{ v: value }]);
+  });
+
+  it('accepts no learning hold, which is off (R-302)', async () => {
+    await insertAccount('p');
+    await client.query('update accounts set learning_hold = null');
+    const { rows } = await client.query('select learning_hold from accounts');
+    expect(rows).toEqual([{ learning_hold: null }]);
   });
 });

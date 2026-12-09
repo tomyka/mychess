@@ -7,6 +7,7 @@
  */
 import {
   allowanceOf,
+  reviewedToday,
   repertoireKeys,
   type Allowance,
   type RepertoireGraph,
@@ -74,6 +75,11 @@ export interface TrainingSnapshot {
   readonly allowance: Allowance;
   /** The player's open variation by repertoire id (R-270), as stored. */
   readonly openVariations: ReadonlyMap<string, string>;
+  /**
+   * Moves the player reviewed in their day so far, among the held Reviews
+   * (R-300): the budget left is the budget less this.
+   */
+  readonly reviewedToday: number;
   /** The rest of the player's settings: variations a day is the Allowance's. */
   readonly settings: SnapshotSettings;
 }
@@ -180,6 +186,10 @@ export async function snapshotOf(
     knownWithoutLearning: knownWithoutLearningKeys(stored, held),
     allowance: await allowanceIn(tx, playerId, { all, now, variationsPerDay }),
     openVariations: await openVariations(tx, playerId),
+    reviewedToday: reviewedToday(reviews.values(), {
+      start: dayStart(now),
+      end: dayEnd(now),
+    }),
     settings,
   };
 }

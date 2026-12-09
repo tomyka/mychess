@@ -1,6 +1,6 @@
 /**
- * A player's training settings (R-62, R-205, R-238, R-269): the session
- * size, the default variations a day and the arrows on their account (S6
+ * A player's training settings (R-300 to R-303, R-205, R-238, R-269): the
+ * review budget, the break, the learning hold, the default variations a day and the arrows on their account (S6
  * decision 8), and each repertoire's own variations a day. One read for
  * Settings and one atomic save; the acting player is always the session
  * account.
@@ -30,7 +30,9 @@ export async function accountSettings(
 ): Promise<TrainingSettings> {
   const [row] = await db
     .select({
-      sessionSize: accounts.sessionSize,
+      reviewBudget: accounts.reviewBudget,
+      breakEvery: accounts.breakEvery,
+      learningHold: accounts.learningHold,
       variationsPerDay: accounts.variationsPerDay,
       learnArrows: accounts.learnArrows,
     })
@@ -165,7 +167,9 @@ export async function saveTrainingSettings(
     await tx
       .update(accounts)
       .set({
-        sessionSize: settings.sessionSize,
+        reviewBudget: settings.reviewBudget,
+        breakEvery: settings.breakEvery,
+        learningHold: settings.learningHold,
         variationsPerDay: settings.variationsPerDay,
         learnArrows: settings.learnArrows,
         updatedAt: now,

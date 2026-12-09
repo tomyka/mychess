@@ -6,6 +6,8 @@ import 'server-only';
 // scope, and the snapshot query checks it is a repertoire the player trains.
 import {
   dayToPlain,
+  catchUpDays,
+  learningHeld,
   reviewLimits,
   nextDue,
   nextLearn,
@@ -98,14 +100,11 @@ async function readSnapshot(
  * The training day a snapshot holds, without a focus: the one place the
  * server reads a snapshot into a day. The page gets it as chess's plain
  * day (dayToPlain), so the browser decodes this same day. Its limits are
- * the player's session size over every repertoire and none over one
- * (reviewLimits: R-62, R-278); its Allowance and open variations the
+ * the player's review budget less what they reviewed today, over
+ * every scope (reviewLimits: R-300, reversing R-278); its Allowance and open variations the
  * snapshot's (R-269, R-270).
  */
-const snapshotDay = (
-  snapshot: TrainingSnapshot,
-  scope: TrainingScope['kind'],
-): TrainingDay => ({
+const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
   repertoires: snapshot.entries.map(({ repertoire }) => ({
     id: repertoire.id,
     graph: repertoire.graph,
@@ -116,7 +115,7 @@ const snapshotDay = (
   knownWithoutLearning: snapshot.knownWithoutLearning,
   allowance: snapshot.allowance,
   openVariations: snapshot.openVariations,
-  limits: reviewLimits(snapshot.settings.sessionSize, scope),
+  limits: reviewLimits(snapshot.settings.reviewBudget, snapshot.reviewedToday),
 });
 
 type SnapshotEntry = TrainingSnapshot['entries'][number];
@@ -146,7 +145,6 @@ function dataEntry(entry: SnapshotEntry): TrainingData['entries'][number] {
 function snapshotData(
   { snapshot, now }: SnapshotRead,
   mode: TrainingMode,
-  scope: TrainingScope['kind'],
 ): SnapshotData {
   return {
     mode,
@@ -157,7 +155,7 @@ function snapshotData(
       side,
       graph,
     })),
-    ...dayToPlain(snapshotDay(snapshot, scope)),
+    ...dayToPlain(snapshotDay(snapshot)),
     learnArrows: snapshot.settings.learnArrows,
     now,
   };
@@ -179,7 +177,7 @@ export async function loadTraining(
 ): Promise<TrainingData | undefined> {
   const read = await readSnapshot(account, scope);
   if (read === undefined) return undefined;
-  const data = snapshotData(read, mode, scope.kind);
+  const data = snapshotData(read, mode);
   const own = data.entries.filter((entry) => entry.kind === 'own');
   const notes = await Promise.all(
     own.map((entry) => ownCoachNotes(account, entry.id)),
@@ -204,7 +202,7 @@ export async function loadTraining(
 export const trainingDay = cache(async (account: Account): Promise<DayRead> => {
   const now = new Date();
   const read = await accountRepertoires(getDb(), account.id, now);
-  return { ...read, now, day: snapshotDay(read.snapshot, 'all') };
+  return { ...read, now, day: snapshotDay(read.snapshot) };
 });
 
 /** Every repertoire the account has, its all-repertoire snapshot read and its training day. */
@@ -215,6 +213,15 @@ interface DayRead extends SnapshotRead {
 
 /** Today's summary (U1-M1-3): what is due and to learn, before starting. */
 export interface TodaySummary extends TrainingCounts {
+  /**
+   * Every Review due now (R-300): `due` is today's share of them, cut at
+   * the Review budget left, so `waiting` is the backlog behind it.
+   */
+  readonly waiting: number;
+  /** Whole days to clear `waiting` at the Review budget a day (R-302). */
+  readonly catchUpDays: number;
+  /** Starting a new variation is held back: too many Reviews wait (R-302). */
+  readonly learningHeld: boolean;
   /** The estimated minutes the due moves take, rounded up. */
   readonly minutes: number;
   /** The earliest Review due after now, or null. */
@@ -231,11 +238,16 @@ export interface TodaySummary extends TrainingCounts {
  * page: it computes no rows.
  */
 async function loadTodaySummary(account: Account): Promise<TodaySummary> {
-  const { day, now } = await trainingDay(account);
-  const counts = trainingCounts(day, now);
+  const { day, now, snapshot } = await trainingDay(account);
+  const { due: waiting } = trainingCounts(day, now);
+  const { reviewBudget, learningHold } = snapshot.settings;
+  const due = Math.min(waiting, day.limits.reviews);
   return {
-    ...counts,
-    minutes: Math.ceil((counts.due * SECONDS_PER_REVIEW) / 60),
+    due,
+    waiting,
+    catchUpDays: catchUpDays(waiting, reviewBudget),
+    learningHeld: learningHeld(waiting, learningHold),
+    minutes: Math.ceil((due * SECONDS_PER_REVIEW) / 60),
     nextDue: nextDue(day, now),
     learn: nextLearn(day),
   };
@@ -299,7 +311,7 @@ export async function repertoireTraining(
   });
   const entry = read?.snapshot.entries[0];
   if (read === undefined || entry === undefined) return null;
-  const day = snapshotDay(read.snapshot, 'repertoire');
+  const day = snapshotDay(read.snapshot);
   const progress = progressOf(
     entry.repertoire.graph,
     trackedReviews(day),

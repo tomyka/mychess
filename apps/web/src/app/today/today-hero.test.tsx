@@ -58,6 +58,9 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
             summary={{
               due: 0,
               minutes: 0,
+              waiting: 0,
+              catchUpDays: 0,
+              learningHeld: false,
               nextDue: null,
               learn: null,
             }}
@@ -76,6 +79,9 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
     renderHero('due', {
       due: 12,
       minutes: 2,
+      waiting: 0,
+      catchUpDays: 0,
+      learningHeld: false,
       nextDue: NEXT,
       ...LEARN_C1,
     });
@@ -92,7 +98,14 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
 
   it('offers no variation when none may be learned today (R-273)', () => {
     // The new moves count is the day's; only the variation decides Learn.
-    renderHero('due', { due: 4, minutes: 1, nextDue: NEXT });
+    renderHero('due', {
+      due: 4,
+      minutes: 1,
+      waiting: 0,
+      catchUpDays: 0,
+      learningHeld: false,
+      nextDue: NEXT,
+    });
     expect(linkNames()).toEqual([t.start]);
   });
 
@@ -101,6 +114,9 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
     renderHero('learn', {
       due: 0,
       minutes: 0,
+      waiting: 0,
+      catchUpDays: 0,
+      learningHeld: false,
       nextDue: NEXT,
       ...LEARN_C1,
     });
@@ -113,6 +129,9 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
     renderHero('learn', {
       due: 0,
       minutes: 0,
+      waiting: 0,
+      catchUpDays: 0,
+      learningHeld: false,
       nextDue: null,
       learn: { repertoireId: 'r-3', variationId: 'c7' },
     });
@@ -125,6 +144,9 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
     renderHero('learn', {
       due: 0,
       minutes: 0,
+      waiting: 0,
+      catchUpDays: 0,
+      learningHeld: false,
       nextDue: null,
       ...LEARN_C1,
     });
@@ -133,7 +155,14 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
 
   it('says all is done, when the next review is, and offers nothing', () => {
     at('2026-10-27T03:30:00Z');
-    renderHero('done', { due: 0, minutes: 0, nextDue: NEXT });
+    renderHero('done', {
+      due: 0,
+      minutes: 0,
+      waiting: 0,
+      catchUpDays: 0,
+      learningHeld: false,
+      nextDue: NEXT,
+    });
     expect(screen.getByText(today.allDone)).toBeDefined();
     expect(screen.getByText('Next review: in 3 h')).toBeDefined();
     expect(linkNames()).toEqual([]);
@@ -146,7 +175,14 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
     ['2026-10-25T05:00:00Z', 'Next review: October 27 at 08:30'],
   ])('at %s says "%s"', (now, text) => {
     at(now);
-    renderHero('done', { due: 0, minutes: 0, nextDue: NEXT });
+    renderHero('done', {
+      due: 0,
+      minutes: 0,
+      waiting: 0,
+      catchUpDays: 0,
+      learningHeld: false,
+      nextDue: NEXT,
+    });
     expect(screen.getByText(text)).toBeDefined();
   });
 
@@ -159,6 +195,9 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
           summary={{
             due: 0,
             minutes: 0,
+            waiting: 0,
+            catchUpDays: 0,
+            learningHeld: false,
             nextDue: NEXT,
             learn: null,
           }}
@@ -169,7 +208,14 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
   });
 
   it('welcomes a player with nothing to train and shows the ways to start', () => {
-    renderHero('empty', { due: 0, minutes: 0, nextDue: null });
+    renderHero('empty', {
+      due: 0,
+      minutes: 0,
+      waiting: 0,
+      catchUpDays: 0,
+      learningHeld: false,
+      nextDue: null,
+    });
     expect(screen.getByText(today.welcome)).toBeDefined();
     expect(linkNames()).toEqual([today.create, today.import]);
     expect(href(today.create)).toBe('/repertoires');
@@ -180,6 +226,9 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
     renderHero('due', {
       due: 3,
       minutes: 1,
+      waiting: 0,
+      catchUpDays: 0,
+      learningHeld: false,
       nextDue: null,
       ...LEARN_C1,
     });
@@ -188,5 +237,56 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       expect(link.className).toContain('min-h-touch');
       expect(link.className).toContain('focus-visible:outline-accent-fg');
     }
+  });
+});
+
+describe('TodayHero, the review budget and the learning hold (R-300, R-302)', () => {
+  const LEARN = { learn: { repertoireId: 'r-2', variationId: 'c1' } } as const;
+  const base = { minutes: 1, nextDue: null, catchUpDays: 3 };
+
+  it('names the backlog behind today’s share', () => {
+    renderHero('due', {
+      ...base,
+      due: 20,
+      waiting: 50,
+      learningHeld: false,
+    });
+    expect(
+      screen.getByText('50 waiting in all. Caught up in about 3 days.'),
+    ).toBeDefined();
+  });
+
+  it('says today’s reviews are done when the budget is spent', () => {
+    renderHero('done', {
+      ...base,
+      due: 0,
+      waiting: 50,
+      learningHeld: false,
+    });
+    expect(
+      screen.getByText(
+        "Today's reviews are done. 50 waiting; caught up in about 3 days.",
+      ),
+    ).toBeDefined();
+  });
+
+  it('says nothing of a backlog when today’s share is all of it', () => {
+    renderHero('due', { ...base, due: 5, waiting: 5, learningHeld: false });
+    expect(screen.queryByText(/waiting/)).toBeNull();
+  });
+
+  it('holds learning, naming the override', () => {
+    renderHero('due', {
+      ...base,
+      due: 20,
+      waiting: 50,
+      learningHeld: true,
+      ...LEARN,
+    });
+    expect(
+      screen.getByText('New variations are on hold while 50 reviews wait.'),
+    ).toBeDefined();
+    expect(href('Learn anyway')).toBe(learnPath('r-2', { variationId: 'c1' }));
+    expect(screen.queryByRole('link', { name: t.learn })).toBeNull();
   });
 });

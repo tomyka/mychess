@@ -158,10 +158,15 @@ describe('deleteAccountAction (R-40, R-82, R-87)', () => {
   });
 });
 
-/** The training form with its two fields. */
-function trainingForm(sessionSize: string, variationsPerDay: string): FormData {
+/** The training form with its the budget and the variations a day. */
+function trainingForm(
+  reviewBudget: string,
+  variationsPerDay: string,
+): FormData {
   const form = new FormData();
-  form.set('sessionSize', sessionSize);
+  form.set('reviewBudget', reviewBudget);
+  form.set('breakEvery', '10');
+  form.set('learningHold', '40');
   form.set('variationsPerDay', variationsPerDay);
   return form;
 }
@@ -178,7 +183,9 @@ describe('updateTrainingSettingsAction (R-62, R-205, R-269)', () => {
       DB,
       'a1',
       {
-        sessionSize: 40,
+        reviewBudget: 40,
+        breakEvery: 10,
+        learningHold: 40,
         variationsPerDay: 0,
         learnArrows: true,
         ownVariationsPerDay: new Map(),
@@ -223,7 +230,7 @@ describe('updateTrainingSettingsAction (R-62, R-205, R-269)', () => {
   // The ranges are the domain's (parseTrainingSettings); one refusal of
   // each limit shows the action passes it on and saves nothing.
   it.each([
-    ['a session of 9', '9', '1', 'training.settings.sessionSize'],
+    ['a budget of 9', '9', '1', 'training.settings.reviewBudget'],
     [
       'a blank variations a day',
       '20',
@@ -241,7 +248,7 @@ describe('updateTrainingSettingsAction (R-62, R-205, R-269)', () => {
 
   it('refuses a form without the fields', async () => {
     expect(await updateTrainingSettingsAction({}, new FormData())).toEqual({
-      refusal: 'training.settings.sessionSize',
+      refusal: 'training.settings.reviewBudget',
     });
   });
 });
@@ -264,7 +271,9 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238, R-269
       DB,
       'a1',
       {
-        sessionSize: 20,
+        reviewBudget: 20,
+        breakEvery: 10,
+        learningHold: 40,
         variationsPerDay: 1,
         learnArrows: false,
         ownVariationsPerDay: new Map([

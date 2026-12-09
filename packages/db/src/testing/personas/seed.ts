@@ -371,7 +371,7 @@ function scriptOf(s: Seeding, t: PersonaTraining): TrainingScript {
     lookup(s.repertoires, handle).variations;
   return {
     // One session a day at the default size: personas keep the defaults.
-    reviewsPerDay: DEFAULT_TRAINING_SETTINGS.sessionSize,
+    reviewsPerDay: DEFAULT_TRAINING_SETTINGS.reviewBudget,
     trainedDaysAgo: t.trainedDaysAgo,
     learn: t.learned.map((l) => ({
       daysAgo: l.daysAgo,

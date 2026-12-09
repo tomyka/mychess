@@ -12,36 +12,35 @@ import {
 } from '../repertoire/graph';
 import { variationWalks } from '../repertoire/walk';
 import type { Result } from '../result';
-import { isDue, type ReviewState } from './schedule';
+import { isDue, retrievability, type ReviewState } from './schedule';
 import type { TrainingRepertoire } from './scope';
 
 /**
- * R-62: how many Reviews a session holds. New moves a day are the
+ * R-300: how many Reviews the player may still do today: the daily review
+ * budget less what they already reviewed today. New moves a day are the
  * Allowance's (`allowance.ts`).
  */
 export interface QueueLimits {
-  /**
-   * Reviews per session: a player setting, a whole number from 10 to 100;
-   * null holds every Due Review (R-278, a review of one repertoire).
-   */
-  readonly reviews: number | null;
+  /** Reviews left today: a whole number from 0 to 100. */
+  readonly reviews: number;
 }
 
-/** R-62: the default, 20 Reviews a session. */
+/** R-62: the default budget, 20 Reviews a day. */
 export const QUEUE_LIMITS = { reviews: 20 } as const satisfies QueueLimits;
 
 /**
- * R-62, R-278: the limits of a review over `scope`: Today's review of
- * every repertoire holds the player's `sessionSize` Reviews; a review of
- * one repertoire holds every Due Review.
+ * R-300: the limits of a review over any scope (Today's or one
+ * repertoire's): the player's daily `budget` less the `reviewedToday`,
+ * never below none. This reverses R-278: a review of one repertoire is cut
+ * at the budget too.
  */
 export const reviewLimits = (
-  sessionSize: number,
-  scope: 'all' | 'repertoire',
-): QueueLimits => ({ reviews: scope === 'all' ? sessionSize : null });
+  budget: number,
+  reviewedToday: number,
+): QueueLimits => ({ reviews: Math.max(0, budget - reviewedToday) });
 
-/** R-62: the range of the player's session-size setting. */
-const SESSION_REVIEWS = { min: 10, max: 100 } as const;
+/** R-300: the range of a limit: none left up to the largest budget. */
+const SESSION_REVIEWS = { min: 0, max: 100 } as const;
 
 /** A limit out of range; `limit` names which one. */
 export interface QueueRefusal {
@@ -67,7 +66,7 @@ export interface QueueItem {
 }
 
 export interface Queue {
-  /** Due Reviews, the earliest due first. */
+  /** Due Reviews, the most at risk of being forgotten first (R-300). */
   readonly reviews: readonly QueueItem[];
 }
 
@@ -86,6 +85,7 @@ function playerMoves(graph: RepertoireGraph): RepertoireMove[] {
 interface Due {
   readonly item: QueueItem;
   readonly due: number;
+  readonly recall: number;
 }
 
 /**
@@ -127,7 +127,6 @@ function dueAt(
 
 /** Which limit, if any, is out of the range R-62 allows. */
 function invalidLimit({ reviews }: QueueLimits): keyof QueueLimits | null {
-  if (reviews === null) return null;
   return Number.isInteger(reviews) &&
     reviews >= SESSION_REVIEWS.min &&
     reviews <= SESSION_REVIEWS.max
@@ -136,9 +135,10 @@ function invalidLimit({ reviews }: QueueLimits): keyof QueueLimits | null {
 }
 
 /**
- * The queue at `now`: up to `limits.reviews` Due Reviews (all of them when
- * it is null), the earliest due first; a move several repertoires hold is
- * named by the first that holds it (`heldMoves`). Refuses limits out of range rather than clamping them.
+ * The queue at `now`: up to `limits.reviews` Due Reviews, the lowest
+ * retrievability first and the earliest due among equals (R-300); a move
+ * several repertoires hold is named by the first that holds it
+ * (`heldMoves`). Refuses limits out of range rather than clamping them.
  */
 export function buildQueue(
   input: QueueInput,
@@ -153,14 +153,18 @@ export function buildQueue(
   for (const item of heldMoves(input.repertoires)) {
     const review = dueAt(input.reviews, item.key, now);
     if (review !== undefined)
-      due.push({ item, due: review.fsrs.due.getTime() });
+      due.push({
+        item,
+        due: review.fsrs.due.getTime(),
+        recall: retrievability(review, now),
+      });
   }
   return {
     ok: true,
     value: {
       reviews: due
-        .sort((a, b) => a.due - b.due)
-        .slice(0, limits.reviews ?? due.length)
+        .sort((a, b) => a.recall - b.recall || a.due - b.due)
+        .slice(0, limits.reviews)
         .map((d) => d.item),
     },
   };

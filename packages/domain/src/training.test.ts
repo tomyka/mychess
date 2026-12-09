@@ -10,6 +10,7 @@ import {
   canRecord,
   clampAnsweredAt,
   learnOrder,
+  paceOfSettings,
   parseTrainingSettings,
   repertoireVariationsPerDaySchema,
   trainingSettingsSchema,
@@ -25,21 +26,49 @@ const issuesOf = (input: unknown): string[] => {
 
 describe('trainingSettingsSchema', () => {
   const learnArrows = true;
+  const base = {
+    reviewBudget: 20,
+    breakEvery: 10,
+    learningHold: 40,
+    variationsPerDay: 1,
+    learnArrows,
+  };
 
-  it.each([10, 100])('accepts a session size of %d (R-62)', (sessionSize) => {
+  it.each([5, 50])('accepts a break every %d Reviews (R-303)', (breakEvery) => {
     expect(
-      trainingSettingsSchema.parse({
-        sessionSize,
-        variationsPerDay: 1,
-        learnArrows,
-      }),
-    ).toEqual({ sessionSize, variationsPerDay: 1, learnArrows });
+      trainingSettingsSchema.parse({ ...base, breakEvery }).breakEvery,
+    ).toBe(breakEvery);
   });
 
-  it.each([9, 101, 20.5])('refuses a session size of %d', (sessionSize) => {
-    expect(issuesOf({ sessionSize, variationsPerDay: 1, learnArrows })).toEqual(
-      ['training.settings.sessionSize'],
-    );
+  it.each([4, 51, 10.5])('refuses a break every %d Reviews', (breakEvery) => {
+    expect(issuesOf({ ...base, breakEvery })).toEqual([
+      'training.settings.breakEvery',
+    ]);
+  });
+
+  it.each([10, 500, null])('accepts a learning hold of %j (R-302)', (hold) => {
+    expect(
+      trainingSettingsSchema.parse({ ...base, learningHold: hold })
+        .learningHold,
+    ).toBe(hold);
+  });
+
+  it.each([9, 501, 20.5])('refuses a learning hold of %d', (hold) => {
+    expect(issuesOf({ ...base, learningHold: hold })).toEqual([
+      'training.settings.learningHold',
+    ]);
+  });
+
+  it.each([10, 100])('accepts a review budget of %d (R-62)', (reviewBudget) => {
+    expect(
+      trainingSettingsSchema.parse({ ...base, reviewBudget }).reviewBudget,
+    ).toBe(reviewBudget);
+  });
+
+  it.each([9, 101, 20.5])('refuses a review budget of %d', (reviewBudget) => {
+    expect(issuesOf({ ...base, reviewBudget })).toEqual([
+      'training.settings.reviewBudget',
+    ]);
   });
 
   it.each([0, 5, '0', '5'])(
@@ -47,32 +76,31 @@ describe('trainingSettingsSchema', () => {
     (variationsPerDay) => {
       expect(
         trainingSettingsSchema.parse({
-          sessionSize: 20,
+          ...base,
           variationsPerDay,
-          learnArrows,
-        }),
-      ).toEqual({
-        sessionSize: 20,
-        variationsPerDay: Number(variationsPerDay),
-        learnArrows,
-      });
+        }).variationsPerDay,
+      ).toBe(Number(variationsPerDay));
     },
   );
 
   it.each([-1, 6, 1.5, '-1', '6', '1.5'])(
     'refuses %j variations a day',
     (variationsPerDay) => {
-      expect(
-        issuesOf({ sessionSize: 20, variationsPerDay, learnArrows }),
-      ).toEqual(['training.settings.variationsPerDay']);
+      expect(issuesOf({ ...base, variationsPerDay })).toEqual([
+        'training.settings.variationsPerDay',
+      ]);
     },
   );
 
   it('refuses a value that is not a number with its key', () => {
     expect(
-      issuesOf({ sessionSize: 'many', variationsPerDay: 'some', learnArrows }),
+      issuesOf({
+        ...base,
+        reviewBudget: 'many',
+        variationsPerDay: 'some',
+      }),
     ).toEqual([
-      'training.settings.sessionSize',
+      'training.settings.reviewBudget',
       'training.settings.variationsPerDay',
     ]);
   });
@@ -80,35 +108,36 @@ describe('trainingSettingsSchema', () => {
   it('coerces the strings a form posts', () => {
     expect(
       trainingSettingsSchema.parse({
-        sessionSize: '20',
+        ...base,
+        reviewBudget: '20',
+        breakEvery: '10',
+        learningHold: '40',
         variationsPerDay: '3',
-        learnArrows,
       }),
-    ).toEqual({ sessionSize: 20, variationsPerDay: 3, learnArrows });
+    ).toEqual({ ...base, variationsPerDay: 3 });
   });
 
   it.each([true, false])('takes arrows %s (R-205)', (arrows) => {
     expect(
-      trainingSettingsSchema.parse({
-        sessionSize: 20,
-        variationsPerDay: 1,
-        learnArrows: arrows,
-      }),
-    ).toEqual({ sessionSize: 20, variationsPerDay: 1, learnArrows: arrows });
+      trainingSettingsSchema.parse({ ...base, learnArrows: arrows })
+        .learnArrows,
+    ).toBe(arrows);
   });
 
   it.each(['on', 'false', 1, undefined])(
     'refuses arrows given as %s',
     (arrows) => {
-      expect(
-        issuesOf({ sessionSize: 20, variationsPerDay: 1, learnArrows: arrows }),
-      ).toEqual(['training.settings.learnArrows']);
+      expect(issuesOf({ ...base, learnArrows: arrows })).toEqual([
+        'training.settings.learnArrows',
+      ]);
     },
   );
 
-  it('defaults to 20 a session, 1 variation a day and arrows on, within the limits', () => {
+  it('defaults to the Steady pace and arrows on, within the limits', () => {
     expect(DEFAULT_TRAINING_SETTINGS).toEqual({
-      sessionSize: 20,
+      reviewBudget: 20,
+      breakEvery: 10,
+      learningHold: 40,
       variationsPerDay: 1,
       learnArrows: true,
     });
@@ -119,7 +148,9 @@ describe('trainingSettingsSchema', () => {
 
   it("takes its limits' defaults from the chess queue and the Allowance", () => {
     expect(DEFAULT_TRAINING_SETTINGS).toEqual({
-      sessionSize: QUEUE_LIMITS.reviews,
+      reviewBudget: QUEUE_LIMITS.reviews,
+      breakEvery: 10,
+      learningHold: 40,
       variationsPerDay: DEFAULT_VARIATIONS_PER_DAY,
       learnArrows: true,
     });
@@ -127,7 +158,9 @@ describe('trainingSettingsSchema', () => {
 
   it('names each issue by its catalogue key', () => {
     expect(TRAINING_ISSUES).toStrictEqual({
-      sessionSize: 'training.settings.sessionSize',
+      reviewBudget: 'training.settings.reviewBudget',
+      breakEvery: 'training.settings.breakEvery',
+      learningHold: 'training.settings.learningHold',
       variationsPerDay: 'training.settings.variationsPerDay',
       repertoireVariationsPerDay:
         'training.settings.repertoireVariationsPerDay',
@@ -375,7 +408,9 @@ describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
   const input = (
     over: Partial<TrainingSettingsInput> = {},
   ): TrainingSettingsInput => ({
-    sessionSize: '20',
+    reviewBudget: '20',
+    breakEvery: '10',
+    learningHold: '40',
     variationsPerDay: '1',
     learnArrows: false,
     ownVariationsPerDay: [],
@@ -386,7 +421,7 @@ describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
     expect(
       parseTrainingSettings(
         input({
-          sessionSize: ' 40 ',
+          reviewBudget: ' 40 ',
           variationsPerDay: '0',
           learnArrows: true,
           ownVariationsPerDay: [
@@ -400,7 +435,9 @@ describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
     ).toEqual({
       ok: true,
       value: {
-        sessionSize: 40,
+        reviewBudget: 40,
+        breakEvery: 10,
+        learningHold: 40,
         variationsPerDay: 0,
         learnArrows: true,
         ownVariationsPerDay: new Map([
@@ -433,18 +470,18 @@ describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
     ['a session and a default both out of range', '9', '6'],
   ])(
     'refuses %s as the session size',
-    (_name, sessionSize, variationsPerDay) => {
+    (_name, reviewBudget, variationsPerDay) => {
       expect(
         parseTrainingSettings(
           input({
-            sessionSize,
+            reviewBudget,
             variationsPerDay,
             ownVariationsPerDay: [['r-1', '6']],
           }),
         ),
       ).toEqual({
         ok: false,
-        refusal: { reason: TRAINING_ISSUES.sessionSize },
+        refusal: { reason: TRAINING_ISSUES.reviewBudget },
       });
     },
   );
@@ -516,4 +553,55 @@ describe('repertoireVariationsPerDaySchema (R-238, R-269)', () => {
       );
     },
   );
+});
+
+describe('break and learning hold of the form (R-302, R-303)', () => {
+  const form = (
+    over: Partial<TrainingSettingsInput>,
+  ): TrainingSettingsInput => ({
+    reviewBudget: '20',
+    breakEvery: '10',
+    learningHold: '40',
+    variationsPerDay: '1',
+    learnArrows: true,
+    ownVariationsPerDay: [],
+    ...over,
+  });
+
+  it.each(['4', '51', '', undefined])(
+    'refuses a break every %j',
+    (breakEvery) => {
+      expect(parseTrainingSettings(form({ breakEvery }))).toEqual({
+        ok: false,
+        refusal: { reason: TRAINING_ISSUES.breakEvery },
+      });
+    },
+  );
+
+  it.each(['9', '501', '20.5'])('refuses a learning hold of %j', (hold) => {
+    expect(parseTrainingSettings(form({ learningHold: hold }))).toEqual({
+      ok: false,
+      refusal: { reason: TRAINING_ISSUES.learningHold },
+    });
+  });
+
+  it.each(['', ' ', undefined, null])(
+    'reads a blank hold %j as off',
+    (hold) => {
+      const parsed = parseTrainingSettings(form({ learningHold: hold }));
+      expect(parsed.ok && parsed.value.learningHold).toBeNull();
+    },
+  );
+});
+
+describe('paceOfSettings (R-301)', () => {
+  it('is the Steady pace for the defaults', () => {
+    expect(paceOfSettings(DEFAULT_TRAINING_SETTINGS)).toBe('steady');
+  });
+
+  it('is custom once a number is edited', () => {
+    expect(
+      paceOfSettings({ ...DEFAULT_TRAINING_SETTINGS, reviewBudget: 25 }),
+    ).toBe('custom');
+  });
 });

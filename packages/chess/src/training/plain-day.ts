@@ -49,7 +49,7 @@ const plainDaySchema: z.ZodType<PlainDay> = z.object({
     startedToday: counts,
   }),
   openVariations: z.array(z.tuple([repertoireId, variationIdSchema])),
-  limits: z.object({ reviews: count.nullable() }),
+  limits: z.object({ reviews: count }),
 });
 
 /** `day` as plain data, without its repertoires and focus. */

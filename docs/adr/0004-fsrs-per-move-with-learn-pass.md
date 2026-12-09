@@ -9,6 +9,7 @@ Each own-side Move a Player trains gets its own FSRS schedule (ts-fsrs): one Rev
 - The v1 mastery model (learn units, bands, practice pool, solved/learned) is retired, along with its depth gating.
 - Training state is per Move, so every Repertoire change needs Reconciliation (ADR 0005).
 - "Mastered Line/Variation" (for Mastery goals and progress) is derived from per-Move Review state; Mastered = every Move learned and retrievability >= 90% today (R-56). One correct blind retest ends the learn pass (R-55); free play does not change FSRS state.
+- Reviews are capped by a daily Review budget, most at-risk (lowest retrievability) first, and new learning is held while a backlog is large (R-300, R-302); the 90% target and FSRS itself are unchanged.
 
 ## Considered options
 

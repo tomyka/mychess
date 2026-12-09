@@ -641,7 +641,7 @@ describe('dueReviews', () => {
   });
 
   it('throws on limits out of range: the settings were parsed already', () => {
-    expect(() => dueReviews(day({ limits: { reviews: 5 } }), NOW)).toThrow(
+    expect(() => dueReviews(day({ limits: { reviews: 101 } }), NOW)).toThrow(
       'training limits: reviews',
     );
   });

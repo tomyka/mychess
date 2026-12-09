@@ -336,7 +336,7 @@ export async function setTrainingLimits(
   page: Page,
   messages: Messages,
   limits: {
-    sessionSize?: number;
+    reviewBudget?: number;
     variationsPerDay?: number;
     learnArrows?: boolean;
   },
@@ -344,10 +344,10 @@ export async function setTrainingLimits(
   const t = messages.training.settings;
   await page.goto('/settings');
   const section = page.getByRole('region', { name: t.title });
-  if (limits.sessionSize !== undefined)
+  if (limits.reviewBudget !== undefined)
     await section
-      .getByLabel(t.sessionSizeLabel, { exact: true })
-      .fill(String(limits.sessionSize));
+      .getByLabel(t.reviewBudgetLabel, { exact: true })
+      .fill(String(limits.reviewBudget));
   if (limits.variationsPerDay !== undefined)
     await section
       .getByLabel(t.variationsPerDayLabel, { exact: true })

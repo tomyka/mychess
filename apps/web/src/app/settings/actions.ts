@@ -68,7 +68,9 @@ export async function updateTrainingSettingsAction(
 ): Promise<TrainingSettingsState> {
   const account = await requireOnboarded();
   const parsed = parseTrainingSettings({
-    sessionSize: form.get('sessionSize'),
+    reviewBudget: form.get('reviewBudget'),
+    breakEvery: form.get('breakEvery'),
+    learningHold: form.get('learningHold'),
     variationsPerDay: form.get('variationsPerDay'),
     // A checkbox is sent only when ticked, and then as "on" (R-205).
     learnArrows: form.get('learnArrows') === 'on',

@@ -104,6 +104,23 @@ export type {
   QueueRefusal,
 } from './queue';
 export { grade, startReview } from './schedule';
+export {
+  budgetLeft,
+  catchUpDays,
+  forecast,
+  learningHeld,
+  reviewedToday,
+} from './budget';
+export type { DayBounds } from './budget';
+export {
+  DEFAULT_PACE,
+  isPaceId,
+  PACE_IDS,
+  PACES,
+  paceOf,
+  settingsOf,
+} from './pace';
+export type { PaceChoice, PaceId, PaceSettings } from './pace';
 export type { Outcome, ReviewState } from './schedule';
 export { repertoireKeys, trackedIn } from './scope';
 export type { Scope, TrainingRepertoire } from './scope';

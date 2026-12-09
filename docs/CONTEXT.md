@@ -207,10 +207,21 @@ The earliest time after now at which a Review of an active Repertoire becomes Du
 
 **Allowance**:
 How many Variations the Player may still start learning today in one Repertoire: its Variations a day less the Variations started there since midnight in the Player's time zone, never below zero (R-269). Continuing the Variation in progress needs none. An unscoped learn session teaches the first Repertoire in the Learn order that has a Variation to learn (R-239, R-273).
-_Avoid_: quota, budget
+_Avoid_: quota, budget (a bare "budget" is the Review budget)
+
+**Review budget**:
+The most Reviews the app asks of a Player in a day, from any entry point; Reviews done today count against it, and Moves over it wait, the most at-risk first (R-300). Not the Allowance, which counts new Variations.
+_Avoid_: session size, daily limit
+
+**Pace**:
+A named bundle of the Player's training numbers (Review budget, break, Learning hold, Variations a day): Gentle, Steady, Intensive or Full, or Custom once a number was edited (R-301). A suggestion by workload; it gates nothing.
+_Avoid_: level, tier, plan
+
+**Learning hold**:
+While more Reviews wait than the Pace's number, starting a new Variation is held back; the Variation in progress continues and "Learn anyway" overrides it (R-302).
 
 **Training day**:
-Everything one day's training decides from: the Repertoires in scope (paused ones included), the Player's Reviews, the Moves learned or skipped, the Variations each Repertoire started today and its open Variation, the session limit and each Repertoire's Variations a day. Due counts, Next due, the Allowance and what the training screen starts with are all read from it.
+Everything one day's training decides from: the Repertoires in scope (paused ones included), the Player's Reviews, the Moves learned or skipped, the Variations each Repertoire started today and its open Variation, the Reviews left in today's Review budget and each Repertoire's Variations a day. Due counts, Next due, the Allowance and what the training screen starts with are all read from it.
 
 **Lapse**:
 A failed Review: the Player played a wrong Move in a drill, or a Player mistake in a real game was detected. A Lapse makes the Move Due now and shortens its schedule.

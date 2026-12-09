@@ -356,6 +356,7 @@ export { repertoireCardOrder, type CardInOrder } from './card-order';
 export { openingGroups, type OpeningGroup } from './opening-groups';
 export {
   DEFAULT_TRAINING_SETTINGS,
+  paceOfSettings,
   RESULT_KINDS,
   SECONDS_PER_REVIEW,
   TRAINING_ISSUES,

@@ -860,6 +860,10 @@
       "title": "Today's review",
       "start": "Start review",
       "learn": "Learn 1 variation",
+      "learnAnyway": "Learn anyway",
+      "learnHeld": "New variations are on hold while {waiting} reviews wait.",
+      "backlog": "{waiting} waiting in all. Caught up in about {days, plural, one {# day} other {# days}}.",
+      "budgetDone": "Today's reviews are done. {waiting} waiting; caught up in about {days, plural, one {# day} other {# days}}.",
       "nothingDue": "Nothing due now.",
       "next": "Next review: {when}"
     },
@@ -883,8 +887,26 @@
     },
     "settings": {
       "title": "Training",
-      "sessionSizeLabel": "Reviews per session",
-      "sessionSizeHint": "From 10 to 100, for Today's review. Reviewing one repertoire takes every due move.",
+      "pace": {
+        "title": "Pace",
+        "custom": "Custom",
+        "gentle": { "name": "Gentle", "hint": "10 a day, for a lighter load" },
+        "steady": { "name": "Steady", "hint": "20 a day, the usual" },
+        "intensive": {
+          "name": "Intensive",
+          "hint": "40 a day, for stronger players"
+        },
+        "full": {
+          "name": "Full",
+          "hint": "80 a day, for coaches and heavy training"
+        }
+      },
+      "reviewBudgetLabel": "Reviews a day",
+      "reviewBudgetHint": "From 10 to 100. Today and every repertoire stop asking once you have done this many; the most at-risk moves come first.",
+      "breakEveryLabel": "Offer a break every",
+      "breakEveryHint": "From 5 to 50 Reviews in a session.",
+      "learningHoldLabel": "Hold new variations above",
+      "learningHoldHint": "From 10 to 500 Reviews waiting; empty never holds.",
       "variationsPerDayLabel": "Variations a day (default)",
       "variationsPerDayHint": "From 0 to 5; 0 means review only.",
       "perRepertoireTitle": "Per repertoire",
@@ -892,7 +914,9 @@
       "learnArrowsLabel": "Show arrows when learning new moves",
       "learnArrowsHint": "Off, a new move is asked without its arrow; a wrong move shows it.",
       "submit": "Save",
-      "sessionSize": "Reviews per session must be a whole number from 10 to 100.",
+      "reviewBudget": "Reviews a day must be a whole number from 10 to 100.",
+      "breakEvery": "A break every must be a whole number from 5 to 50.",
+      "learningHold": "Hold new variations above must be empty or a whole number from 10 to 500.",
       "variationsPerDay": "Variations a day must be a whole number from 0 to 5.",
       "repertoireVariationsPerDay": "A repertoire's variations a day must be empty or a whole number from 0 to 5.",
       "learnArrows": "Choose whether to show arrows."
