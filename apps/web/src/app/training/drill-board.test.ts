@@ -182,6 +182,8 @@ const data: TrainingData = {
   allowance: { variationsPerDay: 1, ownVariationsPerDay: [], startedToday: [] },
   openVariations: [],
   learnArrows: true,
+  reviewBudget: 20,
+  breakEvery: 10,
   now: new Date('2026-10-25T08:00:00Z'),
 };
 

@@ -71,6 +71,7 @@ describe('todayPage', () => {
     waiting: 0,
     catchUpDays: 0,
     learningHeld: false,
+    pace: 'steady',
     nextDue: null,
     learn: { repertoireId: 'r-1', variationId: 'c1' },
   };

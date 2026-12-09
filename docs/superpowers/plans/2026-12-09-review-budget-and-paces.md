@@ -34,9 +34,10 @@ deadline message, FSRS fuzz) is not approved and is not in this plan.
    `catchUpDays`, `learningHeld`), Today hero backlog and "Learn anyway",
    settings pace picker and numbers, catalogue strings.
 5. [x] docs: R-302 to R-304, CONTEXT.md terms, ADR 0004 line.
-6. [ ] web: session break screen after `breakEvery` Reviews (Keep going, Stop
-   for today) and the 7-day forecast on the done screen (`forecast`).
-7. [ ] web: repertoire card shares, the "Pace: Steady" chip on Today.
-8. [ ] web: onboarding step 2 (nothing preselected, skippable, keeps Steady).
+6. [x] web: session break screen after `breakEvery` Reviews (Keep going, Stop
+   for today) and the 7-day forecast on the done screen (`forecast`); Continue
+   stops once the budget is spent.
+7. [x] web: repertoire card shares, the "Pace: Steady" chip on Today.
+8. [x] web: onboarding pace choice, in the same screen as the name rather than a separate step: nothing preselected, skippable, keeps Steady.
 9. [ ] E2E: update and add (not runnable in the cloud session: no Docker).
 10. [ ] db tests (Testcontainers) run in CI; not runnable in the cloud session.

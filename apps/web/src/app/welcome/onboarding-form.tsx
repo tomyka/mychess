@@ -1,5 +1,6 @@
 'use client';
 
+import { PACE_IDS } from '@mychess/chess';
 import type { InviteTeaser } from '@mychess/db';
 import { useTranslations } from 'next-intl';
 import { useActionState, useId, type JSX } from 'react';
@@ -23,6 +24,38 @@ export interface OnboardingFormProps {
 }
 
 const INITIAL: OnboardingState = {};
+
+/**
+ * How much the player wants to train (R-301): the four paces, none chosen
+ * and none required; skipped, the account keeps Steady.
+ */
+function PaceChoice(): JSX.Element {
+  const t = useTranslations('onboarding.pace');
+  const names = useTranslations('training.settings.pace');
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-2">
+      <legend className="font-semibold">{t('title')}</legend>
+      <p className="text-sm text-fg-muted">{t('hint')}</p>
+      {PACE_IDS.map((id) => (
+        <label
+          key={id}
+          className="flex min-h-touch items-center gap-3 rounded-control border border-border-strong px-3 py-2 has-checked:border-accent has-checked:bg-accent-soft"
+        >
+          <input
+            type="radio"
+            name="pace"
+            value={id}
+            className="size-5 accent-accent"
+          />
+          <span className="flex flex-col">
+            <span className="font-semibold">{names(`${id}.name`)}</span>
+            <span className="text-sm text-fg-muted">{names(`${id}.hint`)}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
 /**
  * The one onboarding screen's card: a display name (R-81), and, from a
@@ -65,6 +98,7 @@ export function OnboardingForm({
           invalid={state.refusal !== undefined}
           statusId={statusId}
         />
+        <PaceChoice />
         {next === null ? null : (
           <input type="hidden" name="next" value={next} />
         )}

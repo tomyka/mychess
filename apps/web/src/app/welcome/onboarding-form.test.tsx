@@ -55,7 +55,8 @@ describe('OnboardingForm', () => {
     expect(nameField().getAttribute('aria-describedby')).toBe(
       screen.getByText(o.displayNameHint).id,
     );
-    expect(screen.queryByRole('radio')).toBeNull();
+    // The only radios are the paces: no language choice (R-217).
+    expect(document.querySelector('input[name="locale"]')).toBeNull();
     expect(status().textContent).toBe('');
   });
 
@@ -147,5 +148,37 @@ describe('OnboardingForm', () => {
     await waitFor(() => {
       expect(button.hasAttribute('disabled')).toBe(false);
     });
+  });
+});
+
+describe('OnboardingForm, the pace (R-301)', () => {
+  const paces = () => screen.getAllByRole<HTMLInputElement>('radio');
+
+  it('offers the four paces with none chosen', () => {
+    renderForm();
+    expect(screen.getByText(o.pace.title)).toBeDefined();
+    expect(paces().map((r) => r.value)).toEqual([
+      'gentle',
+      'steady',
+      'intensive',
+      'full',
+    ]);
+    expect(paces().some((r) => r.checked)).toBe(false);
+  });
+
+  it('sends the pace chosen, and none when skipped', async () => {
+    renderForm();
+    submit();
+    await waitFor(() => {
+      expect(server.action).toHaveBeenCalledOnce();
+    });
+    expect(submitted()).not.toHaveProperty('pace');
+    server.action.mockClear();
+    fireEvent.click(screen.getByRole('radio', { name: /Intensive/ }));
+    submit();
+    await waitFor(() => {
+      expect(server.action).toHaveBeenCalledOnce();
+    });
+    expect(submitted()['pace']).toBe('intensive');
   });
 });

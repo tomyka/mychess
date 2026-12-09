@@ -149,7 +149,8 @@ describe('the onboarding page', () => {
       screen.getByLabelText<HTMLInputElement>(MESSAGES.onboarding.displayName)
         .value,
     ).toBe('Ruta J');
-    expect(screen.queryByRole('radio')).toBeNull();
+    // The only radios are the paces: no language choice (R-217).
+    expect(document.querySelector('input[name="locale"]')).toBeNull();
     expect(document.querySelector('input[name="locale"]')).toBeNull();
   });
 

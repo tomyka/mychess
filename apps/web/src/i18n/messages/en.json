@@ -49,6 +49,10 @@
   "onboarding": {
     "title": "Welcome!",
     "intro": "Tell us what to call you.",
+    "pace": {
+      "title": "How much do you want to train?",
+      "hint": "Optional. Leave it empty for Steady; you can change it any time in settings."
+    },
     "displayName": "Display name",
     "displayNameHint": "Others will see this name. You can change it later in settings.",
     "submit": "Save and continue",
@@ -819,10 +823,20 @@
       "stillDue": "{count, plural, one {# more move is due.} other {# more moves are due.}}",
       "dayDone": "Today's review is done.",
       "progress": "{learned} learned · {due} due · {toLearn} to learn",
+      "forecast": {
+        "title": "Reviews coming up"
+      },
       "continue": "Continue",
       "learn": "Learn 1 variation",
       "review": "Start review",
       "done": "Done"
+    },
+    "break": {
+      "title": "Time for a break?",
+      "reviewed": "{count, plural, one {# move reviewed so far.} other {# moves reviewed so far.}}",
+      "left": "{count, plural, one {# more is waiting in this session.} other {# more are waiting in this session.}}",
+      "keepGoing": "Keep going",
+      "stop": "Stop for today"
     },
     "sync": {
       "unsynced": "{count, plural, one {# result is not saved yet.} other {# results are not saved yet.}} We will keep trying.",
@@ -860,6 +874,7 @@
       "title": "Today's review",
       "start": "Start review",
       "learn": "Learn 1 variation",
+      "pace": "Pace: {pace}",
       "learnAnyway": "Learn anyway",
       "learnHeld": "New variations are on hold while {waiting} reviews wait.",
       "backlog": "{waiting} waiting in all. Caught up in about {days, plural, one {# day} other {# days}}.",

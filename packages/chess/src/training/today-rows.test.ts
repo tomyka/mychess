@@ -87,6 +87,22 @@ describe('todayRows', () => {
     ]);
   });
 
+  it('asks only today’s share of the due moves, the budget left (R-300)', () => {
+    const reviews = [dueNow(C6), dueNow(D5)];
+    const rows = todayRows(day([B], reviews, { limits: { reviews: 1 } }), NOW);
+    expect(rows.map((r) => [r.due, r.action])).toEqual([
+      [2, { kind: 'review', count: 1 }],
+    ]);
+  });
+
+  it('offers Learn instead of Review once the budget is spent (R-300)', () => {
+    const rows = todayRows(
+      day([B], [dueNow(C6)], { limits: { reviews: 0 } }),
+      NOW,
+    );
+    expect(rows.map((r) => r.action?.kind)).not.toContain('review');
+  });
+
   it('keeps the learn order with nothing due', () => {
     const third = repertoire(white, 'x');
     const rows = todayRows(day([B, third, W]), NOW);

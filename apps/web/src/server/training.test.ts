@@ -212,6 +212,8 @@ describe('loadTraining', () => {
       limits: { reviews: 20 },
       // The arrows setting reaches the page as stored (R-205).
       learnArrows: false,
+      reviewBudget: 20,
+      breakEvery: 10,
       coachNotes: [],
       now: NOW,
     });
@@ -340,6 +342,7 @@ describe('todaySummary (U1-M1-3)', () => {
       waiting: 8,
       catchUpDays: 1,
       learningHeld: false,
+      pace: 'steady',
       minutes: 2,
       nextDue: null,
       learn: null,
@@ -364,6 +367,7 @@ describe('todaySummary (U1-M1-3)', () => {
       waiting: 0,
       catchUpDays: 0,
       learningHeld: false,
+      pace: 'steady',
       minutes: 0,
       nextDue: new Date('2026-10-22T08:00:00Z'),
       learn: null,

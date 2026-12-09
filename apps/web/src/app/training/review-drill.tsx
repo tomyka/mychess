@@ -58,6 +58,14 @@ export function ReviewDrill({
       frame={frame}
       progress={reviewProgress(state.session)}
       counts={sessionCounts(state)}
+      rest={{
+        every: data.breakEvery,
+        ready:
+          drill.next === null &&
+          state.session.phase === 'ask' &&
+          !state.replying,
+      }}
+      forecastBudget={data.reviewBudget}
       status={{ key: status, text: t(status) }}
       said={reply === null ? null : <p>{t('replied', { move: reply })}</p>}
       tools={

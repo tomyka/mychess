@@ -130,6 +130,8 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     },
     openVariations: [],
     learnArrows: true,
+    reviewBudget: 20,
+    breakEvery: 10,
     now: NOW,
     ...overrides,
   };
@@ -650,6 +652,76 @@ describe('the review drill', () => {
     fireEvent.click(screen.getByRole('button', { name: T.done.continue }));
     expect(counter()).toBe('0 / 10');
     expect(panel()).toContain(T.review.prompt);
+  });
+
+  it('offers no Continue once the daily budget is spent, the rest waiting (R-300)', () => {
+    const wide = graphOf(pgnWithMoves(41));
+    const keys = [...new Set(playerKeys(wide))];
+    renderDrill(
+      data({
+        entries: [
+          {
+            id: LONDON_ID,
+            name: 'Platus',
+            side: 'white',
+            kind: 'own',
+            active: true,
+            variationTitles: {},
+            graph: wide,
+          },
+        ],
+        reviews: keys.map((key) => dueReview(key, 1)),
+        tracked: keys,
+        limits: { reviews: 10 },
+        reviewBudget: 10,
+      }),
+    );
+    for (let i = 0; i < 10; i++) {
+      const [move] = legalMoves(positionKey(lastWith('fen') ?? ''));
+      drag(move?.san ?? 'no move');
+      wait(FEEDBACK_MS);
+      wait(200);
+    }
+    expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();
+    expect(screen.queryByRole('button', { name: T.done.continue })).toBeNull();
+  });
+});
+
+describe('the review drill, the break and the forecast (R-303)', () => {
+  it('offers a break after every so many Reviews: Keep going resumes, Stop for today leaves', () => {
+    renderDrill(data({ breakEvery: 1 }));
+    expect(screen.queryByRole('heading', { name: T.break.title })).toBeNull();
+    drag('d4');
+    wait(FEEDBACK_MS);
+    wait(200);
+    expect(screen.getByRole('heading', { name: T.break.title })).toBeDefined();
+    expect(screen.getByText('1 move reviewed so far.')).toBeDefined();
+    expect(screen.getByRole('main').dataset['finished']).toBe('yes');
+    expect(
+      screen.getByRole('link', { name: T.break.stop }).getAttribute('href'),
+    ).toBe('/repertoires/x');
+    fireEvent.click(screen.getByRole('button', { name: T.break.keepGoing }));
+    expect(screen.queryByRole('heading', { name: T.break.title })).toBeNull();
+    expect(panel()).toContain(T.review.prompt);
+  });
+
+  it('offers no break before the first multiple, nor in a session shorter than it', () => {
+    renderDrill(data({ breakEvery: 5 }));
+    drag('d4');
+    wait(FEEDBACK_MS);
+    wait(200);
+    expect(screen.queryByRole('heading', { name: T.break.title })).toBeNull();
+  });
+
+  it('shows the Reviews coming up on the done screen', () => {
+    renderDrill();
+    drag('d4');
+    wait(FEEDBACK_MS);
+    wait(200);
+    drag('Bf4');
+    wait(FEEDBACK_MS);
+    expect(screen.getByText(T.done.forecast.title)).toBeDefined();
+    expect(screen.getAllByRole('listitem')).toHaveLength(7);
   });
 });
 

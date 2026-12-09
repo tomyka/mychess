@@ -63,6 +63,10 @@ export interface TrainingData extends PlainDay {
   readonly others: readonly TrainingDataOther[];
   /** Whether a learn pass draws its arrows (R-205). */
   readonly learnArrows: boolean;
+  /** The player's daily review budget, for the done screen's forecast (R-300). */
+  readonly reviewBudget: number;
+  /** A review session offers a break after this many Reviews (R-303). */
+  readonly breakEvery: number;
   /**
    * The coach notes on the own entries: a sharing coach's (R-107) or one a
    * fork kept (R-43, R-49), each named; no coach account id reaches the

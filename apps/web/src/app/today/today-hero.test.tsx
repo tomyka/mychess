@@ -61,6 +61,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
               waiting: 0,
               catchUpDays: 0,
               learningHeld: false,
+              pace: 'steady',
               nextDue: null,
               learn: null,
             }}
@@ -82,6 +83,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       waiting: 0,
       catchUpDays: 0,
       learningHeld: false,
+      pace: 'steady',
       nextDue: NEXT,
       ...LEARN_C1,
     });
@@ -104,6 +106,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       waiting: 0,
       catchUpDays: 0,
       learningHeld: false,
+      pace: 'steady',
       nextDue: NEXT,
     });
     expect(linkNames()).toEqual([t.start]);
@@ -117,6 +120,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       waiting: 0,
       catchUpDays: 0,
       learningHeld: false,
+      pace: 'steady',
       nextDue: NEXT,
       ...LEARN_C1,
     });
@@ -132,6 +136,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       waiting: 0,
       catchUpDays: 0,
       learningHeld: false,
+      pace: 'steady',
       nextDue: null,
       learn: { repertoireId: 'r-3', variationId: 'c7' },
     });
@@ -147,6 +152,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       waiting: 0,
       catchUpDays: 0,
       learningHeld: false,
+      pace: 'steady',
       nextDue: null,
       ...LEARN_C1,
     });
@@ -161,6 +167,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       waiting: 0,
       catchUpDays: 0,
       learningHeld: false,
+      pace: 'steady',
       nextDue: NEXT,
     });
     expect(screen.getByText(today.allDone)).toBeDefined();
@@ -181,6 +188,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       waiting: 0,
       catchUpDays: 0,
       learningHeld: false,
+      pace: 'steady',
       nextDue: NEXT,
     });
     expect(screen.getByText(text)).toBeDefined();
@@ -198,6 +206,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
             waiting: 0,
             catchUpDays: 0,
             learningHeld: false,
+            pace: 'steady',
             nextDue: NEXT,
             learn: null,
           }}
@@ -214,6 +223,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       waiting: 0,
       catchUpDays: 0,
       learningHeld: false,
+      pace: 'steady',
       nextDue: null,
     });
     expect(screen.getByText(today.welcome)).toBeDefined();
@@ -229,6 +239,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       waiting: 0,
       catchUpDays: 0,
       learningHeld: false,
+      pace: 'steady',
       nextDue: null,
       ...LEARN_C1,
     });
@@ -250,6 +261,7 @@ describe('TodayHero, the review budget and the learning hold (R-300, R-302)', ()
       due: 20,
       waiting: 50,
       learningHeld: false,
+      pace: 'steady',
     });
     expect(
       screen.getByText('50 waiting in all. Caught up in about 3 days.'),
@@ -262,6 +274,7 @@ describe('TodayHero, the review budget and the learning hold (R-300, R-302)', ()
       due: 0,
       waiting: 50,
       learningHeld: false,
+      pace: 'steady',
     });
     expect(
       screen.getByText(
@@ -271,7 +284,13 @@ describe('TodayHero, the review budget and the learning hold (R-300, R-302)', ()
   });
 
   it('says nothing of a backlog when today’s share is all of it', () => {
-    renderHero('due', { ...base, due: 5, waiting: 5, learningHeld: false });
+    renderHero('due', {
+      ...base,
+      due: 5,
+      waiting: 5,
+      learningHeld: false,
+      pace: 'steady',
+    });
     expect(screen.queryByText(/waiting/)).toBeNull();
   });
 
@@ -281,6 +300,7 @@ describe('TodayHero, the review budget and the learning hold (R-300, R-302)', ()
       due: 20,
       waiting: 50,
       learningHeld: true,
+      pace: 'steady',
       ...LEARN,
     });
     expect(
@@ -288,5 +308,31 @@ describe('TodayHero, the review budget and the learning hold (R-300, R-302)', ()
     ).toBeDefined();
     expect(href('Learn anyway')).toBe(learnPath('r-2', { variationId: 'c1' }));
     expect(screen.queryByRole('link', { name: t.learn })).toBeNull();
+  });
+});
+
+describe('TodayHero, the pace chip (R-301)', () => {
+  const base = {
+    due: 3,
+    minutes: 1,
+    nextDue: null,
+    waiting: 3,
+    catchUpDays: 1,
+    learningHeld: false,
+  };
+
+  it('names the pace', () => {
+    renderHero('due', { ...base, pace: 'gentle' });
+    expect(screen.getByText('Pace: Gentle')).toBeDefined();
+  });
+
+  it('says Custom once a number was edited', () => {
+    renderHero('due', { ...base, pace: 'custom' });
+    expect(screen.getByText('Pace: Custom')).toBeDefined();
+  });
+
+  it('shows no chip before the player trains a repertoire', () => {
+    renderHero('empty', { ...base, pace: 'steady' });
+    expect(screen.queryByText(/^Pace:/)).toBeNull();
   });
 });

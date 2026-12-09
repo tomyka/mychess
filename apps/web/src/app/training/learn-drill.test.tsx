@@ -124,6 +124,8 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     },
     openVariations: [],
     learnArrows: true,
+    reviewBudget: 20,
+    breakEvery: 10,
     now: NOW,
     ...overrides,
   };

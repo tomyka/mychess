@@ -1,7 +1,8 @@
 'use server';
 
-import { completeOnboarding } from '@mychess/db';
-import { accountStage } from '@mychess/domain';
+import { isPaceId, settingsOf } from '@mychess/chess';
+import { completeOnboarding, saveTrainingSettings } from '@mychess/db';
+import { accountStage, DEFAULT_TRAINING_SETTINGS } from '@mychess/domain';
 import { redirect } from 'next/navigation';
 import { onboardingRefusalPath } from '../../lib/onboarding-redirect';
 import { returnPath } from '../../lib/return-path';
@@ -36,12 +37,37 @@ export async function completeOnboardingAction(
   if (accountStage(account) === 'onboarded') redirect(next ?? ROUTES.home);
   const profile = parseProfileInput(form);
   if (!profile.ok) return { refusal: profile.refusal.reason };
+  const now = new Date();
   const done = await completeOnboarding(
     getDb(),
     account.id,
     profile.value,
-    new Date(),
+    now,
   );
   if (!done.ok) redirect(onboardingRefusalPath(done.refusal, next));
+  await savePace(account.id, form.get('pace'), now);
   redirect(next ?? ROUTES.home);
+}
+
+/**
+ * The pace picked on the onboarding screen (R-301), when one was: its
+ * numbers become the account's. None, or anything that is not a pace,
+ * keeps the defaults, which are Steady.
+ */
+async function savePace(
+  accountId: string,
+  pace: FormDataEntryValue | null,
+  now: Date,
+): Promise<void> {
+  if (typeof pace !== 'string' || !isPaceId(pace)) return;
+  await saveTrainingSettings(
+    getDb(),
+    accountId,
+    {
+      ...DEFAULT_TRAINING_SETTINGS,
+      ...settingsOf(pace),
+      ownVariationsPerDay: new Map(),
+    },
+    now,
+  );
 }

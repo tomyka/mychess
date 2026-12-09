@@ -1,14 +1,15 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useEffect, useRef, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { PRIMARY_BUTTON, QUIET_ACTION, TONAL_BUTTON } from '../buttons';
 import { Icon, TICK_ICON } from '../line-icon';
 import { CARD } from '../surfaces';
 import { doneSteps, type DoneOffer, type DoneStep } from './done-offer';
 import type { TrainingLinks } from './drill';
 import { useReviewTime } from './review-time';
+import { DAY_MS } from '@mychess/chess';
 import type { DayStanding, TrainingProgress } from '@mychess/chess';
 
 /** What a session did: a review's outcomes, or the moves a learn pass taught. */
@@ -27,6 +28,8 @@ export interface DoneSummaryProps {
   readonly progress: TrainingProgress;
   /** Where the player's day stands now (dayStanding). */
   readonly standing: DayStanding;
+  /** The Reviews on each of the next 7 days from tomorrow, after a review (R-303). */
+  readonly forecast?: readonly number[] | undefined;
 }
 
 export interface DoneActionsProps {
@@ -127,6 +130,43 @@ function Standing({
 }
 
 /**
+ * The Reviews ahead (R-303): one column per day from tomorrow, its height
+ * the day's share of the busiest, the numbers in words below for everyone.
+ */
+function Forecast({ days }: { readonly days: readonly number[] }): JSX.Element {
+  const t = useTranslations('training.done.forecast');
+  const format = useFormatter();
+  const [today] = useState(() => new Date());
+  const busiest = Math.max(1, ...days);
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-center text-sm font-medium">{t('title')}</p>
+      <ol className="flex items-end justify-center gap-2">
+        {days.map((count, index) => {
+          const day = new Date(today.getTime() + (index + 1) * DAY_MS);
+          return (
+            <li
+              key={day.getTime()}
+              className="flex w-9 flex-col items-center gap-1 text-xs"
+            >
+              <span className="tabular-nums">{count}</span>
+              <span
+                aria-hidden="true"
+                className="w-full rounded-control bg-due"
+                style={{ height: `${String(4 + (count / busiest) * 40)}px` }}
+              />
+              <span className="text-fg-muted">
+                {format.dateTime(day, { weekday: 'short' })}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/**
  * A step's look: the main one full width on a phone (the rest wrap under
  * it), any other next step tonal, Done quiet beside them.
  */
@@ -198,6 +238,7 @@ export function DoneSummary({
   counts,
   progress,
   standing,
+  forecast,
 }: DoneSummaryProps): JSX.Element {
   const t = useTranslations('training.done');
   const heading = useRef<HTMLHeadingElement>(null);
@@ -233,6 +274,9 @@ export function DoneSummary({
       </h2>
       <Stats stats={stats} />
       <Standing kind={counts.kind} progress={progress} standing={standing} />
+      {counts.kind === 'review' && forecast !== undefined ? (
+        <Forecast days={forecast} />
+      ) : null}
     </section>
   );
 }

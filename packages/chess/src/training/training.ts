@@ -103,7 +103,7 @@ export type {
   QueueLimits,
   QueueRefusal,
 } from './queue';
-export { grade, startReview } from './schedule';
+export { DAY_MS, grade, startReview } from './schedule';
 export {
   budgetLeft,
   catchUpDays,

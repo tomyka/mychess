@@ -45,6 +45,7 @@ const summary = (due: number): TodaySummary => ({
   waiting: 0,
   catchUpDays: 0,
   learningHeld: false,
+  pace: 'steady',
   nextDue: null,
   learn: null,
 });

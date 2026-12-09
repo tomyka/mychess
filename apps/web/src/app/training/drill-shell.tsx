@@ -10,10 +10,11 @@
 import type { RepertoireMove } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import type { JSX, ReactNode } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 import { Board } from '../board/board';
 import { useSquareWords } from '../board/square-words';
 import { QUIET_ACTION } from '../buttons';
+import { BreakActions, BreakPanel } from './break-panel';
 import { DrillCoachNote } from './coach-note';
 import { DoneActions, DoneSummary, type SessionCounts } from './done-summary';
 import type { DrillProps, FrameParts } from './drill';
@@ -67,6 +68,13 @@ export interface DrillShellProps extends Pick<DrillProps, 'links' | 'frame'> {
   readonly status: { readonly key: StatusKey; readonly text: string };
   /** Said between the side to move and the status: a review's reply. */
   readonly said?: ReactNode;
+  /**
+   * A review's break (R-303): offered after every `every` Reviews while
+   * `ready`, the moment between two asks; absent for a learn pass.
+   */
+  readonly rest?: { readonly every: number; readonly ready: boolean };
+  /** The daily review budget the done screen forecasts at (R-303); absent for a learn pass. */
+  readonly forecastBudget?: number;
   /** The live panel's tools, under the status: a review's Hint. */
   readonly tools?: ReactNode;
   /** The line so far, from its root. */
@@ -113,10 +121,87 @@ function LivePanel(props: DrillShellProps): JSX.Element {
   );
 }
 
+/**
+ * Whether a break is on now, and how to keep going: the session has done a
+ * multiple of `rest.every` Reviews, is between two asks, and the player
+ * has not already kept going at this count (R-303).
+ */
+function useBreak(props: DrillShellProps): {
+  readonly on: boolean;
+  readonly keepGoing: () => void;
+} {
+  const [keptAt, setKeptAt] = useState(0);
+  const { rest, progress, drill } = props;
+  const reviewed = progress.done;
+  const on =
+    rest !== undefined &&
+    drill.done === null &&
+    rest.ready &&
+    reviewed > 0 &&
+    reviewed % rest.every === 0 &&
+    reviewed !== keptAt;
+  return {
+    on,
+    keepGoing: () => {
+      setKeptAt(reviewed);
+    },
+  };
+}
+
+/** The break's frame: the board dimmed, Keep going or Stop for today (R-303). */
+function breakParts(
+  { progress, links }: DrillShellProps,
+  board: ReactNode,
+  keepGoing: () => void,
+): FrameParts {
+  return {
+    progress,
+    board,
+    finished: true,
+    panel: (
+      <BreakPanel
+        reviewed={progress.done}
+        left={progress.total - progress.done}
+      />
+    ),
+    actions: <BreakActions backHref={links.back} onKeepGoing={keepGoing} />,
+  };
+}
+
+/** The Done frame; it names no item: it has no context line (training-screen.md). */
+function doneParts(
+  props: DrillShellProps,
+  board: ReactNode,
+  offer: NonNullable<Drill<unknown>['done']>,
+): FrameParts {
+  const { drill, links, progress, forecastBudget } = props;
+  return {
+    progress,
+    board,
+    finished: true,
+    panel: (
+      <DoneSummary
+        counts={props.counts}
+        progress={drill.progress()}
+        standing={drill.standing()}
+        forecast={
+          forecastBudget === undefined
+            ? undefined
+            : drill.forecast(forecastBudget)
+        }
+      />
+    ),
+    actions: (
+      <DoneActions offer={offer} links={links} onContinue={drill.restart} />
+    ),
+  };
+}
+
 /** A drill's screen: live until its session is over, then its Done summary. */
 export function DrillShell(props: DrillShellProps): JSX.Element {
   const { drill, links, frame, progress } = props;
   const t = useTranslations();
+  const rest = useBreak(props);
   const describe = useSquareWords(drill.view.fen);
   const board = (
     <Board
@@ -126,27 +211,8 @@ export function DrillShell(props: DrillShellProps): JSX.Element {
       onMove={drill.onMove}
     />
   );
-  if (drill.done !== null)
-    // Done names no item: it has no context line (training-screen.md).
-    return frame({
-      progress,
-      board,
-      finished: true,
-      panel: (
-        <DoneSummary
-          counts={props.counts}
-          progress={drill.progress()}
-          standing={drill.standing()}
-        />
-      ),
-      actions: (
-        <DoneActions
-          offer={drill.done}
-          links={links}
-          onContinue={drill.restart}
-        />
-      ),
-    });
+  if (rest.on) return frame(breakParts(props, board, rest.keepGoing));
+  if (drill.done !== null) return frame(doneParts(props, board, drill.done));
   return frame({
     item: drill.item,
     progress,

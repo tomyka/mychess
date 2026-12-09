@@ -12,6 +12,9 @@
 // comes next and what it offers when done.
 import {
   dayStanding,
+  forecast,
+  reviewedToday,
+  reviewLimits,
   trainingProgress,
   type BoardMove,
   type DayStanding,
@@ -19,7 +22,7 @@ import {
   type TrainingDay,
   type TrainingProgress,
 } from '@mychess/chess';
-import { dayEnd } from '@mychess/domain';
+import { dayEnd, dayStart } from '@mychess/domain';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { TrainingData } from '../../lib/training-data';
 import { MOVE_DURATION, type BoardView } from '../board/board-config';
@@ -102,6 +105,11 @@ export interface Drill<S> extends MoveInput, DrillNotices {
   readonly progress: () => TrainingProgress;
   /** Where the player's day stands now (#319). */
   readonly standing: () => DayStanding;
+  /**
+   * The Reviews on each of the next 7 days from tomorrow at `budget` a
+   * day, the backlog carried forward (R-303).
+   */
+  readonly forecast: (budget: number) => number[];
   /** Once the session is over, the next steps it offers; null while it runs. */
   readonly done: DoneOffer | null;
   /**
@@ -178,12 +186,29 @@ function useDrillTimers<S extends DrillCore>(
   return onward;
 }
 
+/** How many days ahead the done screen forecasts (R-303). */
+const FORECAST_DAYS = 7;
+
+/**
+ * The Reviews left in today's budget once `reviews` are graded at `now`
+ * (R-300): the budget less the moves reviewed in the player's day.
+ */
+const reviewsLeft = (
+  data: Pick<TrainingData, 'reviewBudget'>,
+  reviews: TrainingDay['reviews'],
+  now: Date,
+): number =>
+  reviewLimits(
+    data.reviewBudget,
+    reviewedToday(reviews.values(), { start: dayStart(now), end: dayEnd(now) }),
+  ).reviews;
+
 /** Where the player's day stands by `reviews`, read at the clock's time. */
 function dayView(
   day: TrainingDay,
   reviews: TrainingDay['reviews'],
   clock: DrillClock,
-): Pick<Drill<unknown>, 'progress' | 'standing'> {
+): Pick<Drill<unknown>, 'progress' | 'standing' | 'forecast'> {
   const progressAt = (now: Date) =>
     trainingProgress({ repertoires: day.repertoires, reviews }, now);
   return {
@@ -191,6 +216,13 @@ function dayView(
     standing: () => {
       const now = clock.now();
       return dayStanding(progressAt(now), dayEnd(now));
+    },
+    forecast: (budget) => {
+      const now = clock.now();
+      const today = { start: dayStart(now), end: dayEnd(now) };
+      return forecast(reviews.values(), budget, today, FORECAST_DAYS + 1).slice(
+        1,
+      );
     },
   };
 }
@@ -251,7 +283,13 @@ export function useDrill<S extends DrillCore>(
     toMove: frame.toMove,
     next: held ? onward : null,
     done: rules.isDone(state)
-      ? rules.offer({ day, due: days.standing().kind === 'due' })
+      ? rules.offer({
+          day,
+          // Continue only while today's budget has Reviews left (R-300).
+          due:
+            days.standing().kind === 'due' &&
+            reviewsLeft(data, state.reviews, clock.now()) > 0,
+        })
       : null,
     restart() {
       take(restarted(rules, day, data));
@@ -272,7 +310,15 @@ const restarted =
   ) =>
   (s: S, now: Date): Step<S> => ({
     state: {
-      ...rules.start({ day: { ...day, reviews: s.reviews }, data, now }),
+      ...rules.start({
+        day: {
+          ...day,
+          reviews: s.reviews,
+          limits: { reviews: reviewsLeft(data, s.reviews, now) },
+        },
+        data,
+        now,
+      }),
       revision: s.revision + 1,
     },
     result: null,

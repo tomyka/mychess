@@ -8,6 +8,7 @@ import {
   dayToPlain,
   catchUpDays,
   learningHeld,
+  type PaceChoice,
   reviewLimits,
   nextDue,
   nextLearn,
@@ -35,6 +36,7 @@ import {
   type TrainingSnapshot,
 } from '@mychess/db';
 import {
+  paceOfSettings,
   SECONDS_PER_REVIEW,
   type Account,
   type OwnCoachNote,
@@ -157,6 +159,8 @@ function snapshotData(
     })),
     ...dayToPlain(snapshotDay(snapshot)),
     learnArrows: snapshot.settings.learnArrows,
+    reviewBudget: snapshot.settings.reviewBudget,
+    breakEvery: snapshot.settings.breakEvery,
     now,
   };
 }
@@ -220,6 +224,8 @@ export interface TodaySummary extends TrainingCounts {
   readonly waiting: number;
   /** Whole days to clear `waiting` at the Review budget a day (R-302). */
   readonly catchUpDays: number;
+  /** The pace the player's settings sit on (R-301). */
+  readonly pace: PaceChoice;
   /** Starting a new variation is held back: too many Reviews wait (R-302). */
   readonly learningHeld: boolean;
   /** The estimated minutes the due moves take, rounded up. */
@@ -247,6 +253,10 @@ async function loadTodaySummary(account: Account): Promise<TodaySummary> {
     waiting,
     catchUpDays: catchUpDays(waiting, reviewBudget),
     learningHeld: learningHeld(waiting, learningHold),
+    pace: paceOfSettings({
+      ...snapshot.settings,
+      variationsPerDay: snapshot.allowance.variationsPerDay,
+    }),
     minutes: Math.ceil((due * SECONDS_PER_REVIEW) / 60),
     nextDue: nextDue(day, now),
     learn: nextLearn(day),

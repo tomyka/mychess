@@ -70,7 +70,11 @@ function variationToStart(
   return start.kind === 'drill' ? variationId : null;
 }
 
-/** A row of `repertoire` with `due` Reviews due now. */
+/**
+ * A row of `repertoire` with `due` Reviews due now. Its button asks only
+ * today's share: the due moves cut at the Review budget left (R-300), so
+ * with none left it offers Learn instead.
+ */
 function rowOf(
   day: TrainingDay,
   repertoire: TrainingRepertoire,
@@ -80,7 +84,10 @@ function rowOf(
   return {
     repertoireId: repertoire.id,
     due,
-    action: todayAction(due, variationToStart(day, repertoire.id)),
+    action: todayAction(
+      Math.min(due, day.limits.reviews),
+      variationToStart(day, repertoire.id),
+    ),
     standing,
   };
 }

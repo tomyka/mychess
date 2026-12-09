@@ -8,6 +8,7 @@ const NOW = new Date('2026-10-22T08:00:00Z');
 
 const server = vi.hoisted(() => ({
   complete: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  savePace: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
 }));
 
 /** The error the mocked `redirect` throws, naming where it sends. */
@@ -26,7 +27,10 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
-vi.mock('@mychess/db', () => ({ completeOnboarding: server.complete }));
+vi.mock('@mychess/db', () => ({
+  completeOnboarding: server.complete,
+  saveTrainingSettings: server.savePace,
+}));
 
 vi.mock('../../server/db', () => ({ getDb: () => DB }));
 
@@ -50,6 +54,7 @@ const refused = (reason: string) => ({ ok: false, refusal: { reason } });
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
   server.complete.mockReset().mockResolvedValue({ ok: true, value: undefined });
+  server.savePace.mockReset().mockResolvedValue(undefined);
   return () => {
     vi.useRealTimers();
   };
@@ -106,5 +111,54 @@ describe('completeOnboardingAction (R-80, R-81)', () => {
       refusal: DISPLAY_NAME_ISSUES.blank,
     });
     expect(server.complete).not.toHaveBeenCalled();
+  });
+});
+
+describe('completeOnboardingAction, the pace (R-301)', () => {
+  const withPace = (pace: string): FormData => {
+    const form = formOf();
+    form.set('pace', pace);
+    return form;
+  };
+
+  it('saves the numbers of the pace picked', async () => {
+    await expect(
+      completeOnboardingAction({}, withPace('gentle')),
+    ).rejects.toBeInstanceOf(Redirected);
+    expect(server.savePace).toHaveBeenCalledExactlyOnceWith(
+      DB,
+      'a1',
+      {
+        reviewBudget: 10,
+        breakEvery: 5,
+        learningHold: 20,
+        variationsPerDay: 1,
+        learnArrows: true,
+        ownVariationsPerDay: new Map(),
+      },
+      NOW,
+    );
+  });
+
+  it.each([undefined, 'custom', 'turbo', ''])(
+    'keeps Steady when %j is sent',
+    async (pace) => {
+      const form = formOf();
+      if (pace !== undefined) form.set('pace', pace);
+      await expect(completeOnboardingAction({}, form)).rejects.toBeInstanceOf(
+        Redirected,
+      );
+      expect(server.savePace).not.toHaveBeenCalled();
+    },
+  );
+
+  it('saves nothing when onboarding was refused', async () => {
+    server.complete.mockResolvedValue(
+      refused(LIFECYCLE_REFUSALS.accountClosed),
+    );
+    await expect(
+      completeOnboardingAction({}, withPace('full')),
+    ).rejects.toBeInstanceOf(Redirected);
+    expect(server.savePace).not.toHaveBeenCalled();
   });
 });

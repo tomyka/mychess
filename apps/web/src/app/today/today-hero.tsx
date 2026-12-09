@@ -47,6 +47,26 @@ function Backlog({
   );
 }
 
+/** The pace chip (R-301): the player's pace, set in Settings. */
+function PaceChip({
+  pace,
+}: {
+  readonly pace: TodaySummary['pace'];
+}): JSX.Element {
+  const t = useTranslations('training');
+  return (
+    <p className="self-start rounded-pill border border-current px-3 py-1 text-sm font-medium">
+      {t('today.pace', {
+        pace: t(
+          pace === 'custom'
+            ? 'settings.pace.custom'
+            : `settings.pace.${pace}.name`,
+        ),
+      })}
+    </p>
+  );
+}
+
 /** The card's headline: the due count, the welcome, or that nothing is due. */
 function Lead({ state, summary }: HeroProps): JSX.Element {
   const t = useTranslations();
@@ -165,6 +185,7 @@ export function TodayHero({ state, summary }: HeroProps): JSX.Element {
         <p>{t('learnHeld', { waiting: summary.waiting })}</p>
       ) : null}
       <Actions state={state} summary={summary} />
+      {state === 'empty' ? null : <PaceChip pace={summary.pace} />}
     </section>
   );
 }
