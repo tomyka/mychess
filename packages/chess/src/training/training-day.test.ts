@@ -1181,6 +1181,27 @@ describe('held moves: one definition, the variation walks', () => {
   });
 });
 
+describe('dayStanding, the budget spent (R-300)', () => {
+  it('says due moves wait once no Review is left today', () => {
+    const progress = { due: 7, nextDue: null };
+    expect(dayStanding(progress, new Date(0), 0)).toEqual({
+      kind: 'budgetSpent',
+      count: 7,
+    });
+    expect(dayStanding(progress, new Date(0), 1)).toEqual({
+      kind: 'due',
+      count: 7,
+    });
+  });
+
+  it('is unchanged when nothing is due', () => {
+    expect(dayStanding({ due: 0, nextDue: null }, new Date(0), 0)).toEqual({
+      kind: 'dayDone',
+      next: null,
+    });
+  });
+});
+
 describe('where the day stands after a session (dayStanding)', () => {
   const progress = (due: number, nextDue: Date | null) => ({ due, nextDue });
   const IN_TEN_MINUTES = new Date('2026-10-25T08:10:00Z');

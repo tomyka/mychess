@@ -208,6 +208,7 @@ function dayView(
   day: TrainingDay,
   reviews: TrainingDay['reviews'],
   clock: DrillClock,
+  data: Pick<TrainingData, 'reviewBudget'>,
 ): Pick<Drill<unknown>, 'progress' | 'standing' | 'forecast'> {
   const progressAt = (now: Date) =>
     trainingProgress({ repertoires: day.repertoires, reviews }, now);
@@ -215,7 +216,11 @@ function dayView(
     progress: () => progressAt(clock.now()),
     standing: () => {
       const now = clock.now();
-      return dayStanding(progressAt(now), dayEnd(now));
+      return dayStanding(
+        progressAt(now),
+        dayEnd(now),
+        reviewsLeft(data, reviews, now),
+      );
     },
     forecast: (budget) => {
       const now = clock.now();
@@ -272,7 +277,7 @@ export function useDrill<S extends DrillCore>(
       setState(putBack);
     },
   });
-  const days = dayView(day, state.reviews, clock);
+  const days = dayView(day, state.reviews, clock, data);
   const drill: Drill<S> = {
     ...input,
     ...notices,
@@ -285,10 +290,9 @@ export function useDrill<S extends DrillCore>(
     done: rules.isDone(state)
       ? rules.offer({
           day,
-          // Continue only while today's budget has Reviews left (R-300).
-          due:
-            days.standing().kind === 'due' &&
-            reviewsLeft(data, state.reviews, clock.now()) > 0,
+          // Continue only while today's budget has Reviews left (R-300):
+          // the standing is `budgetSpent` otherwise.
+          due: days.standing().kind === 'due',
         })
       : null,
     restart() {

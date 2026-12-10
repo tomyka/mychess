@@ -59,7 +59,8 @@ test('settings offer no language choice; a changed name shows at once, in Englis
 }) => {
   await newOnboardedAccount(page, request, 'Gabija');
   await openSettings(page);
-  await expect(page.getByRole('radio')).toHaveCount(0);
+  // The paces are radios too: no language choice is (R-217).
+  await expect(page.locator('input[name="locale"]')).toHaveCount(0);
 
   await rename(page, 'Gabija N.');
   await page
@@ -163,8 +164,12 @@ test('an account that has not finished onboarding deletes itself by typing its e
     level: 1,
     name: en.onboarding.title,
   });
+  const open = page.getByRole('button', { name: en.settings.delete.open });
+  // Scrolled into view first: the pace choice makes the card taller than a
+  // phone, so the click itself would scroll the page.
+  await open.scrollIntoViewIfNeeded();
   const before = await heading.boundingBox();
-  await page.getByRole('button', { name: en.settings.delete.open }).click();
+  await open.click();
   await expect(
     page.getByRole('dialog', { name: en.settings.delete.title }),
   ).toBeVisible();

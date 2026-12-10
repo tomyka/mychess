@@ -29,7 +29,8 @@ test(
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       en.signIn.title,
     );
-    await expect(page.getByRole('radio')).toHaveCount(0);
+    // The only radios are the paces: no language choice (R-217).
+    await expect(page.locator('input[name="locale"]')).toHaveCount(0);
     const mail = await requestLink(page, request, en, {
       typed: email,
       inbox: email,

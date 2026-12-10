@@ -822,6 +822,7 @@
       "next": "Next review: {when}",
       "stillDue": "{count, plural, one {# more move is due.} other {# more moves are due.}}",
       "dayDone": "Today's review is done.",
+      "budgetSpent": "Today's reviews are done. {count, plural, one {# more move is} other {# more moves are}} waiting for another day.",
       "progress": "{learned} learned · {due} due · {toLearn} to learn",
       "forecast": {
         "title": "Reviews coming up"

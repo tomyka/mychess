@@ -35,7 +35,8 @@ test(
   async ({ page, request, isMobile }) => {
     test.setTimeout(300_000);
     const email = await newOnboardedAccount(page, request, 'Gabija Navickaitė');
-    await setTrainingLimits(page, en, { reviewBudget: 60 });
+    // The budget is the most reviews a day (R-300): 100 covers all 85.
+    await setTrainingLimits(page, en, { reviewBudget: 100 });
     await importRepertoire(page, en, {
       file: BACKLOG_PGN,
       side: 'white',
@@ -48,11 +49,11 @@ test(
     await page.goto('/');
     await expectDue(page, en, 85);
     await startTodayReview(page, en);
-    await expectCounter(page, 0, 60);
+    await expectCounter(page, 0, 85);
     const first = await answer(drill);
     expect(`${first.key}|${first.move.san}`).toBe(due[0]);
     for (let i = 1; i < 30; i += 1) await answer(drill);
-    await expectCounter(page, 30, 60);
+    await expectCounter(page, 30, 85);
     // Stop mid-session, straight after the last answer; then reload.
     await endSession(drill).click();
     await expect(page).toHaveURL(/\/$/);
@@ -69,7 +70,7 @@ test(
   },
 );
 
-test('D-M1-5: Dovydas reviews from a backlog of 150: sessions of 20, every answer advances', async ({
+test('D-M1-5: Dovydas reviews from a backlog of 150: the daily budget of 20, every answer advances', async ({
   page,
   request,
   isMobile,
@@ -84,9 +85,12 @@ test('D-M1-5: Dovydas reviews from a backlog of 150: sessions of 20, every answe
   await seedDue(email, ownKeys(backlog).slice(0, 150));
   const drill: Drill = { page, messages: en, books: [backlog], isMobile };
   await page.goto('/');
-  await expectDue(page, en, 150);
+  // Today's share is the default budget of 20; the rest is the backlog (R-300).
+  await expectDue(page, en, 20);
+  await expect(
+    today(page, en).getByText('150 waiting in all. Caught up in about 8 days.'),
+  ).toBeVisible();
   await startTodayReview(page, en);
-  // The default session is 20 of the 150 (R-62).
   await expectCounter(page, 0, 20);
   const started = Date.now();
   // Only his own moves are asked (answer reads each as one).
@@ -100,10 +104,23 @@ test('D-M1-5: Dovydas reviews from a backlog of 150: sessions of 20, every answe
     type: 'D-M1-5',
     description: `20 answers in ${String(Date.now() - started)} ms`,
   });
-  // "Continue": the next 20 of the 130 left.
-  await page
-    .getByRole('button', { name: en.training.done.continue, exact: true })
-    .click();
+  // The budget is spent: the other 130 wait, and there is no Continue.
+  await expect(
+    page.getByText(
+      "Today's reviews are done. 130 more moves are waiting for another day.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: en.training.done.continue, exact: true }),
+  ).toHaveCount(0);
+  await expect(async () => {
+    expect(await loggedResults(email)).toHaveLength(20);
+  }).toPass({ timeout: 10_000 });
+  // Raising the budget to 40 gives 20 more today.
+  await setTrainingLimits(page, en, { reviewBudget: 40 });
+  await page.goto('/');
+  await expectDue(page, en, 20);
+  await startTodayReview(page, en);
   await expectCounter(page, 0, 20);
   // R-61: a hint marks the piece to move and counts as a lapse.
   await page

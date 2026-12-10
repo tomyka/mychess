@@ -684,6 +684,11 @@ describe('the review drill', () => {
     }
     expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();
     expect(screen.queryByRole('button', { name: T.done.continue })).toBeNull();
+    expect(
+      screen.getByText(
+        "Today's reviews are done. 11 more moves are waiting for another day.",
+      ),
+    ).toBeDefined();
   });
 });
 

@@ -80,6 +80,12 @@ function DayLine({
         {t('stillDue', { count: standing.count })}
       </p>
     );
+  if (standing.kind === 'budgetSpent')
+    return (
+      <p className="text-center font-medium">
+        {t('budgetSpent', { count: standing.count })}
+      </p>
+    );
   const { next } = standing;
   return (
     <div className="flex flex-col gap-1 text-center">

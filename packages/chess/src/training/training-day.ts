@@ -80,6 +80,8 @@ export interface TrainingProgress {
 export type DayStanding =
   /** Moves due now that the session left: the session can go on (R-62). */
   | { readonly kind: 'due'; readonly count: number }
+  /** Moves are due but today's Review budget is spent: they wait (R-300). */
+  | { readonly kind: 'budgetSpent'; readonly count: number }
   /** Nothing due now, but a move comes back before the day ends (R-78). */
   | { readonly kind: 'laterToday'; readonly next: Date }
   /** Nothing comes back today; `next` is the first review after it, if any. */
@@ -94,8 +96,10 @@ export type DayStanding =
 export function dayStanding(
   progress: Pick<TrainingProgress, 'due' | 'nextDue'>,
   dayEnd: Date,
+  reviewsLeft = Infinity,
 ): DayStanding {
   const { due, nextDue } = progress;
+  if (due > 0 && reviewsLeft <= 0) return { kind: 'budgetSpent', count: due };
   if (due > 0) return { kind: 'due', count: due };
   if (nextDue !== null && nextDue.getTime() < dayEnd.getTime())
     return { kind: 'laterToday', next: nextDue };
