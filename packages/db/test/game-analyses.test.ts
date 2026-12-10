@@ -59,7 +59,7 @@ async function storedGame(playerId: string, n = 1): Promise<string> {
   const { games } = await listImportedGames(
     db,
     playerId,
-    { side: null, outcome: null },
+    { side: null, outcome: null, search: null, family: null },
     { offset: 0, limit: 10 },
   );
   const found = games.find((g) => g.black === `Opp ${String(n)}`);

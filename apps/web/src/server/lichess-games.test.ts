@@ -5,7 +5,11 @@ import {
   type GameToStore,
 } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { importFromLichess, type LichessImportOutcome } from './lichess-games';
+import {
+  importFromLichess,
+  lichessSyncedAt,
+  type LichessImportOutcome,
+} from './lichess-games';
 
 const NOW = new Date('2026-12-01T09:00:00Z');
 const DB = { name: 'the db' };
@@ -47,6 +51,8 @@ const db = vi.hoisted(() => ({
       options: { now: Date; cursor: { source: string; lastGameAt: Date } },
     ) => Promise<Added>
   >(),
+  synced: vi.fn<(...args: unknown[]) => Promise<void>>(),
+  syncedAt: vi.fn<(...args: unknown[]) => Promise<Date | null>>(),
 }));
 const client = vi.hoisted(() => ({
   games: vi.fn<(request: GamesRequest) => Promise<Fetched>>(),
@@ -61,7 +67,9 @@ vi.mock('@mychess/db', () => ({
   addImportedGamesWithCursor: db.add,
   countImportedGames: db.count,
   countRateLimited: db.rate,
+  markGameSynced: db.synced,
   readGameSync: db.cursor,
+  readGameSyncedAt: db.syncedAt,
 }));
 vi.mock('@mychess/integrations', () => ({
   lichessUserGames: client.games,
@@ -137,6 +145,8 @@ beforeEach(() => {
   db.cursor.mockReset().mockResolvedValue(null);
   db.count.mockReset().mockResolvedValue(3);
   db.add.mockReset().mockResolvedValue({ ...ADDED, added: 1 });
+  db.synced.mockReset().mockResolvedValue(undefined);
+  db.syncedAt.mockReset();
   client.games.mockReset().mockResolvedValue(found([game('aaaaaaaa', 1000)]));
   links.username.mockReset().mockResolvedValue(USERNAME);
 });
@@ -159,6 +169,7 @@ describe('importFromLichess', () => {
     );
     expect(client.games).not.toHaveBeenCalled();
     expect(db.add).not.toHaveBeenCalled();
+    expect(db.synced).not.toHaveBeenCalled();
   });
 
   it('refuses an account with no Lichess link and fetches nothing', async () => {
@@ -245,6 +256,20 @@ describe('importFromLichess', () => {
       refusal: { reason: 'lichess.unavailable' },
     });
     expect(db.add).not.toHaveBeenCalled();
+    expect(db.synced).not.toHaveBeenCalled();
+  });
+
+  it('records the sync after storing the games (#484)', async () => {
+    await importFromLichess(ACCOUNT, NOW);
+    expect(db.synced).toHaveBeenCalledExactlyOnceWith(
+      DB,
+      'rokas',
+      'lichess',
+      NOW,
+    );
+    const stored = db.add.mock.invocationCallOrder[0] ?? Infinity;
+    const synced = db.synced.mock.invocationCallOrder[0] ?? -Infinity;
+    expect(stored).toBeLessThan(synced);
   });
 
   it('stores the games with the cursor at the newest game fetched', async () => {
@@ -313,10 +338,16 @@ describe('importFromLichess', () => {
     expect(storedCall().cursor.lastGameAt).toEqual(new Date(7000));
   });
 
-  it('writes nothing when no game was fetched', async () => {
+  it('stores no game when none was fetched, and still records the sync (#484)', async () => {
     client.games.mockResolvedValue(found([]));
     const summary = summaryOf(await importFromLichess(ACCOUNT, NOW));
     expect(db.add).not.toHaveBeenCalled();
+    expect(db.synced).toHaveBeenCalledExactlyOnceWith(
+      DB,
+      'rokas',
+      'lichess',
+      NOW,
+    );
     expect(summary).toEqual({
       added: 0,
       duplicates: 0,
@@ -376,5 +407,13 @@ describe('importFromLichess', () => {
       expect.objectContaining({ game: 2, reason: 'games.limitReached' }),
     ]);
     expect(summary.slotsLeft).toBe(0);
+  });
+});
+
+describe('lichessSyncedAt (#484)', () => {
+  it("reads the account's last Lichess sync", async () => {
+    db.syncedAt.mockResolvedValue(NOW);
+    expect(await lichessSyncedAt(ACCOUNT)).toEqual(NOW);
+    expect(db.syncedAt).toHaveBeenCalledWith(DB, 'rokas', 'lichess');
   });
 });

@@ -1,3 +1,4 @@
+import { openingFamily } from '@mychess/chess';
 import {
   GAME_RESULTS,
   GAMES_PER_PLAYER_MAX,
@@ -14,6 +15,7 @@ import {
   deleteImportedGame,
   getImportedGame,
   listImportedGames,
+  openingCounts,
   setImportedGameSide,
 } from '../src/imported-games';
 import { accounts, importedGames } from '../src/schema';
@@ -64,7 +66,7 @@ async function seed(playerId: string, count: number): Promise<void> {
   );
 }
 
-const ALL = { side: null, outcome: null } as const;
+const ALL = { side: null, outcome: null, search: null, family: null } as const;
 const OUTCOMES: readonly PlayerOutcome[] = ['win', 'draw', 'loss', 'unknown'];
 
 beforeEach(async () => {
@@ -169,7 +171,7 @@ describe('imported games repository', () => {
         const found = await listImportedGames(
           db,
           'p1',
-          { side: null, outcome },
+          { ...ALL, outcome },
           { offset: 0, limit: 10 },
         );
         const expected = pairs
@@ -237,28 +239,28 @@ describe('imported games repository', () => {
     const asBlack = await listImportedGames(
       db,
       'p1',
-      { side: 'black', outcome: null },
+      { ...ALL, side: 'black' },
       page,
     );
     expect(asBlack.games.map((g) => g.black)).toEqual(['Opp 3']);
     const wins = await listImportedGames(
       db,
       'p1',
-      { side: null, outcome: 'win' },
+      { ...ALL, outcome: 'win' },
       page,
     );
     expect(wins.games.map((g) => g.black)).toEqual(['Opp 3', 'Opp 1']);
     const losses = await listImportedGames(
       db,
       'p1',
-      { side: null, outcome: 'loss' },
+      { ...ALL, outcome: 'loss' },
       page,
     );
     expect(losses.games.map((g) => g.black)).toEqual(['Opp 2']);
     const draws = await listImportedGames(
       db,
       'p1',
-      { side: null, outcome: 'draw' },
+      { ...ALL, outcome: 'draw' },
       page,
     );
     expect(draws.games.map((g) => g.black)).toEqual(['Opp 4']);
@@ -268,6 +270,109 @@ describe('imported games repository', () => {
     });
     expect(second.games.map((g) => g.black)).toEqual(['Opp 2', 'Opp 1']);
     expect(second.total).toBe(4);
+  });
+
+  it('searches the opponent, the ECO code and the opening name, any case (#484)', async () => {
+    await addImportedGames(
+      db,
+      'p1',
+      [
+        game(1, {
+          black: 'Petrauskas, R.',
+          eco: 'B90',
+          opening: 'Sicilian Defense: Najdorf Variation',
+        }),
+        game(2, {
+          white: 'Jankauskas, D.',
+          black: 'Rokas',
+          side: 'black',
+          eco: 'C54',
+          opening: 'Italian Game',
+        }),
+        game(3, { black: 'kestutis_92', eco: 'D02', opening: 'London System' }),
+        game(4, { black: '100%_sure', eco: null, opening: null }),
+      ],
+      NOW,
+    );
+    const found = async (search: string): Promise<string[]> =>
+      (
+        await listImportedGames(
+          db,
+          'p1',
+          { ...ALL, search },
+          { offset: 0, limit: 10 },
+        )
+      ).games.map((g) => g.eco ?? g.black);
+    expect(await found('petra')).toEqual(['B90']);
+    expect(await found('JANKAUSKAS')).toEqual(['C54']);
+    // The player's own name is not the opponent's.
+    expect(await found('Rokas')).toEqual([]);
+    expect(await found('c54')).toEqual(['C54']);
+    expect(await found('najdorf')).toEqual(['B90']);
+    expect(await found('%')).toEqual(['100%_sure']);
+    expect(await found('_')).toEqual(['100%_sure', 'D02']);
+    expect(await found('0%_')).toEqual(['100%_sure']);
+    expect(
+      (
+        await listImportedGames(
+          db,
+          'p2',
+          { ...ALL, search: 'petra' },
+          { offset: 0, limit: 10 },
+        )
+      ).total,
+    ).toBe(0);
+  });
+
+  it('filters by opening family as openingFamily reads it, and counts openings (#484)', async () => {
+    await addImportedGames(
+      db,
+      'p1',
+      [
+        game(1, { opening: 'Sicilian Defense: Najdorf Variation' }),
+        game(2, { opening: 'Sicilian Defense' }),
+        game(3, { opening: 'Sicilian Defense : Dragon' }),
+        game(4, { opening: 'Sicilian Defense, Alapin' }),
+        game(5, { opening: 'Italian Game' }),
+        game(6, { opening: 'Italian Game' }),
+        game(7),
+      ],
+      NOW,
+    );
+    const page = { offset: 0, limit: 10 };
+    const sicilian = await listImportedGames(
+      db,
+      'p1',
+      { ...ALL, family: 'Sicilian Defense' },
+      page,
+    );
+    expect(sicilian.games.map((g) => g.opening)).toEqual([
+      'Sicilian Defense : Dragon',
+      'Sicilian Defense',
+      'Sicilian Defense: Najdorf Variation',
+    ]);
+    expect(sicilian.games.map((g) => openingFamily(g.opening))).toEqual(
+      Array(3).fill('Sicilian Defense'),
+    );
+    const none = await listImportedGames(
+      db,
+      'p1',
+      { ...ALL, family: 'Sicilian' },
+      page,
+    );
+    expect(none.total).toBe(0);
+    // The order is the database collation's; the page sorts the families itself.
+    const counts = await openingCounts(db, 'p1');
+    expect(
+      [...counts].sort((a, b) => (a.opening < b.opening ? -1 : 1)),
+    ).toEqual([
+      { opening: 'Italian Game', games: 2 },
+      { opening: 'Sicilian Defense', games: 1 },
+      { opening: 'Sicilian Defense : Dragon', games: 1 },
+      { opening: 'Sicilian Defense, Alapin', games: 1 },
+      { opening: 'Sicilian Defense: Najdorf Variation', games: 1 },
+    ]);
+    expect(await openingCounts(db, 'p2')).toEqual([]);
   });
 
   it("reads, flips the side of and deletes only the player's own game", async () => {

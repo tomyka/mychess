@@ -169,10 +169,14 @@ export interface AccountExport {
       readonly evaluations: unknown;
     } | null;
   }[];
-  /** Where the account's game imports stopped (#435), by source; no ids. */
+  /**
+   * Where the account's game imports stopped (#435), by source, and when
+   * the last sync ran (#484); no ids.
+   */
   readonly gameSync: readonly {
     readonly source: GameSource;
-    readonly lastGameAt: string;
+    readonly lastGameAt: string | null;
+    readonly syncedAt: string | null;
   }[];
 }
 
@@ -404,10 +408,13 @@ async function exportedGameSync(
   db: Executor,
   id: string,
 ): Promise<AccountExport['gameSync']> {
-  return (await gameSyncRows(db, id)).map(({ source, lastGameAt }) => ({
-    source,
-    lastGameAt: lastGameAt.toISOString(),
-  }));
+  return (await gameSyncRows(db, id)).map(
+    ({ source, lastGameAt, syncedAt }) => ({
+      source,
+      lastGameAt: lastGameAt?.toISOString() ?? null,
+      syncedAt: syncedAt?.toISOString() ?? null,
+    }),
+  );
 }
 
 /**

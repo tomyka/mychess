@@ -139,7 +139,7 @@ export {
   type CoachNoteRemoval,
 } from './coach-notes';
 export { databaseEnvSchema, databaseUrlSchema } from './config';
-export { readGameSync } from './game-sync';
+export { markGameSynced, readGameSync, readGameSyncedAt } from './game-sync';
 export {
   addImportedGames,
   addImportedGamesWithCursor,
@@ -147,6 +147,7 @@ export {
   deleteImportedGame,
   getImportedGame,
   listImportedGames,
+  openingCounts,
   setImportedGameSide,
   type AddedGames,
   type GameFilter,

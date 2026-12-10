@@ -9,7 +9,9 @@ import type { Result } from '@mychess/chess';
 import {
   addImportedGamesWithCursor,
   countRateLimited,
+  markGameSynced,
   readGameSync,
+  readGameSyncedAt,
 } from '@mychess/db';
 import {
   decideLichessBatch,
@@ -165,7 +167,8 @@ async function summarise(
  * limit, Lichess down or no such user) changes nothing, the cursor included.
  * Games are stored as an upload's are, side from the Lichess ids; the cursor
  * moves to the newest game fetched, so an ignored or a later deleted game
- * never returns, unless the cap left a game out (then it stays).
+ * never returns, unless the cap left a game out (then it stays). Every
+ * import that is not refused records its time, nothing fetched included (#484).
  */
 export async function importFromLichess(
   account: Account,
@@ -190,5 +193,11 @@ export async function importFromLichess(
     { fetched: fetched.value, username, max: window.max },
     now,
   );
+  await markGameSynced(getDb(), account.id, 'lichess', now);
   return { ok: true, summary };
+}
+
+/** When the account last synced from Lichess successfully (#484), or null before the first. */
+export function lichessSyncedAt(account: Account): Promise<Date | null> {
+  return readGameSyncedAt(getDb(), account.id, 'lichess');
 }

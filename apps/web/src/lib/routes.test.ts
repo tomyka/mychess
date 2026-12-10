@@ -10,6 +10,9 @@ import {
   coachProgressPath,
   coachSharedRepertoirePath,
   gamePath,
+  ALL_GAMES,
+  GAMES_PARAMS,
+  GAMES_SEARCH_MAX,
   gamesListPath,
   importIntoRoute,
   invitePath,
@@ -213,18 +216,33 @@ describe('games routes (#434)', () => {
 });
 
 describe('readGamesQuery', () => {
-  it('defaults to All sides, All results, the first page', () => {
-    expect(readGamesQuery({})).toEqual({
+  it('defaults to no filter, no search, the first page', () => {
+    expect(readGamesQuery({})).toEqual(ALL_GAMES);
+    expect(ALL_GAMES).toEqual({
       side: null,
       outcome: null,
+      q: null,
+      opening: null,
       page: 1,
     });
   });
 
-  it('reads the side, the result and the page', () => {
+  it('reads the side, the result, the search, the opening and the page', () => {
     expect(
-      readGamesQuery({ side: 'black', result: 'loss', page: '3' }),
-    ).toEqual({ side: 'black', outcome: 'loss', page: 3 });
+      readGamesQuery({
+        side: 'black',
+        result: 'loss',
+        q: ' najdorf ',
+        opening: 'Sicilian Defense',
+        page: '3',
+      }),
+    ).toEqual({
+      side: 'black',
+      outcome: 'loss',
+      q: 'najdorf',
+      opening: 'Sicilian Defense',
+      page: 3,
+    });
   });
 
   it('takes the first of a repeated param', () => {
@@ -232,47 +250,80 @@ describe('readGamesQuery', () => {
       readGamesQuery({
         side: ['white', 'black'],
         result: ['draw', 'win'],
+        q: ['a', 'b'],
+        opening: ['Italian Game', 'x'],
         page: ['2', '5'],
       }),
-    ).toEqual({ side: 'white', outcome: 'draw', page: 2 });
+    ).toEqual({
+      side: 'white',
+      outcome: 'draw',
+      q: 'a',
+      opening: 'Italian Game',
+      page: 2,
+    });
+  });
+
+  it('takes a search of the longest length and drops a longer one', () => {
+    const longest = 'a'.repeat(GAMES_SEARCH_MAX);
+    expect(readGamesQuery({ q: longest }).q).toBe(longest);
+    expect(readGamesQuery({ q: `${longest}a` }).q).toBeNull();
   });
 
   it.each([
-    [{ side: 'green' }, { side: null, outcome: null, page: 1 }],
-    [{ result: 'won' }, { side: null, outcome: null, page: 1 }],
-    [{ page: '0' }, { side: null, outcome: null, page: 1 }],
-    [{ page: '201' }, { side: null, outcome: null, page: 1 }],
-    [{ page: '2.5' }, { side: null, outcome: null, page: 1 }],
-    [{ page: 'x' }, { side: null, outcome: null, page: 1 }],
-  ])('falls back on a bad value (%j)', (params, expected) => {
-    expect(readGamesQuery(params)).toEqual(expected);
+    [{ side: 'green' }],
+    [{ result: 'won' }],
+    [{ page: '0' }],
+    [{ page: '201' }],
+    [{ page: '2.5' }],
+    [{ page: 'x' }],
+    [{ q: '' }],
+    [{ q: '   ' }],
+    [{ opening: ' ' }],
+    [{ opening: 'x'.repeat(201) }],
+  ])('falls back on a bad value (%j)', (params) => {
+    expect(readGamesQuery(params)).toEqual(ALL_GAMES);
   });
 });
 
 describe('gamesListPath', () => {
   it('leaves the defaults out', () => {
-    expect(gamesListPath({ side: null, outcome: null, page: 1 })).toBe(
-      '/games',
-    );
+    expect(gamesListPath(ALL_GAMES)).toBe('/games');
   });
 
   it('builds each filter', () => {
-    expect(gamesListPath({ side: 'white', outcome: null, page: 1 })).toBe(
+    expect(gamesListPath({ ...ALL_GAMES, side: 'white' })).toBe(
       '/games?side=white',
     );
-    expect(gamesListPath({ side: null, outcome: 'draw', page: 1 })).toBe(
+    expect(gamesListPath({ ...ALL_GAMES, outcome: 'draw' })).toBe(
       '/games?result=draw',
     );
-    expect(gamesListPath({ side: null, outcome: null, page: 4 })).toBe(
-      '/games?page=4',
+    expect(gamesListPath({ ...ALL_GAMES, page: 4 })).toBe('/games?page=4');
+    expect(gamesListPath({ ...ALL_GAMES, q: 'B90' })).toBe('/games?q=B90');
+    expect(gamesListPath({ ...ALL_GAMES, opening: 'Italian Game' })).toBe(
+      '/games?opening=Italian+Game',
     );
-    expect(gamesListPath({ side: 'black', outcome: 'win', page: 2 })).toBe(
-      '/games?side=black&result=win&page=2',
-    );
+    expect(
+      gamesListPath({ ...ALL_GAMES, side: 'black', outcome: 'win', page: 2 }),
+    ).toBe('/games?side=black&result=win&page=2');
+  });
+
+  it('names the params the forms send', () => {
+    expect(GAMES_PARAMS).toEqual({
+      q: 'q',
+      side: 'side',
+      outcome: 'result',
+      opening: 'opening',
+    });
   });
 
   it('round-trips through readGamesQuery', () => {
-    const q = { side: 'black', outcome: 'loss', page: 7 } as const;
+    const q = {
+      side: 'black',
+      outcome: 'loss',
+      q: '100% & more',
+      opening: 'Sicilian Defense',
+      page: 7,
+    } as const;
     const params = new URL(gamesListPath(q), 'http://localhost').searchParams;
     expect(readGamesQuery(Object.fromEntries(params))).toEqual(q);
   });

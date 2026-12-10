@@ -6,6 +6,7 @@ import {
   flipGameSide,
   GAMES_PAGE_SIZE,
   myGame,
+  gameFamilies,
   myGames,
   removeGame,
   type AddGamesOutcome,
@@ -32,6 +33,10 @@ const db = vi.hoisted(() => ({
   >(),
   count: vi.fn<(...args: unknown[]) => Promise<number>>(),
   list: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  openings:
+    vi.fn<
+      (...args: unknown[]) => Promise<{ opening: string; games: number }[]>
+    >(),
   get: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   setSide: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
   remove: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
@@ -44,6 +49,7 @@ vi.mock('@mychess/db', () => ({
   deleteImportedGame: db.remove,
   getImportedGame: db.get,
   listImportedGames: db.list,
+  openingCounts: db.openings,
   setImportedGameSide: db.setSide,
 }));
 vi.mock('./db', () => ({ getDb: () => DB }));
@@ -268,6 +274,8 @@ describe('myGames', () => {
     const page = await myGames(ACCOUNT, {
       side: 'white',
       outcome: 'win',
+      q: 'najdorf',
+      opening: 'Sicilian Defense',
       page: 2,
     });
     expect(page.total).toBe(40);
@@ -275,10 +283,38 @@ describe('myGames', () => {
     expect(db.list).toHaveBeenCalledWith(
       DB,
       'rokas',
-      { side: 'white', outcome: 'win' },
+      {
+        side: 'white',
+        outcome: 'win',
+        search: 'najdorf',
+        family: 'Sicilian Defense',
+      },
       { offset: 0, limit: GAMES_PAGE_SIZE * 2 },
     );
     expect(GAMES_PAGE_SIZE).toBe(25);
+  });
+});
+
+describe('gameFamilies (#484)', () => {
+  it('folds opening names into families, A to Z, with their games', async () => {
+    db.openings.mockResolvedValue([
+      { opening: 'Sicilian Defense: Najdorf Variation', games: 3 },
+      { opening: 'Italian Game', games: 2 },
+      { opening: 'Sicilian Defense', games: 1 },
+      { opening: 'caro-Kann Defense: Advance', games: 4 },
+      { opening: ': nothing before', games: 5 },
+    ]);
+    expect(await gameFamilies(ACCOUNT)).toEqual([
+      { family: 'caro-Kann Defense', games: 4 },
+      { family: 'Italian Game', games: 2 },
+      { family: 'Sicilian Defense', games: 4 },
+    ]);
+    expect(db.openings).toHaveBeenCalledWith(DB, 'rokas');
+  });
+
+  it('is empty without openings', async () => {
+    db.openings.mockResolvedValue([]);
+    expect(await gameFamilies(ACCOUNT)).toEqual([]);
   });
 });
 

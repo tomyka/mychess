@@ -1,5 +1,7 @@
 // Where a player's import from a game source stopped (#435): the creation
-// time of the newest game fetched, so the next press asks only for newer ones.
+// time of the newest game fetched, so the next press asks only for newer ones
+// (null while no sync has fetched a game), and when the last successful sync
+// ran, whether or not it fetched anything (#484).
 import { GAME_SOURCES } from '@mychess/domain';
 import { check, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 import { at, oneOf } from '../schema-columns';
@@ -12,7 +14,8 @@ export const gameSync = pgTable(
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
     source: text('source', { enum: GAME_SOURCES }).notNull(),
-    lastGameAt: at('last_game_at').notNull(),
+    lastGameAt: at('last_game_at'),
+    syncedAt: at('synced_at'),
     updatedAt: at('updated_at').notNull(),
   },
   (t) => [

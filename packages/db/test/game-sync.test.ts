@@ -8,7 +8,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { exportAccount } from '../src';
 import {
   advanceGameSync,
+  markGameSynced,
   readGameSync,
+  readGameSyncedAt,
   type GameSyncCursor,
 } from '../src/game-sync';
 import {
@@ -23,6 +25,7 @@ const { db } = useTestDatabase();
 const NOW = new Date('2026-12-01T10:00:00Z');
 const T1 = new Date('2026-11-01T10:00:00.123Z');
 const T2 = new Date('2026-11-02T10:00:00.456Z');
+const LATER = new Date('2026-12-01T12:00:00Z');
 
 const game = (
   n: number,
@@ -219,7 +222,53 @@ describe('the game sync cursor', () => {
     await advance('p1', 'lichess', T1);
     await advance('p2', 'lichess', T2);
     expect((await exportAccount(db, 'p1', NOW))?.gameSync).toEqual([
-      { source: 'lichess', lastGameAt: T1.toISOString() },
+      { source: 'lichess', lastGameAt: T1.toISOString(), syncedAt: null },
     ]);
+    await markGameSynced(db, 'p1', 'lichess', LATER);
+    expect((await exportAccount(db, 'p1', NOW))?.gameSync).toEqual([
+      {
+        source: 'lichess',
+        lastGameAt: T1.toISOString(),
+        syncedAt: LATER.toISOString(),
+      },
+    ]);
+  });
+});
+
+describe('the last sync time (#484)', () => {
+  it('reads null before any sync', async () => {
+    expect(await readGameSyncedAt(db, 'p1', 'lichess')).toBeNull();
+  });
+
+  it('records a first sync that fetched nothing, with no cursor', async () => {
+    await markGameSynced(db, 'p1', 'lichess', NOW);
+    expect(await readGameSyncedAt(db, 'p1', 'lichess')).toEqual(NOW);
+    expect(await readGameSync(db, 'p1', 'lichess')).toBeNull();
+    expect((await exportAccount(db, 'p1', NOW))?.gameSync).toEqual([
+      { source: 'lichess', lastGameAt: null, syncedAt: NOW.toISOString() },
+    ]);
+  });
+
+  it('moves to the latest sync and leaves the cursor where it is', async () => {
+    await advance('p1', 'lichess', T1);
+    await markGameSynced(db, 'p1', 'lichess', NOW);
+    await markGameSynced(db, 'p1', 'lichess', LATER);
+    expect(await readGameSyncedAt(db, 'p1', 'lichess')).toEqual(LATER);
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T1);
+  });
+
+  it('lets a cursor start after a sync that fetched nothing', async () => {
+    await markGameSynced(db, 'p1', 'lichess', NOW);
+    await advance('p1', 'lichess', T2);
+    expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T2);
+    expect(await readGameSyncedAt(db, 'p1', 'lichess')).toEqual(NOW);
+  });
+
+  it('is kept per player and per source', async () => {
+    await markGameSynced(db, 'p1', 'lichess', NOW);
+    await markGameSynced(db, 'p2', 'lichess', LATER);
+    expect(await readGameSyncedAt(db, 'p1', 'lichess')).toEqual(NOW);
+    expect(await readGameSyncedAt(db, 'p1', 'pgn')).toBeNull();
+    expect(await readGameSyncedAt(db, 'p2', 'lichess')).toEqual(LATER);
   });
 });

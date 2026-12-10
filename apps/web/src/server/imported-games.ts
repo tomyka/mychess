@@ -6,6 +6,7 @@ import 'server-only';
 // file reads the text, asks the domain game by game, stores, and reports.
 import {
   gamePositions,
+  openingFamily,
   PGN_LIMITS,
   otherSide,
   readGames,
@@ -23,6 +24,7 @@ import {
   deleteImportedGame,
   getImportedGame,
   listImportedGames,
+  openingCounts,
   setImportedGameSide,
   type AddedGames,
   type StoredGame,
@@ -213,10 +215,39 @@ export async function myGames(
   const { games, total } = await listImportedGames(
     getDb(),
     account.id,
-    { side: query.side, outcome: query.outcome },
+    {
+      side: query.side,
+      outcome: query.outcome,
+      search: query.q,
+      family: query.opening,
+    },
     { offset: 0, limit: GAMES_PAGE_SIZE * query.page },
   );
   return { games: games.map(withOutcome), total };
+}
+
+/** An opening family of the player's games and how many games it has. */
+export interface GameFamily {
+  readonly family: string;
+  readonly games: number;
+}
+
+/**
+ * The opening families of the account's games, A to Z, each with its game
+ * count (#484): the Opening filter's choices. The family is
+ * `openingFamily`'s; a name with no family is left out.
+ */
+export async function gameFamilies(
+  account: Account,
+): Promise<readonly GameFamily[]> {
+  const counts = new Map<string, number>();
+  for (const { opening, games } of await openingCounts(getDb(), account.id)) {
+    const family = openingFamily(opening);
+    if (family !== null) counts.set(family, (counts.get(family) ?? 0) + games);
+  }
+  return [...counts]
+    .map(([family, games]) => ({ family, games }))
+    .sort((a, b) => a.family.localeCompare(b.family, 'en'));
 }
 
 /** One of the account's games with its positions; null when it is not. */
