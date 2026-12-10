@@ -70,12 +70,13 @@ describe('paceWeek (R-307)', () => {
   });
 
   it("reads only the player's own answers", async () => {
+    // Days run oldest first, so yesterday is index 6 and two days ago is 5.
     await answered('q', 2);
-    expect((await paceWeek(db, 'p', NOW)).days[4]).toEqual({
+    expect((await paceWeek(db, 'p', NOW)).days[5]).toEqual({
       answers: 0,
       passes: 0,
     });
-    expect((await paceWeek(db, 'q', NOW)).days[4]).toEqual({
+    expect((await paceWeek(db, 'q', NOW)).days[5]).toEqual({
       answers: 1,
       passes: 1,
     });
