@@ -39,5 +39,7 @@ deadline message, FSRS fuzz) is not approved and is not in this plan.
    stops once the budget is spent.
 7. [x] web: repertoire card shares, the "Pace: Steady" chip on Today.
 8. [x] web: onboarding pace choice, in the same screen as the name rather than a separate step: nothing preselected, skippable, keeps Steady.
-9. [ ] E2E: update and add (not runnable in the cloud session: no Docker).
-10. [ ] db tests (Testcontainers) run in CI; not runnable in the cloud session.
+9. [ ] E2E: the existing journeys are updated (G-M1-4, D-M1-5, sign-in,
+   settings, FIDE search) and green in CI (c88c0e8). Still to add: a Gentle
+   player whose break shows after 5, and the onboarding pace choice.
+10. [x] db tests (Testcontainers): run and green in CI (c88c0e8).
