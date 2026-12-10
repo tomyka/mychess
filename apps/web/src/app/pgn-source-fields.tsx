@@ -18,11 +18,14 @@ export function FileField({
   file,
   fileRef,
   onFile,
+  autoFocus = false,
 }: {
   readonly namespace: SourceNamespace;
   readonly file: File | null;
   readonly fileRef: RefObject<HTMLInputElement | null>;
   readonly onFile: (file: File | null) => void;
+  /** Focus the file input on arriving (Add games' Upload a PGN file, #484). */
+  readonly autoFocus?: boolean;
 }): JSX.Element {
   const t = useTranslations(namespace);
   const id = useId();
@@ -44,6 +47,7 @@ export function FileField({
           id={id}
           type="file"
           accept={ACCEPT}
+          autoFocus={autoFocus}
           onChange={(event) => {
             onFile(event.currentTarget.files?.[0] ?? null);
           }}
@@ -71,10 +75,13 @@ export function PasteField({
   namespace,
   pasted,
   onPaste,
+  autoFocus = false,
 }: {
   readonly namespace: SourceNamespace;
   readonly pasted: string;
   readonly onPaste: (text: string) => void;
+  /** Focus the text on arriving (Add games' Paste PGN, #484). */
+  readonly autoFocus?: boolean;
 }): JSX.Element {
   const t = useTranslations(namespace);
   const id = useId();
@@ -87,6 +94,7 @@ export function PasteField({
       <textarea
         id={id}
         value={pasted}
+        autoFocus={autoFocus}
         rows={6}
         spellCheck={false}
         autoCapitalize="off"

@@ -11,6 +11,7 @@ import {
   coachSharedRepertoirePath,
   gamePath,
   ALL_GAMES,
+  addGamesPath,
   GAMES_PARAMS,
   GAMES_SEARCH_MAX,
   gamesListPath,
@@ -26,6 +27,7 @@ import {
   ROUTES,
   myCoachesPath,
   readAssignedManageQuery,
+  readAddGamesFrom,
   readGamesQuery,
   readImportQuery,
   readLinkedQuery,
@@ -327,6 +329,22 @@ describe('gamesListPath', () => {
     const params = new URL(gamesListPath(q), 'http://localhost').searchParams;
     expect(readGamesQuery(Object.fromEntries(params))).toEqual(q);
   });
+});
+
+describe('addGamesPath and readAddGamesFrom (#484)', () => {
+  it('names the field to focus, and reads it back', () => {
+    expect(addGamesPath('file')).toBe('/games/import?from=file');
+    expect(addGamesPath('paste')).toBe('/games/import?from=paste');
+    expect(readAddGamesFrom({ from: 'paste' })).toBe('paste');
+    expect(readAddGamesFrom({ from: ['file', 'paste'] })).toBe('file');
+  });
+
+  it.each([[{}], [{ from: 'lichess' }], [{ from: '' }]])(
+    'reads no field for %j',
+    (params) => {
+      expect(readAddGamesFrom(params)).toBeNull();
+    },
+  );
 });
 
 describe('repertoireDeletedRoute', () => {

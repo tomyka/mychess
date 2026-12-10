@@ -1,6 +1,10 @@
 import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
-import { ROUTES } from '../../../lib/routes';
+import {
+  readAddGamesFrom,
+  ROUTES,
+  type SearchParams,
+} from '../../../lib/routes';
 import { requireOnboarded } from '../../../server/session';
 import { PageHeader } from '../../shell/page-header';
 import { CONTENT } from '../../surfaces';
@@ -20,14 +24,20 @@ function Header(): JSX.Element {
 
 /**
  * Add games to My games (#434) from a PGN file or pasted text. The names the
- * side is matched against are read on the server, in the action.
+ * side is matched against are read on the server, in the action. `?from=`
+ * focuses the field the Add games sheet came for (#484).
  */
-export default async function AddGamesPage(): Promise<JSX.Element> {
+export default async function AddGamesPage({
+  searchParams,
+}: {
+  readonly searchParams: Promise<SearchParams>;
+}): Promise<JSX.Element> {
   await requireOnboarded();
+  const focus = readAddGamesFrom(await searchParams);
   return (
     <main className={`${CONTENT} gap-8`}>
       <Header />
-      <ImportForm />
+      <ImportForm focus={focus} />
     </main>
   );
 }

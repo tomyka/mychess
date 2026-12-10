@@ -1,19 +1,17 @@
 import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
-import { PageHeader } from '../../shell/page-header';
-import { GamesSwitch } from '../games-switch';
+import { GamesHeader } from '../games-header';
 
 /**
  * Opponents' title row, shared by the page and its loading state: the
- * title is the Games tab's Opponents part (#434), under the switch between
- * My games and Opponents, over what the page does.
+ * Games title with Opponents as the current tab (#434, #484), over what
+ * the page does.
  */
 export function FideHeader(): JSX.Element {
-  const t = useTranslations();
+  const t = useTranslations('fide');
   return (
-    <PageHeader title={t('games.opponents.title')}>
-      <GamesSwitch current="opponents" />
-      <p className="text-fg-muted">{t('fide.intro')}</p>
-    </PageHeader>
+    <GamesHeader current="opponents">
+      <p className="text-fg-muted">{t('intro')}</p>
+    </GamesHeader>
   );
 }

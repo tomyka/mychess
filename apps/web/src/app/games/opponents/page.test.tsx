@@ -33,13 +33,15 @@ describe('the FIDE ID search page', () => {
       </NextIntlClientProvider>,
     );
     expect(server.account).toHaveBeenCalledOnce();
+    // The Games title, with Opponents as the current tab (#434, #484).
     expect(
-      // The Games tab's Opponents part (#434).
-      screen.getByRole('heading', {
-        level: 1,
-        name: MESSAGES.games.opponents.title,
-      }),
+      screen.getByRole('heading', { level: 1, name: MESSAGES.games.title }),
     ).toBeDefined();
+    expect(
+      screen
+        .getByRole('link', { name: MESSAGES.games.opponents.title })
+        .getAttribute('aria-current'),
+    ).toBe('true');
     expect(
       screen
         .getByRole('link', { name: MESSAGES.games.opponents.title })

@@ -15,11 +15,11 @@ vi.mock('./actions', () => ({ addGamesAction: vi.fn() }));
 
 const i = MESSAGES.games.import;
 
-async function open(): Promise<void> {
+async function open(params: Record<string, string> = {}): Promise<void> {
   server.account.mockReset().mockResolvedValue({ id: 'rokas' });
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      {await AddGamesPage()}
+      {await AddGamesPage({ searchParams: Promise.resolve(params) })}
     </NextIntlClientProvider>,
   );
 }
@@ -47,5 +47,20 @@ describe('the add games page (#434)', () => {
     expect(screen.getByLabelText(i.paste)).toBeDefined();
     expect(screen.getByRole('radio', { name: i.auto })).toBeDefined();
     expect(screen.getByRole('button', { name: i.submit })).toBeDefined();
+  });
+
+  it('focuses the pasted text when the Add games sheet came for it (#484)', async () => {
+    await open({ from: 'paste' });
+    expect(document.activeElement).toBe(screen.getByLabelText(i.paste));
+  });
+
+  it('focuses the file input when the sheet came for a file (#484)', async () => {
+    await open({ from: 'file' });
+    expect(document.activeElement).toBe(screen.getByLabelText(i.file));
+  });
+
+  it('focuses no field without a from', async () => {
+    await open();
+    expect(document.activeElement).toBe(document.body);
   });
 });

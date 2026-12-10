@@ -39,10 +39,15 @@ beforeEach(() => {
   mocks.refresh.mockReset();
 });
 
-function show(linked: boolean): void {
+const NOW = '2026-12-10T12:00:00.000Z';
+
+function show(
+  linked: boolean,
+  syncedAt: string | null = '2026-12-10T10:00:00.000Z',
+): void {
   render(
-    <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <ImportLichess linked={linked} />
+    <NextIntlClientProvider locale="en" messages={MESSAGES} timeZone="UTC">
+      <ImportLichess linked={linked} synced={{ syncedAt, now: NOW }} />
     </NextIntlClientProvider>,
   );
 }
@@ -75,6 +80,20 @@ describe('ImportLichess (#435)', () => {
     expect(
       screen.queryByRole('link', { name: g.importLichess.connect }),
     ).toBeNull();
+  });
+
+  it('says when it last synced, as the time since (#484)', () => {
+    show(true);
+    expect(
+      screen.getByText(
+        g.importLichess.lastSynced.replace('{time}', '2 hours ago'),
+      ),
+    ).toBeDefined();
+  });
+
+  it('says it never synced before the first sync (#484)', () => {
+    show(true, null);
+    expect(screen.getByText(g.importLichess.neverSynced)).toBeDefined();
   });
 
   it('says the import covers the last 12 months (R-296)', () => {

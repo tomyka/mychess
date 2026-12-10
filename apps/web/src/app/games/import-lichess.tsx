@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition, type JSX } from 'react';
@@ -58,15 +58,41 @@ function Result({
   );
 }
 
+/** When the account last synced from Lichess, as the time since (#484). */
+export interface LichessSyncTime {
+  /** The last successful sync (ISO), null before the first. */
+  readonly syncedAt: string | null;
+  /** The server's now (ISO), so the server and the browser say the same. */
+  readonly now: string;
+}
+
+/** "Last synced 2 hours ago", or that it never was. */
+function SyncedLine({ syncedAt, now }: LichessSyncTime): JSX.Element {
+  const t = useTranslations('games.importLichess');
+  const format = useFormatter();
+  return (
+    <p className="text-sm text-fg-muted">
+      {syncedAt === null
+        ? t('neverSynced')
+        : t('lastSynced', {
+            time: format.relativeTime(new Date(syncedAt), new Date(now)),
+          })}
+    </p>
+  );
+}
+
 /**
- * Import from Lichess (#435), above My games: a button when a Lichess
- * account is linked, a way to link one when it is not. A press imports the
- * linked account's new games, shows what it came to, and refreshes the list.
+ * Sync from Lichess (#435), in the Add games sheet (#484): a button with
+ * the last sync's time when a Lichess account is linked, a way to link one
+ * when it is not. A press imports the linked account's new games, shows
+ * what it came to, and refreshes the list (and the time).
  */
 export function ImportLichess({
   linked,
+  synced,
 }: {
   readonly linked: boolean;
+  readonly synced: LichessSyncTime;
 }): JSX.Element {
   const t = useTranslations('games.importLichess');
   const router = useRouter();
@@ -95,7 +121,8 @@ export function ImportLichess({
       >
         {pending ? t('pending') : t('button')}
       </button>
-      <p className="text-fg-muted">{t('hint')}</p>
+      <SyncedLine syncedAt={synced.syncedAt} now={synced.now} />
+      <p className="text-sm text-fg-muted">{t('hint')}</p>
       <Result outcome={outcome} />
     </section>
   );

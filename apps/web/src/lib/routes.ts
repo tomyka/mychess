@@ -455,6 +455,20 @@ export const gamesListPath = (q: GamesQuery): string => {
   return text === '' ? ROUTES.games : `${ROUTES.games}?${text}`;
 };
 
+/** Which field Add games focuses: the PGN file or the pasted text (#484). */
+export type AddGamesFrom = 'file' | 'paste';
+
+const FROM_PARAM = 'from';
+const fromParam = z.enum(['file', 'paste']).nullable().catch(null);
+
+/** Add games with the field for `from` focused. */
+export const addGamesPath = (from: AddGamesFrom): string =>
+  `${ROUTES.gamesImport}?${FROM_PARAM}=${from}`;
+
+/** The field Add games focuses, or null for none. */
+export const readAddGamesFrom = (params: SearchParams): AddGamesFrom | null =>
+  fromParam.parse(firstValue.parse(params[FROM_PARAM]) ?? null);
+
 /** The names of My games' params, for the search and filter forms (GET). */
 export const GAMES_PARAMS = {
   q: SEARCH_PARAM,

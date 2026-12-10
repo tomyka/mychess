@@ -194,6 +194,10 @@ export type GameView = GameRow & {
 export interface GamesQuery {
   readonly side: Side | null;
   readonly outcome: PlayerOutcome | null;
+  /** A part of the opponent's name, the ECO code or the opening name (#484). */
+  readonly q: string | null;
+  /** An opening family, as `openingFamily` reads it (#484). */
+  readonly opening: string | null;
   /** How many pages are shown; "Show more" asks for the next one. */
   readonly page: number;
 }

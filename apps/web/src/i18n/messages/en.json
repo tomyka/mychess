@@ -979,7 +979,6 @@
     "switchLabel": "Games",
     "mine": "My games",
     "opponents": { "title": "Opponents" },
-    "intro": "Your own games, stored for review.",
     "empty": "No games yet. Add a PGN file or paste games to review them here.",
     "add": "Add games",
     "filters": {
@@ -990,7 +989,17 @@
       "black": "Black",
       "win": "Won",
       "draw": "Drew",
-      "loss": "Lost"
+      "loss": "Lost",
+      "opening": "Opening",
+      "allOpenings": "All openings",
+      "openingChoice": "{family} ({count})",
+      "button": "Filters",
+      "buttonActive": "Filters ({count})",
+      "title": "Filters",
+      "apply": "Show games",
+      "clear": "Clear filters",
+      "close": "Close",
+      "searched": "matching “{q}”"
     },
     "row": {
       "vs": "vs {name}",
@@ -1060,17 +1069,19 @@
     },
     "more": "Show more",
     "shown": "{shown} of {total} games",
-    "noneMatch": "No games match these filters.",
+    "noneMatch": "No games match this search or these filters.",
     "limitReached": "Your game limit ({limit}) is reached. Delete games to make room.",
     "tooManyUploads": "Too many uploads. Try again in a minute.",
     "tooManyImports": "You can import from Lichess once a minute. Try again shortly.",
     "importLichess": {
-      "button": "Import from Lichess",
-      "pending": "Importing",
+      "button": "Sync from Lichess",
+      "pending": "Syncing",
       "connect": "Connect Lichess to import your games",
       "hint": "Brings in your rated blitz, rapid and classical games from the last 12 months.",
       "noteLimit": "Imported the newest {count} games. Older ones were not fetched.",
-      "noteIgnored": "{count, plural, one {# game of another kind (bullet, correspondence, casual or variant) was left out.} other {# games of another kind (bullet, correspondence, casual or variant) were left out.}}"
+      "noteIgnored": "{count, plural, one {# game of another kind (bullet, correspondence, casual or variant) was left out.} other {# games of another kind (bullet, correspondence, casual or variant) were left out.}}",
+      "lastSynced": "Last synced {time}",
+      "neverSynced": "Not synced yet"
     },
     "import": {
       "title": "Add games",
@@ -1096,6 +1107,25 @@
       "slotsLeft": "{count, plural, one {You can store # more game.} other {You can store # more games.}}",
       "view": "View my games",
       "more": "Add more"
+    },
+    "addSheet": {
+      "title": "Add games",
+      "file": "Upload a PGN file",
+      "paste": "Paste PGN",
+      "close": "Close"
+    },
+    "search": {
+      "label": "Search opponent or opening",
+      "submit": "Search"
+    },
+    "table": {
+      "caption": "My games",
+      "result": "Result",
+      "date": "Date",
+      "opponent": "Opponent",
+      "opening": "Opening",
+      "side": "Side",
+      "event": "Event"
     }
   },
   "lichess": {

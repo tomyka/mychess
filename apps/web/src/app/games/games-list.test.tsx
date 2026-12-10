@@ -1,15 +1,24 @@
 import { render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
-import type { GamesQuery } from '../../lib/routes';
+import { ALL_GAMES, type GamesQuery } from '../../lib/routes';
 import type { GameRow } from '../../server/imported-games';
-import { GamesFilters } from './games-filters';
 import { GamesList } from './games-list';
+
+vi.mock('./import-lichess-actions', () => ({
+  importFromLichessAction: vi.fn(),
+}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+}));
 
 const g = MESSAGES.games;
 
-const ALL: GamesQuery = { side: null, outcome: null, page: 1 };
+const LICHESS = {
+  linked: false,
+  synced: { syncedAt: null, now: '2026-12-10T12:00:00.000Z' },
+};
 
 const game = (over: Partial<GameRow>): GameRow => ({
   id: 'g1',
@@ -27,136 +36,194 @@ const game = (over: Partial<GameRow>): GameRow => ({
   ...over,
 });
 
-function show(games: GameRow[], total: number, query: GamesQuery = ALL): void {
+const LOST_AS_BLACK = game({
+  id: 'g2',
+  side: 'black',
+  outcome: 'loss',
+  playedOn: null,
+  white: 'Aiste',
+  black: 'Rokas',
+  event: 'Rapid',
+});
+
+function show(
+  games: GameRow[],
+  total: number,
+  query: GamesQuery = ALL_GAMES,
+): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <GamesList games={games} total={total} query={query} />
+      <GamesList games={games} total={total} query={query} lichess={LICHESS} />
     </NextIntlClientProvider>,
   );
 }
 
-describe('GamesList (#434)', () => {
-  it('shows the side opponent, the badge, the side, the date, the opening and links to the game', () => {
-    show(
-      [
-        game({}),
-        game({
-          id: 'g2',
-          side: 'black',
-          outcome: 'loss',
-          playedOn: null,
-          white: 'Aiste',
-          black: 'Rokas',
-        }),
-      ],
-      2,
-    );
-    const rows = screen.getAllByRole('link');
-    expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+/** The phone rows: the list's links, in order. */
+const phoneRows = (): HTMLElement[] =>
+  within(screen.getByRole('list')).getAllByRole('link');
+
+/** The table's body rows, without the header row. */
+const tableRows = (): HTMLElement[] =>
+  within(screen.getByRole('table', { name: g.table.caption }))
+    .getAllByRole('row')
+    .slice(1);
+
+describe('GamesList phone rows (#434, #484)', () => {
+  it('links each row to its game, newest first as given', () => {
+    show([game({}), LOST_AS_BLACK], 2);
+    expect(phoneRows().map((row) => row.getAttribute('href'))).toEqual([
       '/games/g1',
       '/games/g2',
     ]);
-    const first = within(screen.getByRole('link', { name: /vs Jonas/ }));
-    expect(first.getByText('vs Jonas')).toBeDefined();
-    expect(first.getByText(g.outcome.win)).toBeDefined();
-    expect(first.getByText(g.row.asWhite)).toBeDefined();
-    expect(first.getByText('Mar 14, 2026 · Club night')).toBeDefined();
-    expect(first.getByText(/C50/)).toBeDefined();
-    const second = within(screen.getByRole('link', { name: /vs Aiste/ }));
-    expect(second.getByText('vs Aiste')).toBeDefined();
-    expect(second.getByText(g.outcome.loss)).toBeDefined();
-    expect(second.getByText(g.row.asBlack)).toBeDefined();
-    expect(second.getByText(`${g.row.unknownDate} · Club night`)).toBeDefined();
   });
 
-  it('labels a draw and an unfinished game', () => {
+  it('shows the opponent and the date, then the result word, the opening and the side', () => {
+    show([game({}), LOST_AS_BLACK], 2);
+    const [first, second] = phoneRows();
+    expect(first?.textContent).toBe(
+      'vs JonasMar 14, 2026WonC50 Giuoco PianoWhite',
+    );
+    expect(second?.textContent).toBe(
+      `vs Aiste${g.row.unknownDate}LostC50 Giuoco PianoBlack`,
+    );
+  });
+
+  it('draws the result as a stripe in its colour, dashed when unfinished', () => {
     show(
       [
-        game({ id: 'a', outcome: 'draw' }),
-        game({ id: 'b', outcome: 'unknown' }),
+        game({}),
+        LOST_AS_BLACK,
+        game({ id: 'g3', outcome: 'draw', result: '1/2-1/2' }),
+        game({ id: 'g4', outcome: 'unknown', result: '*' }),
+      ],
+      4,
+    );
+    expect(phoneRows().map((row) => stripeOf(row))).toEqual([
+      'border-l-success',
+      'border-l-error',
+      'border-l-border-strong',
+      'border-dashed border-l-border-strong',
+    ]);
+  });
+
+  it('labels a draw and an unfinished game in words', () => {
+    show(
+      [
+        game({ id: 'g3', outcome: 'draw', result: '1/2-1/2' }),
+        game({ id: 'g4', outcome: 'unknown', result: '*' }),
       ],
       2,
     );
-    expect(screen.getByText(g.outcome.draw)).toBeDefined();
-    expect(screen.getByText(g.outcome.unknown)).toBeDefined();
-  });
-
-  it('explains the section and offers Add games when there are none and no filter', () => {
-    show([], 0);
-    expect(screen.getByText(g.empty)).toBeDefined();
-    expect(screen.getByRole('link', { name: g.add }).getAttribute('href')).toBe(
-      '/games/import',
-    );
-    expect(screen.queryByText(g.noneMatch)).toBeNull();
-  });
-
-  it('says nothing matches, without the add link, when a filter is set', () => {
-    show([], 0, { ...ALL, side: 'black' });
-    expect(screen.getByText(g.noneMatch)).toBeDefined();
-    expect(screen.queryByRole('link', { name: g.add })).toBeNull();
-    expect(screen.queryByText(g.empty)).toBeNull();
-  });
-
-  it('offers Show more with the next page while more remain, and counts them', () => {
-    show([game({})], 30, { side: 'white', outcome: null, page: 2 });
+    const [draw, unfinished] = phoneRows();
     expect(
-      screen.getByRole('link', { name: g.more }).getAttribute('href'),
-    ).toBe('/games?side=white&page=3');
-    expect(screen.getByText('1 of 30 games')).toBeDefined();
-  });
-
-  it('offers no Show more once everything is shown', () => {
-    show([game({})], 1);
-    expect(screen.queryByRole('link', { name: g.more })).toBeNull();
+      within(draw ?? document.body).getByText(g.outcome.draw),
+    ).toBeDefined();
+    expect(
+      within(unfinished ?? document.body).getByText(g.outcome.unknown),
+    ).toBeDefined();
   });
 });
 
-describe('GamesFilters (#434)', () => {
-  function filters(query: GamesQuery): void {
-    render(
-      <NextIntlClientProvider locale="en" messages={MESSAGES}>
-        <GamesFilters query={query} />
-      </NextIntlClientProvider>,
-    );
-  }
+/** The stripe classes of a row: its left border's colour and style. */
+function stripeOf(row: HTMLElement): string {
+  return row.className
+    .split(' ')
+    .filter((name) => name.startsWith('border-l-') || name === 'border-dashed')
+    .filter((name) => name !== 'border-l-4')
+    .join(' ');
+}
 
-  it('links each side and result, keeping the other filter and going back to page 1', () => {
-    filters({ side: 'white', outcome: 'loss', page: 3 });
-    const side = within(
-      screen.getByRole('navigation', { name: g.filters.side }),
-    ).getAllByRole('link');
-    expect(side.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
-      [g.filters.all, '/games?result=loss'],
-      [g.filters.white, '/games?side=white&result=loss'],
-      [g.filters.black, '/games?side=black&result=loss'],
-    ]);
-    const result = within(
-      screen.getByRole('navigation', { name: g.filters.result }),
-    ).getAllByRole('link');
-    expect(result.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
-      [g.filters.all, '/games?side=white'],
-      [g.filters.win, '/games?side=white&result=win'],
-      [g.filters.draw, '/games?side=white&result=draw'],
-      [g.filters.loss, '/games?side=white&result=loss'],
-    ]);
-  });
-
-  it('marks the chosen side and result', () => {
-    filters({ side: 'white', outcome: 'loss', page: 1 });
-    const current = screen
-      .getAllByRole('link')
-      .filter((l) => l.getAttribute('aria-current') === 'true')
-      .map((l) => l.textContent);
-    expect(current).toEqual([g.filters.white, g.filters.loss]);
-  });
-
-  it('marks All when nothing is chosen', () => {
-    filters(ALL);
+describe('GamesList table (#484)', () => {
+  it('heads the columns: result, date, opponent, opening, side, event', () => {
+    show([game({})], 1);
     expect(
-      screen
-        .getAllByRole('link')
-        .filter((l) => l.getAttribute('aria-current') === 'true')
-        .map((l) => l.textContent),
-    ).toEqual([g.filters.all, g.filters.all]);
+      within(screen.getByRole('table'))
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      g.table.result,
+      g.table.date,
+      g.table.opponent,
+      g.table.opening,
+      g.table.side,
+      g.table.event,
+    ]);
+  });
+
+  it('fills a row per game, the opponent linking to it', () => {
+    show([game({}), LOST_AS_BLACK], 2);
+    expect(
+      tableRows().map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      ),
+    ).toEqual([
+      [
+        'Won',
+        'Mar 14, 2026',
+        'Jonas',
+        'C50 Giuoco Piano',
+        'White',
+        'Club night',
+      ],
+      [
+        'Lost',
+        g.row.unknownDate,
+        'Aiste',
+        'C50 Giuoco Piano',
+        'Black',
+        'Rapid',
+      ],
+    ]);
+    expect(
+      within(tableRows()[1] ?? document.body)
+        .getByRole('link', { name: 'Aiste' })
+        .getAttribute('href'),
+    ).toBe('/games/g2');
+  });
+
+  it('stripes the result cell as the phone row is', () => {
+    show([LOST_AS_BLACK], 1);
+    const cell = within(tableRows()[0] ?? document.body).getAllByRole(
+      'cell',
+    )[0];
+    expect(stripeOf(cell ?? document.body)).toBe('border-l-error');
+  });
+});
+
+describe('GamesList with nothing to show (#434, #484)', () => {
+  it('explains the section and offers the Add games sheet when there are none', () => {
+    show([], 0);
+    expect(screen.getByText(g.empty)).toBeDefined();
+    expect(screen.getByRole('button', { name: g.add })).toBeDefined();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it.each([
+    [{ ...ALL_GAMES, side: 'white' }],
+    [{ ...ALL_GAMES, q: 'nobody' }],
+    [{ ...ALL_GAMES, opening: 'Italian Game' }],
+  ] as const)(
+    'says nothing matches, without Add games, under a search or filter (%j)',
+    (query) => {
+      show([], 0, query);
+      expect(screen.getByText(g.noneMatch)).toBeDefined();
+      expect(screen.queryByRole('button', { name: g.add })).toBeNull();
+    },
+  );
+});
+
+describe('GamesList Show more (#434)', () => {
+  it('asks for the next page, keeping the query, while more remain', () => {
+    show([game({})], 30, { ...ALL_GAMES, q: 'Jonas', side: 'white' });
+    expect(
+      screen.getByRole('link', { name: g.more }).getAttribute('href'),
+    ).toBe('/games?q=Jonas&side=white&page=2');
+  });
+
+  it('is gone once everything is shown', () => {
+    show([game({})], 1);
+    expect(screen.queryByRole('link', { name: g.more })).toBeNull();
   });
 });

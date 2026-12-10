@@ -3,6 +3,7 @@
 import type { SideChoice } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { useId, type JSX } from 'react';
+import type { AddGamesFrom } from '../../../lib/routes';
 import { PRIMARY_BUTTON } from '../../buttons';
 import { RADIO_CARD } from '../../fields';
 import { FileField, PasteField } from '../../pgn-source-fields';
@@ -73,9 +74,13 @@ function Refusal({ notice }: { readonly notice: Notice | null }): JSX.Element {
 /**
  * Add games (#434): a PGN file or pasted text, the side the player was, one
  * button. What the upload came to shows below, and the form stays ready for
- * more.
+ * more. `focus` is the field the Add games sheet came for (#484).
  */
-export function ImportForm(): JSX.Element {
+export function ImportForm({
+  focus = null,
+}: {
+  readonly focus?: AddGamesFrom | null;
+}): JSX.Element {
   const t = useTranslations('games.import');
   const form = useAddGames();
   return (
@@ -95,11 +100,13 @@ export function ImportForm(): JSX.Element {
             file={form.file}
             fileRef={form.fileRef}
             onFile={form.onFile}
+            autoFocus={focus === 'file'}
           />
           <PasteField
             namespace="games.import"
             pasted={form.pasted}
             onPaste={form.onPaste}
+            autoFocus={focus === 'paste'}
           />
           <SideChoiceField side={form.side} onSide={form.onSide} />
           <button

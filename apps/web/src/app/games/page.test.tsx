@@ -2,33 +2,72 @@ import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
+import type { LichessSource } from './add-games-sheet';
 import MyGamesPage from './page';
 
 const server = vi.hoisted(() => ({
   account: vi.fn<() => Promise<unknown>>(),
   myGames: vi.fn<(account: unknown, query: unknown) => Promise<unknown>>(),
+  families: vi.fn<(account: unknown) => Promise<unknown>>(),
   lichess: vi.fn<() => Promise<string | null>>(),
+  syncedAt: vi.fn<(account: unknown) => Promise<Date | null>>(),
 }));
 
 vi.mock('../../server/session', () => ({
   requireOnboarded: server.account,
 }));
-vi.mock('../../server/imported-games', () => ({ myGames: server.myGames }));
+vi.mock('../../server/imported-games', () => ({
+  myGames: server.myGames,
+  gameFamilies: server.families,
+}));
+vi.mock('../../server/lichess-games', () => ({
+  lichessSyncedAt: server.syncedAt,
+}));
 vi.mock('../../server/provider-links', () => ({
   lichessUsername: server.lichess,
 }));
-vi.mock('./import-lichess', () => ({
-  ImportLichess: (props: { linked: boolean }) => (
-    <p data-testid="import-lichess">{String(props.linked)}</p>
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/games',
+}));
+vi.mock('./add-games-sheet', () => ({
+  AddGamesSheet: (props: { lichess: LichessSource; look: string }) => (
+    <p data-testid={`add-${props.look}`}>
+      {JSON.stringify({
+        linked: props.lichess.linked,
+        syncedAt: props.lichess.synced.syncedAt,
+      })}
+    </p>
   ),
 }));
 
 const g = MESSAGES.games;
 
+const ACCOUNT = { id: 'rokas' };
+
+const ROW = {
+  id: 'g1',
+  source: 'pgn',
+  white: 'Rokas',
+  black: 'Jonas',
+  result: '1-0',
+  playedOn: '2026-03-14',
+  event: 'Club night',
+  eco: 'C50',
+  opening: 'Italian Game',
+  side: 'white',
+  createdAt: new Date('2026-03-15T10:00:00Z'),
+  outcome: 'win',
+};
+
 beforeEach(() => {
-  server.account.mockReset().mockResolvedValue({ id: 'rokas' });
-  server.myGames.mockReset().mockResolvedValue({ games: [], total: 0 });
+  server.account.mockReset().mockResolvedValue(ACCOUNT);
+  server.myGames.mockReset().mockResolvedValue({ games: [ROW], total: 1 });
+  server.families
+    .mockReset()
+    .mockResolvedValue([{ family: 'Italian Game', games: 1 }]);
   server.lichess.mockReset().mockResolvedValue(null);
+  server.syncedAt.mockReset().mockResolvedValue(null);
 });
 
 async function open(params: Record<string, string>): Promise<void> {
@@ -39,25 +78,28 @@ async function open(params: Record<string, string>): Promise<void> {
   );
 }
 
-describe('the My games page (#434)', () => {
+describe('the My games page (#434, #484)', () => {
   it('signs in, reads the query from the URL and asks for those games', async () => {
-    await open({ side: 'black', result: 'draw', page: '2' });
+    await open({
+      side: 'black',
+      result: 'draw',
+      q: 'Jonas',
+      opening: 'Italian Game',
+      page: '2',
+    });
     expect(server.account).toHaveBeenCalledOnce();
-    expect(server.myGames).toHaveBeenCalledWith(
-      { id: 'rokas' },
-      { side: 'black', outcome: 'draw', page: 2 },
-    );
+    expect(server.myGames).toHaveBeenCalledWith(ACCOUNT, {
+      side: 'black',
+      outcome: 'draw',
+      q: 'Jonas',
+      opening: 'Italian Game',
+      page: 2,
+    });
+    expect(server.families).toHaveBeenCalledWith(ACCOUNT);
+    expect(server.syncedAt).toHaveBeenCalledWith(ACCOUNT);
   });
 
-  it('asks for the first page of all games by default', async () => {
-    await open({});
-    expect(server.myGames).toHaveBeenCalledWith(
-      { id: 'rokas' },
-      { side: null, outcome: null, page: 1 },
-    );
-  });
-
-  it('shows the title, the switch, the filters and the empty state with Add games', async () => {
+  it('shows the Games title, My games as the current tab, the search, the count and the rows', async () => {
     await open({});
     expect(
       screen.getByRole('heading', { level: 1, name: g.title }),
@@ -65,26 +107,53 @@ describe('the My games page (#434)', () => {
     expect(
       screen.getByRole('link', { name: g.mine }).getAttribute('aria-current'),
     ).toBe('true');
-    expect(
-      screen.getByRole('navigation', { name: g.filters.side }),
-    ).toBeDefined();
-    expect(screen.getByText(g.empty)).toBeDefined();
-    expect(
-      screen
-        .getAllByRole('link', { name: g.add })
-        .map((l) => l.getAttribute('href')),
-    ).toContain('/games/import');
+    expect(screen.getByRole('search', { name: g.search.label })).toBeDefined();
+    expect(screen.getByRole('status').textContent).toBe('1 of 1 games');
+    expect(screen.getByRole('link', { name: /vs Jonas/ })).toBeDefined();
+    expect(screen.queryByText(g.empty)).toBeNull();
   });
 
-  it('tells the Lichess import that Lichess is linked when it is', async () => {
+  it('offers the opening families in the filters', async () => {
+    await open({});
+    expect(
+      screen.getAllByRole('option', { name: 'Italian Game (1)' }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('puts Add games in the title row, with Lichess linked and its last sync', async () => {
     server.lichess.mockResolvedValue('rokas_chess');
+    server.syncedAt.mockResolvedValue(new Date('2026-12-10T10:00:00Z'));
     await open({});
-    expect(screen.getByTestId('import-lichess').textContent).toBe('true');
+    expect(JSON.parse(screen.getByTestId('add-compact').textContent)).toEqual({
+      linked: true,
+      syncedAt: '2026-12-10T10:00:00.000Z',
+    });
   });
 
-  it('tells it that Lichess is not linked when it is not', async () => {
+  it('tells Add games that Lichess is not linked and never synced', async () => {
     await open({});
-    expect(screen.getByTestId('import-lichess').textContent).toBe('false');
+    expect(JSON.parse(screen.getByTestId('add-compact').textContent)).toEqual({
+      linked: false,
+      syncedAt: null,
+    });
+  });
+
+  it('with no game at all, shows only the empty state and its Add games', async () => {
+    server.myGames.mockResolvedValue({ games: [], total: 0 });
+    server.families.mockResolvedValue([]);
+    await open({});
+    expect(screen.getByText(g.empty)).toBeDefined();
+    expect(screen.getByTestId('add-full')).toBeDefined();
+    expect(screen.queryByTestId('add-compact')).toBeNull();
+    expect(screen.queryByRole('search')).toBeNull();
+  });
+
+  it('keeps the controls when a search matches nothing', async () => {
+    server.myGames.mockResolvedValue({ games: [], total: 0 });
+    await open({ q: 'nobody' });
+    expect(screen.getByText(g.noneMatch)).toBeDefined();
+    expect(screen.getByRole('search')).toBeDefined();
+    expect(screen.getByTestId('add-compact')).toBeDefined();
   });
 
   it('does not render for an account the session refuses', async () => {
