@@ -120,7 +120,7 @@ export const nextButton = (d: Drill): Locator =>
   d.page.getByRole('button', { name: d.messages.training.drill.next });
 
 /** The break screen's "Keep going", shown after every few reviews. */
-export const keepGoing = (d: Drill): Locator =>
+const keepGoing = (d: Drill): Locator =>
   d.page.getByRole('button', { name: d.messages.training.break.keepGoing });
 
 /**
