@@ -6,7 +6,18 @@ import { currentPaceHint } from './pace-hint';
 
 const DB = { name: 'the db' };
 const NOW = new Date('2026-12-10T10:00:00Z');
-const ACCOUNT = { id: 'rokas' } as Account;
+const ACCOUNT: Account = {
+  id: 'rokas',
+  email: 'rokas@example.test',
+  emailVerified: true,
+  displayName: 'Rokas',
+  entitlement: 'free',
+  admin: false,
+  disabledAt: null,
+  onboardedAt: NOW,
+  coachSince: null,
+  createdAt: NOW,
+};
 
 const server = vi.hoisted(() => ({
   summary:
