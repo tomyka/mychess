@@ -125,8 +125,12 @@ export {
 export {
   fideId,
   fideIdSchema,
+  fideSearchInput,
+  FIDE_NAME_REFUSALS,
   type FideId,
   type FideIdRefusal,
+  type FideNameRefusal,
+  type FideSearchInput,
 } from './fide-id';
 export {
   HOME_TIME_ZONE,

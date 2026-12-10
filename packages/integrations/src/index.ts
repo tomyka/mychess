@@ -50,3 +50,8 @@ export {
   type FidePlayer,
   type FidePlayerRefusal,
 } from './lichess-fide-player';
+export {
+  FIDE_SEARCH_MAX_HITS,
+  lichessFidePlayerSearch,
+  type FidePlayerHit,
+} from './lichess-fide-search';

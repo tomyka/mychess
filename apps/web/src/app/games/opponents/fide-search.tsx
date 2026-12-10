@@ -9,6 +9,7 @@ import { CARD } from '../../surfaces';
 import { StatusLine } from '../../status-line';
 import { submitByHand } from '../../submit-by-hand';
 import { startFideSearchAction } from './actions';
+import { CandidateList } from './candidate-list';
 import { SearchResult } from './search-result';
 
 const INITIAL: FideSearchState = { kind: 'idle' };
@@ -58,6 +59,13 @@ export function FideSearch({
           search={state.search}
           truncatedLimit={truncatedLimit}
         />
+      ) : state.kind === 'candidates' ? (
+        <CandidateList
+          name={state.name}
+          players={state.players}
+          pending={pending}
+          onPick={action}
+        />
       ) : (
         <EmptyState />
       )}
@@ -106,7 +114,8 @@ function IdField({
           id={inputId}
           type="text"
           name="fideId"
-          inputMode="numeric"
+          inputMode="search"
+          maxLength={100}
           autoComplete="off"
           aria-invalid={invalid ? true : undefined}
           aria-describedby={invalid ? `${statusId} ${hintId}` : hintId}

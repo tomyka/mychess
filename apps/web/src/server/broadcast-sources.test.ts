@@ -182,3 +182,32 @@ describe('the FIDE player', () => {
     expect(fetch).toHaveBeenCalledTimes(PLAYER_CACHE_SIZE + 2);
   });
 });
+
+describe('the FIDE players found by name (R-305)', () => {
+  const searchUrl = (name: string) =>
+    `https://lichess.org/api/fide/player?q=${encodeURIComponent(name)}`;
+
+  it('are the players Lichess gives for the name, asked each time', async () => {
+    const fetch = fakeFetch({
+      [searchUrl('Jonaitis Rokas')]: () => Response.json([PLAYER]),
+    });
+    const { sources } = sourcesWith(fetch);
+    const expected = [
+      {
+        id: 13_400_002,
+        name: 'Jonaitis, Rokas',
+        federation: 'LTU',
+        title: null,
+        standardRating: 2312,
+      },
+    ];
+    expect(await sources.find('Jonaitis Rokas')).toEqual(expected);
+    expect(await sources.find('Jonaitis Rokas')).toEqual(expected);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('are null when Lichess cannot be asked', async () => {
+    const { sources } = sourcesWith(fakeFetch({}));
+    expect(await sources.find('Jonaitis Rokas')).toBeNull();
+  });
+});

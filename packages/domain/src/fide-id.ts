@@ -43,3 +43,47 @@ export function fideId(raw: string): Result<FideId, FideIdRefusal> {
   if (digits.startsWith('0')) return refuse(FIDE_ID_REFUSALS.invalid);
   return ok(fideIdSchema.parse(Number(digits)));
 }
+
+/** The longest name a search takes. */
+const FIDE_NAME_MAX = 100;
+
+/** Message-catalogue keys for the name refusals; the UI translates them. */
+export const FIDE_NAME_REFUSALS = {
+  tooShort: 'fide.nameTooShort',
+  tooLong: 'fide.nameTooLong',
+  invalid: 'fide.nameInvalid',
+} as const;
+
+export interface FideNameRefusal {
+  readonly reason: (typeof FIDE_NAME_REFUSALS)[keyof typeof FIDE_NAME_REFUSALS];
+}
+
+/** What the search field holds: a FIDE ID, or a name and surname (R-305). */
+export type FideSearchInput =
+  | { readonly kind: 'id'; readonly id: FideId }
+  | { readonly kind: 'name'; readonly name: string };
+
+/**
+ * Reads the search field (R-305). Digits and spaces only is a FIDE ID
+ * (`fideId`); anything else is a name: whitespace collapsed to single
+ * spaces, at least two characters with a letter in them, at most 100, and
+ * no control characters. The name is matched against FIDE's players by the
+ * server, never against an online-play account (R-191).
+ */
+export function fideSearchInput(
+  raw: string,
+): Result<FideSearchInput, FideIdRefusal | FideNameRefusal> {
+  const typed = raw.trim();
+  if (typed === '') return refuse(FIDE_ID_REFUSALS.blank);
+  if (/^[0-9\s]+$/.test(typed)) {
+    const id = fideId(typed);
+    return id.ok ? ok({ kind: 'id', id: id.value }) : id;
+  }
+  const name = typed.replace(/\s+/gu, ' ');
+  if (/\p{Cc}/u.test(name) || !/\p{L}/u.test(name)) {
+    return refuse(FIDE_NAME_REFUSALS.invalid);
+  }
+  if (name.length < 2) return refuse(FIDE_NAME_REFUSALS.tooShort);
+  if (name.length > FIDE_NAME_MAX) return refuse(FIDE_NAME_REFUSALS.tooLong);
+  return ok({ kind: 'name', name });
+}

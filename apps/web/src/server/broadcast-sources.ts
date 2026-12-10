@@ -9,8 +9,10 @@ import {
   broadcastMonths,
   FIDE_PLAYER_REFUSALS,
   lichessFidePlayer,
+  lichessFidePlayerSearch,
   type Fetch,
   type FidePlayer,
+  type FidePlayerHit,
 } from '@mychess/integrations';
 
 /** How long the month list is reused: an hour (spec decision 4). */
@@ -36,6 +38,12 @@ export interface BroadcastSources {
   refreshMonths(): Promise<BroadcastMonth[]>;
   /** The FIDE player with `id`; null when Lichess does not give one. */
   player(id: number): Promise<FidePlayer | null>;
+  /**
+   * The FIDE players whose name matches `name`, best match first (R-305);
+   * null when Lichess could not be asked. Not cached: a name is typed
+   * rarely and the answer is the player's to pick from.
+   */
+  find(name: string): Promise<FidePlayerHit[] | null>;
 }
 
 export interface BroadcastSourcesDeps {
@@ -76,6 +84,14 @@ export function createBroadcastSources({
       return list.value;
     },
     refreshMonths: read,
+    async find(name) {
+      const found = await lichessFidePlayerSearch(
+        fetch,
+        name,
+        AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      );
+      return found.ok ? found.value : null;
+    },
     async player(id) {
       const cached = players.get(id);
       if (cached !== undefined && fresh(cached, PLAYER_CACHE_MS)) {

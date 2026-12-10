@@ -24,7 +24,7 @@ import type {
 import {
   FIDE_SEARCH_RATE_LIMIT,
   broadcastWindow,
-  fideId,
+  fideSearchInput,
   fideSearchRateKey,
   nextBroadcastMonthAction,
   searchMonths,
@@ -32,8 +32,9 @@ import {
   type BroadcastMonthAction,
   type FideId,
   type FideIdRefusal,
+  type FideNameRefusal,
 } from '@mychess/domain';
-import type { FidePlayer } from '@mychess/integrations';
+import type { FidePlayer, FidePlayerHit } from '@mychess/integrations';
 import type { BroadcastRunner } from './broadcast-runner';
 import type { BroadcastSources } from './broadcast-sources';
 import type { CountRequest } from './count-request';
@@ -44,6 +45,7 @@ const SEARCH_UNAVAILABLE = 'fide.searchUnavailable';
 
 type FideSearchRefusalKey =
   | FideIdRefusal['reason']
+  | FideNameRefusal['reason']
   | typeof FIDE_SEARCH_RATE_LIMIT.reason
   | typeof SEARCH_UNAVAILABLE;
 
@@ -78,7 +80,16 @@ export type FideSearchState =
       readonly refusal: FideSearchRefusalKey;
       readonly limit?: number;
     }
-  | { readonly kind: 'started'; readonly search: StartedSearch };
+  | { readonly kind: 'started'; readonly search: StartedSearch }
+  /**
+   * A name was typed (R-305): the FIDE players it matches, best first, for
+   * the player to pick one; picking sends that player's FIDE ID.
+   */
+  | {
+      readonly kind: 'candidates';
+      readonly name: string;
+      readonly players: readonly FidePlayerHit[];
+    };
 
 /**
  * A poll's answer: the search's progress; expired, so the page stops; or
@@ -124,14 +135,15 @@ export interface FideSearchDeps {
   /** Where the months the search needs are handed, unawaited. */
   readonly runner: Pick<BroadcastRunner, 'need'>;
   /** The cached month list and players; a search never refreshes them. */
-  readonly sources: Pick<BroadcastSources, 'months' | 'player'>;
+  readonly sources: Pick<BroadcastSources, 'months' | 'player' | 'find'>;
   /** Signs the search tokens (fide-search-token.ts). */
   readonly secret: string;
 }
 
 export interface FideSearch {
   /**
-   * Starts a search of `accountId` for the ID typed as `raw`, at `now`. A
+   * Starts a search of `accountId` for the ID typed as `raw`, at `now`; a
+   * name typed instead gives the matching players to pick from (R-305). A
    * failure on the way (the database, say) answers as unavailable.
    */
   readonly start: (
@@ -154,10 +166,12 @@ export interface FideSearch {
 export function createFideSearch(deps: FideSearchDeps): FideSearch {
   return {
     async start(accountId, raw, now) {
-      const id = fideId(typeof raw === 'string' ? raw : '');
-      if (!id.ok) return { kind: 'refused', refusal: id.refusal.reason };
+      const input = fideSearchInput(typeof raw === 'string' ? raw : '');
+      if (!input.ok) return { kind: 'refused', refusal: input.refusal.reason };
       try {
-        return await startParsed(deps, accountId, id.value, now);
+        return input.value.kind === 'id'
+          ? await startParsed(deps, accountId, input.value.id, now)
+          : await findParsed(deps, accountId, input.value.name, now);
       } catch {
         console.error(SEARCH_FAILED);
         return { kind: 'refused', refusal: SEARCH_UNAVAILABLE };
@@ -178,6 +192,30 @@ export function createFideSearch(deps: FideSearchDeps): FideSearch {
       }
     },
   };
+}
+
+/**
+ * The players a typed name matches (R-305), counted against the same rate
+ * limit as a search, first. No match is an empty list, not a refusal.
+ */
+async function findParsed(
+  deps: FideSearchDeps,
+  accountId: string,
+  name: string,
+  now: Date,
+): Promise<FideSearchState> {
+  const limited = await deps.store.count(
+    fideSearchRateKey(accountId),
+    FIDE_SEARCH_RATE_LIMIT,
+    now,
+  );
+  if (!limited.ok) {
+    const { reason, limit } = limited.refusal;
+    return { kind: 'refused', refusal: reason, limit };
+  }
+  const players = await deps.sources.find(name);
+  if (players === null) return { kind: 'refused', refusal: SEARCH_UNAVAILABLE };
+  return { kind: 'candidates', name, players };
 }
 
 /** Starts the search for the parsed `id`, counted first. */

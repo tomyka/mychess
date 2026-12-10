@@ -65,6 +65,7 @@ const server = {
   need: vi.fn<(months: readonly string[]) => void>(),
   months: vi.fn<BroadcastSources['months']>(),
   player: vi.fn<BroadcastSources['player']>(),
+  find: vi.fn<BroadcastSources['find']>(),
 };
 
 const counter = fakeCounter();
@@ -77,7 +78,11 @@ const search = createFideSearch({
     games: server.games,
   },
   runner: { need: server.need },
-  sources: { months: server.months, player: server.player },
+  sources: {
+    months: server.months,
+    player: server.player,
+    find: server.find,
+  },
   secret: SECRET,
 });
 const startFideSearch = search.start;
@@ -128,6 +133,7 @@ beforeEach(() => {
   server.need.mockReset();
   server.months.mockReset().mockResolvedValue(LISTED);
   server.player.mockReset().mockResolvedValue(PLAYER);
+  server.find.mockReset().mockResolvedValue([]);
   for (const spy of Object.values(logs)) spy.mockClear();
 });
 
@@ -138,10 +144,63 @@ async function started(raw = String(ID)) {
   return state.search;
 }
 
+describe('searching by name (R-305)', () => {
+  const HITS = [
+    {
+      id: 12801801,
+      name: 'Jankauskas, Gracijus',
+      federation: 'LTU',
+      title: null,
+      standardRating: 1800,
+    },
+  ];
+
+  it('gives the players the name matches, to pick from, counting the request', async () => {
+    server.find.mockResolvedValue(HITS);
+    expect(
+      await startFideSearch('rokas', form('  Jankauskas  Gracijus '), NOW),
+    ).toEqual({
+      kind: 'candidates',
+      name: 'Jankauskas Gracijus',
+      players: HITS,
+    });
+    expect(server.find).toHaveBeenCalledExactlyOnceWith('Jankauskas Gracijus');
+    expect(counter.calls).toHaveBeenCalledOnce();
+    expect(server.months).not.toHaveBeenCalled();
+    expect(server.statuses).not.toHaveBeenCalled();
+  });
+
+  it('gives an empty list when no player matches', async () => {
+    expect(await startFideSearch('rokas', form('Nobody Atall'), NOW)).toEqual({
+      kind: 'candidates',
+      name: 'Nobody Atall',
+      players: [],
+    });
+  });
+
+  it('refuses a name past the rate limit without asking Lichess', async () => {
+    counter.calls.mockResolvedValue('limited');
+    const state = await startFideSearch('rokas', form('Jonas Jonaitis'), NOW);
+    expect(state.kind).toBe('refused');
+    expect(server.find).not.toHaveBeenCalled();
+  });
+
+  it('answers as unavailable when Lichess cannot be asked', async () => {
+    server.find.mockResolvedValue(null);
+    expect(await startFideSearch('rokas', form('Jonas Jonaitis'), NOW)).toEqual(
+      {
+        kind: 'refused',
+        refusal: 'fide.searchUnavailable',
+      },
+    );
+  });
+});
+
 describe('starting a FIDE ID search', () => {
   it.each([
     ['', 'fide.idBlank'],
-    ['12a', 'fide.idInvalid'],
+    ['--', 'fide.nameInvalid'],
+    ['a', 'fide.nameTooShort'],
     ['0123', 'fide.idInvalid'],
     ['1234567890', 'fide.idTooLong'],
   ])(

@@ -104,11 +104,12 @@ afterEach(() => {
 });
 
 describe('the FIDE ID search form', () => {
-  it('asks for a FIDE ID with a numeric keyboard and sends it', async () => {
+  it('asks for a FIDE ID or a name, on a text keyboard, and sends it', async () => {
     renderPage();
     // Posted even before hydration: a native GET would put the ID in the URL.
     expect(field().form?.method).toBe('post');
-    expect(field().inputMode).toBe('numeric');
+    // Not numeric: a name is typed here too (R-305).
+    expect(field().inputMode).toBe('search');
     expect(field().name).toBe('fideId');
     expect(screen.getByText(en.idHint)).toBeDefined();
     await search('13400002');
@@ -795,5 +796,77 @@ describe('while months are being prepared', () => {
     await search('13400003');
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
     expect(server.poll.mock.calls).toEqual([['new']]);
+  });
+});
+
+describe('the FIDE search by name (R-305)', () => {
+  const PLAYERS = [
+    {
+      id: 12801801,
+      name: 'Jankauskas, Gracijus',
+      federation: 'LTU',
+      title: 'FM',
+      standardRating: 2100,
+    },
+    {
+      id: 12812315,
+      name: 'Jankauskas, Andrius',
+      federation: 'LTU',
+      title: null,
+      standardRating: null,
+    },
+  ];
+  const candidates = (players: typeof PLAYERS = PLAYERS): FideSearchState => ({
+    kind: 'candidates',
+    name: 'Jankauskas',
+    players,
+  });
+
+  it('lists the players the name matches, with what tells them apart', async () => {
+    server.start.mockResolvedValue(candidates());
+    renderPage();
+    await search('Jankauskas');
+    expect(server.start.mock.lastCall?.[1].get('fideId')).toBe('Jankauskas');
+    expect(
+      screen.getByRole('heading', { name: 'FIDE players matching Jankauskas' }),
+    ).toBeDefined();
+    expect(screen.getByText('FM Jankauskas, Gracijus')).toBeDefined();
+    expect(
+      screen.getByText('FIDE ID 12801801 · LTU · standard rating 2100'),
+    ).toBeDefined();
+    expect(screen.getByText('FIDE ID 12812315 · LTU · unrated')).toBeDefined();
+  });
+
+  it('searches the FIDE ID of the player picked', async () => {
+    server.start
+      .mockResolvedValueOnce(candidates())
+      .mockResolvedValueOnce(started());
+    renderPage();
+    await search('Jankauskas');
+    const [first] = screen.getAllByRole('button', { name: en.pick });
+    if (first === undefined) throw new Error('no candidate');
+    fireEvent.click(first);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(server.start.mock.lastCall?.[1].get('fideId')).toBe('12801801');
+    expect(
+      screen.queryByRole('heading', { name: /FIDE players matching/ }),
+    ).toBeNull();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Jonaitis, Rokas' }),
+    ).toBeDefined();
+  });
+
+  it('says what to do when no player matches', async () => {
+    server.start.mockResolvedValue(candidates([]));
+    renderPage();
+    await search('Jankauskas');
+    expect(
+      screen.getByText(
+        'No FIDE player matches Jankauskas. Check the spelling, or use the FIDE ID.',
+      ),
+    ).toBeDefined();
+    expect(screen.queryByRole('button', { name: en.pick })).toBeNull();
   });
 });
