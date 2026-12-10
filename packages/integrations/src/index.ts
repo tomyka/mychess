@@ -55,3 +55,7 @@ export {
   lichessFidePlayerSearch,
   type FidePlayerHit,
 } from './lichess-fide-search';
+export {
+  lichessUserRating,
+  type LichessUserRatingRefusal,
+} from './lichess-user-rating';

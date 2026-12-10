@@ -77,11 +77,17 @@ const teaser = vi.hoisted(() => ({
 }));
 vi.mock('../../server/invite-teaser', () => ({ teaserOf: teaser.of }));
 
+const pace = vi.hoisted(() => ({ suggested: vi.fn() }));
+
+vi.mock('../../server/pace-suggestion', () => ({
+  suggestedPace: pace.suggested,
+}));
 vi.mock('./actions', () => ({ completeOnboardingAction: vi.fn() }));
 vi.mock('../settings/actions', () => ({ deleteAccountAction: vi.fn() }));
 
 beforeEach(() => {
   teaser.of.mockReset().mockResolvedValue(null);
+  pace.suggested.mockReset().mockResolvedValue(null);
   server.account = { displayName: '', onboardedAt: null };
   server.fresh = true;
 });
@@ -237,5 +243,23 @@ describe('the onboarding page', () => {
     expect(handed.accounts).toStrictEqual([
       { displayName: 'Ruta J', email: 'ruta@example.lt', onboardedAt: null },
     ]);
+  });
+});
+
+describe('OnboardingPage, the suggested pace (R-306)', () => {
+  it('ticks the pace suggested from the Lichess rating', async () => {
+    pace.suggested.mockResolvedValue('intensive');
+    await renderPage();
+    const ticked = screen
+      .getAllByRole<HTMLInputElement>('radio')
+      .filter((r) => r.checked);
+    expect(ticked.map((r) => r.value)).toEqual(['intensive']);
+  });
+
+  it('ticks none when nothing is suggested', async () => {
+    await renderPage();
+    expect(
+      screen.getAllByRole<HTMLInputElement>('radio').some((r) => r.checked),
+    ).toBe(false);
   });
 });

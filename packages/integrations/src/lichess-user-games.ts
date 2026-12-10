@@ -66,7 +66,7 @@ export interface LichessGamesRequest {
   readonly baseUrl?: string;
 }
 
-const LICHESS_ORIGIN_INVALID = 'the Lichess base URL is invalid';
+export const LICHESS_ORIGIN_INVALID = 'the Lichess base URL is invalid';
 
 /**
  * An origin the games client may be pointed at: an https host with an
@@ -81,7 +81,8 @@ export const lichessOriginSchema = z
     LICHESS_ORIGIN_INVALID,
   );
 
-const DEFAULT_ORIGIN = 'https://lichess.org';
+export const LICHESS_DEFAULT_ORIGIN = 'https://lichess.org';
+const DEFAULT_ORIGIN = LICHESS_DEFAULT_ORIGIN;
 
 /** The most bytes of the stream read. */
 const GAMES_MAX_BYTES = 10 * 1024 * 1024;
@@ -89,7 +90,9 @@ const GAMES_MAX_BYTES = 10 * 1024 * 1024;
 /** The longest line read; a longer one is dropped, never held in memory. */
 const LINE_MAX_CHARS = 256 * 1024;
 
-const USER_ID = /^[a-z0-9][a-z0-9_-]{0,29}$/;
+/** A user id as Lichess issues it: lower case, 1 to 30 characters. */
+export const LICHESS_USER_ID = /^[a-z0-9][a-z0-9_-]{0,29}$/;
+const USER_ID = LICHESS_USER_ID;
 
 /**
  * The id is no Lichess user id. A RangeError, so existing callers keep

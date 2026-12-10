@@ -1,3 +1,4 @@
+import type { PaceId } from '@mychess/chess';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,10 +20,15 @@ const o = MESSAGES.onboarding;
 function renderForm(
   displayName = 'Rūta Jonaitė',
   next: string | null = null,
+  suggestedPace: PaceId | null = null,
 ): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <OnboardingForm displayName={displayName} next={next} />
+      <OnboardingForm
+        displayName={displayName}
+        next={next}
+        suggestedPace={suggestedPace}
+      />
     </NextIntlClientProvider>,
   );
 }
@@ -180,5 +186,36 @@ describe('OnboardingForm, the pace (R-301)', () => {
       expect(server.action).toHaveBeenCalledOnce();
     });
     expect(submitted()['pace']).toBe('intensive');
+  });
+});
+
+describe('OnboardingForm, a suggested pace (R-306)', () => {
+  it('ticks and names the suggested pace, and says where it comes from', () => {
+    renderForm('Rūta Jonaitė', null, 'steady');
+    const ticked = screen
+      .getAllByRole<HTMLInputElement>('radio')
+      .filter((r) => r.checked);
+    expect(ticked.map((r) => r.value)).toEqual(['steady']);
+    expect(
+      screen.getByRole('radio', { name: /Steady \(suggested\)/ }),
+    ).toBeDefined();
+    expect(screen.getByText(o.pace.suggestedHint)).toBeDefined();
+    expect(screen.queryByText(o.pace.hint)).toBeNull();
+  });
+
+  it('sends the suggested pace unless the player picks another', async () => {
+    renderForm('Rūta Jonaitė', null, 'gentle');
+    submit();
+    await waitFor(() => {
+      expect(server.action).toHaveBeenCalledOnce();
+    });
+    expect(submitted()['pace']).toBe('gentle');
+    server.action.mockClear();
+    fireEvent.click(screen.getByRole('radio', { name: /Full/ }));
+    submit();
+    await waitFor(() => {
+      expect(server.action).toHaveBeenCalledOnce();
+    });
+    expect(submitted()['pace']).toBe('full');
   });
 });

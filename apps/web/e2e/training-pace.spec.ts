@@ -11,6 +11,11 @@ import {
   test,
 } from './support/journey';
 import { importRepertoire } from './support/assignments';
+import {
+  fakeLichessReachable,
+  serveRating,
+} from './support/fake-lichess-client';
+import { linkLichess, removeLichessTestAccount } from './support/lichess-db';
 import { seedDue } from './support/training-db';
 import {
   answer,
@@ -62,6 +67,38 @@ test('a pace chosen on the welcome screen is saved as its numbers', async ({
 test('skipping the pace choice keeps Steady', async ({ page, request }) => {
   await newOnboardedAccount(page, request, 'Rokas Petrauskas');
   expect(await savedLimits(page)).toEqual({ budget: '20', every: '10' });
+});
+
+test('a linked Lichess rating suggests a pace, which the player may change', async ({
+  page,
+  request,
+}) => {
+  test.skip(
+    !(await fakeLichessReachable()),
+    'the fake Lichess server is not reachable: the app under test is external and not pointed at it',
+  );
+  const email = freshEmail();
+  // Lichess ids are lower case; one per run, as a link is one per id.
+  const lichessId = `e2e${Math.random().toString(36).slice(2, 10)}`;
+  await signIn(page, request, en, email);
+  await expect(page).toHaveURL(/\/welcome$/);
+  try {
+    await linkLichess(email, lichessId);
+    await serveRating(lichessId, 2100);
+    await page.reload();
+    // 2100 is Intensive (R-306): ticked and named, not yet saved.
+    const intensive = paceRadio(page, en.training.settings.pace.intensive.name);
+    await expect(intensive).toBeChecked();
+    await expect(
+      page.getByText(en.onboarding.pace.suggestedHint),
+    ).toBeVisible();
+    await page.getByRole('textbox').fill('Dovydas Jankauskas');
+    await page.getByRole('button', { name: en.onboarding.submit }).click();
+    await expect(page).toHaveURL(/\/$/);
+    expect(await savedLimits(page)).toEqual({ budget: '40', every: '10' });
+  } finally {
+    await removeLichessTestAccount(email);
+  }
 });
 
 test('Gentle: a break after 5 Reviews, Keep going, then done at 10', async ({

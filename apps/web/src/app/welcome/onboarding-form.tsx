@@ -1,6 +1,6 @@
 'use client';
 
-import { PACE_IDS } from '@mychess/chess';
+import { PACE_IDS, type PaceId } from '@mychess/chess';
 import type { InviteTeaser } from '@mychess/db';
 import { useTranslations } from 'next-intl';
 import { useActionState, useId, type JSX } from 'react';
@@ -21,21 +21,33 @@ export interface OnboardingFormProps {
   readonly next?: string | null;
   /** The coach of the valid invite in `next` (R-235), or null. */
   readonly teaser?: InviteTeaser | null;
+  /**
+   * The pace suggested from the Lichess rating (R-306), or null: marked and
+   * ticked, not applied; the player may choose another or none to change it.
+   */
+  readonly suggestedPace?: PaceId | null;
 }
 
 const INITIAL: OnboardingState = {};
 
 /**
- * How much the player wants to train (R-301): the four paces, none chosen
- * and none required; skipped, the account keeps Steady.
+ * How much the player wants to train (R-301): the four paces, none required
+ * and none ticked unless one is suggested from the player's Lichess rating
+ * (R-306); skipped, the account keeps Steady.
  */
-function PaceChoice(): JSX.Element {
+function PaceChoice({
+  suggested,
+}: {
+  readonly suggested: PaceId | null;
+}): JSX.Element {
   const t = useTranslations('onboarding.pace');
   const names = useTranslations('training.settings.pace');
   return (
     <fieldset className="flex min-w-0 flex-col gap-2">
       <legend className="font-semibold">{t('title')}</legend>
-      <p className="text-sm text-fg-muted">{t('hint')}</p>
+      <p className="text-sm text-fg-muted">
+        {suggested === null ? t('hint') : t('suggestedHint')}
+      </p>
       {PACE_IDS.map((id) => (
         <label
           key={id}
@@ -45,10 +57,14 @@ function PaceChoice(): JSX.Element {
             type="radio"
             name="pace"
             value={id}
+            defaultChecked={id === suggested}
             className="size-5 accent-accent"
           />
           <span className="flex flex-col">
-            <span className="font-semibold">{names(`${id}.name`)}</span>
+            <span className="font-semibold">
+              {names(`${id}.name`)}
+              {id === suggested ? ` (${t('suggestedTag')})` : ''}
+            </span>
             <span className="text-sm text-fg-muted">{names(`${id}.hint`)}</span>
           </span>
         </label>
@@ -66,6 +82,7 @@ export function OnboardingForm({
   displayName,
   next = null,
   teaser = null,
+  suggestedPace = null,
 }: OnboardingFormProps): JSX.Element {
   const t = useTranslations('onboarding');
   const errors = useTranslations();
@@ -98,7 +115,7 @@ export function OnboardingForm({
           invalid={state.refusal !== undefined}
           statusId={statusId}
         />
-        <PaceChoice />
+        <PaceChoice suggested={suggestedPace} />
         {next === null ? null : (
           <input type="hidden" name="next" value={next} />
         )}

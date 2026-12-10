@@ -196,6 +196,7 @@ export {
   isPaceId,
   PACE_IDS,
   PACES,
+  paceForRating,
   paceOf,
   settingsOf,
   repertoireKeys,

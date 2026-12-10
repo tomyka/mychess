@@ -117,6 +117,7 @@ export {
   isPaceId,
   PACE_IDS,
   PACES,
+  paceForRating,
   paceOf,
   settingsOf,
 } from './pace';

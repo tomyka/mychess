@@ -47,3 +47,14 @@ export async function requestsSeen(): Promise<readonly RecordedRequest[]> {
 export async function forgetRequests(): Promise<void> {
   await fetch(`${FAKE_LICHESS_URL}/__requests`, { method: 'DELETE' });
 }
+
+/** Sets the rapid rating the fake serves for Lichess user `id`. */
+export async function serveRating(id: string, rating: number): Promise<void> {
+  const response = await fetch(`${FAKE_LICHESS_URL}/__rating`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ id, rating }),
+  });
+  if (!response.ok)
+    throw new Error(`fake Lichess refused: ${String(response.status)}`);
+}

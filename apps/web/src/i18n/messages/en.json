@@ -51,7 +51,9 @@
     "intro": "Tell us what to call you.",
     "pace": {
       "title": "How much do you want to train?",
-      "hint": "Optional. Leave it empty for Steady; you can change it any time in settings."
+      "hint": "Optional. Leave it empty for Steady; you can change it any time in settings.",
+      "suggestedHint": "Suggested from your Lichess rating; choose another if it does not fit. You can change it any time in settings.",
+      "suggestedTag": "suggested"
     },
     "displayName": "Display name",
     "displayNameHint": "Others will see this name. You can change it later in settings.",

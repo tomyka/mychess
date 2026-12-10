@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PACE_IDS, PACES, paceOf, settingsOf, isPaceId } from './pace';
+import {
+  PACE_IDS,
+  PACES,
+  paceForRating,
+  paceOf,
+  settingsOf,
+  isPaceId,
+} from './pace';
 
 describe('paces (R-301)', () => {
   it('sets the numbers of each pace', () => {
@@ -39,5 +46,24 @@ describe('paces (R-301)', () => {
     expect(isPaceId('gentle')).toBe(true);
     expect(isPaceId('custom')).toBe(false);
     expect(isPaceId('')).toBe(false);
+  });
+});
+
+describe('paceForRating (R-306)', () => {
+  it.each([
+    [0, 'gentle'],
+    [1399, 'gentle'],
+    [1400, 'steady'],
+    [1999, 'steady'],
+    [2000, 'intensive'],
+    [2850, 'intensive'],
+  ] as const)('suggests %i the %s pace', (rating, pace) => {
+    expect(paceForRating(rating)).toBe(pace);
+  });
+
+  it('never suggests Full, which a player picks', () => {
+    for (let rating = 0; rating <= 3000; rating += 50) {
+      expect(paceForRating(rating)).not.toBe('full');
+    }
   });
 });

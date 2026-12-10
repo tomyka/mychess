@@ -8,6 +8,9 @@
 //   GET    /__requests                    the games requests so far, with the
 //                                         query parameters as received
 //   DELETE /__requests                    forgets them
+//   POST   /__rating    {id, rating}      sets the rapid rating `GET
+//                                         /api/user/:id` serves for that id
+//                                         (an id never set is a 404)
 // The specs import only this file's types.
 import {
   createServer,
@@ -59,6 +62,12 @@ const controlSchema = z.object({
 });
 
 const GAMES_PATH = /^\/api\/games\/user\/([^/]+)$/;
+const USER_PATH = /^\/api\/user\/([^/]+)$/;
+
+const ratingSchema = z.object({
+  id: z.string().min(1),
+  rating: z.number().int(),
+});
 
 /** A game as one ndjson line, in the shape the real stream has. */
 function lineOf(game: FakeGame): string {
@@ -120,6 +129,34 @@ function send(response: ServerResponse, status: number, value: unknown): void {
 export function startFakeLichess(port: number): Promise<Server> {
   let control: FakeControl = { games: [], status: null };
   const requests: RecordedRequest[] = [];
+  const ratings = new Map<string, number>();
+
+  const setRating = async (
+    request: IncomingMessage,
+    response: ServerResponse,
+  ): Promise<void> => {
+    const parsed = ratingSchema.safeParse(
+      JSON.parse(await bodyOf(request)) as unknown,
+    );
+    if (!parsed.success) {
+      send(response, 400, { error: 'bad body' });
+      return;
+    }
+    ratings.set(parsed.data.id, parsed.data.rating);
+    send(response, 200, { id: parsed.data.id });
+  };
+
+  const serveUser = (userId: string, response: ServerResponse): void => {
+    const rating = ratings.get(userId);
+    if (rating === undefined) {
+      send(response, 404, { error: 'not found' });
+      return;
+    }
+    send(response, 200, {
+      id: userId,
+      perfs: { rapid: { rating, games: 20, prov: false } },
+    });
+  };
 
   const setControl = async (
     request: IncomingMessage,
@@ -156,11 +193,16 @@ export function startFakeLichess(port: number): Promise<Server> {
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1');
     const match = GAMES_PATH.exec(url.pathname);
+    const user = USER_PATH.exec(url.pathname);
     if (url.pathname === '/__requests') {
       if (request.method === 'DELETE') requests.length = 0;
       send(response, 200, requests);
     } else if (url.pathname === '/__control' && request.method === 'POST') {
       void setControl(request, response);
+    } else if (url.pathname === '/__rating' && request.method === 'POST') {
+      void setRating(request, response);
+    } else if (user !== null && request.method === 'GET') {
+      serveUser(user[1] ?? '', response);
     } else if (match !== null && request.method === 'GET') {
       serveGames(match[1] ?? '', url, response);
     } else {

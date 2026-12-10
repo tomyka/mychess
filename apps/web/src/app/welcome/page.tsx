@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { readOnboardingQuery } from '../../lib/return-path';
 import { ROUTES, type SearchParams } from '../../lib/routes';
 import { teaserOf } from '../../server/invite-teaser';
+import { suggestedPace } from '../../server/pace-suggestion';
 import { hasFreshSession, requireAccount } from '../../server/session';
 import { DeleteAccountControl } from '../delete-account-control';
 import { EntryFrame } from '../entry-frame';
@@ -36,6 +37,7 @@ export default async function OnboardingPage({
         displayName={account.displayName}
         next={next}
         teaser={await teaserOf(next)}
+        suggestedPace={await suggestedPace()}
       />
     </EntryFrame>
   );
