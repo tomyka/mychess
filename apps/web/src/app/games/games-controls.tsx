@@ -1,6 +1,7 @@
 'use client';
 
 import { SIDES } from '@mychess/chess';
+import { GAME_PLAYS } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, type JSX, type ReactNode } from 'react';
@@ -90,7 +91,36 @@ function Choice({
   );
 }
 
-/** The side, result and opening choices, each with All first. */
+/** A choice among `values`, each worded by the filters' messages, with All first. */
+function ListChoice({
+  name,
+  label,
+  value,
+  values,
+  apply,
+}: {
+  readonly name: string;
+  readonly label: string;
+  readonly value: string | null;
+  readonly values: readonly (
+    'white' | 'black' | 'win' | 'draw' | 'loss' | 'online' | 'otb'
+  )[];
+  readonly apply: boolean;
+}): JSX.Element {
+  const t = useTranslations('games.filters');
+  return (
+    <Choice name={name} label={label} value={value ?? ''} apply={apply}>
+      <option value="">{t('all')}</option>
+      {values.map((v) => (
+        <option key={v} value={v}>
+          {t(v)}
+        </option>
+      ))}
+    </Choice>
+  );
+}
+
+/** The side, result, played (#486) and opening choices, each with All first. */
 function FilterChoices({
   query,
   families,
@@ -103,32 +133,27 @@ function FilterChoices({
   const t = useTranslations('games.filters');
   return (
     <>
-      <Choice
+      <ListChoice
         name={GAMES_PARAMS.side}
         label={t('side')}
-        value={query.side ?? ''}
+        value={query.side}
+        values={SIDES}
         apply={apply}
-      >
-        <option value="">{t('all')}</option>
-        {SIDES.map((side) => (
-          <option key={side} value={side}>
-            {t(side)}
-          </option>
-        ))}
-      </Choice>
-      <Choice
+      />
+      <ListChoice
         name={GAMES_PARAMS.outcome}
         label={t('result')}
-        value={query.outcome ?? ''}
+        value={query.outcome}
+        values={OUTCOMES}
         apply={apply}
-      >
-        <option value="">{t('all')}</option>
-        {OUTCOMES.map((outcome) => (
-          <option key={outcome} value={outcome}>
-            {t(outcome)}
-          </option>
-        ))}
-      </Choice>
+      />
+      <ListChoice
+        name={GAMES_PARAMS.played}
+        label={t('played')}
+        value={query.played}
+        values={GAME_PLAYS}
+        apply={apply}
+      />
       <Choice
         name={GAMES_PARAMS.opening}
         label={t('opening')}
@@ -209,7 +234,7 @@ function FilterSheet({
 
 /**
  * My games' controls (#484): the search box over the opponent and the
- * opening, then the filters: a Filters sheet on a phone, the three choices
+ * opening, then the filters: a Filters sheet on a phone, the four choices
  * inline from md, each applied as it changes. Every change goes back to the
  * first page and keeps the rest of the query.
  */
@@ -252,7 +277,7 @@ export function GamesControls({
       <QueryForm
         query={query}
         label=""
-        className="hidden gap-3 md:grid md:grid-cols-[auto_auto_minmax(0,14rem)]"
+        className="hidden gap-3 md:grid md:grid-cols-[auto_auto_auto_minmax(0,14rem)]"
       >
         <FilterChoices query={query} families={families} apply />
       </QueryForm>

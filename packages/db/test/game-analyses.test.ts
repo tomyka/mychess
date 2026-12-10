@@ -49,6 +49,7 @@ const game = (n: number): GameToStore => ({
     eco: null,
     opening: null,
     side: 'white',
+    played: 'otb',
   },
   fingerprint: `fp-${String(n)}`,
 });
@@ -59,7 +60,7 @@ async function storedGame(playerId: string, n = 1): Promise<string> {
   const { games } = await listImportedGames(
     db,
     playerId,
-    { side: null, outcome: null, search: null, family: null },
+    { side: null, outcome: null, search: null, family: null, played: null },
     { offset: 0, limit: 10 },
   );
   const found = games.find((g) => g.black === `Opp ${String(n)}`);

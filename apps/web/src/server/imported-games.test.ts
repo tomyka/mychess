@@ -9,6 +9,7 @@ import {
   gameFamilies,
   myGames,
   removeGame,
+  switchGamePlayed,
   type AddGamesOutcome,
   type AddGamesSummary,
 } from './imported-games';
@@ -39,6 +40,7 @@ const db = vi.hoisted(() => ({
     >(),
   get: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   setSide: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
+  setPlayed: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
   remove: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
 }));
 
@@ -51,6 +53,7 @@ vi.mock('@mychess/db', () => ({
   listImportedGames: db.list,
   openingCounts: db.openings,
   setImportedGameSide: db.setSide,
+  setImportedGamePlayed: db.setPlayed,
 }));
 vi.mock('./db', () => ({ getDb: () => DB }));
 
@@ -276,6 +279,7 @@ describe('myGames', () => {
       outcome: 'win',
       q: 'najdorf',
       opening: 'Sicilian Defense',
+      played: 'otb',
       page: 2,
     });
     expect(page.total).toBe(40);
@@ -288,6 +292,7 @@ describe('myGames', () => {
         outcome: 'win',
         search: 'najdorf',
         family: 'Sicilian Defense',
+        played: 'otb',
       },
       { offset: 0, limit: GAMES_PAGE_SIZE * 2 },
     );
@@ -371,6 +376,28 @@ describe('flipGameSide', () => {
     db.get.mockResolvedValue(undefined);
     expect(await flipGameSide(ACCOUNT, ID)).toBe(false);
     expect(db.setSide).not.toHaveBeenCalled();
+  });
+});
+
+describe('switchGamePlayed (#486)', () => {
+  it('switches over the board to online', async () => {
+    db.get.mockResolvedValue({ ...ROW, played: 'otb', pgn: MINE });
+    db.setPlayed.mockResolvedValue(true);
+    expect(await switchGamePlayed(ACCOUNT, ID)).toBe(true);
+    expect(db.setPlayed).toHaveBeenCalledWith(DB, 'rokas', ID, 'online');
+  });
+
+  it('switches online to over the board', async () => {
+    db.get.mockResolvedValue({ ...ROW, played: 'online', pgn: MINE });
+    db.setPlayed.mockResolvedValue(true);
+    await switchGamePlayed(ACCOUNT, ID);
+    expect(db.setPlayed).toHaveBeenCalledWith(DB, 'rokas', ID, 'otb');
+  });
+
+  it('is false without a row and writes nothing', async () => {
+    db.get.mockResolvedValue(undefined);
+    expect(await switchGamePlayed(ACCOUNT, ID)).toBe(false);
+    expect(db.setPlayed).not.toHaveBeenCalled();
   });
 });
 

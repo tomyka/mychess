@@ -97,6 +97,8 @@ describe('decideLichessBatch stored game', () => {
       result: '1-0',
       playedOn: '2024-03-15',
       side: 'white',
+      // A synced game was played online (#486).
+      played: 'online',
     });
     expect(ready?.players).toEqual({ white: 'Rokas', black: 'Ana' });
   });

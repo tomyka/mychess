@@ -70,7 +70,7 @@ describe('GamesControls search (#484)', () => {
 });
 
 describe('GamesControls inline filters (#484)', () => {
-  it('offers All, then the sides, the results and the families with their counts', () => {
+  it('offers All, then the sides, the results, where played and the families with their counts', () => {
     show();
     const options = (name: string): (string | null)[] =>
       Array.from(
@@ -79,6 +79,7 @@ describe('GamesControls inline filters (#484)', () => {
       );
     expect(options(f.side)).toEqual([f.all, f.white, f.black]);
     expect(options(f.result)).toEqual([f.all, f.win, f.draw, f.loss]);
+    expect(options(f.played)).toEqual([f.all, f.online, f.otb]);
     expect(options(f.opening)).toEqual([
       f.allOpenings,
       'Italian Game (2)',
@@ -91,6 +92,7 @@ describe('GamesControls inline filters (#484)', () => {
       ...ALL_GAMES,
       side: 'white',
       outcome: 'loss',
+      played: 'online',
       opening: 'Italian Game',
     });
     const value = (name: string): string => {
@@ -98,11 +100,12 @@ describe('GamesControls inline filters (#484)', () => {
       if (!(select instanceof HTMLSelectElement)) throw new Error('no select');
       return select.value;
     };
-    expect([value(f.side), value(f.result), value(f.opening)]).toEqual([
-      'white',
-      'loss',
-      'Italian Game',
-    ]);
+    expect([
+      value(f.side),
+      value(f.result),
+      value(f.played),
+      value(f.opening),
+    ]).toEqual(['white', 'loss', 'online', 'Italian Game']);
   });
 
   it('applies a change at once, keeping the search', () => {
@@ -113,6 +116,14 @@ describe('GamesControls inline filters (#484)', () => {
     expect(router.push).toHaveBeenCalledWith(
       '/games?q=B90&opening=Sicilian+Defense',
     );
+  });
+
+  it('filters by where the game was played (#486)', () => {
+    show({ ...ALL_GAMES, side: 'black' });
+    fireEvent.change(inline().getByRole('combobox', { name: f.played }), {
+      target: { value: 'otb' },
+    });
+    expect(router.push).toHaveBeenCalledWith('/games?side=black&played=otb');
   });
 });
 

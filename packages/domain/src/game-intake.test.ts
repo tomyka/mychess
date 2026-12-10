@@ -68,8 +68,23 @@ describe('intakeGames ready game', () => {
         eco: 'C20',
         opening: "King's Pawn Game",
         side: 'white',
+        played: 'otb',
       },
     });
+  });
+
+  it("takes where it was played from the PGN's address (#486)", () => {
+    expect(
+      onlyReady(withHeaders({ Site: 'https://lichess.org/AbCd1234' })).value
+        .played,
+    ).toBe('online');
+    expect(
+      onlyReady(
+        withHeaders({
+          Site: 'https://lichess.org/broadcast/open/round-1/AbCd1234',
+        }),
+      ).value.played,
+    ).toBe('otb');
   });
 
   it('holds what the schema accepts', () => {

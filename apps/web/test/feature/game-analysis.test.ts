@@ -46,6 +46,7 @@ const SCHOLARS_MATE: GameToStore = {
     eco: null,
     opening: null,
     side: 'white',
+    played: 'otb',
   },
   fingerprint: 'scholars-mate',
 };
@@ -74,7 +75,7 @@ async function storedGame(email: string): Promise<string> {
   const { games } = await listImportedGames(
     db,
     playerId,
-    { side: null, outcome: null, search: null, family: null },
+    { side: null, outcome: null, search: null, family: null, played: null },
     { offset: 0, limit: 1 },
   );
   const [game] = games;

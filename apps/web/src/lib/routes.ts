@@ -9,6 +9,7 @@ import {
   type Side,
   type TrainingMode,
 } from '@mychess/chess';
+import { GAME_PLAYS, type GamePlayed } from '@mychess/domain';
 import { z } from 'zod';
 
 /**
@@ -392,7 +393,9 @@ const OUTCOME_PARAM = 'result';
 const PAGE_PARAM = 'page';
 const SEARCH_PARAM = 'q';
 const OPENING_PARAM = 'opening';
+const PLAYED_PARAM = 'played';
 const outcomeParam = z.enum(['win', 'draw', 'loss']).nullable().catch(null);
+const playedParam = z.enum(GAME_PLAYS).nullable().catch(null);
 const pageParam = z.coerce.number().int().min(1).max(200).catch(1);
 
 /** The longest search My games takes, in characters (#484). */
@@ -416,6 +419,8 @@ export interface GamesQuery {
   readonly q: string | null;
   /** An opening family (`openingFamily`). */
   readonly opening: string | null;
+  /** Online or over the board (#486). */
+  readonly played: GamePlayed | null;
   readonly page: number;
 }
 
@@ -425,6 +430,7 @@ export const readGamesQuery = (params: SearchParams): GamesQuery => ({
   outcome: outcomeParam.parse(firstValue.parse(params[OUTCOME_PARAM]) ?? null),
   q: searchParam.parse(firstValue.parse(params[SEARCH_PARAM]) ?? null),
   opening: openingParam.parse(firstValue.parse(params[OPENING_PARAM]) ?? null),
+  played: playedParam.parse(firstValue.parse(params[PLAYED_PARAM]) ?? null),
   page: pageParam.parse(firstValue.parse(params[PAGE_PARAM]) ?? 1),
 });
 
@@ -434,6 +440,7 @@ export const ALL_GAMES: GamesQuery = {
   outcome: null,
   q: null,
   opening: null,
+  played: null,
   page: 1,
 };
 
@@ -444,6 +451,7 @@ export const gamesListPath = (q: GamesQuery): string => {
   if (q.side !== null) query.set(SIDE_PARAM, q.side);
   if (q.outcome !== null) query.set(OUTCOME_PARAM, q.outcome);
   if (q.opening !== null) query.set(OPENING_PARAM, q.opening);
+  if (q.played !== null) query.set(PLAYED_PARAM, q.played);
   if (q.page > 1) query.set(PAGE_PARAM, String(q.page));
   const text = query.toString();
   return text === '' ? ROUTES.games : `${ROUTES.games}?${text}`;
@@ -469,4 +477,5 @@ export const GAMES_PARAMS = {
   side: SIDE_PARAM,
   outcome: OUTCOME_PARAM,
   opening: OPENING_PARAM,
+  played: PLAYED_PARAM,
 } as const;

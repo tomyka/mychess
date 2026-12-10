@@ -8,8 +8,10 @@ import { SIDES, type Side } from '@mychess/chess';
 import {
   cursorMayAdvance,
   GAME_RESULTS,
+  GAME_PLAYS,
   GAME_SOURCES,
   roomLeft,
+  type GamePlayed,
   type GameResult,
   type GameSource,
   type GameToStore,
@@ -34,6 +36,8 @@ export interface StoredGame {
   readonly eco: string | null;
   readonly opening: string | null;
   readonly side: Side;
+  /** Online or over the board (#486). */
+  readonly played: GamePlayed;
   readonly createdAt: Date;
 }
 
@@ -63,6 +67,7 @@ const columns = {
   eco: importedGames.eco,
   opening: importedGames.opening,
   side: importedGames.side,
+  played: importedGames.played,
   createdAt: importedGames.createdAt,
 };
 
@@ -76,6 +81,7 @@ const gameFields = {
   event: z.string(),
   opening: z.string().nullable(),
   side: z.enum(SIDES),
+  played: z.enum(GAME_PLAYS),
   createdAt: z.date(),
 };
 
@@ -296,10 +302,13 @@ export interface ExportedGameRow {
   readonly white: string;
   readonly black: string;
   readonly result: GameResult;
+  /** `YYYY-MM-DD`, or null. */
   readonly playedOn: string | null;
   readonly event: string;
   readonly opening: string | null;
   readonly side: Side;
+  /** Online or over the board (#486). */
+  readonly played: GamePlayed;
   readonly pgn: string;
   readonly createdAt: Date;
   /** Its saved analysis (R-291), or null. */
@@ -337,6 +346,7 @@ export async function exportedGameRows(
         event: importedGames.event,
         opening: importedGames.opening,
         side: importedGames.side,
+        played: importedGames.played,
         pgn: importedGames.pgn,
         createdAt: importedGames.createdAt,
         engine: gameAnalyses.engine,
@@ -360,6 +370,7 @@ export async function exportedGameRows(
     event: row.event,
     opening: row.opening,
     side: row.side,
+    played: row.played,
     pgn: row.pgn,
     createdAt: row.createdAt,
     analysis: exportedAnalysis(row),
@@ -395,6 +406,22 @@ export async function setImportedGameSide(
   const rows = await db
     .update(importedGames)
     .set({ side })
+    .where(and(ownedBy(playerId), eq(importedGames.id, id)))
+    .returning({ id: importedGames.id });
+  return rows.length > 0;
+}
+
+/** Sets where the player's game was played (#486); false when it is not theirs. */
+export async function setImportedGamePlayed(
+  db: Executor,
+  playerId: string,
+  id: string,
+  played: GamePlayed,
+): Promise<boolean> {
+  if (!isUuid(id)) return false;
+  const rows = await db
+    .update(importedGames)
+    .set({ played })
     .where(and(ownedBy(playerId), eq(importedGames.id, id)))
     .returning({ id: importedGames.id });
   return rows.length > 0;

@@ -19,6 +19,7 @@ const game = (over: Partial<GameRow>): GameRow => ({
   eco: 'C50',
   opening: 'Italian Game: Giuoco Piano',
   side: 'white',
+  played: 'otb',
   createdAt: new Date('2026-03-15T10:00:00Z'),
   outcome: 'win',
   ...over,
@@ -26,6 +27,7 @@ const game = (over: Partial<GameRow>): GameRow => ({
 
 const LOST_AS_BLACK = game({
   id: 'g2',
+  played: 'online',
   side: 'black',
   outcome: 'loss',
   playedOn: null,
@@ -65,14 +67,14 @@ describe('GamesList phone rows (#434, #484)', () => {
     ]);
   });
 
-  it('shows the opponent and the date, then the result word, the opening and the side', () => {
+  it('shows the opponent, where it was played and the date, then the result word, the opening and the side', () => {
     show([game({}), LOST_AS_BLACK], 2);
     const [first, second] = phoneRows();
     expect(first?.textContent).toBe(
-      'vs JonasMar 14, 2026WonC50 Giuoco PianoWhite',
+      'vs JonasOTB · Mar 14, 2026WonC50 Giuoco PianoWhite',
     );
     expect(second?.textContent).toBe(
-      `vs Aiste${g.row.unknownDate}LostC50 Giuoco PianoBlack`,
+      `vs AisteOnline · ${g.row.unknownDate}LostC50 Giuoco PianoBlack`,
     );
   });
 
@@ -122,7 +124,7 @@ function stripeOf(row: HTMLElement): string {
 }
 
 describe('GamesList table (#484)', () => {
-  it('heads the columns: result, date, opponent, opening, side, event', () => {
+  it('heads the columns: result, date, played, opponent, opening, side, event', () => {
     show([game({})], 1);
     expect(
       within(screen.getByRole('table'))
@@ -131,6 +133,7 @@ describe('GamesList table (#484)', () => {
     ).toEqual([
       g.table.result,
       g.table.date,
+      g.table.played,
       g.table.opponent,
       g.table.opening,
       g.table.side,
@@ -150,6 +153,7 @@ describe('GamesList table (#484)', () => {
       [
         'Won',
         'Mar 14, 2026',
+        'OTB',
         'Jonas',
         'C50 Giuoco Piano',
         'White',
@@ -158,6 +162,7 @@ describe('GamesList table (#484)', () => {
       [
         'Lost',
         g.row.unknownDate,
+        'Online',
         'Aiste',
         'C50 Giuoco Piano',
         'Black',

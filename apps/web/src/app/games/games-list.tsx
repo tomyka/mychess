@@ -76,12 +76,13 @@ export function GamesList({
   );
 }
 
-/** What a row shows, worded: the opponent, the date and the result. */
+/** What a row shows, worded: the opponent, the date, the result, the side and where it was played. */
 function useRowText(game: GameRow): {
   readonly opponent: string;
   readonly date: string;
   readonly result: string;
   readonly side: string;
+  readonly played: string;
 } {
   const t = useTranslations('games');
   return {
@@ -89,12 +90,13 @@ function useRowText(game: GameRow): {
     date: useGameDate(game.playedOn, t('row.unknownDate')),
     result: t(`outcome.${game.outcome}`),
     side: game.side === 'white' ? t('row.asWhite') : t('row.asBlack'),
+    played: t(`row.${game.played}`),
   };
 }
 
 /**
- * A game on a phone (#484), the whole row its link: the opponent and the
- * date, then the result, the opening and the player's side, with the
+ * A game on a phone (#484), the whole row its link: the opponent, where it
+ * was played (#486) and the date, then the result, the opening and the player's side, with the
  * result's stripe on the start edge.
  */
 function GameItem({ game }: { readonly game: GameRow }): JSX.Element {
@@ -110,7 +112,9 @@ function GameItem({ game }: { readonly game: GameRow }): JSX.Element {
           <span className="min-w-0 font-semibold break-words">
             {t('row.vs', { name: text.opponent })}
           </span>
-          <span className="shrink-0 text-sm text-fg-muted">{text.date}</span>
+          <span className="shrink-0 text-sm text-fg-muted">
+            {`${text.played} · ${text.date}`}
+          </span>
         </span>
         <span className="flex items-center justify-between gap-3 text-sm">
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
@@ -150,6 +154,9 @@ function GameTable({
               {t('date')}
             </th>
             <th scope="col" className={HEAD}>
+              {t('played')}
+            </th>
+            <th scope="col" className={HEAD}>
               {t('opponent')}
             </th>
             <th scope="col" className={HEAD}>
@@ -182,6 +189,7 @@ function GameTableRow({ game }: { readonly game: GameRow }): JSX.Element {
         <span className={RESULT_WORD[game.outcome]}>{text.result}</span>
       </td>
       <td className={`${CELL} text-sm whitespace-nowrap`}>{text.date}</td>
+      <td className={`${CELL} text-sm whitespace-nowrap`}>{text.played}</td>
       <td className={`${CELL} font-semibold`}>
         <Link
           href={gamePath(game.id)}

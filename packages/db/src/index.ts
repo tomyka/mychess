@@ -148,6 +148,7 @@ export {
   deleteImportedGame,
   getImportedGame,
   listImportedGames,
+  setImportedGamePlayed,
   setImportedGameSide,
   type AddedGames,
   type StoredGame,

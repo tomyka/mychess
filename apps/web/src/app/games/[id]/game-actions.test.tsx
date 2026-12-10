@@ -8,12 +8,14 @@ const ID = '0b6c8f2e-8f3a-4f0e-9a52-6c1f3d2b7a10';
 
 const mocks = vi.hoisted(() => ({
   flip: vi.fn<(id: string) => Promise<void>>(),
+  played: vi.fn<(id: string) => Promise<void>>(),
   remove: vi.fn<(id: string) => Promise<void>>(),
   refresh: vi.fn<() => void>(),
 }));
 
 vi.mock('./actions', () => ({
   flipGameSideAction: mocks.flip,
+  switchGamePlayedAction: mocks.played,
   deleteGameAction: mocks.remove,
 }));
 vi.mock('next/navigation', () => ({
@@ -24,14 +26,15 @@ const g = MESSAGES.games.game;
 
 beforeEach(() => {
   mocks.flip.mockReset().mockResolvedValue(undefined);
+  mocks.played.mockReset().mockResolvedValue(undefined);
   mocks.remove.mockReset().mockResolvedValue(undefined);
   mocks.refresh.mockReset();
 });
 
-function open(side: 'white' | 'black'): void {
+function open(side: 'white' | 'black', played: 'online' | 'otb' = 'otb'): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <GameActions id={ID} side={side} />
+      <GameActions id={ID} side={side} played={played} />
     </NextIntlClientProvider>,
   );
 }
@@ -102,5 +105,33 @@ describe('GameActions (#434)', () => {
     await waitFor(() => {
       expect(mocks.refresh).toHaveBeenCalledOnce();
     });
+  });
+});
+
+describe('GameActions played (#486)', () => {
+  it('says a game was over the board and offers online', () => {
+    open('white', 'otb');
+    expect(screen.getByText('Played over the board')).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: 'Mark as online' }),
+    ).toBeDefined();
+  });
+
+  it('says a game was online and offers over the board', () => {
+    open('white', 'online');
+    expect(screen.getByText('Played online')).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: 'Mark as over the board' }),
+    ).toBeDefined();
+  });
+
+  it('switches where it was played, then refreshes the page', async () => {
+    open('white', 'otb');
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as online' }));
+    await waitFor(() => {
+      expect(mocks.refresh).toHaveBeenCalledOnce();
+    });
+    expect(mocks.played).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(mocks.flip).not.toHaveBeenCalled();
   });
 });

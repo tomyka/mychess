@@ -12,6 +12,7 @@ import {
   flipGameSide,
   myGame,
   removeGame,
+  switchGamePlayed,
 } from '../../../server/imported-games';
 import { requireOnboarded } from '../../../server/session';
 import { ENGINE_ID } from '../../engine/stockfish-engine';
@@ -30,6 +31,12 @@ function parsedId(id: string): string {
 export async function flipGameSideAction(id: string): Promise<void> {
   const account = await requireOnboarded();
   if (!(await flipGameSide(account, parsedId(id)))) notFound();
+}
+
+/** Switches where one of the player's games was played (#486). */
+export async function switchGamePlayedAction(id: string): Promise<void> {
+  const account = await requireOnboarded();
+  if (!(await switchGamePlayed(account, parsedId(id)))) notFound();
 }
 
 /** Deletes one of the player's games, then goes back to My games. */

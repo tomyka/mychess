@@ -225,6 +225,7 @@ describe('readGamesQuery', () => {
       outcome: null,
       q: null,
       opening: null,
+      played: null,
       page: 1,
     });
   });
@@ -236,6 +237,7 @@ describe('readGamesQuery', () => {
         result: 'loss',
         q: ' najdorf ',
         opening: 'Sicilian Defense',
+        played: 'online',
         page: '3',
       }),
     ).toEqual({
@@ -243,6 +245,7 @@ describe('readGamesQuery', () => {
       outcome: 'loss',
       q: 'najdorf',
       opening: 'Sicilian Defense',
+      played: 'online',
       page: 3,
     });
   });
@@ -254,6 +257,7 @@ describe('readGamesQuery', () => {
         result: ['draw', 'win'],
         q: ['a', 'b'],
         opening: ['Italian Game', 'x'],
+        played: ['otb', 'online'],
         page: ['2', '5'],
       }),
     ).toEqual({
@@ -261,6 +265,7 @@ describe('readGamesQuery', () => {
       outcome: 'draw',
       q: 'a',
       opening: 'Italian Game',
+      played: 'otb',
       page: 2,
     });
   });
@@ -282,6 +287,7 @@ describe('readGamesQuery', () => {
     [{ q: '   ' }],
     [{ opening: ' ' }],
     [{ opening: 'x'.repeat(201) }],
+    [{ played: 'broadcast' }],
   ])('falls back on a bad value (%j)', (params) => {
     expect(readGamesQuery(params)).toEqual(ALL_GAMES);
   });
@@ -300,6 +306,9 @@ describe('gamesListPath', () => {
       '/games?result=draw',
     );
     expect(gamesListPath({ ...ALL_GAMES, page: 4 })).toBe('/games?page=4');
+    expect(gamesListPath({ ...ALL_GAMES, played: 'otb' })).toBe(
+      '/games?played=otb',
+    );
     expect(gamesListPath({ ...ALL_GAMES, q: 'B90' })).toBe('/games?q=B90');
     expect(gamesListPath({ ...ALL_GAMES, opening: 'Italian Game' })).toBe(
       '/games?opening=Italian+Game',
@@ -315,6 +324,7 @@ describe('gamesListPath', () => {
       side: 'side',
       outcome: 'result',
       opening: 'opening',
+      played: 'played',
     });
   });
 
@@ -324,6 +334,7 @@ describe('gamesListPath', () => {
       outcome: 'loss',
       q: '100% & more',
       opening: 'Sicilian Defense',
+      played: 'online',
       page: 7,
     } as const;
     const params = new URL(gamesListPath(q), 'http://localhost').searchParams;

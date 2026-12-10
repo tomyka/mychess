@@ -10,6 +10,7 @@ function useActiveLabels(query: GamesQuery): string[] {
     query.q === null ? null : t('searched', { q: query.q }),
     query.side === null ? null : t(query.side),
     query.outcome === null ? null : t(query.outcome),
+    query.played === null ? null : t(query.played),
     query.opening,
   ].filter((label) => label !== null);
 }

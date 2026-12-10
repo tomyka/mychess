@@ -232,15 +232,18 @@ export {
   GAME_ISSUE,
   cursorMayAdvance,
   GAME_PGN_MAX_BYTES,
+  GAME_PLAYS,
   GAME_SOURCES,
   GAME_TEXT_MAX,
   GAMES_PER_PLAYER_MAX,
   importedGameSchema,
   ownGameNames,
   roomLeft,
+  type GamePlayed,
   type GameSource,
   type ImportedGameValue,
 } from './imported-game';
+export { otherPlayed, playedOf } from './game-played';
 export {
   intakeGames,
   notStoredGames,

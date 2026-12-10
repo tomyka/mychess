@@ -2,7 +2,6 @@ import {
   accountSchema,
   inviteState,
   type Entitlement,
-  type GameResult,
   type GameSource,
   type InviteKind,
   type InviteState,
@@ -14,7 +13,7 @@ import { accountColumns } from './accounts';
 import { iso, notedMove } from './export-values';
 import { forkCoachNotesOf } from './assignments/fork';
 import { gameSyncRows } from './game-sync';
-import { exportedGameRows } from './imported-games';
+import { exportedGameRows, type ExportedGameRow } from './imported-games';
 import { openForkOffers } from './assignments/offers';
 import { playerAssignments } from './assignments/player-list';
 import type { Executor } from './client';
@@ -144,17 +143,7 @@ export interface AccountExport {
   }[];
   readonly training: TrainingExport;
   /** The account's own games (#434), oldest first; never an id or a hash. */
-  readonly games: readonly {
-    readonly source: GameSource;
-    readonly white: string;
-    readonly black: string;
-    readonly result: GameResult;
-    /** `YYYY-MM-DD`, or null. */
-    readonly playedOn: string | null;
-    readonly event: string;
-    readonly opening: string | null;
-    readonly side: Side;
-    readonly pgn: string;
+  readonly games: readonly (Omit<ExportedGameRow, 'createdAt' | 'analysis'> & {
     readonly addedAt: string;
     /**
      * Its saved analysis (R-291): the engine, its budget and parts, and one
@@ -168,7 +157,7 @@ export interface AccountExport {
       readonly analysedAt: string;
       readonly evaluations: unknown;
     } | null;
-  }[];
+  })[];
   /**
    * Where the account's game imports stopped (#435), by source, and when
    * the last sync ran (#484); no ids.

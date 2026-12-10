@@ -45,7 +45,7 @@ describe('submittedPath (#484)', () => {
 });
 
 describe('activeFilters', () => {
-  it('counts the side, the result and the opening, not the search', () => {
+  it('counts the side, the result, where played and the opening, not the search', () => {
     expect(activeFilters(ALL_GAMES)).toBe(0);
     expect(activeFilters({ ...ALL_GAMES, q: 'x' })).toBe(0);
     expect(
@@ -53,9 +53,10 @@ describe('activeFilters', () => {
         ...ALL_GAMES,
         side: 'white',
         outcome: 'draw',
+        played: 'online',
         opening: 'Italian Game',
       }),
-    ).toBe(3);
+    ).toBe(4);
   });
 });
 

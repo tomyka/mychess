@@ -25,6 +25,7 @@ import {
   getImportedGame,
   listImportedGames,
   openingCounts,
+  setImportedGamePlayed,
   setImportedGameSide,
   type AddedGames,
   type StoredGame,
@@ -34,10 +35,12 @@ import {
   gamesAddRateKey,
   intakeGames,
   notStoredGames,
+  otherPlayed,
   outcomeFor,
   roomLeft,
   type Account,
   type GameNotStored,
+  type GamePlayed,
   type GameToStore,
   type PlayerOutcome,
 } from '@mychess/domain';
@@ -198,6 +201,8 @@ export interface GamesQuery {
   readonly q: string | null;
   /** An opening family, as `openingFamily` reads it (#484). */
   readonly opening: string | null;
+  /** Online or over the board (#486). */
+  readonly played: GamePlayed | null;
   /** How many pages are shown; "Show more" asks for the next one. */
   readonly page: number;
 }
@@ -224,6 +229,7 @@ export async function myGames(
       outcome: query.outcome,
       search: query.q,
       family: query.opening,
+      played: query.played,
     },
     { offset: 0, limit: GAMES_PAGE_SIZE * query.page },
   );
@@ -279,6 +285,24 @@ export async function flipGameSide(
   const row = await getImportedGame(getDb(), account.id, id);
   if (row === undefined) return false;
   return setImportedGameSide(getDb(), account.id, id, otherSide(row.side));
+}
+
+/**
+ * Switches where the account's game was played (#486): online to over the
+ * board or back. Read then write, as `flipGameSide`.
+ */
+export async function switchGamePlayed(
+  account: Account,
+  id: string,
+): Promise<boolean> {
+  const row = await getImportedGame(getDb(), account.id, id);
+  if (row === undefined) return false;
+  return setImportedGamePlayed(
+    getDb(),
+    account.id,
+    id,
+    otherPlayed(row.played),
+  );
 }
 
 export const removeGame = (account: Account, id: string): Promise<boolean> =>

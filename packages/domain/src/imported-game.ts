@@ -13,6 +13,10 @@ import { calendarDate, GAME_RESULTS, singleLineText } from './game-fields';
 export const GAME_SOURCES = ['pgn', 'lichess', 'chesscom'] as const;
 export type GameSource = (typeof GAME_SOURCES)[number];
 
+/** Where a game was played: online or over the board (#486, `playedOf`). */
+export const GAME_PLAYS = ['online', 'otb'] as const;
+export type GamePlayed = (typeof GAME_PLAYS)[number];
+
 /** Most games a player keeps (owner delegated to the lead, 2026-12-01). */
 export const GAMES_PER_PLAYER_MAX = 5_000;
 
@@ -45,6 +49,7 @@ export const importedGameSchema = z.object({
   eco: text.nullable(),
   opening: text.nullable(),
   side: z.enum(SIDES),
+  played: z.enum(GAME_PLAYS),
 });
 
 export type ImportedGameValue = z.infer<typeof importedGameSchema>;

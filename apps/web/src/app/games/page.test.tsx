@@ -85,6 +85,7 @@ describe('the My games page (#434, #484)', () => {
       result: 'draw',
       q: 'Jonas',
       opening: 'Italian Game',
+      played: 'online',
       page: '2',
     });
     expect(server.account).toHaveBeenCalledOnce();
@@ -93,6 +94,7 @@ describe('the My games page (#434, #484)', () => {
       outcome: 'draw',
       q: 'Jonas',
       opening: 'Italian Game',
+      played: 'online',
       page: 2,
     });
     expect(server.families).toHaveBeenCalledWith(ACCOUNT);

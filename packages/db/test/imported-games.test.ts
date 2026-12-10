@@ -43,6 +43,7 @@ const game = (
     eco: null,
     opening: null,
     side: 'white',
+    played: 'otb',
     ...over,
   },
   fingerprint: `fp-${String(n)}`,
@@ -66,7 +67,13 @@ async function seed(playerId: string, count: number): Promise<void> {
   );
 }
 
-const ALL = { side: null, outcome: null, search: null, family: null } as const;
+const ALL = {
+  side: null,
+  outcome: null,
+  search: null,
+  family: null,
+  played: null,
+} as const;
 const OUTCOMES: readonly PlayerOutcome[] = ['win', 'draw', 'loss', 'unknown'];
 
 beforeEach(async () => {

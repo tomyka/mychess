@@ -13,6 +13,8 @@ export interface FixtureGame {
   readonly black: string;
   readonly result: '1-0' | '0-1' | '1/2-1/2';
   readonly moves: string;
+  /** Its Site tag; Lithuania when not given. */
+  readonly site?: string;
 }
 
 /** Rokas as White, a win, in March 2024. */
@@ -37,9 +39,13 @@ export const AS_BLACK: FixtureGame = {
     '1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5 10. Bxe7 Qxe7 11. O-O Nxc3 12. Rxc3 e5 1/2-1/2',
 };
 
-/** Neither player is Rokas, August 2024: Auto cannot tell his side. */
+/**
+ * Neither player is Rokas, August 2024: Auto cannot tell his side. Its Site
+ * is one Lichess game, so it was played online (#486).
+ */
 export const STRANGERS: FixtureGame = {
   event: 'Klaipeda masters',
+  site: 'https://lichess.org/AbCd1234',
   date: '2024.08.10',
   white: 'Marius Stankus',
   black: 'Ona Butkute',
@@ -62,7 +68,7 @@ export const SCHOLARS_MATE: FixtureGame = {
 export function pgnOf(game: FixtureGame): string {
   const tags = [
     ['Event', game.event],
-    ['Site', 'Lithuania'],
+    ['Site', game.site ?? 'Lithuania'],
     ['Date', game.date],
     ['Round', '1'],
     ['White', game.white],

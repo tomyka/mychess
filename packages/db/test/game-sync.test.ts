@@ -45,6 +45,7 @@ const game = (
     eco: null,
     opening: null,
     side: 'white',
+    played: 'online',
     ...over,
   },
   fingerprint: `fp-${String(n)}`,

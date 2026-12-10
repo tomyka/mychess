@@ -43,7 +43,7 @@ export default async function GamePage({
         saved={saved}
       />
       <LichessLink game={game} />
-      <GameActions id={game.id} side={game.side} />
+      <GameActions id={game.id} side={game.side} played={game.played} />
     </main>
   );
 }

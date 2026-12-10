@@ -3,6 +3,7 @@ import {
   deleteGameAction,
   flipGameSideAction,
   saveGameAnalysisAction,
+  switchGamePlayedAction,
 } from './actions';
 
 const ACCOUNT = { id: 'rokas', displayName: 'Rokas' };
@@ -13,6 +14,7 @@ const EVALUATIONS = [{ score: { kind: 'cp', cp: 0 }, best: [] }];
 const server = vi.hoisted(() => ({
   account: vi.fn<() => Promise<unknown>>(),
   flip: vi.fn<(account: unknown, id: string) => Promise<boolean>>(),
+  played: vi.fn<(account: unknown, id: string) => Promise<boolean>>(),
   remove: vi.fn<(account: unknown, id: string) => Promise<boolean>>(),
   myGame: vi.fn<(account: unknown, id: string) => Promise<unknown>>(),
   count: vi.fn<(account: unknown, now: Date) => Promise<unknown>>(),
@@ -29,6 +31,7 @@ vi.mock('../../../server/imported-games', () => ({
   flipGameSide: server.flip,
   myGame: server.myGame,
   removeGame: server.remove,
+  switchGamePlayed: server.played,
 }));
 vi.mock('../../../server/game-analysis', () => ({
   countAnalysisSave: server.count,
@@ -42,6 +45,7 @@ vi.mock('next/navigation', () => ({
 beforeEach(() => {
   server.account.mockReset().mockResolvedValue(ACCOUNT);
   server.flip.mockReset().mockResolvedValue(true);
+  server.played.mockReset().mockResolvedValue(true);
   server.remove.mockReset().mockResolvedValue(true);
   server.myGame.mockReset().mockResolvedValue(GAME);
   server.count.mockReset().mockResolvedValue({ ok: true, value: undefined });
@@ -51,6 +55,32 @@ beforeEach(() => {
   server.redirect.mockReset();
   server.notFound.mockReset().mockImplementation(() => {
     throw new Error('NEXT_NOT_FOUND');
+  });
+});
+
+describe('switchGamePlayedAction (#486)', () => {
+  it('switches the game for the session account', async () => {
+    await switchGamePlayedAction(ID);
+    expect(server.played).toHaveBeenCalledExactlyOnceWith(ACCOUNT, ID);
+    expect(server.notFound).not.toHaveBeenCalled();
+  });
+
+  it('is a 404 when the game is not the player', async () => {
+    server.played.mockResolvedValue(false);
+    await expect(switchGamePlayedAction(ID)).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('is a 404 for an id that is not a uuid, without asking the use case', async () => {
+    await expect(switchGamePlayedAction('nope')).rejects.toThrow(
+      'NEXT_NOT_FOUND',
+    );
+    expect(server.played).not.toHaveBeenCalled();
+  });
+
+  it('does nothing for a signed-out request', async () => {
+    server.account.mockRejectedValue(new Error('redirect to sign-in'));
+    await expect(switchGamePlayedAction(ID)).rejects.toThrow('redirect');
+    expect(server.played).not.toHaveBeenCalled();
   });
 });
 

@@ -2,7 +2,12 @@
 // to the player in this slice; the coach's view (R-39, R-48) comes with the
 // Deviation slice.
 import { SIDES } from '@mychess/chess';
-import { GAME_RESULTS, GAME_SOURCES, GAME_TEXT_MAX } from '@mychess/domain';
+import {
+  GAME_PLAYS,
+  GAME_RESULTS,
+  GAME_SOURCES,
+  GAME_TEXT_MAX,
+} from '@mychess/domain';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -37,6 +42,8 @@ export const importedGames = pgTable(
     eco: text('eco'),
     opening: text('opening'),
     side: text('side', { enum: SIDES }).notNull(),
+    /** Online or over the board (#486): `playedOf` when added, then the player's. */
+    played: text('played', { enum: GAME_PLAYS }).notNull().default('otb'),
     createdAt: at('created_at').notNull(),
   },
   (t) => [
@@ -55,6 +62,7 @@ export const importedGames = pgTable(
     check('imported_games_source_check', oneOf(t.source, GAME_SOURCES)),
     check('imported_games_result_check', oneOf(t.result, GAME_RESULTS)),
     check('imported_games_side_check', oneOf(t.side, SIDES)),
+    check('imported_games_played_check', oneOf(t.played, GAME_PLAYS)),
     check(
       'imported_games_text_check',
       sql`char_length(${t.white}) between 1 and ${sql.raw(String(GAME_TEXT_MAX))} and char_length(${t.black}) between 1 and ${sql.raw(String(GAME_TEXT_MAX))} and char_length(${t.event}) between 1 and ${sql.raw(String(GAME_TEXT_MAX))}`,

@@ -60,6 +60,7 @@ const storedGame = (n: number): GameToStore => ({
     eco: null,
     opening: null,
     side: 'white',
+    played: 'otb',
   },
   fingerprint: `fp-${String(n)}`,
 });
@@ -331,6 +332,7 @@ describe('exportAccount', () => {
         event: 'Club',
         opening: null,
         side: 'white',
+        played: 'otb',
         pgn: '1. e4 *1',
         addedAt: NOW.toISOString(),
         analysis: null,
@@ -355,7 +357,7 @@ describe('exportAccount', () => {
     const { games } = await listImportedGames(
       db,
       'a1',
-      { side: null, outcome: null, search: null, family: null },
+      { side: null, outcome: null, search: null, family: null, played: null },
       { offset: 0, limit: 5 },
     );
     const id = games.find((g) => g.black === 'Opp 1')?.id ?? '';

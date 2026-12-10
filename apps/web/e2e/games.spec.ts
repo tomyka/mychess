@@ -105,7 +105,8 @@ async function addStrangers(page: Page): Promise<void> {
 
 /**
  * The three rows, newest first; a search by opponent (#484); the Black
- * filter, kept with the search and counted; Clear filters.
+ * filter, kept with the search and counted; Clear filters; the Played
+ * filter (#486).
  */
 async function listAndFilter(page: Page): Promise<void> {
   await page.getByRole('link', { name: t.import.view, exact: true }).click();
@@ -135,6 +136,16 @@ async function listAndFilter(page: Page): Promise<void> {
   await page.getByRole('link', { name: t.filters.clear, exact: true }).click();
   await expect(page).toHaveURL(/\/games$/);
   await expect(rows(page)).toHaveCount(3);
+
+  // Online or over the board (#486): the pasted game's Site is a Lichess game.
+  await filterBy(page, t.filters.played, 'online');
+  await expect(page).toHaveURL(/\/games\?played=online$/);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rowAgainst(page, opponentOf(STRANGERS))).toHaveCount(1);
+  await filterBy(page, t.filters.played, 'otb');
+  await expect(rows(page)).toHaveCount(2);
+  await page.getByRole('link', { name: t.filters.clear, exact: true }).click();
+  await expect(rows(page)).toHaveCount(3);
   await filterBy(page, t.filters.side, 'black');
   await expect(rows(page)).toHaveCount(1);
 }
@@ -154,7 +165,7 @@ async function stepThroughGame(page: Page): Promise<void> {
   await expect(currentMove(page)).toHaveCount(0);
 }
 
-/** Which side Rokas had: shown, switched, shown again. */
+/** Which side Rokas had, and where the game was played: shown, switched, shown again. */
 async function switchSide(page: Page): Promise<void> {
   const played = (side: string): string => format(t.game.side, { side });
   const switchTo = (side: string): string => format(t.game.flipTo, { side });
@@ -169,6 +180,15 @@ async function switchSide(page: Page): Promise<void> {
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: switchTo(t.row.asBlack), exact: true }),
+  ).toBeVisible();
+
+  // Where it was played (#486): over the board, marked online.
+  await expect(page.getByText(t.game.playedOtb, { exact: true })).toBeVisible();
+  await page
+    .getByRole('button', { name: t.game.markOnline, exact: true })
+    .click();
+  await expect(
+    page.getByText(t.game.playedOnline, { exact: true }),
   ).toBeVisible();
 }
 

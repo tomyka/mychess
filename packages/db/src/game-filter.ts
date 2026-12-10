@@ -1,11 +1,16 @@
 /**
  * My games' filter as SQL (#434, #484): the side, the result as the
  * player's side sees it, a search over the opponent, the ECO code and the
- * opening name, and the opening family; and the opening names a player's
+ * opening name, the opening family, and online or over the board (#486); and the opening names a player's
  * games have, for the family filter. Every query is scoped to `playerId`.
  */
 import { SIDES, type Side } from '@mychess/chess';
-import { GAME_RESULTS, outcomeFor, type PlayerOutcome } from '@mychess/domain';
+import {
+  GAME_RESULTS,
+  outcomeFor,
+  type GamePlayed,
+  type PlayerOutcome,
+} from '@mychess/domain';
 import { and, asc, count, eq, isNotNull, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor } from './client';
@@ -26,6 +31,8 @@ export interface GameFilter {
    * `openingFamily` in packages/chess reads it; null for every opening.
    */
   readonly family: string | null;
+  /** Online or over the board (#486); null for both. */
+  readonly played: GamePlayed | null;
 }
 
 const ownedBy = (playerId: string): SQL =>
@@ -69,6 +76,7 @@ export const filtered = (playerId: string, f: GameFilter): SQL | undefined =>
     f.outcome === null ? undefined : sql`(${outcomeIs(f.outcome)})`,
     f.search === null ? undefined : searchIs(f.search),
     f.family === null ? undefined : sql`${familyOf} = ${f.family}`,
+    f.played === null ? undefined : eq(importedGames.played, f.played),
   );
 
 const openingCountRowsSchema = z.array(

@@ -17,6 +17,7 @@ import {
   type Side,
 } from '@mychess/chess';
 import { isCalendarDay, GAME_RESULTS, type GameResult } from './game-fields';
+import { playedOf } from './game-played';
 import {
   GAME_ISSUE,
   GAMES_PER_PLAYER_MAX,
@@ -148,6 +149,7 @@ function valueOf(
     event: present(Event) ?? '?',
     ...openingOf(game.headers, game.moves),
     side,
+    played: playedOf(origin.source, game.headers),
   });
   if (parsed.success) return ok(parsed.data);
   const tooLong = parsed.error.issues.some((i) => i.message === 'game.tooLong');
