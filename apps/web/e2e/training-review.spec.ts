@@ -22,10 +22,10 @@ import { BACKLOG, BACKLOG_PGN, backlog, stat } from './support/training-cast';
 import { expectDue, startTodayReview, today } from './support/today';
 import { importRepertoire } from './support/assignments';
 
-/** The End session link of a drill. */
-const endSession = (drill: Drill) =>
+/** The break screen's "Stop for today" link. */
+const stopForToday = (drill: Drill) =>
   drill.page.getByRole('link', {
-    name: drill.messages.training.drill.end,
+    name: drill.messages.training.break.stop,
     exact: true,
   });
 
@@ -54,8 +54,8 @@ test(
     expect(`${first.key}|${first.move.san}`).toBe(due[0]);
     for (let i = 1; i < 30; i += 1) await answer(drill);
     await expectCounter(page, 30, 85);
-    // Stop mid-session, straight after the last answer; then reload.
-    await endSession(drill).click();
+    // Stop mid-session, straight after the last answer (30 is a break); then reload.
+    await stopForToday(drill).click();
     await expect(page).toHaveURL(/\/$/);
     await page.reload();
     await expectDue(page, en, 55);

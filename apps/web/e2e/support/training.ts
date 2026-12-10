@@ -119,10 +119,19 @@ function askingTexts(messages: Messages): string[] {
 export const nextButton = (d: Drill): Locator =>
   d.page.getByRole('button', { name: d.messages.training.drill.next });
 
-/** Goes on past a right answer a note or notice holds; nothing if none does. */
+/** The break screen's "Keep going", shown after every few reviews. */
+export const keepGoing = (d: Drill): Locator =>
+  d.page.getByRole('button', { name: d.messages.training.break.keepGoing });
+
+/**
+ * Goes on past a right answer a note or notice holds, or past the break
+ * screen; nothing if neither is there.
+ */
 async function goOn(d: Drill): Promise<void> {
   const next = nextButton(d);
   if (await next.isVisible()) await next.click();
+  const resume = keepGoing(d);
+  if (await resume.isVisible()) await resume.click();
 }
 
 /** The panel's line while a move is asked. */
@@ -293,12 +302,12 @@ export async function drillToDone(d: Drill): Promise<Asked[]> {
   const done = doneHeading(d.page, d.messages);
   const seen: Asked[] = [];
   for (;;) {
-    await expect(asking(d).or(done).or(nextButton(d))).toBeVisible({
-      timeout: 10_000,
-    });
+    await expect(
+      asking(d).or(done).or(nextButton(d)).or(keepGoing(d)),
+    ).toBeVisible({ timeout: 10_000 });
     if (await done.isVisible()) return seen;
-    // The last right answer held: going on may end the session.
-    if (await nextButton(d).isVisible()) {
+    // The last right answer held, or a break: going on may end the session.
+    if ((await nextButton(d).isVisible()) || (await keepGoing(d).isVisible())) {
       await goOn(d);
       continue;
     }

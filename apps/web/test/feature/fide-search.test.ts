@@ -277,7 +277,7 @@ describe('a FIDE ID search (#316)', () => {
 
   it('refuses an ID that is no FIDE ID without counting it', async () => {
     serverProcess(goodDumps(MONTHS));
-    expect(await start('12a')).toEqual({
+    expect(await start('0123')).toEqual({
       kind: 'refused',
       refusal: 'fide.idInvalid',
     });

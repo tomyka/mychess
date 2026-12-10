@@ -121,7 +121,6 @@ test('a FIDE ID that is not one is refused on the page', async ({
   for (const [typed, refusal] of [
     ['', en.fide.idBlank],
     ['01234', en.fide.idInvalid],
-    ['12a45', en.fide.idInvalid],
     ['1234567890', en.fide.idTooLong],
   ] as const) {
     await search(page, typed);

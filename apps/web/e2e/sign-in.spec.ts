@@ -44,7 +44,7 @@ test(
       en.onboarding.title,
     );
     await expect(page.getByText(en.onboarding.intro)).toBeVisible();
-    await expect(page.getByRole('radio')).toHaveCount(0);
+    await expect(page.locator('input[name="locale"]')).toHaveCount(0);
     await expect(
       page.getByLabel(en.onboarding.displayName, { exact: true }),
     ).toHaveValue('');
