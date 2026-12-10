@@ -120,6 +120,63 @@ function controlOf(text: string): FakeControl | undefined {
   }
 }
 
+/** The rating routes: sets a user's rapid rating, or serves it; false for any other route. */
+function ratingRoute(
+  ratings: Map<string, number>,
+  request: IncomingMessage,
+  response: ServerResponse,
+  url: URL,
+): boolean {
+  const user = USER_PATH.exec(url.pathname);
+  if (url.pathname === '/__rating' && request.method === 'POST') {
+    void setRating(ratings, request, response);
+  } else if (user !== null && request.method === 'GET') {
+    serveUser(ratings, user[1] ?? '', response);
+  } else {
+    return false;
+  }
+  return true;
+}
+
+async function setRating(
+  ratings: Map<string, number>,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const parsed = ratingOf(await bodyOf(request));
+  if (parsed === undefined) {
+    send(response, 400, { error: 'bad body' });
+    return;
+  }
+  ratings.set(parsed.id, parsed.rating);
+  send(response, 200, { id: parsed.id });
+}
+
+function ratingOf(text: string): z.infer<typeof ratingSchema> | undefined {
+  try {
+    const parsed = ratingSchema.safeParse(JSON.parse(text));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function serveUser(
+  ratings: ReadonlyMap<string, number>,
+  userId: string,
+  response: ServerResponse,
+): void {
+  const rating = ratings.get(userId);
+  if (rating === undefined) {
+    send(response, 404, { error: 'not found' });
+    return;
+  }
+  send(response, 200, {
+    id: userId,
+    perfs: { rapid: { rating, games: 20, prov: false } },
+  });
+}
+
 function send(response: ServerResponse, status: number, value: unknown): void {
   response.writeHead(status, { 'content-type': 'application/json' });
   response.end(JSON.stringify(value));
@@ -130,33 +187,6 @@ export function startFakeLichess(port: number): Promise<Server> {
   let control: FakeControl = { games: [], status: null };
   const requests: RecordedRequest[] = [];
   const ratings = new Map<string, number>();
-
-  const setRating = async (
-    request: IncomingMessage,
-    response: ServerResponse,
-  ): Promise<void> => {
-    const parsed = ratingSchema.safeParse(
-      JSON.parse(await bodyOf(request)) as unknown,
-    );
-    if (!parsed.success) {
-      send(response, 400, { error: 'bad body' });
-      return;
-    }
-    ratings.set(parsed.data.id, parsed.data.rating);
-    send(response, 200, { id: parsed.data.id });
-  };
-
-  const serveUser = (userId: string, response: ServerResponse): void => {
-    const rating = ratings.get(userId);
-    if (rating === undefined) {
-      send(response, 404, { error: 'not found' });
-      return;
-    }
-    send(response, 200, {
-      id: userId,
-      perfs: { rapid: { rating, games: 20, prov: false } },
-    });
-  };
 
   const setControl = async (
     request: IncomingMessage,
@@ -193,16 +223,13 @@ export function startFakeLichess(port: number): Promise<Server> {
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1');
     const match = GAMES_PATH.exec(url.pathname);
-    const user = USER_PATH.exec(url.pathname);
     if (url.pathname === '/__requests') {
       if (request.method === 'DELETE') requests.length = 0;
       send(response, 200, requests);
     } else if (url.pathname === '/__control' && request.method === 'POST') {
       void setControl(request, response);
-    } else if (url.pathname === '/__rating' && request.method === 'POST') {
-      void setRating(request, response);
-    } else if (user !== null && request.method === 'GET') {
-      serveUser(user[1] ?? '', response);
+    } else if (ratingRoute(ratings, request, response, url)) {
+      // answered: a rating set, or a user's rating served
     } else if (match !== null && request.method === 'GET') {
       serveGames(match[1] ?? '', url, response);
     } else {
