@@ -163,7 +163,7 @@ function FilterSheet({
     setOpen(false);
   };
   return (
-    <div className="md:hidden">
+    <div className="self-start md:hidden">
       <button
         ref={opener}
         type="button"
@@ -228,7 +228,7 @@ export function GamesControls({
       key={gamesListPath(query)}
       className="flex flex-col gap-3 md:flex-row md:items-end"
     >
-      <div className="flex items-end gap-2 md:flex-1">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end md:flex-1">
         <QueryForm
           query={query}
           label={t('search.label')}

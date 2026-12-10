@@ -117,7 +117,7 @@ export function ImportLichess({
             if (result.ok) router.refresh();
           });
         }}
-        className={SECONDARY_BUTTON}
+        className={`${SECONDARY_BUTTON} w-full justify-start`}
       >
         {pending ? t('pending') : t('button')}
       </button>
