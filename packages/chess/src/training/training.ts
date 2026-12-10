@@ -121,6 +121,8 @@ export {
   paceOf,
   settingsOf,
 } from './pace';
+export { hintQuiet, paceHint } from './pace-hint';
+export type { PaceHint, PaceHintReason, WeekDay } from './pace-hint';
 export type { PaceChoice, PaceId, PaceSettings } from './pace';
 export type { Outcome, ReviewState } from './schedule';
 export { repertoireKeys, trackedIn } from './scope';

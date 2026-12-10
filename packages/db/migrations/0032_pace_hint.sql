@@ -1,0 +1,1 @@
+ALTER TABLE "accounts" ADD COLUMN "pace_hint_at" timestamp with time zone;

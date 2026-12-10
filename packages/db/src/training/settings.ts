@@ -150,6 +150,13 @@ async function writeNumber(
     });
 }
 
+/** Whether the four numbers a pace sets are as they were. */
+const sameNumbers = (a: TrainingSettings, b: PlayerTrainingSettings): boolean =>
+  a.reviewBudget === b.reviewBudget &&
+  a.breakEvery === b.breakEvery &&
+  a.learningHold === b.learningHold &&
+  a.variationsPerDay === b.variationsPerDay;
+
 /**
  * Stores the player's settings, already parsed with parseTrainingSettings,
  * in one transaction: the limits and the arrows on the account, and each
@@ -164,9 +171,12 @@ export async function saveTrainingSettings(
   now: Date,
 ): Promise<void> {
   await db.transaction(async (tx) => {
+    const before = await accountSettings(tx, playerId);
     await tx
       .update(accounts)
       .set({
+        // New numbers start a new week for the suggestion to move a pace (R-307).
+        ...(sameNumbers(before, settings) ? {} : { paceHintAt: now }),
         reviewBudget: settings.reviewBudget,
         breakEvery: settings.breakEvery,
         learningHold: settings.learningHold,

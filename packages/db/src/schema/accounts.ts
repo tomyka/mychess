@@ -46,6 +46,11 @@ export const accounts = pgTable(
       .notNull()
       .default(DEFAULT_VARIATIONS_PER_DAY),
     learnArrows: boolean('learn_arrows').notNull().default(true),
+    /**
+     * R-307: when the player last accepted or set aside a suggested pace, or
+     * changed their numbers; a week's suggestion waits a week from then.
+     */
+    paceHintAt: at('pace_hint_at'),
     createdAt: at('created_at').notNull(),
     updatedAt: at('updated_at').notNull(),
   },

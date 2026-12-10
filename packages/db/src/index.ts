@@ -271,6 +271,11 @@ export {
   type TrainingSettingsView,
 } from './training/settings';
 export {
+  markPaceHint,
+  paceWeek,
+  type PaceWeek,
+} from './training/pace-hint';
+export {
   trainingSnapshot,
   type OtherTrainingRepertoire,
   type TrainingScope,
