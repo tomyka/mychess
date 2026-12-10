@@ -16,7 +16,7 @@ import {
   serveRating,
 } from './support/fake-lichess-client';
 import { linkLichess, removeLichessTestAccount } from './support/lichess-db';
-import { seedDue } from './support/training-db';
+import { seedAnswers, seedDue } from './support/training-db';
 import {
   answer,
   doneHeading,
@@ -135,4 +135,64 @@ test('Gentle: a break after 5 Reviews, Keep going, then done at 10', async ({
   expect(await drillToDone(drill)).toHaveLength(5);
   await expect(doneHeading(page, en)).toBeVisible();
   await expect(stat(page, en.training.done.reviewed)).toHaveText('10');
+});
+
+/** A week of easy answers on Steady (R-307): 20 a day, 19 of them right, seven days running. */
+async function seedEasyWeek(email: string): Promise<void> {
+  const days = [1, 2, 3, 4, 5, 6, 7];
+  await seedAnswers(
+    email,
+    days.flatMap((daysAgo) => [
+      { daysAgo, kind: 'pass' as const, count: 19 },
+      { daysAgo, kind: 'lapse' as const, count: 1 },
+    ]),
+  );
+}
+
+const hintCard = (page: Parameters<typeof signIn>[0]) =>
+  page.getByRole('region', { name: en.training.today.paceHint.up });
+
+test('an easy week suggests the next pace up, and taking it sets its numbers', async ({
+  page,
+  request,
+}) => {
+  const email = await newOnboardedAccount(page, request, 'Rokas Petrauskas');
+  await seedEasyWeek(email);
+  await page.goto('/');
+  await expect(hintCard(page)).toBeVisible();
+  await expect(page.getByText(en.training.today.paceHint.easy)).toBeVisible();
+  await page.getByRole('button', { name: 'Switch to Intensive' }).click();
+  await expect(hintCard(page)).toHaveCount(0);
+  expect(await savedLimits(page)).toEqual({ budget: '40', every: '10' });
+  // Taking it starts a quiet week: no new suggestion on the way back.
+  await page.goto('/');
+  await expect(page.getByText(en.training.today.paceHint.dismiss)).toHaveCount(
+    0,
+  );
+});
+
+test('Not now sets the suggestion aside for a week and changes nothing', async ({
+  page,
+  request,
+}) => {
+  const email = await newOnboardedAccount(page, request, 'Rokas Petrauskas');
+  await seedEasyWeek(email);
+  await page.goto('/');
+  await page
+    .getByRole('button', { name: en.training.today.paceHint.dismiss })
+    .click();
+  await expect(hintCard(page)).toHaveCount(0);
+  await page.reload();
+  await expect(hintCard(page)).toHaveCount(0);
+  expect(await savedLimits(page)).toEqual({ budget: '20', every: '10' });
+});
+
+test('a player with no week of answers is not offered a pace', async ({
+  page,
+  request,
+}) => {
+  await newOnboardedAccount(page, request, 'Rokas Petrauskas');
+  await expect(page.getByText(en.training.today.paceHint.dismiss)).toHaveCount(
+    0,
+  );
 });

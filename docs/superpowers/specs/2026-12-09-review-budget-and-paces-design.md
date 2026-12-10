@@ -124,10 +124,11 @@ spec is approved. R-62, R-142, R-146, R-278 are amended; CONTEXT.md gets
 ## Slice 2 (waiting for the owner)
 
 Built (#482, R-306): a pace suggested at onboarding from the signed-in
-Lichess account's rating. Not built until decided: suggestions to move up or down after a week of easy or hard
-days (never applied automatically); the deadline message for assignments
-("at this pace you finish N days after the deadline", with a one-tap
-raise); FSRS fuzz on review dates. The 90% target stays (R-76).
+Lichess account's rating. Built (#483, R-307): suggestions to move a pace
+up or down after a week of easy or hard days, never applied automatically.
+Not built until decided: the deadline message for assignments ("at this
+pace you finish N days after the deadline", with a one-tap raise); FSRS
+fuzz on review dates. The 90% target stays (R-76).
 
 ## Testing
 

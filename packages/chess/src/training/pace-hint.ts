@@ -48,7 +48,8 @@ const QUIET_DAYS = 7;
  */
 export function hintQuiet(hintAt: Date | null, now: Date): boolean {
   return (
-    hintAt !== null && now.getTime() - hintAt.getTime() < QUIET_DAYS * 86_400_000
+    hintAt !== null &&
+    now.getTime() - hintAt.getTime() < QUIET_DAYS * 86_400_000
   );
 }
 

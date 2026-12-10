@@ -9,6 +9,10 @@ import type { RepertoireCardData } from '../../server/repertoire-cards';
 import type { TodayPage } from '../../server/today-page';
 import { TodayView } from './today-view';
 
+vi.mock('./pace-hint-actions', () => ({
+  acceptPaceHintAction: vi.fn(),
+  dismissPaceHintAction: vi.fn(),
+}));
 vi.mock('../fork-offer-actions', () => ({
   acceptForkOfferAction: vi.fn(),
   declineForkOfferAction: vi.fn(),
@@ -55,6 +59,7 @@ const page = (over: Partial<TodayPage> = {}): TodayPage => ({
     nextDue: null,
     learn: null,
   },
+  paceHint: null,
   cards: [CARD],
   offers: [],
   linked: null,
@@ -207,5 +212,30 @@ describe('TodayView (#381 part 2)', () => {
         screen.queryByRole('button', { name: MESSAGES.today.dismiss }),
       ).toBeNull();
     });
+  });
+});
+
+describe('TodayView, the pace suggestion (R-307)', () => {
+  it('shows the suggestion under the hero when there is one', () => {
+    renderView(
+      page({
+        paceHint: { direction: 'down', to: 'gentle', reason: 'accuracy' },
+      }),
+    );
+    expect(
+      screen.getByRole('region', {
+        name: MESSAGES.training.today.paceHint.down,
+      }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: 'Switch to Gentle' }),
+    ).toBeDefined();
+  });
+
+  it('shows none when there is none', () => {
+    renderView(page());
+    expect(
+      screen.queryByText(MESSAGES.training.today.paceHint.dismiss),
+    ).toBeNull();
   });
 });

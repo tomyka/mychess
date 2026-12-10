@@ -5,6 +5,7 @@ import { ForkOffers } from '../fork-offers';
 import { CARD, CONTENT } from '../surfaces';
 import { heroState } from './hero-state';
 import { LinkedNotice } from './linked-notice';
+import { PaceHintCard } from './pace-hint-card';
 import { TodayCards } from './today-cards';
 import { TodayHero } from './today-hero';
 
@@ -21,6 +22,7 @@ import { TodayHero } from './today-hero';
 export function TodayView({
   displayName,
   summary,
+  paceHint,
   cards,
   offers,
   linked,
@@ -45,6 +47,11 @@ export function TodayView({
       <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[auto_1fr] md:items-start">
         <div className="md:col-start-1 md:row-start-1">
           <TodayHero state={state} summary={summary} />
+          {paceHint === null ? null : (
+            <div className="mt-4">
+              <PaceHintCard hint={paceHint} />
+            </div>
+          )}
         </div>
         {cards.length === 0 ? null : (
           <div className="md:col-start-2 md:row-span-2 md:row-start-1">

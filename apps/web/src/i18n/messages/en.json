@@ -883,7 +883,16 @@
       "backlog": "{waiting} waiting in all. Caught up in about {days, plural, one {# day} other {# days}}.",
       "budgetDone": "Today's reviews are done. {waiting} waiting; caught up in about {days, plural, one {# day} other {# days}}.",
       "nothingDue": "Nothing due now.",
-      "next": "Next review: {when}"
+      "next": "Next review: {when}",
+      "paceHint": {
+        "up": "You could take on more",
+        "down": "A lighter pace might suit you",
+        "easy": "Last week you filled your daily reviews on most days and got nearly all of them right.",
+        "accuracy": "Fewer than 7 in 10 of your answers were right last week.",
+        "backlog": "The reviews waiting would take two weeks or more to clear.",
+        "accept": "Switch to {pace}",
+        "dismiss": "Not now"
+      }
     },
     "when": {
       "minutes": "in {count} min",

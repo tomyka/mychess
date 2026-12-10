@@ -4,6 +4,7 @@ import type { Account } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readLinkedQuery } from '../lib/routes';
 import type { TodayForkOffer } from './assignment-pages';
+import type { PaceHint } from '@mychess/chess';
 import type { RepertoireCardData } from './repertoire-cards';
 import { todayPage } from './today-page';
 import type { TodaySummary } from './training';
@@ -14,6 +15,7 @@ const server = vi.hoisted(() => ({
   offers: vi.fn<(account: Account) => Promise<TodayForkOffer[]>>(),
   cards: vi.fn<(account: Account) => Promise<RepertoireCardData[]>>(),
   summary: vi.fn<(account: Account) => Promise<TodaySummary>>(),
+  hint: vi.fn<(account: Account) => Promise<PaceHint | null>>(),
   coaches: vi.fn<(db: unknown, playerId: string) => Promise<LinkedAccount[]>>(),
 }));
 
@@ -21,6 +23,7 @@ const server = vi.hoisted(() => ({
 vi.mock('./assignment-pages', () => ({ todayForkOffers: server.offers }));
 vi.mock('./repertoire-cards', () => ({ repertoireCards: server.cards }));
 vi.mock('./training', () => ({ todaySummary: server.summary }));
+vi.mock('./pace-hint', () => ({ currentPaceHint: server.hint }));
 vi.mock('@mychess/db', () => ({ playerCoaches: server.coaches }));
 vi.mock('./db', () => ({ getDb: () => DB }));
 
@@ -79,9 +82,19 @@ describe('todayPage', () => {
 
   beforeEach(() => {
     server.coaches.mockReset();
-    server.summary.mockResolvedValue(SUMMARY);
-    server.cards.mockResolvedValue([]);
-    server.offers.mockResolvedValue([]);
+    server.summary.mockReset().mockResolvedValue(SUMMARY);
+    server.hint.mockReset().mockResolvedValue(null);
+    server.cards.mockReset().mockResolvedValue([]);
+    server.offers.mockReset().mockResolvedValue([]);
+  });
+
+  it('carries the pace suggestion read for the session account (R-307)', async () => {
+    const hint: PaceHint = { direction: 'up', to: 'intensive', reason: 'easy' };
+    server.hint.mockResolvedValue(hint);
+    expect((await todayPage(ROKAS, readLinkedQuery({}))).paceHint).toEqual(
+      hint,
+    );
+    expect(server.hint).toHaveBeenCalledExactlyOnceWith(ROKAS);
   });
 
   it('greets the account and lists the cards it trains, in their order (R-244, R-251)', async () => {
@@ -90,6 +103,7 @@ describe('todayPage', () => {
     expect(await todayPage(ROKAS, readLinkedQuery({}))).toEqual({
       displayName: 'Rokas',
       summary: SUMMARY,
+      paceHint: null,
       // Teaching material is not trained, so Today does not list it (R-221).
       cards: [card('b'), card('a')],
       offers: [OFFER],

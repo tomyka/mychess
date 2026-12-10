@@ -27,6 +27,36 @@ async function query(
 }
 
 /**
+ * Logs `count` answers of `kind` for the player of `email`, answered at noon
+ * (Vilnius) `daysAgo` days before today: the last week of training the
+ * pace suggestion reads (R-307). The moves and the repertoire are made up;
+ * the log keeps no key to either.
+ */
+export async function seedAnswers(
+  email: string,
+  answers: readonly {
+    readonly daysAgo: number;
+    readonly kind: 'pass' | 'lapse';
+    readonly count: number;
+  }[],
+): Promise<void> {
+  for (const { daysAgo, kind, count } of answers) {
+    await query(
+      `insert into review_results
+         (result_id, player_id, move_key, repertoire_id, kind, answered_at, applied, received_at)
+       select gen_random_uuid(), a.id, 'seeded', gen_random_uuid(), $2,
+              (date_trunc('day', now() at time zone 'Europe/Vilnius')
+                 - make_interval(days => $3::int) + interval '12 hours')
+                at time zone 'Europe/Vilnius',
+              true, now()
+         from accounts a, generate_series(1, $4::int)
+        where a.email = $1`,
+      [email, kind, daysAgo, count],
+    );
+  }
+}
+
+/**
  * Gives the player of `email` a Review of each of `keys`, learned days
  * ago and due now: the first key most overdue, each next one a minute
  * later (all within the last day). A key that already has a Review keeps

@@ -2,11 +2,13 @@ import 'server-only';
 // Today's page (#381 part 2): the summary, the cards of the repertoires the
 // player trains (R-244, R-251), the open fork offers, and the linked notice
 // after accepting an invite (R-234).
+import type { PaceHint } from '@mychess/chess';
 import { playerCoaches } from '@mychess/db';
 import type { Account } from '@mychess/domain';
 import { todayForkOffers, type TodayForkOffer } from './assignment-pages';
 import type { LinkedQuery } from '../lib/routes';
 import { getDb } from './db';
+import { currentPaceHint } from './pace-hint';
 import { repertoireCards, type RepertoireCardData } from './repertoire-cards';
 import { todaySummary, type TodaySummary } from './training';
 
@@ -20,6 +22,8 @@ export interface LinkedFact {
 export interface TodayPage {
   readonly displayName: string;
   readonly summary: TodaySummary;
+  /** The pace suggested after a week of easy or hard days (R-307), or null. */
+  readonly paceHint: PaceHint | null;
   /** Every repertoire the player trains, in Today's order (R-221). */
   readonly cards: readonly RepertoireCardData[];
   readonly offers: readonly TodayForkOffer[];
@@ -55,8 +59,9 @@ export async function todayPage(
   account: Account,
   linkedQuery: LinkedQuery,
 ): Promise<TodayPage> {
-  const [summary, cards, offers, linked] = await Promise.all([
+  const [summary, paceHint, cards, offers, linked] = await Promise.all([
     todaySummary(account),
+    currentPaceHint(account),
     repertoireCards(account),
     todayForkOffers(account),
     linkedFact(account.id, linkedQuery),
@@ -64,6 +69,7 @@ export async function todayPage(
   return {
     displayName: account.displayName,
     summary,
+    paceHint,
     cards: cards.filter(({ training }) => training !== null),
     offers,
     linked,
