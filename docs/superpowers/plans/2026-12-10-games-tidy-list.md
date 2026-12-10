@@ -42,5 +42,5 @@ family, stripe plus result word).
 7. [x] catalogue strings; E2E `games.spec.ts`, `games-lichess.spec.ts` and
    their support helpers updated; screenshots phone and desktop, light and
    dark.
-8. [ ] static gate, changed packages' tests, push, CI green and deployed,
+8. [x] static gate, changed packages' tests, push, CI green and deployed,
    close #484.

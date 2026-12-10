@@ -103,22 +103,22 @@ today. The account export includes `synced_at`.
 
 ## Acceptance criteria
 
-- [ ] Both Games pages: title "Games", Add in the title row (My games
+- [x] Both Games pages: title "Games", Add in the title row (My games
       only, with or without games), tabs My games | Opponents; no intro
       line on My games.
-- [ ] Add opens one sheet: Upload a PGN file, Paste PGN (each focusing its
+- [x] Add opens one sheet: Upload a PGN file, Paste PGN (each focusing its
       field on the Add games page), Sync from Lichess with its last synced
       time, or Connect Lichess when none is linked.
-- [ ] A Lichess sync from the sheet shows its summary there and refreshes
+- [x] A Lichess sync from the sheet shows its summary there and refreshes
       the list; a sync with no new games still updates the last synced time.
-- [ ] Search finds games by a part of the opponent's name, the ECO code or
+- [x] Search finds games by a part of the opponent's name, the ECO code or
       the opening name; it keeps the filters and starts at page 1.
-- [ ] Side, Result and Opening filters: a sheet on a phone, inline selects
+- [x] Side, Result and Opening filters: a sheet on a phone, inline selects
       from md; the Opening list is the player's own families with counts.
-- [ ] The status line counts the games and offers Clear filters when
+- [x] The status line counts the games and offers Clear filters when
       anything is set.
-- [ ] Rows: two lines with stripe and result word on a phone; a table from
+- [x] Rows: two lines with stripe and result word on a phone; a table from
       md; the whole row opens the game.
-- [ ] Unit, db and E2E tests (games.spec.ts and games-lichess.spec.ts
+- [x] Unit, db and E2E tests (games.spec.ts and games-lichess.spec.ts
       updated); screenshots at phone and desktop width in both themes;
       gate and E2E green.
