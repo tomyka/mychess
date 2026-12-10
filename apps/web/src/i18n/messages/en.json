@@ -979,7 +979,7 @@
     "switchLabel": "Games",
     "mine": "My games",
     "opponents": { "title": "Opponents" },
-    "empty": "No games yet. Add a PGN file or paste games to review them here.",
+    "empty": "No games yet. Use Add games to bring in a PGN file, pasted games or your Lichess games.",
     "add": "Add games",
     "filters": {
       "side": "Side",

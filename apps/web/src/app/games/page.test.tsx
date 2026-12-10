@@ -31,8 +31,8 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/games',
 }));
 vi.mock('./add-games-sheet', () => ({
-  AddGamesSheet: (props: { lichess: LichessSource; look: string }) => (
-    <p data-testid={`add-${props.look}`}>
+  AddGamesSheet: (props: { lichess: LichessSource }) => (
+    <p data-testid="add-games">
       {JSON.stringify({
         linked: props.lichess.linked,
         syncedAt: props.lichess.synced.syncedAt,
@@ -124,7 +124,7 @@ describe('the My games page (#434, #484)', () => {
     server.lichess.mockResolvedValue('rokas_chess');
     server.syncedAt.mockResolvedValue(new Date('2026-12-10T10:00:00Z'));
     await open({});
-    expect(JSON.parse(screen.getByTestId('add-compact').textContent)).toEqual({
+    expect(JSON.parse(screen.getByTestId('add-games').textContent)).toEqual({
       linked: true,
       syncedAt: '2026-12-10T10:00:00.000Z',
     });
@@ -132,20 +132,21 @@ describe('the My games page (#434, #484)', () => {
 
   it('tells Add games that Lichess is not linked and never synced', async () => {
     await open({});
-    expect(JSON.parse(screen.getByTestId('add-compact').textContent)).toEqual({
+    expect(JSON.parse(screen.getByTestId('add-games').textContent)).toEqual({
       linked: false,
       syncedAt: null,
     });
   });
 
-  it('with no game at all, shows only the empty state and its Add games', async () => {
+  it('with no game at all, shows the explanation and Add games, no controls', async () => {
     server.myGames.mockResolvedValue({ games: [], total: 0 });
     server.families.mockResolvedValue([]);
     await open({});
     expect(screen.getByText(g.empty)).toBeDefined();
-    expect(screen.getByTestId('add-full')).toBeDefined();
-    expect(screen.queryByTestId('add-compact')).toBeNull();
+    // Add games stays in the title row, so a first sync keeps its sheet.
+    expect(screen.getByTestId('add-games')).toBeDefined();
     expect(screen.queryByRole('search')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('keeps the controls when a search matches nothing', async () => {
@@ -153,7 +154,7 @@ describe('the My games page (#434, #484)', () => {
     await open({ q: 'nobody' });
     expect(screen.getByText(g.noneMatch)).toBeDefined();
     expect(screen.getByRole('search')).toBeDefined();
-    expect(screen.getByTestId('add-compact')).toBeDefined();
+    expect(screen.getByTestId('add-games')).toBeDefined();
   });
 
   it('does not render for an account the session refuses', async () => {

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
-import { COMPACT_PRIMARY, PRIMARY_BUTTON } from '../buttons';
+import { COMPACT_PRIMARY } from '../buttons';
 import { AddGamesSheet, type LichessSource } from './add-games-sheet';
 
 vi.mock('./import-lichess-actions', () => ({
@@ -16,14 +16,14 @@ const g = MESSAGES.games;
 
 const NOW = '2026-12-10T12:00:00.000Z';
 
-function show(linked: boolean, look: 'compact' | 'full' = 'compact'): void {
+function show(linked: boolean): void {
   const lichess: LichessSource = {
     linked,
     synced: { syncedAt: '2026-12-10T09:00:00.000Z', now: NOW },
   };
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES} timeZone="UTC">
-      <AddGamesSheet lichess={lichess} look={look} />
+      <AddGamesSheet lichess={lichess} />
     </NextIntlClientProvider>,
   );
 }
@@ -42,14 +42,9 @@ describe('AddGamesSheet (#484)', () => {
     expect(screen.queryByRole('link', { name: g.addSheet.file })).toBeNull();
   });
 
-  it('is the compact button in the title row and the full one in the empty state', () => {
-    show(true, 'compact');
+  it('is the compact button of the title row', () => {
+    show(true);
     expect(opener().className).toBe(COMPACT_PRIMARY);
-  });
-
-  it('is the full button in the empty state', () => {
-    show(true, 'full');
-    expect(opener().className).toBe(PRIMARY_BUTTON);
   });
 
   it('offers a PGN file and pasted PGN, each on Add games with its field', () => {

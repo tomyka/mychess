@@ -37,15 +37,15 @@ export default async function MyGamesPage({
       now: new Date().toISOString(),
     },
   };
-  // With no game at all, the empty state carries its own Add games.
+  // With no game at all, only the explanation under the title: there is
+  // nothing to search. Add games stays in the title row either way, so a
+  // sync that brings the first games keeps its sheet open as the list fills.
   const none = total === 0 && !hasQuery(query);
   return (
     <main className={`${CONTENT} gap-4`}>
       <GamesHeader
         current="mine"
-        action={
-          none ? null : <AddGamesSheet lichess={lichess} look="compact" />
-        }
+        action={<AddGamesSheet lichess={lichess} />}
       />
       {none ? null : (
         <>
@@ -53,7 +53,7 @@ export default async function MyGamesPage({
           <GamesStatus query={query} shown={games.length} total={total} />
         </>
       )}
-      <GamesList games={games} total={total} query={query} lichess={lichess} />
+      <GamesList games={games} total={total} query={query} />
     </main>
   );
 }

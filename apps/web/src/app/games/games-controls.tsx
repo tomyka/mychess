@@ -3,13 +3,7 @@
 import { SIDES } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import {
-  useId,
-  useRef,
-  useState,
-  type JSX,
-  type ReactNode,
-} from 'react';
+import { useId, useRef, useState, type JSX, type ReactNode } from 'react';
 import {
   GAMES_PARAMS,
   GAMES_SEARCH_MAX,

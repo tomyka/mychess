@@ -20,7 +20,8 @@ and each row takes three lines.
 
 - Both Games pages (`/games`, `/games/opponents`) open with the title
   "Games" and, in the same row, the Add button (My games only; Opponents
-  has nothing to add).
+  has nothing to add). It is there even with no games yet: a first sync
+  that fills the list must keep its sheet open, so the button may not move.
 - Under the title, a tab row: My games | Opponents. Same links and URLs as
   today's switch (`GamesSwitch`), styled as tabs (underline on the current
   one) instead of a segmented control. Its `aria-current` and labels stay.
@@ -43,8 +44,8 @@ and each row takes three lines.
     refreshes. When no Lichess account is linked, this item is the link
     "Connect Lichess to import your games" to Settings instead.
 - The separate Import from Lichess card under the header goes.
-- The empty state (no games, no filters) keeps its own Add games: it opens
-  the same sheet.
+- The empty state (no games, no search, no filters) is one line pointing
+  to Add games in the title row, with no controls under it.
 
 ### 3. Search plus one filter sheet
 
@@ -103,7 +104,8 @@ today. The account export includes `synced_at`.
 ## Acceptance criteria
 
 - [ ] Both Games pages: title "Games", Add in the title row (My games
-      only), tabs My games | Opponents; no intro line on My games.
+      only, with or without games), tabs My games | Opponents; no intro
+      line on My games.
 - [ ] Add opens one sheet: Upload a PGN file, Paste PGN (each focusing its
       field on the Add games page), Sync from Lichess with its last synced
       time, or Connect Lichess when none is linked.

@@ -4,12 +4,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, useRef, useState, type JSX } from 'react';
 import { addGamesPath } from '../../lib/routes';
-import {
-  COMPACT_PRIMARY,
-  PRIMARY_BUTTON,
-  QUIET_ACTION,
-  SECONDARY_BUTTON,
-} from '../buttons';
+import { COMPACT_PRIMARY, QUIET_ACTION, SECONDARY_BUTTON } from '../buttons';
 import { Sheet } from '../sheet';
 import { ImportLichess, type LichessSyncTime } from './import-lichess';
 
@@ -26,14 +21,12 @@ const SOURCE = `${SECONDARY_BUTTON} w-full justify-start`;
  * Add games (#484): one button that opens one sheet with every way to add
  * games: a PGN file and pasted PGN (each on Add games, its field focused),
  * then the Lichess sync with its last sync time, or a way to link Lichess.
- * `look` is the header's compact button or the empty state's full one.
+ * It sits in My games' title row whether or not there are games yet.
  */
 export function AddGamesSheet({
   lichess,
-  look,
 }: {
   readonly lichess: LichessSource;
-  readonly look: 'compact' | 'full';
 }): JSX.Element {
   const t = useTranslations('games');
   const [open, setOpen] = useState(false);
@@ -51,7 +44,7 @@ export function AddGamesSheet({
         onClick={() => {
           setOpen(true);
         }}
-        className={look === 'compact' ? COMPACT_PRIMARY : PRIMARY_BUTTON}
+        className={COMPACT_PRIMARY}
       >
         {t('add')}
       </button>

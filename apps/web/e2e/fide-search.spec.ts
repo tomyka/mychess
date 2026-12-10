@@ -62,9 +62,9 @@ test("a player opens Opponent's games from the Games tab, searches a FIDE ID and
 
   await openOpponents(page, en);
   await expect(page).toHaveURL(/\/games\/opponents$/);
-  // The title is the Games tab's Opponents part (#434).
+  // The title is Games, with Opponents its current tab (#434, #484).
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    en.games.opponents.title,
+    en.games.title,
   );
   // The page's own document, served with no referrer at all (security
   // requirements, task 4), not the site-wide same-origin.
@@ -114,7 +114,7 @@ test('a FIDE ID that is not one is refused on the page', async ({
   await newOnboardedAccount(page, request, 'Mantas');
   await page.goto('/games/opponents');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    en.games.opponents.title,
+    en.games.title,
   );
   const field = page.getByLabel(en.fide.idLabel);
 

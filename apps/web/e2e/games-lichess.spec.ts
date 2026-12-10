@@ -7,7 +7,15 @@ import {
   requestsSeen,
   serve,
 } from './support/fake-lichess-client';
-import { expectCounts, plural, rowAgainst, rows } from './support/games-page';
+import {
+  addSheet,
+  closeAddSheet,
+  expectCounts,
+  openAddSheet,
+  plural,
+  rowAgainst,
+  rows,
+} from './support/games-page';
 import { en, newOnboardedAccount, test } from './support/journey';
 import {
   clearImportLimit,
@@ -43,16 +51,26 @@ async function lastQuery(): Promise<Readonly<Record<string, string>>> {
   return seen[seen.length - 1]?.query ?? {};
 }
 
-/** The import button of My games. */
+/** The Sync from Lichess button, in the Add games sheet (#484). */
 const importButton = (page: Page): Locator =>
-  page.getByRole('button', { name: t.importLichess.button, exact: true });
+  addSheet(page).getByRole('button', {
+    name: t.importLichess.button,
+    exact: true,
+  });
+
+/** "Last synced …", whatever the time since. */
+const LAST_SYNCED = new RegExp(
+  `^${t.importLichess.lastSynced.replace('{time}', '.+')}$`,
+);
 
 /**
- * Presses Import and waits until the fake has seen `count` requests in all
- * (the same as before when the app refuses without asking), then until the
- * button is back: it reads "Importing" while a press runs.
+ * Opens the Add games sheet unless it is open, presses Sync and waits until
+ * the fake has seen `count` requests in all (the same as before when the
+ * app refuses without asking), then until the button is back: it reads
+ * "Syncing" while a press runs. The sheet stays open on what it came to.
  */
 async function press(page: Page, count: number): Promise<void> {
+  await openAddSheet(page);
   await importButton(page).click();
   await expect.poll(async () => (await requestsSeen()).length).toBe(count);
   await expect(importButton(page)).toBeEnabled();
@@ -69,14 +87,15 @@ test('the Lichess games the fixture serves are legal and read whole', () => {
 });
 
 test(
-  'U1: without a Lichess link My games offers to connect Lichess, not to import',
+  'U1: without a Lichess link the Add games sheet offers to connect Lichess, not to sync',
   { tag: '@mobile' },
   async ({ page, request }) => {
     const email = await newOnboardedAccount(page, request, 'Rokas Petrauskas');
     try {
       await openTab(page, en, 'games');
       await expect(page).toHaveURL(/\/games$/);
-      const connect = page.getByRole('link', {
+      const sheet = await openAddSheet(page);
+      const connect = sheet.getByRole('link', {
         name: t.importLichess.connect,
         exact: true,
       });
@@ -95,6 +114,10 @@ async function firstImport(page: Page, email: string): Promise<void> {
   await serve(FIRST_SET);
   await openTab(page, en, 'games');
   await expect(page.getByText(t.empty, { exact: true })).toBeVisible();
+  await openAddSheet(page);
+  await expect(
+    addSheet(page).getByText(t.importLichess.neverSynced, { exact: true }),
+  ).toBeVisible();
   await press(page, 1);
   const query = await lastQuery();
   expect(query['since']).toBeUndefined();
@@ -108,6 +131,10 @@ async function firstImport(page: Page, email: string): Promise<void> {
   await expect(
     page.getByText(plural(t.importLichess.noteIgnored, 1), { exact: true }),
   ).toBeVisible();
+  // The list filled behind the sheet, which stayed open with its summary
+  // and now says when it last synced (#484).
+  await expect(addSheet(page).getByText(LAST_SYNCED)).toBeVisible();
+  await closeAddSheet(page);
   await expect(rows(page)).toHaveCount(3);
   for (const [index, game] of [MID_BLITZ, OLD_RAPID, OLD_BLITZ].entries()) {
     await expect(rows(page).nth(index)).toContainText(opponentOf(game));
@@ -125,6 +152,7 @@ async function secondImport(page: Page, email: string): Promise<void> {
   expect(query['since']).toBe(String(CHESS960_GAME.createdAt + 1));
   expect(query['max']).toBe('1000');
   await expectCounts(page, { added: 2, duplicates: 0 });
+  await closeAddSheet(page);
   await expect(rows(page)).toHaveCount(5);
   await expect(rows(page).first()).toContainText(opponentOf(NEWER_LAST));
   await expect(rows(page).nth(1)).toContainText(opponentOf(NEWER_FIRST));
@@ -147,6 +175,7 @@ async function thirdImport(page: Page, email: string): Promise<void> {
   const query = await lastQuery();
   expect(query['since']).toBe(String(NEWER_LAST.createdAt + 1));
   await expectCounts(page, { added: 0, duplicates: 0 });
+  await closeAddSheet(page);
   await expect(rows(page)).toHaveCount(4);
   await expect(rowAgainst(page, opponentOf(OLD_RAPID))).toHaveCount(0);
 }
@@ -174,6 +203,7 @@ async function whileLichessIsDown(page: Page, email: string): Promise<void> {
   await expect(
     page.getByText(en.lichess.unavailable, { exact: true }),
   ).toBeVisible();
+  await closeAddSheet(page);
   await expect(rows(page)).toHaveCount(4);
   expect(await importCursor(email)).toBe(cursor);
 

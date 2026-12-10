@@ -12,10 +12,13 @@ import {
   addGames,
   currentMove,
   expectCounts,
+  filterBy,
   notStoredLine,
+  openAddSheet,
   plural,
   rowAgainst,
   rows,
+  search,
   step,
   summary,
 } from './support/games-page';
@@ -46,14 +49,25 @@ test('the fixture games are legal and read whole', () => {
   }
 });
 
-/** The empty My games, then Add games from its link. */
+/**
+ * The empty My games, then Add games from the title row's sheet (#484):
+ * Upload a PGN file lands on Add games with the file input focused.
+ */
 async function openEmptyAddGames(page: Page): Promise<void> {
   await openTab(page, en, 'games');
   await expect(page).toHaveURL(/\/games$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.title);
   await expect(page.getByText(t.empty, { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: t.add, exact: true }).click();
-  await expect(page).toHaveURL(/\/games\/import$/);
+  await expect(
+    page.getByRole('searchbox', { name: t.search.label }),
+  ).toHaveCount(0);
+  const sheet = await openAddSheet(page);
+  await expect(
+    sheet.getByRole('link', { name: t.importLichess.connect, exact: true }),
+  ).toBeVisible();
+  await sheet.getByRole('link', { name: t.addSheet.file, exact: true }).click();
+  await expect(page).toHaveURL(/\/games\/import\?from=file$/);
+  await expect(page.getByLabel(t.import.file, { exact: true })).toBeFocused();
 }
 
 /** Two uploads of one file: stored the first time, then all duplicates. */
@@ -89,22 +103,40 @@ async function addStrangers(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
-/** The three rows, newest first, then the Black filter in the URL. */
+/**
+ * The three rows, newest first; a search by opponent (#484); the Black
+ * filter, kept with the search and counted; Clear filters.
+ */
 async function listAndFilter(page: Page): Promise<void> {
   await page.getByRole('link', { name: t.import.view, exact: true }).click();
   await expect(page).toHaveURL(/\/games$/);
   await expect(rows(page)).toHaveCount(3);
   for (const [index, game] of NEWEST_FIRST.entries()) {
     await expect(rows(page).nth(index)).toContainText(opponentOf(game));
-    await expect(rows(page).nth(index)).toContainText(game.event);
   }
-  await page
-    .getByRole('navigation', { name: t.filters.side })
-    .getByRole('link', { name: t.filters.black, exact: true })
-    .click();
+  await expect(page.getByRole('main').getByRole('status')).toHaveText(
+    format(t.shown, { shown: '3', total: '3' }),
+  );
+
+  await search(page, opponentOf(AS_WHITE));
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rowAgainst(page, opponentOf(AS_WHITE))).toHaveCount(1);
+  await search(page, '');
+  await expect(page).toHaveURL(/\/games$/);
+  await expect(rows(page)).toHaveCount(3);
+
+  await filterBy(page, t.filters.side, 'black');
   await expect(page).toHaveURL(/\/games\?side=black$/);
   await expect(rows(page)).toHaveCount(1);
   await expect(rowAgainst(page, opponentOf(AS_BLACK))).toHaveCount(1);
+  await expect(page.getByRole('main').getByRole('status')).toHaveText(
+    `${format(t.shown, { shown: '1', total: '1' })} · ${t.filters.black}`,
+  );
+  await page.getByRole('link', { name: t.filters.clear, exact: true }).click();
+  await expect(page).toHaveURL(/\/games$/);
+  await expect(rows(page)).toHaveCount(3);
+  await filterBy(page, t.filters.side, 'black');
+  await expect(rows(page)).toHaveCount(1);
 }
 
 /** The game on a board: two steps (button, then key), the second move marked. */
@@ -176,17 +208,16 @@ test(
     await deleteGame(page);
     await expect(rows(page)).toHaveCount(2);
 
-    // The switch under the title leads to Opponents; the old address too.
-    await page
+    // The tab under the title leads to Opponents; the old address too.
+    const opponentsTab = page
       .getByRole('navigation', { name: t.switchLabel })
-      .getByRole('link', { name: t.opponents.title, exact: true })
-      .click();
+      .getByRole('link', { name: t.opponents.title, exact: true });
+    await opponentsTab.click();
     await expect(page).toHaveURL(/\/games\/opponents$/);
     await page.goto('/fide');
     await expect(page).toHaveURL(/\/games\/opponents$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      t.opponents.title,
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.title);
+    await expect(opponentsTab).toHaveAttribute('aria-current', 'true');
 
     await openTab(page, en, 'games');
     await deleteAll(page, 2);

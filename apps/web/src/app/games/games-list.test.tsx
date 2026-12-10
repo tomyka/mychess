@@ -1,24 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
 import { ALL_GAMES, type GamesQuery } from '../../lib/routes';
 import type { GameRow } from '../../server/imported-games';
 import { GamesList } from './games-list';
 
-vi.mock('./import-lichess-actions', () => ({
-  importFromLichessAction: vi.fn(),
-}));
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
-}));
-
 const g = MESSAGES.games;
-
-const LICHESS = {
-  linked: false,
-  synced: { syncedAt: null, now: '2026-12-10T12:00:00.000Z' },
-};
 
 const game = (over: Partial<GameRow>): GameRow => ({
   id: 'g1',
@@ -53,7 +41,7 @@ function show(
 ): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <GamesList games={games} total={total} query={query} lichess={LICHESS} />
+      <GamesList games={games} total={total} query={query} />
     </NextIntlClientProvider>,
   );
 }
@@ -193,25 +181,22 @@ describe('GamesList table (#484)', () => {
 });
 
 describe('GamesList with nothing to show (#434, #484)', () => {
-  it('explains the section and offers the Add games sheet when there are none', () => {
+  it('explains the section, pointing to Add games, when there are none', () => {
     show([], 0);
     expect(screen.getByText(g.empty)).toBeDefined();
-    expect(screen.getByRole('button', { name: g.add })).toBeDefined();
     expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('list')).toBeNull();
   });
 
   it.each([
     [{ ...ALL_GAMES, side: 'white' }],
     [{ ...ALL_GAMES, q: 'nobody' }],
     [{ ...ALL_GAMES, opening: 'Italian Game' }],
-  ] as const)(
-    'says nothing matches, without Add games, under a search or filter (%j)',
-    (query) => {
-      show([], 0, query);
-      expect(screen.getByText(g.noneMatch)).toBeDefined();
-      expect(screen.queryByRole('button', { name: g.add })).toBeNull();
-    },
-  );
+  ] as const)('says nothing matches under a search or filter (%j)', (query) => {
+    show([], 0, query);
+    expect(screen.getByText(g.noneMatch)).toBeDefined();
+    expect(screen.queryByText(g.empty)).toBeNull();
+  });
 });
 
 describe('GamesList Show more (#434)', () => {

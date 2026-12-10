@@ -15,9 +15,9 @@ import {
   deleteImportedGame,
   getImportedGame,
   listImportedGames,
-  openingCounts,
   setImportedGameSide,
 } from '../src/imported-games';
+import { openingCounts } from '../src/game-filter';
 import { accounts, importedGames } from '../src/schema';
 import { signedUpAccount, useTestDatabase } from '../src/testing';
 

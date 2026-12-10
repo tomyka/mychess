@@ -7,7 +7,6 @@ import { gamePath, gamesListPath, type GamesQuery } from '../../lib/routes';
 import type { GameRow } from '../../server/imported-games';
 import { SECONDARY_BUTTON } from '../buttons';
 import { CARD } from '../surfaces';
-import { AddGamesSheet, type LichessSource } from './add-games-sheet';
 import { useGameDate } from './game-date';
 import { hasQuery } from './games-query-form';
 import { Opening } from './opening';
@@ -42,16 +41,18 @@ export function GamesList({
   games,
   total,
   query,
-  lichess,
 }: {
   readonly games: readonly GameRow[];
   readonly total: number;
   readonly query: GamesQuery;
-  readonly lichess: LichessSource;
 }): JSX.Element {
   const t = useTranslations('games');
   if (games.length === 0) {
-    return <NoGames filtered={hasQuery(query)} lichess={lichess} />;
+    return (
+      <p className="text-fg-muted">
+        {hasQuery(query) ? t('noneMatch') : t('empty')}
+      </p>
+    );
   }
   return (
     <div className="flex flex-col gap-3">
@@ -71,26 +72,6 @@ export function GamesList({
           {t('more')}
         </Link>
       ) : null}
-    </div>
-  );
-}
-
-/** Nothing to list: the section's explanation and Add games, or that no game matches. */
-function NoGames({
-  filtered,
-  lichess,
-}: {
-  readonly filtered: boolean;
-  readonly lichess: LichessSource;
-}): JSX.Element {
-  const t = useTranslations('games');
-  if (filtered) {
-    return <p className="text-fg-muted">{t('noneMatch')}</p>;
-  }
-  return (
-    <div className="flex flex-col items-start gap-3">
-      <p className="text-fg-muted">{t('empty')}</p>
-      <AddGamesSheet lichess={lichess} look="full" />
     </div>
   );
 }

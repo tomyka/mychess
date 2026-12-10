@@ -6,7 +6,12 @@ import {
 } from '@playwright/test';
 import { readGames } from '@mychess/chess';
 import { PLAYER, SCHOLARS_MATE, pgnOf } from './support/games-fixture';
-import { addGames, expectCounts, rowAgainst } from './support/games-page';
+import {
+  addGames,
+  expectCounts,
+  openAddSheet,
+  rowAgainst,
+} from './support/games-page';
 import { en, format, newOnboardedAccount, test } from './support/journey';
 import { openTab } from './support/nav';
 
@@ -105,7 +110,10 @@ test(
     test.setTimeout(180_000);
     await newOnboardedAccount(page, request, PLAYER);
     await openTab(page, en, 'games');
-    await page.getByRole('link', { name: en.games.add, exact: true }).click();
+    const sheet = await openAddSheet(page);
+    await sheet
+      .getByRole('link', { name: en.games.addSheet.paste, exact: true })
+      .click();
     await addGames(page, { paste: pgnOf(SCHOLARS_MATE) }, 'white');
     await expectCounts(page, { added: 1, duplicates: 0 });
     await openTab(page, en, 'games');

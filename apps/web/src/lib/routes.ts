@@ -403,13 +403,7 @@ const OPENING_MAX = 200;
 
 /** A text param, trimmed; empty, missing or longer than `max` is none. */
 const textParam = (max: number) =>
-  z
-    .string()
-    .trim()
-    .min(1)
-    .max(max)
-    .nullable()
-    .catch(null);
+  z.string().trim().min(1).max(max).nullable().catch(null);
 
 const searchParam = textParam(GAMES_SEARCH_MAX);
 const openingParam = textParam(OPENING_MAX);
