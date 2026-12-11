@@ -109,7 +109,7 @@ describe('ImportLichess (#435)', () => {
       screen
         .getByRole('link', { name: g.importLichess.connect })
         .getAttribute('href'),
-    ).toBe('/settings');
+    ).toBe('/settings/sign-in');
   });
 
   it('is disabled and says it is importing while the action runs', async () => {

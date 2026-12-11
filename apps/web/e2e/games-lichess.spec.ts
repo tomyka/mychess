@@ -102,7 +102,7 @@ test(
       await expect(connect).toBeVisible();
       await expect(importButton(page)).toHaveCount(0);
       await connect.click();
-      await expect(page).toHaveURL(/\/settings$/);
+      await expect(page).toHaveURL(/\/settings\/sign-in$/u);
     } finally {
       await removeLichessTestAccount(email);
     }

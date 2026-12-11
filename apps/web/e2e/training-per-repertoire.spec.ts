@@ -14,6 +14,7 @@ import { learnPath } from '../src/lib/routes';
 import { importRepertoire } from './support/assignments';
 import { en, newOnboardedAccount, test } from './support/journey';
 import { chooseVariationAt, limitNotice } from './support/repertoires';
+import { SETTINGS_SCREEN, openScreen, screen } from './support/settings';
 import { today } from './support/today';
 import { drillToDone, type Drill } from './support/training';
 import { variationIdsOf } from './support/training-db';
@@ -51,15 +52,11 @@ function repertoireId(url: string): string {
 const escape = (text: string): string =>
   text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Settings' Training card. */
-const trainingCard = (page: Page): Locator =>
-  page.getByRole('region', { name: en.training.settings.title });
-
-/** In the Training card's "Per repertoire" group, the field of `name`. */
+/** On the Per repertoire screen, the field of `name`. */
 const repertoireLimit = (page: Page, name: string): Locator =>
-  trainingCard(page)
-    .getByRole('group', { name: en.training.settings.perRepertoireTitle })
-    .getByRole('spinbutton', { name: new RegExp(`^${escape(name)}`) });
+  screen(page).getByRole('spinbutton', {
+    name: new RegExp(`^${escape(name)}`),
+  });
 
 /** A fresh player importing A (the Italian) then B (the Caro-Kann); their ids. */
 async function withTwoRepertoires(
@@ -84,15 +81,24 @@ async function withTwoRepertoires(
   return { a, b };
 }
 
-/** Settings: B gets its own 3, A stays on the default; read back after a reload. */
+/**
+ * Settings: Training's Per repertoire row opens its own screen (#485); B
+ * gets its own 3 there, A stays on the default; read back after a reload.
+ */
 async function limitB(page: Page): Promise<void> {
-  await page.goto('/settings');
-  const card = trainingCard(page);
+  const training = await openScreen(page, SETTINGS_SCREEN.training);
   await expect(
-    card.getByLabel(en.training.settings.variationsPerDayLabel, {
+    training.getByLabel(en.training.settings.variationsPerDayLabel, {
       exact: true,
     }),
   ).toHaveValue(String(DEFAULT_VARIATIONS_PER_DAY));
+  await training
+    .getByRole('link', {
+      name: new RegExp(`^${escape(en.training.settings.perRepertoireTitle)}`),
+    })
+    .click();
+  await expect(page).toHaveURL(/\/settings\/training\/repertoires$/u);
+  const card = screen(page);
   await repertoireLimit(page, KARO_KAN).fill(String(B_PER_DAY));
   await card.getByRole('button', { name: en.training.settings.submit }).click();
   await expect(

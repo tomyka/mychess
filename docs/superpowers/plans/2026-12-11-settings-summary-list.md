@@ -26,21 +26,21 @@ Issue: #485. Owner decision 2026-12-10 (option B with C's fold).
 
 ## Tasks
 
-1. [ ] routes: `ROUTES.trainingSettings`, `ROUTES.myCoaches`, `myCoachesPath`,
+1. [x] routes: `ROUTES.trainingSettings`, `ROUTES.myCoaches`, `myCoachesPath`,
    and the screens' paths (`SETTINGS_SCREENS`); a back-to-list path keeping
    `from`. Tests.
-2. [ ] actions: `updateRepertoireLimitsAction`; provider callbacks to
+2. [x] actions: `updateRepertoireLimitsAction`; provider callbacks to
    `/settings/sign-in`. Tests.
-3. [ ] layout and list: `layout.tsx` (load), `settings-panes.tsx`,
+3. [x] layout and list: `layout.tsx` (load), `settings-panes.tsx`,
    `settings-list.tsx` (rows, values, Coach mode switch, Install row),
    hash redirect. Tests.
-4. [ ] screens: training (pace, fold, Per repertoire row), repertoires,
+4. [x] screens: training (pace, fold, Per repertoire row), repertoires,
    profile, sign-in, coaches, install, export, delete; each with its
    header. Loading skeleton. Tests.
-5. [ ] en.json: the list's labels and values, the fold, the empty
+5. [x] en.json: the list's labels and values, the fold, the empty
    Per repertoire line, the no-install line.
-6. [ ] E2E: settings, coaching, games-lichess, sharing, shell, training-learn,
+6. [x] E2E: settings, coaching, games-lichess, sharing, shell, training-learn,
    training-pace, training-per-repertoire, variation-learning follow the
    new screens.
-7. [ ] Screenshots: phone and desktop, light and dark.
+7. [x] Screenshots: phone and desktop, light and dark.
 8. [ ] Static gate, web tests, push, CI green, close #485.

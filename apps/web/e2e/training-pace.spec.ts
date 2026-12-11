@@ -26,6 +26,7 @@ import {
   type Drill,
 } from './support/training';
 import { BACKLOG, BACKLOG_PGN, backlog, stat } from './support/training-cast';
+import { SETTINGS_SCREEN, openScreen } from './support/settings';
 import { expectDue, startTodayReview } from './support/today';
 
 /** A pace's radio on the welcome screen, by its name. */
@@ -36,10 +37,7 @@ const paceRadio = (page: Parameters<typeof signIn>[0], name: string) =>
 async function savedLimits(
   page: Parameters<typeof signIn>[0],
 ): Promise<{ budget: string; every: string }> {
-  await page.goto('/settings');
-  const section = page.getByRole('region', {
-    name: en.training.settings.title,
-  });
+  const section = await openScreen(page, SETTINGS_SCREEN.training);
   return {
     budget: await section
       .getByLabel(en.training.settings.reviewBudgetLabel, { exact: true })

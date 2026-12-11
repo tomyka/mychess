@@ -68,20 +68,23 @@ function PerRepertoireRow({
   if (repertoires.length === 0) return null;
   const own = repertoires.filter((r) => r.variationsPerDay !== null).length;
   return (
-    <Link
-      href={settingsPagePath(SETTINGS_SCREENS.repertoireLimits, from)}
-      className="-mx-2 flex min-h-touch items-center gap-3 rounded-control border-t border-border px-2 pt-4 hover:bg-sunken"
-    >
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-semibold">
-          {t('training.settings.perRepertoireTitle')}
+    // The rule above is the wrapper's: on the rounded link it would curve.
+    <div className="border-t border-border pt-2">
+      <Link
+        href={settingsPagePath(SETTINGS_SCREENS.repertoireLimits, from)}
+        className="-mx-2 flex min-h-touch items-center gap-3 rounded-control px-2 py-2 hover:bg-sunken"
+      >
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-semibold">
+            {t('training.settings.perRepertoireTitle')}
+          </span>
+          <span className="text-sm text-fg-muted">
+            {t('settings.training.perRepertoireValue', { count: own })}
+          </span>
         </span>
-        <span className="text-sm text-fg-muted">
-          {t('settings.training.perRepertoireValue', { count: own })}
-        </span>
-      </span>
-      <Icon path={FORWARD_ICON} className="size-5 shrink-0 text-fg-muted" />
-    </Link>
+        <Icon path={FORWARD_ICON} className="size-5 shrink-0 text-fg-muted" />
+      </Link>
+    </div>
   );
 }
 

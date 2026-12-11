@@ -18,6 +18,7 @@ import {
 } from '@mychess/chess';
 import { playOnBoard } from './board';
 import type { Messages } from './journey';
+import { openTrainingNumbers } from './settings';
 
 /** A repertoire a journey trains: its name in the app, its side and its graph. */
 interface Book {
@@ -351,8 +352,7 @@ export async function setTrainingLimits(
   },
 ): Promise<void> {
   const t = messages.training.settings;
-  await page.goto('/settings');
-  const section = page.getByRole('region', { name: t.title });
+  const section = await openTrainingNumbers(page, messages);
   if (limits.reviewBudget !== undefined)
     await section
       .getByLabel(t.reviewBudgetLabel, { exact: true })

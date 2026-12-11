@@ -28,6 +28,8 @@ import {
   test,
 } from './support/journey';
 import { fromAccountMenu } from './support/nav';
+import { plural } from './support/repertoires';
+import { openTrainingNumbers, screen } from './support/settings';
 
 // The UI is English only and offers no language choice (#378).
 
@@ -38,19 +40,41 @@ async function openSettings(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/settings(\?from=\w+)?$/u);
 }
 
-/** In settings: a new display name, saved. */
+const escape = (text: string): string =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Settings' list: a row per screen, Coach mode a switch (#485). */
+const settingsList = (page: Page): Locator =>
+  page.getByRole('navigation', { name: en.settings.title, exact: true });
+
+/** In Settings' list, the row opening `label`'s screen: its name, then its value. */
+const row = (page: Page, label: string): Locator =>
+  settingsList(page).getByRole('link', {
+    name: new RegExp(`^${escape(label)}`, 'u'),
+  });
+
+/** In settings: Profile opened from the list, a new display name saved, and back. */
 async function rename(page: Page, name: string): Promise<void> {
-  await page
+  await row(page, en.settings.list.profile).click();
+  await expect(page).toHaveURL(/\/settings\/profile(\?from=\w+)?$/u);
+  const profile = screen(page);
+  await profile
     .getByLabel(en.settings.profile.displayName, { exact: true })
     .fill(name);
-  // The Account card's own Save: the training limits have one too (S6).
-  const account = page.getByRole('region', { name: en.settings.account.title });
-  await account
+  await profile
     .getByRole('button', { name: en.settings.profile.submit })
     .click();
   await expect(
-    account.getByRole('status').filter({ hasText: en.settings.saved }),
+    profile.getByRole('status').filter({ hasText: en.settings.saved }),
   ).toBeVisible();
+  // Back leads to the list, where the row shows the new name.
+  await page
+    .getByRole('link', {
+      name: format(en.nav.back, { parent: en.settings.title }),
+    })
+    .click();
+  await expect(page).toHaveURL(/\/settings(\?from=\w+)?$/u);
+  await expect(row(page, en.settings.list.profile)).toContainText(name);
 }
 
 test('settings offer no language choice; a changed name shows at once, in English', async ({
@@ -97,6 +121,7 @@ test('D-M3-5 (S1 part): the export link downloads JSON with the account email', 
 }) => {
   const email = await newOnboardedAccount(page, request, 'Dovydas');
   await openSettings(page);
+  await row(page, en.settings.list.export).click();
 
   const downloading = page.waitForEvent('download');
   await page
@@ -116,10 +141,9 @@ test('deleting needs the exact display name, mails a confirmation, and frees the
 }) => {
   const email = await newOnboardedAccount(page, request, 'Rokas P');
   await openSettings(page);
-  await page.getByRole('button', { name: en.settings.delete.open }).click();
-  await expect(
-    page.getByRole('dialog', { name: en.settings.delete.title }),
-  ).toBeVisible();
+  // Delete account is the list's last row and its own screen (#485).
+  await row(page, en.settings.list.delete).click();
+  await expect(page).toHaveURL(/\/settings\/delete(\?from=\w+)?$/u);
   const typed = page.getByLabel(
     format(en.settings.delete.typeName, { name: 'Rokas P' }),
     { exact: true },
@@ -150,64 +174,74 @@ test('deleting needs the exact display name, mails a confirmation, and frees the
   await expect(page).toHaveURL(/\/welcome$/);
 });
 
-test('an account that has not finished onboarding deletes itself by typing its email (R-86)', async ({
-  page,
-  request,
-}) => {
-  const email = freshEmail();
-  await signIn(page, request, en, email);
-  await expect(page).toHaveURL(/\/welcome$/);
+test(
+  'an account that has not finished onboarding deletes itself by typing its email (R-86)',
+  { tag: '@mobile' },
+  async ({ page, request, isMobile }) => {
+    const email = freshEmail();
+    await signIn(page, request, en, email);
+    await expect(page).toHaveURL(/\/welcome$/);
 
-  // The quiet link under the card opens the delete sheet, and the page
-  // behind it does not move (finding 23).
-  const heading = page.getByRole('heading', {
-    level: 1,
-    name: en.onboarding.title,
-  });
-  const open = page.getByRole('button', { name: en.settings.delete.open });
-  // Scrolled into view first: the pace choice makes the card taller than a
-  // phone, so the click itself would scroll the page.
-  await open.scrollIntoViewIfNeeded();
-  const before = await heading.boundingBox();
-  await open.click();
-  await expect(
-    page.getByRole('dialog', { name: en.settings.delete.title }),
-  ).toBeVisible();
-  expect((await heading.boundingBox())?.y).toBe(before?.y);
-  const typed = page.getByLabel(
-    format(en.settings.delete.typeEmail, { email }),
-    { exact: true },
-  );
-  const confirm = page.getByRole('button', {
-    name: en.settings.delete.confirm,
-  });
-  await expect(confirm).toBeDisabled();
-  await typed.fill('e2e-someone-else@mychess.test');
-  await expect(confirm).toBeDisabled();
-  await typed.fill(email.toUpperCase());
-  await expect(confirm).toBeEnabled();
+    // The quiet link under the card opens the delete sheet, and the page
+    // behind it does not move (finding 23).
+    const heading = page.getByRole('heading', {
+      level: 1,
+      name: en.onboarding.title,
+    });
+    const open = page.getByRole('button', { name: en.settings.delete.open });
+    // Scrolled into view first: the pace choice makes the card taller than a
+    // phone, so the click itself would scroll the page.
+    await open.scrollIntoViewIfNeeded();
+    const before = await heading.boundingBox();
+    await open.click();
+    // A bottom sheet on a phone, a dialog on a desktop.
+    const sheet = page.getByRole('dialog', { name: en.settings.delete.title });
+    await expectSheetShape(page, sheet, isMobile);
+    expect((await heading.boundingBox())?.y).toBe(before?.y);
+    const typed = page.getByLabel(
+      format(en.settings.delete.typeEmail, { email }),
+      { exact: true },
+    );
+    const confirm = page.getByRole('button', {
+      name: en.settings.delete.confirm,
+    });
+    await expect(confirm).toBeDisabled();
+    await typed.fill('e2e-someone-else@mychess.test');
+    await expect(confirm).toBeDisabled();
+    await typed.fill(email.toUpperCase());
+    await expect(confirm).toBeEnabled();
 
-  const mail = await nextMailTo(request, email, async () => {
-    await confirm.click();
-    await expect(page).toHaveURL(/\/sign-in\?deleted=1$/);
-  });
-  expect(mail.Subject).toBe(en.mail.deleted.subject);
-});
+    const mail = await nextMailTo(request, email, async () => {
+      await confirm.click();
+      await expect(page).toHaveURL(/\/sign-in\?deleted=1$/);
+    });
+    expect(mail.Subject).toBe(en.mail.deleted.subject);
+  },
+);
 
 /** Rokas's Italian (docs/personas/u1400.md), as assignments.spec.ts imports it. */
 const ITALIAN = 'Itališkoji partija';
 
-/** Settings' cards, most used first (#381 part 6). */
-const CARD_ORDER = [
-  en.training.settings.title,
-  en.settings.myCoaches.title,
-  en.settings.account.title,
-  en.settings.coachMode.title,
-  en.settings.export.title,
+/** Settings' rows in order (#485); Install the app shows only where offered. */
+const ROW_ORDER = [
+  en.settings.list.training,
+  en.settings.list.profile,
+  en.settings.list.signIn,
+  en.settings.list.coaches,
+  en.settings.list.export,
+  en.settings.list.delete,
 ];
 
+/** The rows' names in order, each matched by its start (a row shows its value after). */
+async function rowNames(page: Page): Promise<(string | undefined)[]> {
+  const texts = await settingsList(page).getByRole('link').allInnerTexts();
+  return texts
+    .filter((text) => !text.startsWith(en.settings.list.install))
+    .map((text) => ROW_ORDER.find((name) => text.startsWith(name)));
+}
+
 test(
-  'R-237: settings cards come most used first, My coaches lists what the coach assigns, and Delete account opens a sheet',
+  'R-237, #485: settings is a list of rows with their values; My coaches lists what the coach assigns',
   { tag: '@mobile' },
   async ({ page: coach, request, browser, isMobile }) => {
     test.setTimeout(240_000);
@@ -229,13 +263,30 @@ test(
       const page = rokas.page;
       await page.goto('/');
       await openSettings(page);
+      await expect.poll(() => rowNames(page)).toEqual(ROW_ORDER);
+      const l = en.settings.list;
+      await expect(row(page, l.training)).toContainText(
+        format(l.trainingValue, {
+          pace: en.training.settings.pace.steady.name,
+          count: '20',
+        }),
+      );
+      await expect(row(page, l.coaches)).toContainText(
+        plural(l.coachesValue, { count: 1 }),
+      );
       await expect(
-        page.getByRole('main').getByRole('heading', { level: 2 }),
-      ).toHaveText(CARD_ORDER);
+        settingsList(page).getByRole('switch', { name: l.coachMode }),
+      ).toHaveAttribute('aria-checked', 'false');
+      // Two panes on a desktop: Training open beside the list.
+      const beside = page.getByRole('region', { name: l.training });
+      if (isMobile) await expect(beside).toBeHidden();
+      else await expect(beside).toBeVisible();
 
       // My coaches: the coach, and under Assigned the Italian, no deadline.
+      await row(page, l.coaches).click();
+      await expect(page).toHaveURL(/\/settings\/coaches(\?from=\w+)?$/u);
       const t = en.settings.myCoaches;
-      const coaches = page.getByRole('region', { name: t.title, exact: true });
+      const coaches = screen(page);
       await expect(
         coaches.getByRole('heading', { level: 3, name: COACH, exact: true }),
       ).toBeVisible();
@@ -247,55 +298,30 @@ test(
       await expect(
         assigned.getByText(en.coach.status.noDeadline, { exact: true }),
       ).toBeVisible();
-
-      // Delete account…: a bottom sheet on a phone, a dialog on a desktop;
-      // Cancel closes it and gives focus back to the button.
-      const open = page.getByRole('button', {
-        name: en.settings.delete.open,
-        exact: true,
-      });
-      await open.click();
-      const sheet = page.getByRole('dialog', {
-        name: en.settings.delete.title,
-      });
-      await expectSheetShape(page, sheet, isMobile);
-      await sheet
-        .getByRole('button', { name: en.settings.delete.cancel, exact: true })
-        .click();
-      await expect(sheet).toBeHidden();
-      await expect(open).toBeFocused();
+      // On a desktop the list stays beside the screen, its row current.
+      if (!isMobile)
+        await expect(row(page, l.coaches)).toHaveAttribute(
+          'aria-current',
+          'page',
+        );
     } finally {
       for (const device of devices) await device.close();
     }
   },
 );
 
-/**
- * `heading` is scrolled to: in the top quarter of the window. Unscrolled,
- * My coaches' heading is already in view near the bottom (y 675 of 720 on
- * desktop, 607 of 839 on Pixel 7), so "in the viewport" would not tell.
- */
-async function expectNearTop(page: Page, heading: Locator): Promise<void> {
-  await expect(heading).toBeInViewport();
-  await expect
-    .poll(async () => (await heading.boundingBox())?.y ?? Infinity)
-    .toBeLessThan((page.viewportSize()?.height ?? 0) / 4);
-}
-
 test(
-  '#403: My coaches opened by its address scrolls to its card, on load and on reload',
+  '#485: an old Settings link opens its screen',
   { tag: '@mobile' },
   async ({ page, request }) => {
     await newOnboardedAccount(page, request, 'Austėja Žukauskaitė');
-    const heading = page.getByRole('heading', {
-      level: 2,
-      name: en.settings.myCoaches.title,
-      exact: true,
-    });
     await page.goto('/settings#coaches');
-    await expectNearTop(page, heading);
-    await page.reload();
-    await expectNearTop(page, heading);
+    await expect(page).toHaveURL(/\/settings\/coaches$/u);
+    await expect(
+      page.getByRole('heading', { level: 1, name: en.settings.list.coaches }),
+    ).toBeVisible();
+    await page.goto('/settings#training');
+    await expect(page).toHaveURL(/\/settings\/training$/u);
   },
 );
 
@@ -305,8 +331,7 @@ test('R-269: Variations a day (default) starts at 1, saves 2, and refuses 6 with
 }) => {
   await newOnboardedAccount(page, request, 'Rokas Petrauskas');
   const t = en.training.settings;
-  await page.goto('/settings');
-  const card = page.getByRole('region', { name: t.title, exact: true });
+  const card = await openTrainingNumbers(page, en);
   const field = card.getByLabel(t.variationsPerDayLabel, { exact: true });
   const save = card.getByRole('button', { name: t.submit, exact: true });
   await expect(field).toHaveValue('1');
@@ -318,13 +343,16 @@ test('R-269: Variations a day (default) starts at 1, saves 2, and refuses 6 with
   ).toBeVisible();
   await page.reload();
   await expect(field).toHaveValue('2');
-  // Over the most, 5: refused, the field marked, the reason said.
+  // Over the most, 5: refused, the field marked, the reason said; the
+  // Fine-tune fold opens on it (#485).
+  await openTrainingNumbers(page, en);
   await field.fill('6');
   await save.click();
   await expect(
     card.getByText(t.variationsPerDay, { exact: true }),
   ).toBeVisible();
   await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(card.locator('details')).toHaveAttribute('open', '');
   await page.reload();
   await expect(field).toHaveValue('2');
 });

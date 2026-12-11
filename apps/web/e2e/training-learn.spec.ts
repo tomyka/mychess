@@ -330,8 +330,9 @@ test('decision 11, R-269: with the day’s variations used, the repertoire page 
   ).toHaveAccessibleDescription(en.training.variation.noneLeftToday);
   await openVariations(page);
   await notice.settings.click();
-  await expect(page).toHaveURL(/\/settings#/);
+  // The notice opens Settings' Training screen (#485).
+  await expect(page).toHaveURL(/\/settings\/training(\?|$)/u);
   await expect(
-    page.getByRole('region', { name: en.training.settings.title }),
+    page.getByRole('heading', { level: 1, name: en.settings.list.training }),
   ).toBeVisible();
 });

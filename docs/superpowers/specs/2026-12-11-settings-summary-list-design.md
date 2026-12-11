@@ -49,8 +49,10 @@ tab Settings was opened from).
 
 - **Training** (`/settings/training`): the pace first; then a fold, "Fine-tune
   numbers", holding reviews a day, the break, the learning hold, variations a
-  day and the learn arrows; then a row "Per repertoire" with how many
-  repertoires have their own number, opening its own sub-screen; then Save.
+  day and the learn arrows; then Save; then a row "Per repertoire" with how
+  many repertoires have their own number, opening its own sub-screen. (Built
+  with the row below Save, not above it: the row leaves the screen, so Save
+  stays with the fields it sends.)
   The fold opens by itself when a refusal names a field inside it. Choosing a
   pace still fills the numbers, folded or not.
 - **Per repertoire** (`/settings/training/repertoires`): every repertoire the

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition, type JSX } from 'react';
 import type { MessageKey } from '../../i18n/message-key';
-import { ROUTES } from '../../lib/routes';
+import { SETTINGS_SCREENS } from '../../lib/routes';
 import type { LichessImportOutcome } from '../../server/lichess-games';
 import { SECONDARY_BUTTON } from '../buttons';
 import { StatusLine } from '../status-line';
@@ -100,7 +100,10 @@ export function ImportLichess({
   const [outcome, setOutcome] = useState<LichessImportOutcome | null>(null);
   if (!linked) {
     return (
-      <Link href={ROUTES.settings} className="self-start text-accent underline">
+      <Link
+        href={SETTINGS_SCREENS.signIn}
+        className="self-start text-accent underline"
+      >
         {t('connect')}
       </Link>
     );

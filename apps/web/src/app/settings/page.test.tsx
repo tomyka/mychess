@@ -206,7 +206,7 @@ const row = (label: string): HTMLElement =>
     screen.getAllByRole('navigation', { name: s.title })[0] ?? document.body,
   )
     .getAllByRole('link')
-    .find((link) => link.textContent?.startsWith(label)) ?? document.body;
+    .find((link) => link.textContent.startsWith(label)) ?? document.body;
 
 describe('the Settings list (#485)', () => {
   it('names each screen with its current value, in order', async () => {

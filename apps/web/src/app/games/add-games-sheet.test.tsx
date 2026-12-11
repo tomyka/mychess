@@ -78,7 +78,7 @@ describe('AddGamesSheet (#484)', () => {
       sheet
         .getByRole('link', { name: g.importLichess.connect })
         .getAttribute('href'),
-    ).toBe('/settings');
+    ).toBe('/settings/sign-in');
     expect(
       sheet.queryByRole('button', { name: g.importLichess.button }),
     ).toBeNull();

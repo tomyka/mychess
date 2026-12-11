@@ -18,9 +18,11 @@ export async function switchOnCoachMode(
   const t = messages.settings.coachMode;
   await fromAccountMenu(page, messages, 'settings');
   await expect(page).toHaveURL(/\/settings/);
-  await page.getByRole('button', { name: t.switchOn }).click();
-  // Switched on, the card offers to switch it off (#381 part 6).
-  await expect(page.getByRole('button', { name: t.switchOff })).toBeVisible();
+  // Coach mode is a switch in Settings' list, acting at once (#485).
+  const toggle = page.getByRole('switch', { name: t.title, exact: true });
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
 }
 
 /** An invite link as the dashboard shows it once. */

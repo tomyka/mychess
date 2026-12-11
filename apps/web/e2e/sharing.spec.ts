@@ -220,7 +220,7 @@ async function expectNotFound(coach: Page): Promise<void> {
 /** Gabija unlinks from Rimantas under "My coaches". */
 async function playerUnlinks(page: Page, messages: Messages): Promise<void> {
   const t = messages.settings.myCoaches;
-  await page.goto('/settings');
+  await page.goto('/settings/coaches');
   await page.getByRole('button', { name: t.unlink }).click();
   await page.getByRole('button', { name: t.confirmUnlink }).click();
   await expect(page.getByText(t.empty)).toBeVisible();

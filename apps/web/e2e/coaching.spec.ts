@@ -93,7 +93,7 @@ async function threePlayersAccept(
   await expectInviteFrom(rokas, en, { coach: COACH, group: GROUP });
   await acceptInvite(rokas, en);
   // My coaches lists the coach (R-234 moved the "linked with" line to Today).
-  await rokas.goto('/settings#coaches');
+  await rokas.goto('/settings/coaches');
   await expect(
     rokas.getByRole('heading', { level: 3, name: COACH, exact: true }),
   ).toBeVisible();
@@ -153,7 +153,7 @@ test(
       // R-100: Coach mode stays on while Gabija and Dovydas are linked.
       await page.goto('/settings');
       await page
-        .getByRole('button', { name: en.settings.coachMode.switchOff })
+        .getByRole('switch', { name: en.settings.coachMode.title })
         .click();
       await expect(page.getByText(en.coach.stillLinked)).toBeVisible();
       for (const name of PLAYERS.slice(1))
@@ -249,7 +249,7 @@ test('R-44: the coach unlinks a player from the player page, after confirming; t
     ).toBeVisible();
     await expect(coach.getByText(ROKAS)).toHaveCount(0);
     // His side: no coach left.
-    await rokas.page.goto('/settings');
+    await rokas.page.goto('/settings/coaches');
     await expect(
       rokas.page.getByText(en.settings.myCoaches.empty),
     ).toBeVisible();
@@ -339,10 +339,9 @@ test(
     await fromAccountMenu(page, en, 'settings');
     await expect(page).toHaveURL(/\/settings\?from=coach$/u);
     const t = en.settings.coachMode;
-    await page.getByRole('button', { name: t.switchOff, exact: true }).click();
-    await expect(
-      page.getByRole('button', { name: t.switchOn, exact: true }),
-    ).toBeVisible();
+    const toggle = page.getByRole('switch', { name: t.title, exact: true });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await expect(coachTab).toHaveCount(0);
   },
 );
