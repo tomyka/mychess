@@ -24,7 +24,7 @@
 **Amendments during execution (2026-12-02; they override the task text below):**
 - `BEST_LINE_MAX` is 6, not 40 (the page shows at most 6 plies); every "40 moves" below reads 6.
 - Saved-analysis refusal reasons: `analysis.tooLong`, `analysis.wrongCount`, `analysis.scoreOutOfRange`, `analysis.bestTooLong`, `analysis.bestIllegal`, `analysis.notAsOnBoard` (chess), `analysis.alreadyAnalysed`, `analysis.gameMissing` (db); `wonNotCheckmate` and `bestMissing` no longer exist. R-292: games over 1,200 plies are not saved (`SAVED_ANALYSIS_MAX_PLIES`).
-- `saveAnalysis(db, playerId, gameId, { record, now })`.
+- `saveAnalysis(db, playerId, gameId, { record, now, positionCount })` (as built, #475): `positionCount` lets it replace a row that does not read or fit (R-295). `hasSavedAnalysis` was dropped; `completeEvaluations(state, positionCount)` names positions, not moves. Saving applies to Imported games only; a Broadcast game (once called "Opponents' games") is not saved. The timings above are estimates; see #473 for what was measured.
 - R-293: the save action counts every attempt, 10 a minute per account, before parsing; over the limit it answers `rateLimited`.
 - Reading a saved analysis runs only the cheap checks (count, shapes, bounds), never the board replay.
 

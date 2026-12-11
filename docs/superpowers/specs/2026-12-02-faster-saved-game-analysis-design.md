@@ -75,10 +75,12 @@ run to run, needs COOP/COEP headers and a second engine path).
   `stockfish-19.0.1-lite`), `nodes` (integer), `parts` (integer),
   `evaluations` (jsonb: the per-ply `{ score, best }` array),
   `created_at` (timestamptz). One migration, generated and reviewed.
-- Repository: `savedAnalysis(db, accountId, gameId)` (zod-parsed; only the
-  owner's game), `saveAnalysis(db, accountId, gameId, record)` inside a
-  transaction that locks the game row and refuses `alreadyAnalysed` when a
-  row exists (insert ... on conflict do nothing, then check).
+- Repository: `savedAnalysis(db, playerId, gameId)` (zod-parsed; only the
+  owner's game; `none`, `saved` or `unreadable`), and
+  `saveAnalysis(db, playerId, gameId, { record, now, positionCount })`
+  inside a transaction that locks the game row. It refuses
+  `alreadyAnalysed` when a row exists that reads and fits the game; a row
+  that does not read or fit is replaced (R-295, owner 2026-12-11, #475).
 - Export: each exported game gains `analysis: { engine, nodes, parts,
   analysedAt, evaluations } | null`; labels and accuracy are not exported
   (they are derived).
