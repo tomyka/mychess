@@ -9,9 +9,10 @@ import {
   type ReviewState,
   type TrackedReview,
 } from '@mychess/chess';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, exists, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor } from '../client';
+import { coachLinks } from '../schema';
 import { reviews } from '../training-schema';
 
 const reviewRowSchema = z.object({
@@ -220,15 +221,16 @@ const trackedRowsSchema = z.array(
 );
 
 /**
- * The Reviews of `keys` for each of `playerIds`, by player then key, each
- * with whether it entered by "I know this" (R-151, before R-274). One
- * statement whatever
- * the number of players; none for no players or no keys. A player with no
- * such Review has an empty map. Ungated: the caller decides who may read
- * whose Reviews and passes only those player ids.
+ * The Reviews of `keys` for each of `playerIds` that `coachId` is linked
+ * to, by player then key, each with whether it entered by "I know this"
+ * (R-151, before R-274). The link is checked again in the same statement
+ * (Q26, #447): a player without one reads as having no Reviews, whatever
+ * the caller passed. One statement whatever the number of players; none
+ * for no players or no keys. A player with no such Review has an empty map.
  */
-export async function trackedReviews(
+export async function coachTrackedReviews(
   db: Executor,
+  coachId: string,
   playerIds: readonly string[],
   keys: readonly string[],
 ): Promise<Map<string, Map<string, TrackedReview>>> {
@@ -244,6 +246,17 @@ export async function trackedReviews(
         and(
           inArray(reviews.playerId, [...playerIds]),
           inArray(reviews.moveKey, [...keys]),
+          exists(
+            db
+              .select({ one: sql`1` })
+              .from(coachLinks)
+              .where(
+                and(
+                  eq(coachLinks.coachId, coachId),
+                  eq(coachLinks.playerId, reviews.playerId),
+                ),
+              ),
+          ),
         ),
       ),
   );

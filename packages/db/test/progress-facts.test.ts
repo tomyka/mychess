@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { forkAssignment } from '../src';
 import { coachProgressFacts, lastTrained } from '../src/progress/facts';
 import { sharedPairs } from '../src/share-scope';
-import { trackedReviews } from '../src/training/reviews';
+import { coachTrackedReviews } from '../src/training/reviews';
 import { reviewResults } from '../src/training-schema';
 import { shareRepertoire, useTestDatabase } from '../src/testing';
 import { seedAssignment, seedRepertoire } from './support/assignments';
@@ -39,18 +39,22 @@ function succeeded(
   if (!done.ok) throw new Error(done.refusal.reason);
 }
 
-describe('trackedReviews', () => {
+describe('coachTrackedReviews', () => {
   beforeEach(async () => {
+    await seedCoach(db, 'c1', 'c1@example.lt');
     await seedPlayer(db, 'p1', 'p1@example.lt');
     await seedPlayer(db, 'p2', 'p2@example.lt');
+    await seedPlayer(db, 'p4', 'p4@example.lt');
+    await seedLink(db, 'c1', 'p1');
+    await seedLink(db, 'c1', 'p2');
   });
 
-  it('reads the asked keys of every asked player, marking those entered by "I know this"', async () => {
+  it('reads the asked keys of every asked linked player, marking those entered by "I know this"', async () => {
     const learned = startReview('a', NOW);
     await writeReview(db, 'p1', learned, { learnedAt: NOW });
     await writeReview(db, 'p2', startReview('a', NOW), { skippedAt: NOW });
     await writeReview(db, 'p2', startReview('b', NOW), { learnedAt: NOW });
-    const read = await trackedReviews(db, ['p1', 'p2', 'p3'], ['a']);
+    const read = await coachTrackedReviews(db, 'c1', ['p1', 'p2', 'p3'], ['a']);
     expect(read.get('p1')?.get('a')).toEqual({
       review: learned,
       knownWithoutLearning: false,
@@ -61,16 +65,35 @@ describe('trackedReviews', () => {
     expect([...read.keys()]).toEqual(['p1', 'p2', 'p3']);
   });
 
+  it('never returns the Reviews of a player the coach is not linked to (Q26)', async () => {
+    await writeReview(db, 'p4', startReview('a', NOW), { learnedAt: NOW });
+    const read = await coachTrackedReviews(db, 'c1', ['p1', 'p4'], ['a']);
+    expect(read.get('p4')?.size).toBe(0);
+    // Another coach reads none of this coach's players either.
+    await seedCoach(db, 'c2', 'c2@example.lt');
+    await writeReview(db, 'p1', startReview('a', NOW), { learnedAt: NOW });
+    const other = await coachTrackedReviews(db, 'c2', ['p1'], ['a']);
+    expect(other.get('p1')?.size).toBe(0);
+  });
+
   it('is one statement whatever the number of players', async () => {
     expect(
-      await countStatements(() => trackedReviews(db, ['p1', 'p2'], ['a'])),
+      await countStatements(() =>
+        coachTrackedReviews(db, 'c1', ['p1', 'p2'], ['a']),
+      ),
     ).toBe(1);
   });
 
   it('sends nothing for no players or no keys', async () => {
-    expect(await countStatements(() => trackedReviews(db, [], ['a']))).toBe(0);
-    expect(await countStatements(() => trackedReviews(db, ['p1'], []))).toBe(0);
-    expect((await trackedReviews(db, ['p1'], [])).get('p1')?.size).toBe(0);
+    expect(
+      await countStatements(() => coachTrackedReviews(db, 'c1', [], ['a'])),
+    ).toBe(0);
+    expect(
+      await countStatements(() => coachTrackedReviews(db, 'c1', ['p1'], [])),
+    ).toBe(0);
+    expect(
+      (await coachTrackedReviews(db, 'c1', ['p1'], [])).get('p1')?.size,
+    ).toBe(0);
   });
 });
 

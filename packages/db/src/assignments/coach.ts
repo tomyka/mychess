@@ -34,7 +34,7 @@ import type { LoadedGraph } from '../progress/view';
 import { loadRepertoireRows } from '../repertoires/repository';
 import { repertoireScope } from '../repertoires/scope';
 import { accounts, groups, repertoires } from '../schema';
-import { trackedReviews } from '../training/reviews';
+import { coachTrackedReviews } from '../training/reviews';
 import { namesOf } from './names';
 import { assignmentFacts, reachedPairs } from './reach';
 import { coachStatus, type CoachStatus } from './status';
@@ -157,13 +157,21 @@ const NO_REVIEWS: ReadonlyMap<string, TrackedReview> = new Map();
  */
 async function listedOf(
   db: Executor,
-  facts: readonly AssignmentFacts[],
+  {
+    coachId,
+    facts,
+  }: { readonly coachId: string; readonly facts: readonly AssignmentFacts[] },
   { graph }: LoadedGraph,
   now: Date,
 ): Promise<Listed[]> {
   const playerIds = facts.map((one) => one.playerId);
   const names = await namesOf(db, playerIds);
-  const tracked = await trackedReviews(db, playerIds, playerKeys(graph));
+  const tracked = await coachTrackedReviews(
+    db,
+    coachId,
+    playerIds,
+    playerKeys(graph),
+  );
   return facts.map((one) => {
     // The reached player's account cascades away with their link.
     const displayName = names.get(one.playerId);
@@ -247,7 +255,7 @@ export function repertoireAssignees(
     if (loaded === undefined) return NO_ASSIGNEES;
     const rows = await rowsOf(tx, coachId, repertoireId);
     const facts = await assignmentFacts(tx, { coachId, repertoireId });
-    const listed = await listedOf(tx, facts, loaded, now);
+    const listed = await listedOf(tx, { coachId, facts }, loaded, now);
     return {
       assignments: rows.map((row) => ({
         id: row.id,

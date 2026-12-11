@@ -40,7 +40,7 @@ import { REPEATABLE_READ, type Db, type Executor } from '../client';
 import { coachPlayer, type LinkedAccount } from '../coaching';
 import type { CoachGroup, GroupMember } from '../groups';
 import { isUuid } from '../ids';
-import { trackedReviews } from '../training/reviews';
+import { coachTrackedReviews } from '../training/reviews';
 import { coachProgressFacts, lastTrained } from './facts';
 import { grantedReads } from './granted';
 import {
@@ -101,14 +101,18 @@ async function linkedPlayer(
   return player === undefined ? undefined : { viewer, player };
 }
 
-/** The Reviews of one player on the player moves of `shown`. */
+/** The Reviews of one of the coach's players on the player moves of `shown`. */
 async function trackedReviewsOf(
   tx: Executor,
-  playerId: string,
+  {
+    coachId,
+    playerId,
+  }: { readonly coachId: string; readonly playerId: string },
   shown: readonly LoadedGraph[],
 ): Promise<ReadonlyMap<string, TrackedReview>> {
-  const read = await trackedReviews(
+  const read = await coachTrackedReviews(
     tx,
+    coachId,
     [playerId],
     keysOf(shown.map((one) => one.graph)),
   );
@@ -191,7 +195,7 @@ export function coachPlayerProgress(
     );
     const tracked = await trackedReviewsOf(
       tx,
-      playerId,
+      { coachId, playerId },
       shown.map((one) => one.loaded),
     );
     const last = await lastTrained(
@@ -243,7 +247,7 @@ export function coachRepertoireProgress(
     const { read } = granted;
     const loaded = await loadVisible(tx, read.scope, repertoireId);
     if (loaded === undefined) return undefined;
-    const tracked = await trackedReviewsOf(tx, playerId, [loaded]);
+    const tracked = await trackedReviewsOf(tx, { coachId, playerId }, [loaded]);
     return {
       ...read.coachView(loaded, tracked, now),
       player: { id: player.id, displayName: player.displayName },
@@ -379,7 +383,7 @@ function memberRow(
 
 /**
  * The members this coach is linked to (isCoachLinked): only their Reviews
- * are read (trackedReviews itself is ungated).
+ * are asked for, and coachTrackedReviews checks the link again in SQL.
  */
 const linkedIds = (
   coachId: string,
@@ -400,8 +404,9 @@ async function groupReads(
   memberIds: readonly string[],
 ): Promise<GroupReads> {
   const facts = await coachProgressFacts(tx, coachId, memberIds);
-  const tracked = await trackedReviews(
+  const tracked = await coachTrackedReviews(
     tx,
+    coachId,
     linkedIds(coachId, facts),
     keysOf(columns.map((c) => c.graph)),
   );

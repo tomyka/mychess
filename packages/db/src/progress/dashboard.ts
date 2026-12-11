@@ -17,7 +17,7 @@ import {
 } from '@mychess/domain';
 import { REPEATABLE_READ, type Db, type Executor } from '../client';
 import { coachPlayers, type LinkedAccount } from '../coaching';
-import { trackedReviews } from '../training/reviews';
+import { coachTrackedReviews } from '../training/reviews';
 import {
   playerRepertoires,
   rowOf,
@@ -91,7 +91,12 @@ export function coachDashboard(
     const graphs = [
       ...new Set([...shown.values()].flat().map((one) => one.loaded.graph)),
     ];
-    const tracked = await trackedReviews(tx, [...shown.keys()], keysOf(graphs));
+    const tracked = await coachTrackedReviews(
+      tx,
+      coachId,
+      [...shown.keys()],
+      keysOf(graphs),
+    );
     const last = await lastTrained(tx, coachId, facts);
     return players.flatMap((player) => {
       const theirs = shown.get(player.id);
