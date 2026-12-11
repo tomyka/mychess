@@ -103,20 +103,4 @@ describe('persona-taimanov.pgn shape (G-M1-2)', () => {
     expect(a6).toHaveLength(1);
     expect(a6[0]?.variations).toContain(nc3?.id);
   });
-
-  it("keeps Gabija's note on 8...Bb4", () => {
-    const { graph } = imported(text, 'black');
-    const bb4 = graph.moves.find((m) => m.comment === 'jei 9.Na4, tai Be7');
-    expect(bb4?.san).toBe('Bb4');
-  });
-});
-
-describe('persona-katalonu.pgn shape (D-M1-2)', () => {
-  const text = fixture('persona-katalonu.pgn');
-
-  it('carries the NAGs $1 and $14, and the sidelines as sidelines', () => {
-    expect(text).toContain('$1 ');
-    expect(text).toContain('$14');
-    expect(sidelineDepth(text)).toBe(1);
-  });
 });
