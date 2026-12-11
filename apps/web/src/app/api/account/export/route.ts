@@ -1,6 +1,7 @@
 import { exportAccount } from '@mychess/db';
 import { plainVariationTitle } from '../../../../server/variation-names';
 import { getDb } from '../../../../server/db';
+import { jsonObjectStream } from '../../../../server/json-stream';
 import { SESSION_NOT_FRESH } from '../../../../lib/sign-in-errors';
 import { getAccount, hasFreshSession } from '../../../../server/session';
 
@@ -27,9 +28,11 @@ export async function GET(): Promise<Response> {
     variationTitle: plainVariationTitle,
   });
   if (data === undefined) return unauthorized();
-  return Response.json(data, {
+  // Streamed (#474): the games are read page by page as the body is sent.
+  return new Response(jsonObjectStream(data), {
     headers: {
       ...NO_STORE,
+      'content-type': 'application/json',
       'content-disposition': 'attachment; filename="mychess-export.json"',
     },
   });

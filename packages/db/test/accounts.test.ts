@@ -21,7 +21,9 @@ import {
   revokeInvite,
   updateProfile,
 } from '../src';
+import type { AccountExport, ExportedGame } from '../src/account-export';
 import { saveAnalysis } from '../src/game-analyses';
+import { exportedGameRows } from '../src/game-export';
 import { addImportedGames, listImportedGames } from '../src/imported-games';
 import { inviteTokenHash } from '../src/invite-token';
 import { providerAccounts, sessions } from '../src/schema';
@@ -261,6 +263,18 @@ describe('deleteAccount', () => {
   });
 });
 
+/** The export with its streamed games read into an array (#474). */
+async function settled(
+  data: AccountExport | undefined,
+): Promise<
+  (Omit<AccountExport, 'games'> & { games: ExportedGame[] }) | undefined
+> {
+  if (data === undefined) return undefined;
+  const games: ExportedGame[] = [];
+  for await (const game of data.games) games.push(game);
+  return { ...data, games };
+}
+
 describe('exportAccount', () => {
   it('holds the profile and linked providers of the requester only, never tokens', async () => {
     await seedAccount(db, 'a1', 'ruta@example.lt');
@@ -274,7 +288,7 @@ describe('exportAccount', () => {
       createdAt: NOW,
       updatedAt: NOW,
     });
-    const data = await exportAccount(db, 'a1', NOW);
+    const data = await settled(await exportAccount(db, 'a1', NOW));
     expect(data).toEqual({
       account: {
         email: 'ruta@example.lt',
@@ -321,7 +335,7 @@ describe('exportAccount', () => {
     await seedAccount(db, 'a2', 'jonas@example.lt');
     await addImportedGames(db, 'a1', [storedGame(1)], NOW);
     await addImportedGames(db, 'a2', [storedGame(2)], NOW);
-    const data = await exportAccount(db, 'a1', NOW);
+    const data = await settled(await exportAccount(db, 'a1', NOW));
     expect(data?.games).toEqual([
       {
         source: 'pgn',
@@ -346,8 +360,25 @@ describe('exportAccount', () => {
     await addImportedGames(db, 'a1', [storedGame(1)], NOW);
     await addImportedGames(db, 'a1', [storedGame(2)], T0);
     expect(
-      (await exportAccount(db, 'a1', NOW))?.games.map((g) => g.black),
+      (await settled(await exportAccount(db, 'a1', NOW)))?.games.map(
+        (g) => g.black,
+      ),
     ).toEqual(['Opp 2', 'Opp 1']);
+  });
+
+  it('reads the games in keyset pages, each game once and in order (#474)', async () => {
+    await seedAccount(db, 'a1', 'ruta@example.lt');
+    for (const n of [1, 2, 3, 4, 5])
+      await addImportedGames(
+        db,
+        'a1',
+        [storedGame(n)],
+        new Date(NOW.getTime() + n),
+      );
+    const read: string[] = [];
+    for await (const game of exportedGameRows(db, 'a1', 2))
+      read.push(game.black);
+    expect(read).toEqual(['Opp 1', 'Opp 2', 'Opp 3', 'Opp 4', 'Opp 5']);
   });
 
   it("carries each game's saved analysis, null for a game without one (R-291)", async () => {
@@ -374,7 +405,7 @@ describe('exportAccount', () => {
       now: NOW,
       positionCount: 1,
     });
-    const data = await exportAccount(db, 'a1', NOW);
+    const data = await settled(await exportAccount(db, 'a1', NOW));
     expect(data?.games.map((g) => g.analysis)).toEqual([
       null,
       {
@@ -784,7 +815,7 @@ describe('coaching rows on delete and export', () => {
     });
   });
 
-  it("exports a player's shares and a coach's notes, each to its own account only (R-106)", async () => {
+  it("exports a player's shares and a coach's notes, each to its own account only (R-106, R-126)", async () => {
     await seedCoaching();
     const id = await newRepertoire(db, {
       ownerId: 'p1',

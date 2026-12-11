@@ -13,7 +13,7 @@ import { accountColumns } from './accounts';
 import { iso, notedMove } from './export-values';
 import { forkCoachNotesOf } from './assignments/fork';
 import { gameSyncRows } from './game-sync';
-import { exportedGameRows, type ExportedGameRow } from './imported-games';
+import { exportedGameRows, type ExportedGameRow } from './game-export';
 import { openForkOffers } from './assignments/offers';
 import { playerAssignments } from './assignments/player-list';
 import type { Executor } from './client';
@@ -142,22 +142,12 @@ export interface AccountExport {
     readonly coach: string;
   }[];
   readonly training: TrainingExport;
-  /** The account's own games (#434), oldest first; never an id or a hash. */
-  readonly games: readonly (Omit<ExportedGameRow, 'createdAt' | 'analysis'> & {
-    readonly addedAt: string;
-    /**
-     * Its saved analysis (R-291): the engine, its budget and parts, and one
-     * `{ score, best }` per position; labels and accuracy are derived, so
-     * not exported. Null for a game not analysed.
-     */
-    readonly analysis: {
-      readonly engine: string;
-      readonly nodes: number;
-      readonly parts: number;
-      readonly analysedAt: string;
-      readonly evaluations: unknown;
-    } | null;
-  })[];
+  /**
+   * The account's own games (#434), oldest first; never an id or a hash.
+   * Read page by page as it is consumed (#474), so an account at the game
+   * limits is never held in memory at once.
+   */
+  readonly games: AsyncIterable<ExportedGame>;
   /**
    * Where the account's game imports stopped (#435), by source, and when
    * the last sync ran (#484); no ids.
@@ -168,6 +158,23 @@ export interface AccountExport {
     readonly syncedAt: string | null;
   }[];
 }
+
+/** One game of the account export (#434). */
+export type ExportedGame = Omit<ExportedGameRow, 'createdAt' | 'analysis'> & {
+  readonly addedAt: string;
+  /**
+   * Its saved analysis (R-291): the engine, its budget and parts, and one
+   * `{ score, best }` per position; labels and accuracy are derived, so
+   * not exported. Null for a game not analysed.
+   */
+  readonly analysis: {
+    readonly engine: string;
+    readonly nodes: number;
+    readonly parts: number;
+    readonly analysedAt: string;
+    readonly evaluations: unknown;
+  } | null;
+};
 
 export interface AccountExportOptions {
   /**
@@ -369,27 +376,34 @@ async function exportedForkNotes(
   }));
 }
 
-/** The account's own games (#434) with their saved analyses (R-291), oldest added first. */
-async function exportedGames(
+const exportedGame = ({
+  createdAt,
+  analysis,
+  ...game
+}: ExportedGameRow): ExportedGame => ({
+  ...game,
+  addedAt: createdAt.toISOString(),
+  analysis:
+    analysis === null
+      ? null
+      : {
+          engine: analysis.engine,
+          nodes: analysis.nodes,
+          parts: analysis.parts,
+          analysedAt: analysis.analysedAt.toISOString(),
+          evaluations: analysis.evaluations,
+        },
+});
+
+/**
+ * The account's own games (#434) with their saved analyses (R-291), oldest
+ * added first, read as they are consumed (#474).
+ */
+async function* exportedGames(
   db: Executor,
   id: string,
-): Promise<AccountExport['games']> {
-  return (await exportedGameRows(db, id)).map(
-    ({ createdAt, analysis, ...game }) => ({
-      ...game,
-      addedAt: createdAt.toISOString(),
-      analysis:
-        analysis === null
-          ? null
-          : {
-              engine: analysis.engine,
-              nodes: analysis.nodes,
-              parts: analysis.parts,
-              analysedAt: analysis.analysedAt.toISOString(),
-              evaluations: analysis.evaluations,
-            },
-    }),
-  );
+): AsyncGenerator<ExportedGame> {
+  for await (const row of exportedGameRows(db, id)) yield exportedGame(row);
 }
 
 /** Where the account's game imports stopped (#435), by source. */
@@ -456,7 +470,7 @@ export async function exportAccount(
     personalNotes: await exportedNotes(db, id),
     forkCoachNotes: await exportedForkNotes(db, id),
     training: await exportedTraining(db, id, options.variationTitle),
-    games: await exportedGames(db, id),
+    games: exportedGames(db, id),
     gameSync: await exportedGameSync(db, id),
   };
 }
