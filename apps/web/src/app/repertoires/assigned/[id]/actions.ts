@@ -3,7 +3,7 @@
 // The assigned repertoire page's actions. The player is always the session
 // account, never an id from the request; each db write checks again, in its
 // own transaction, that the assignment is the player's and live
-// (canUseAssignment, canFork, R-128). Anything refused reads as one thing on
+// (canUseAssignment, R-128). Anything refused reads as one thing on
 // this page, not assigned to you, but a fork past the player's own R-162
 // limits, which says the limit (R-163).
 import {

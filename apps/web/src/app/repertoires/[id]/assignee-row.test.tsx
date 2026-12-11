@@ -1,8 +1,5 @@
-import type {
-  AssigneeStanding,
-  CoachAssignmentPlayer,
-  CoachStatus,
-} from '@mychess/db';
+import type { AssigneeStanding, CoachAssignmentPlayer } from '@mychess/db';
+import type { DatedAssignmentStatus } from '@mychess/domain';
 import { render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -14,7 +11,7 @@ const TODAY = '2026-11-17';
 const s = MESSAGES.coach.status;
 
 /** The deadline Dec 20, nothing on. */
-const ON_TIME: CoachStatus = {
+const ON_TIME: DatedAssignmentStatus = {
   deadline: '2026-12-20',
   overdue: false,
   paused: false,
@@ -76,7 +73,9 @@ function renderRow(
 
 const row = (): HTMLElement => screen.getByRole('listitem', { name: 'Rokas' });
 
-const withStatus = (status: Partial<CoachStatus>): AssigneeStanding => ({
+const withStatus = (
+  status: Partial<DatedAssignmentStatus>,
+): AssigneeStanding => ({
   ...HALF,
   status: { ...ON_TIME, ...status },
 });

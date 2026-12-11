@@ -17,7 +17,6 @@ import {
   assignmentStatusOf,
   canAssign,
   canChangeAssignment,
-  canFork,
   canSetDeadline,
   canUseAssignment,
   deadlineSchema,
@@ -384,7 +383,7 @@ describe('assignmentStatus', () => {
   });
 });
 
-describe('canUseAssignment and canFork (R-46, R-128)', () => {
+describe('canUseAssignment (R-46, R-128): opening, pausing and forking', () => {
   const FORKED_AT = new Date('2026-10-20T09:00:00Z');
   const held = (over: Partial<AssignmentFacts> = {}): AssignmentFacts => ({
     playerId: 'p',
@@ -415,7 +414,6 @@ describe('canUseAssignment and canFork (R-46, R-128)', () => {
     ],
   ])('decides %s', (_, facts, expected) => {
     expect(canUseAssignment(facts)).toStrictEqual(expected);
-    expect(canFork(facts)).toStrictEqual(expected);
   });
 });
 

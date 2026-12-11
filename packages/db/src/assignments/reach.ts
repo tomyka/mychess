@@ -10,7 +10,7 @@
  *
  * This module only reads the facts (`AssignmentFacts`, one record per
  * player and repertoire); the domain decides on them (`canUseAssignment`,
- * `canFork`, `assignmentStatusOf`, `settleAssignmentChange`). Only
+ * `assignmentStatusOf`, `settleAssignmentChange`). Only
  * `holdAssignment` locks, and it never locks an account row, so the S4 lock
  * order (the coach's account row first) cannot invert. Internal to the
  * package.

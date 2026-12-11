@@ -3,16 +3,13 @@ import 'server-only';
 // and parses its ids before any read; the acting coach is always the
 // session's. The db read decides access through the domain and filters
 // again in SQL; an undefined read is a plain 404 (S4 plan decision 4).
-import {
-  coachRepertoireProgress,
-  type CoachStatus,
-  type RepertoireRef,
-} from '@mychess/db';
+import { coachRepertoireProgress, type RepertoireRef } from '@mychess/db';
 import type { VariationProgress, Standing } from '@mychess/chess';
 import {
   coachViewTag,
   vilniusDay,
   type AccountRef,
+  type DatedAssignmentStatus,
   type RepertoireCard,
 } from '@mychess/domain';
 import { notFound } from 'next/navigation';
@@ -35,7 +32,7 @@ export interface ProgressPage {
   /** Tagged by the player page's rule (coachViewTag). */
   readonly tag: RepertoireCard['tag'];
   /** The assignment's deadline and status; null for a shared repertoire. */
-  readonly status: CoachStatus | null;
+  readonly status: DatedAssignmentStatus | null;
   /** Today in Vilnius, so the server and the browser word deadlines alike. */
   readonly today: string;
   readonly standing: Standing;

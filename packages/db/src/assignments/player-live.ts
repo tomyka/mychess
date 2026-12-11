@@ -13,6 +13,7 @@ import {
   assignmentStatusOf,
   canUseAssignment,
   type AssignmentFacts,
+  type LiveStatus,
   type Repertoire,
   type SeenFacts,
 } from '@mychess/domain';
@@ -131,13 +132,6 @@ export async function trackedOf(
 }
 
 /** What the domain says of a live assignment at `now` (R-16, R-46, R-51, R-129, R-134). */
-interface LiveStatus {
-  readonly deadline: string | null;
-  readonly paused: boolean;
-  readonly done: boolean;
-  readonly overdue: boolean;
-}
-
 export function statusOf(
   { assignment, loaded }: LiveAssignment,
   tracked: ReadonlySet<string>,

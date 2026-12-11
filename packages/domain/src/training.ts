@@ -17,6 +17,7 @@ import {
   type Result,
 } from '@mychess/chess';
 import { z } from 'zod';
+import { byDeadline } from './deadline';
 
 /** Message-catalogue keys for the settings form's issues; the UI translates them. */
 export const TRAINING_ISSUES = {
@@ -360,7 +361,7 @@ export function learnOrder<T extends TrainingEntry>(
   return [...entries].sort(
     (a, b) =>
       rank(a) - rank(b) ||
-      (a.deadline ?? '').localeCompare(b.deadline ?? '') ||
+      byDeadline(a.deadline, b.deadline) ||
       a.position - b.position,
   );
 }

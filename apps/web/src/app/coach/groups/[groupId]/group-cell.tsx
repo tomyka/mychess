@@ -1,5 +1,6 @@
 import { totalMoves, type Standing } from '@mychess/chess';
-import type { CoachStatus, GroupProgressCell } from '@mychess/db';
+import type { GroupProgressCell } from '@mychess/db';
+import type { DatedAssignmentStatus } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX } from 'react';
@@ -32,7 +33,10 @@ type CellWords =
  * The cell's words (spec, A group): the standing's headline, a status in
  * its pill, "Not started" as a neutral pill, or % learned and due.
  */
-function useCellWords(standing: Standing, status: CoachStatus): CellWords {
+function useCellWords(
+  standing: Standing,
+  status: DatedAssignmentStatus,
+): CellWords {
   const t = useTranslations('coach.progress');
   const pill = useStatusPill();
   const headline = standingHeadline(standing.counts, status);

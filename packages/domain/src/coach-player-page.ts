@@ -12,6 +12,7 @@ import {
   type CoachViewRepertoire,
   type CoachViewTag,
 } from './coach-view';
+import { byDeadline } from './deadline';
 import { byNameAndId } from './name-order';
 
 /** One repertoire on the player page (R-231). */
@@ -49,10 +50,6 @@ const urgencyRank = (status: CoachRowStatus | null): number => {
   if (status.overdue) return 0;
   return status.done ? 2 : 1;
 };
-
-/** Soonest first; two in the same rank either both have a deadline or neither. */
-const byDeadline = (a: string | null, b: string | null): number =>
-  a === null || b === null ? 0 : a.localeCompare(b);
 
 /**
  * The order of the repertoires on the coach's player page (spec, A

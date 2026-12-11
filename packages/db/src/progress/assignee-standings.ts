@@ -9,8 +9,11 @@
  * Reviews are not read again. Internal to the package.
  */
 import type { Standing, TrackedReview } from '@mychess/chess';
-import { ownScope, scopeKey } from '@mychess/domain';
-import type { CoachStatus } from '../assignments/status';
+import {
+  ownScope,
+  scopeKey,
+  type DatedAssignmentStatus,
+} from '@mychess/domain';
 import type { Executor } from '../client';
 import { grantedReads } from './granted';
 import type { LoadedGraph } from './view';
@@ -22,13 +25,13 @@ import type { LoadedGraph } from './view';
  */
 export interface AssigneeStanding {
   readonly standing: Standing;
-  readonly status: CoachStatus;
+  readonly status: DatedAssignmentStatus;
 }
 
 /** One reached player as the caller read them in its snapshot. */
 export interface ReachedAssignee {
   readonly playerId: string;
-  readonly status: CoachStatus;
+  readonly status: DatedAssignmentStatus;
   /** Their Reviews of the repertoire's player moves, by move key. */
   readonly tracked: ReadonlyMap<string, TrackedReview>;
 }

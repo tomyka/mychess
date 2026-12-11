@@ -2,7 +2,7 @@
  * What a coach reads of their own assignments (R-46, R-51, R-128, R-131,
  * R-225, R-230; #395). The domain decides access (canViewRepertoire: the
  * coach's own repertoire), the deadline (assignmentDeadline), the status
- * (assignmentStatusOf, through coachStatus), the standing where granted
+ * (assignmentStatusOf), the standing where granted
  * (grantedReads, Q26, R-155) and both counts (assigneeCount,
  * livePlayerCount); every statement filters again on
  * `assignments.coach_id`, and the rows on the repertoire's owner, which
@@ -12,6 +12,7 @@
  */
 import { playerKeys, type TrackedReview } from '@mychess/chess';
 import {
+  assignmentStatusOf,
   assigneeCount,
   assignmentDeadline,
   byName,
@@ -19,6 +20,7 @@ import {
   livePlayerCount,
   ownScope,
   type AssignmentFacts,
+  type DatedAssignmentStatus,
 } from '@mychess/domain';
 import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -37,7 +39,6 @@ import { accounts, groups, repertoires } from '../schema';
 import { coachTrackedReviews } from '../training/reviews';
 import { namesOf } from './names';
 import { assignmentFacts, reachedPairs } from './reach';
-import { coachStatus, type CoachStatus } from './status';
 
 /** One player an assignment reaches, as the coach sees them. */
 export interface CoachAssignmentPlayer {
@@ -46,11 +47,11 @@ export interface CoachAssignmentPlayer {
   /** effectiveDeadline across every row reaching the player (R-16, R-134). */
   readonly deadline: string | null;
   /**
-   * Their status at `now` as the domain decides it (coachStatus,
+   * Their status at `now` as the domain decides it (assignmentStatusOf,
    * assignmentStatusOf): the deadline, overdue, paused, done (R-129), or
    * forked alone (R-46, R-51, R-128, R-132).
    */
-  readonly status: CoachStatus;
+  readonly status: DatedAssignmentStatus;
 }
 
 /** One assignment row of the coach's repertoire. */
@@ -150,7 +151,7 @@ interface Listed extends ReachedAssignee {
 const NO_REVIEWS: ReadonlyMap<string, TrackedReview> = new Map();
 
 /**
- * Each reached player's name, deadline, status at `now` (coachStatus: done
+ * Each reached player's name, deadline, status at `now` (assignmentStatusOf: done
  * when every player move of the graph is tracked, R-129) and Reviews. One
  * read of the names and one of the Reviews of every player, of the
  * repertoire's player moves only.
@@ -178,7 +179,11 @@ async function listedOf(
     if (displayName === undefined)
       throw new Error('repertoireAssignees: the player is gone');
     const reviews = tracked.get(one.playerId) ?? NO_REVIEWS;
-    const status = coachStatus(one, graph, reviews, now);
+    const status = assignmentStatusOf(one, {
+      graph,
+      tracked: new Set(reviews.keys()),
+      now,
+    });
     return {
       playerId: one.playerId,
       status,

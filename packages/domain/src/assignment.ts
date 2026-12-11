@@ -7,6 +7,7 @@ import {
 } from '@mychess/chess';
 import { z } from 'zod';
 import { vilniusDay } from './calendar';
+import { deadlinePassed, type LiveStatus } from './deadline';
 import { isCoach, type CoachState } from './coach';
 import { byNameAndId, type NameAndId } from './name-order';
 
@@ -102,7 +103,7 @@ export function canSetDeadline(
   deadline: string | null,
   now: Date,
 ): AssignmentResult {
-  return deadline !== null && deadline < vilniusDay(now)
+  return deadlinePassed(deadline, now)
     ? refuse(ASSIGNMENT_REFUSALS.deadlinePast)
     : ok();
 }
@@ -251,6 +252,11 @@ export interface AssignmentStatus {
   readonly forked: boolean;
 }
 
+/** An assignment's status with its effective deadline (assignmentStatusOf). */
+export interface DatedAssignmentStatus extends LiveStatus {
+  readonly forked: boolean;
+}
+
 const FORKED: AssignmentStatus = {
   overdue: false,
   paused: false,
@@ -268,7 +274,7 @@ export function assignmentStatus(
   now: Date,
 ): AssignmentStatus {
   if (facts.forked) return FORKED;
-  const passed = facts.deadline !== null && vilniusDay(now) > facts.deadline;
+  const passed = deadlinePassed(facts.deadline, now);
   return {
     overdue: passed && !facts.done,
     paused: facts.paused,
@@ -422,14 +428,6 @@ export function canUseAssignment(
 }
 
 /**
- * A player forks only a live assignment they have: assigned now and not
- * already forked (R-20, R-128).
- */
-export function canFork(facts: AssignmentFacts | undefined): AssignmentResult {
-  return canUseAssignment(facts);
-}
-
-/**
  * The deadline sources of the rows through which a player has a
  * repertoire (R-16, R-134): the player's own row is the individual source,
  * each group row a group source on the member's Vilnius join day.
@@ -475,7 +473,7 @@ export interface AssignmentProgress {
 export function assignmentStatusOf(
   facts: AssignmentFacts,
   { graph, tracked, now }: AssignmentProgress,
-): AssignmentStatus & { readonly deadline: string | null } {
+): DatedAssignmentStatus {
   const deadline = assignmentDeadline(facts);
   return {
     deadline,

@@ -41,7 +41,6 @@ export {
   canAssign,
   canChangeAssignment,
   canSetDeadline,
-  canFork,
   canUseAssignment,
   deadlineSchema,
   deadlineSources,
@@ -55,8 +54,10 @@ export {
   type AssignmentTarget,
   type BadgeSet,
   type ChangeStamp,
+  type DatedAssignmentStatus,
   type SeenFacts,
 } from './assignment';
+export { byDeadline, deadlinePassed, type LiveStatus } from './deadline';
 export { assigneeCount, livePlayerCount } from './assignees';
 export {
   settleAssignmentChange,

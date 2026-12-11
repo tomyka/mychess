@@ -10,9 +10,8 @@ import {
   type LinkedAccount,
   type PlayerAssignment,
 } from '@mychess/db';
-import { vilniusDay, type AccountRef } from '@mychess/domain';
+import { vilniusDay, type AccountRef, type LiveStatus } from '@mychess/domain';
 import { getDb } from './db';
-import type { LiveStatus } from './live-status';
 
 /** One repertoire a coach assigns the player, with its status. */
 interface MyCoachAssignment {

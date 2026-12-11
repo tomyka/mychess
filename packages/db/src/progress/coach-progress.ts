@@ -31,11 +31,11 @@ import {
   type PlayerRepertoire,
   type ProgressSource,
   type RepertoireScope,
+  type DatedAssignmentStatus,
 } from '@mychess/domain';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { assignments } from '../assignment-schema';
-import type { CoachStatus } from '../assignments/status';
 import { REPEATABLE_READ, type Db, type Executor } from '../client';
 import { coachPlayer, type LinkedAccount } from '../coaching';
 import type { CoachGroup, GroupMember } from '../groups';
@@ -263,7 +263,7 @@ export function coachRepertoireProgress(
  */
 export interface GroupProgressCell extends Pick<CoachView, 'view'> {
   /** The assignment's deadline and status, as on the player page. */
-  readonly status: CoachStatus;
+  readonly status: DatedAssignmentStatus;
 }
 
 /**

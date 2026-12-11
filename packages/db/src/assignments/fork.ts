@@ -13,7 +13,7 @@ import { moveKey, type RepertoireGraph, type Side } from '@mychess/chess';
 import {
   ownScope,
   ASSIGNMENT_REFUSALS,
-  canFork,
+  canUseAssignment,
   ok,
   refuse,
   type AssignmentRefusal,
@@ -168,7 +168,7 @@ async function markForked(tx: Tx, req: ForkRequest, now: Date): Promise<void> {
 }
 
 /**
- * Forks the player's own live assignment of the repertoire (canFork): a
+ * Forks the player's own live assignment of the repertoire (canUseAssignment): a
  * repertoire not assigned to them now, or already forked, is not found,
  * and at the player's R-162 limits the fork is refused; either way nothing
  * is written and the assignment stays unforked. On a transaction it nests
@@ -203,7 +203,7 @@ function fork(
   if (!isUuid(req.repertoireId)) return Promise.resolve(NOT_FOUND);
   return db.transaction(async (tx) => {
     const coach = await lockCoach(tx, req.repertoireId);
-    const allowed = canFork(await holdAssignment(tx, req));
+    const allowed = canUseAssignment(await holdAssignment(tx, req));
     if (!allowed.ok) return allowed;
     const taken = await takeSnapshot(tx, req.playerId, req.repertoireId);
     if (coach === undefined || taken === undefined) return NOT_FOUND;

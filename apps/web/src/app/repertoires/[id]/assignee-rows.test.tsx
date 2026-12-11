@@ -1,8 +1,5 @@
-import type {
-  AssigneeStanding,
-  CoachAssignment,
-  CoachStatus,
-} from '@mychess/db';
+import type { AssigneeStanding, CoachAssignment } from '@mychess/db';
+import type { DatedAssignmentStatus } from '@mychess/domain';
 import {
   fireEvent,
   render,
@@ -42,7 +39,7 @@ const badge = MESSAGES.assignment.badge;
 const s = MESSAGES.coach.status;
 const TODAY = '2026-11-17';
 
-const status = (on: Partial<CoachStatus>): CoachStatus => ({
+const status = (on: Partial<DatedAssignmentStatus>): DatedAssignmentStatus => ({
   deadline: null,
   overdue: false,
   paused: false,

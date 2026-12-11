@@ -1,8 +1,10 @@
-import type { CoachStatus } from '@mychess/db';
-import { deadlineNearness } from '@mychess/domain';
+import {
+  deadlineNearness,
+  type DatedAssignmentStatus,
+  type LiveStatus,
+} from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import type { JSX, ReactNode } from 'react';
-import type { LiveStatus } from '../../server/live-status';
 import { Pill, type PillTone } from '../pill';
 import { useShortDeadline } from '../use-deadline';
 import {
@@ -23,7 +25,9 @@ type Wording = 'due' | 'deadline' | 'dueShort';
  * null for a row with no status (a share) or a fork, which has no deadline
  * or done of its own (R-155).
  */
-export function liveStatus(status: CoachStatus | null): LiveStatus | null {
+export function liveStatus(
+  status: DatedAssignmentStatus | null,
+): LiveStatus | null {
   if (status === null || status.forked) return null;
   const { deadline, overdue, paused, done } = status;
   return { deadline, overdue, paused, done };
@@ -50,7 +54,7 @@ interface DeadlineText {
  * near; done and overdue are never near.
  */
 function useDeadlineText(
-  status: Pick<CoachStatus, 'deadline' | 'overdue' | 'done'>,
+  status: Pick<LiveStatus, 'deadline' | 'overdue' | 'done'>,
   today: string,
   wording: Wording,
 ): DeadlineText | null {

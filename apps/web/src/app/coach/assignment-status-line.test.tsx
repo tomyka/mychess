@@ -8,7 +8,7 @@ import {
   DeadlineLine,
   liveStatus,
 } from './assignment-status-line';
-import type { LiveStatus } from '../../server/live-status';
+import type { LiveStatus } from '@mychess/domain';
 
 const TODAY = '2026-11-27';
 

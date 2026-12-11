@@ -7,6 +7,7 @@
 import { percentLearned, type ProgressCounts } from '@mychess/chess';
 import { daysBetween, noonOf, vilniusDay } from './calendar';
 import type { CoachRowStatus, CoachView } from './coach-view';
+import { byDeadline } from './deadline';
 import { byNameAndId, type NameAndId } from './name-order';
 
 /** A deadline this many Vilnius days away or fewer is near. */
@@ -224,8 +225,7 @@ export function nearestAssignment<T extends DatedAssignment>(
 ): T | undefined {
   return assignments.toSorted(
     (a, b) =>
-      Number(a.deadline === null) - Number(b.deadline === null) ||
-      (a.deadline ?? '').localeCompare(b.deadline ?? '') ||
+      byDeadline(a.deadline, b.deadline) ||
       a.repertoireName.localeCompare(b.repertoireName, 'en'),
   )[0];
 }
