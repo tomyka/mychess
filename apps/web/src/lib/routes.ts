@@ -392,11 +392,14 @@ export function readTrainingQuery(params: SearchParams): {
 /** Where the browser posts its queued training results. */
 export const trainingResultsRoute = '/api/training/results';
 
-/** The query parameter My repertoires says a delete happened by. */
+/** The query parameter a page says a delete happened by. */
 const DELETED_PARAM = 'deleted';
 
 /** My repertoires after a delete: its status line says so. */
 export const repertoireDeletedRoute = `${ROUTES.repertoires}?${DELETED_PARAM}=1`;
+
+/** Sign-in after the account was deleted: it says so (R-82). */
+export const accountDeletedRoute = `${ROUTES.signIn}?${DELETED_PARAM}=1`;
 
 /** The query parameter My repertoires' side filter lives in (R-248). */
 const SIDE_PARAM = 'side';

@@ -20,6 +20,7 @@ import {
   inviteTokenOf,
   learnPath,
   repertoireDeletedRoute,
+  accountDeletedRoute,
   repertoireVariationRoute,
   repertoireExportRoute,
   repertoireManageRoute,
@@ -397,6 +398,12 @@ describe('addGamesPath and readAddGamesFrom (#484)', () => {
       expect(readAddGamesFrom(params)).toBeNull();
     },
   );
+});
+
+describe('accountDeletedRoute', () => {
+  it('is sign-in saying the account was deleted', () => {
+    expect(accountDeletedRoute).toBe('/sign-in?deleted=1');
+  });
 });
 
 describe('repertoireDeletedRoute', () => {

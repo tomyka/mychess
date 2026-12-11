@@ -13,7 +13,7 @@ import {
 } from '@mychess/domain';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { ROUTES } from '../../lib/routes';
+import { accountDeletedRoute, ROUTES } from '../../lib/routes';
 import { getMailer } from '../../server/auth';
 import { getDb } from '../../server/db';
 import { forgetLichessUnlinked } from '../../server/lichess-unlinked';
@@ -28,6 +28,7 @@ import {
   requireOnboarded,
 } from '../../server/session';
 import { signOutHere } from '../../server/sign-out';
+import { ticked, typedText } from './form-fields';
 import { repertoireFields } from './training-fields';
 
 /** What the profile form shows after a submit. */
@@ -82,8 +83,7 @@ export async function updateTrainingSettingsAction(
     breakEvery: form.get('breakEvery'),
     learningHold: form.get('learningHold'),
     variationsPerDay: form.get('variationsPerDay'),
-    // A checkbox is sent only when ticked, and then as "on" (R-205).
-    learnArrows: form.get('learnArrows') === 'on',
+    learnArrows: ticked(form, 'learnArrows'),
     ownVariationsPerDay: repertoireFields(form),
   });
 }
@@ -162,17 +162,16 @@ export async function deleteAccountAction(
 ): Promise<DeleteState> {
   const account = await requireAccount();
   if (!(await hasFreshSession())) return { refusal: NOT_FRESH };
-  const typed = form.get('confirmation');
   const deletion = await deleteConfirmedAccount(getDb(), {
     id: account.id,
-    typed: typeof typed === 'string' ? typed : '',
+    typed: typedText(form, 'confirmation'),
     now: new Date(),
   });
   if (!deletion.ok) return { refusal: deletion.refusal.reason };
   const mail = deletion.value.confirmationMail;
   if (mail !== null) await mailDeleted(deletedMail(mail.to));
   await signOutHere();
-  redirect(`${ROUTES.signIn}?deleted=1`);
+  redirect(accountDeletedRoute);
 }
 
 /** Dismisses the note that Lichess was disconnected for security (R-90). */
