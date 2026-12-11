@@ -205,7 +205,7 @@ describe('deleteRepertoire of an assigned repertoire (R-131)', () => {
     expect(await loadRepertoire(db, id, 'c')).toBeUndefined();
   });
 
-  it('still unassigns and deletes it with Coach mode off', async () => {
+  it('still unassigns and deletes it with Coach mode off (R-138)', async () => {
     await seedCoach(db, 'c', 'c@example.lt');
     await seedPlayer(db, 'p', 'p@example.lt');
     await seedLink(db, 'c', 'p');

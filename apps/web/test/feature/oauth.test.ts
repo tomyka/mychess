@@ -107,7 +107,7 @@ describe('Google', () => {
     expect(await signedInAs(built, response)).toBe(await onlyAccountId());
   });
 
-  it('signs a returning Google identity in to the same account', async () => {
+  it('signs a returning Google identity in to the same account (R-26)', async () => {
     const built = setup({ google: GOOGLE });
     await oauthRoundTrip(built, 'google');
     const response = await oauthRoundTrip(built, 'google');
@@ -409,7 +409,7 @@ describe('the sign-in and link requests', () => {
 });
 
 describe('Lichess', () => {
-  it('creates a new account with the Lichess email when none has it, its token encrypted (R-83)', async () => {
+  it('creates a new account with the Lichess email when none has it, its token encrypted (R-26, R-83)', async () => {
     const built = setup({ lichess: LICHESS });
     const response = await oauthRoundTrip(built, 'lichess');
     expect(await rows('select email, display_name from accounts')).toEqual([

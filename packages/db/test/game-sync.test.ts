@@ -144,7 +144,7 @@ describe('the game sync cursor', () => {
     expect(await readGameSync(db, 'p1', 'lichess')).toEqual(T2);
   });
 
-  it('does not move the cursor when the cap left a game out, and keeps it null on a first press', async () => {
+  it('does not move the cursor when the cap left a game out, and keeps it null on a first press (R-284)', async () => {
     await seedGames('p1', GAMES_PER_PLAYER_MAX - 1);
     const result = await addImportedGamesWithCursor(
       db,
@@ -156,7 +156,7 @@ describe('the game sync cursor', () => {
     expect(await readGameSync(db, 'p1', 'lichess')).toBeNull();
   });
 
-  it('keeps the cursor where it was when the cap left a game out', async () => {
+  it('keeps the cursor where it was when the cap left a game out (R-284)', async () => {
     await advance('p1', 'lichess', T1);
     await seedGames('p1', GAMES_PER_PLAYER_MAX);
     const result = await addImportedGamesWithCursor(db, 'p1', [game(1)], {

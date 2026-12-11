@@ -176,7 +176,7 @@ describe('decideLichessBatch allow-list', () => {
     ['blitz', game({ perf: 'blitz' })],
     ['rapid', game({ perf: 'rapid' })],
     ['classical', game({ perf: 'classical' })],
-  ])('keeps a %s game', (_case, input) => {
+  ])('keeps a %s game (R-284)', (_case, input) => {
     const result = decide([input]);
     expect(result.ready).toHaveLength(1);
     expect(result.ignored).toBe(0);
@@ -189,7 +189,7 @@ describe('decideLichessBatch allow-list', () => {
     ['an ultraBullet game', game({ perf: 'ultraBullet' })],
     ['a correspondence game', game({ perf: 'correspondence' })],
     ['a game of a perf not known', game({ perf: 'crazyhouse' })],
-  ])('ignores and counts %s, listing it nowhere', (_case, input) => {
+  ])('ignores and counts %s, listing it nowhere (R-284)', (_case, input) => {
     const result = decide([input]);
     expect(result).toMatchObject({ ready: [], refused: [], ignored: 1 });
   });
@@ -280,11 +280,11 @@ describe('lichessImportWindow (R-284, R-296)', () => {
   const NOW = new Date('2026-12-03T09:00:00Z');
   const FLOOR = Date.parse('2025-12-03T09:00:00Z');
 
-  it('takes the last two hundred games of the last twelve months the first time', () => {
+  it('takes the last two hundred games of the last twelve months the first time (R-284, R-296)', () => {
     expect(lichessImportWindow(null, NOW)).toEqual({ since: FLOOR, max: 200 });
   });
 
-  it('takes up to a thousand games after a recent cursor later', () => {
+  it('takes up to a thousand games after a recent cursor later (R-284)', () => {
     const cursor = Date.parse('2026-11-20T10:00:00Z');
     expect(lichessImportWindow(new Date(cursor), NOW)).toEqual({
       since: cursor + 1,
@@ -306,7 +306,7 @@ describe('lichessImportWindow (R-284, R-296)', () => {
 });
 
 describe('lichessGameAddress', () => {
-  it('is the Lichess address of a game id', () => {
+  it('is the Lichess address of a game id (R-284)', () => {
     expect(lichessGameAddress('abcd1234')).toBe('https://lichess.org/abcd1234');
   });
 

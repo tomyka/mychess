@@ -270,7 +270,7 @@ describe('editComment', () => {
   const g = build('e4', 'e5');
   const e4 = moveKey(START, 'e4');
 
-  it('sets a move comment in the form PGN carries', () => {
+  it('sets a move comment in the form PGN carries (R-105)', () => {
     const edited = mustAdd(editComment(g, e4, '  Best\nby test '));
     expect(edited.moves.find((m) => m.san === 'e4')?.comment).toBe(
       'Best by test',

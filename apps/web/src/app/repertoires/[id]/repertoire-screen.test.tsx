@@ -525,7 +525,7 @@ describe('RepertoireScreen: browsing', () => {
     expect(screen.queryByLabelText(MESSAGES.board.moveInput.label)).toBeNull();
   });
 
-  it('plays a typed move in Edit, behind Type, and says when it is not a legal one', () => {
+  it('plays a typed move in Edit, behind Type, and says when it is not a legal one (R-240, R-279)', () => {
     renderScreen();
     fireEvent.click(screen.getByRole('switch', { name: r.mode.build }));
     fireEvent.click(

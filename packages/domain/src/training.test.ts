@@ -59,17 +59,23 @@ describe('trainingSettingsSchema', () => {
     ]);
   });
 
-  it.each([10, 100])('accepts a review budget of %d (R-62)', (reviewBudget) => {
-    expect(
-      trainingSettingsSchema.parse({ ...base, reviewBudget }).reviewBudget,
-    ).toBe(reviewBudget);
-  });
+  it.each([10, 100])(
+    'accepts a review budget of %d (R-62, R-146)',
+    (reviewBudget) => {
+      expect(
+        trainingSettingsSchema.parse({ ...base, reviewBudget }).reviewBudget,
+      ).toBe(reviewBudget);
+    },
+  );
 
-  it.each([9, 101, 20.5])('refuses a review budget of %d', (reviewBudget) => {
-    expect(issuesOf({ ...base, reviewBudget })).toEqual([
-      'training.settings.reviewBudget',
-    ]);
-  });
+  it.each([9, 101, 20.5])(
+    'refuses a review budget of %d (R-146)',
+    (reviewBudget) => {
+      expect(issuesOf({ ...base, reviewBudget })).toEqual([
+        'training.settings.reviewBudget',
+      ]);
+    },
+  );
 
   it.each([0, 5, '0', '5'])(
     'accepts %j variations a day (R-269)',

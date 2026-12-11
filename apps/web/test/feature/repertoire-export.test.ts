@@ -145,7 +145,7 @@ describe('the PGN download (R-96, decision 13)', () => {
     expect(canonical(stored).join()).toContain('The main line');
   });
 
-  it('keeps arrows, comments and shared variations through the round trip', async () => {
+  it('keeps arrows, comments and shared variations through the round trip (R-123)', async () => {
     const { rokas } = await cast();
     const london = await seedRepertoire(testDb(), 'rokas@example.lt', {
       pgn: LONDON,

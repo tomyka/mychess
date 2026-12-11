@@ -295,7 +295,7 @@ describe('exportPgn', () => {
   // taxonomy (R-104), so under the gate's shared load it can pass 5s. The
   // timeout is a sanity bound, as for the property above.
   it(
-    'round-trips random branching repertoires with marks',
+    'round-trips random branching repertoires with marks (R-123)',
     {
       timeout: 30_000,
     },

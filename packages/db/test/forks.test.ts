@@ -165,7 +165,7 @@ beforeEach(async () => {
 });
 
 describe('forkAssignment', () => {
-  it("makes the player's own copy: same moves, comments as coach notes, their notes, never another's (R-43, R-47)", async () => {
+  it("makes the player's own copy: same moves, comments as coach notes, their notes, never another's (R-43, R-47, R-140)", async () => {
     await assignTo(toGroup(g));
     await note('p', 'Mano pastaba');
     await note('q', 'Kito pastaba');
@@ -187,6 +187,23 @@ describe('forkAssignment', () => {
       [D4]: 'Mano pastaba',
     });
     expect(await loadRepertoire(db, rep, 'c')).toEqual(source);
+  });
+
+  it("keeps the original notes on the coach's repertoire, dormant and private, back once it is assigned again (R-140)", async () => {
+    await assignTo(toGroup(g));
+    await note('p', 'Mano pastaba');
+    await fork('p');
+    expect(await listPersonalNotes(db, 'p', rep)).toEqual({});
+    expect(
+      await query(
+        'select text from personal_notes where player_account_id = $1 and repertoire_id = $2',
+        ['p', rep],
+      ),
+    ).toEqual([{ text: 'Mano pastaba' }]);
+    await assignTo(toPlayer('p'));
+    expect(await listPersonalNotes(db, 'p', rep)).toEqual({
+      [D4]: 'Mano pastaba',
+    });
   });
 
   it('replaces the live assignment for that player only (R-128)', async () => {

@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe('magic-link sign-in', () => {
-  it('creates one account, on our defaults, and a session on first use', async () => {
+  it('creates one account, on our defaults, and a session on first use (R-26)', async () => {
     const built = buildTestAuth(db);
     const cookie = await signInByMagicLink(built, 'ruta@example.lt');
     const session = await built.auth.api.getSession({

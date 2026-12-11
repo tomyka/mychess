@@ -65,7 +65,7 @@ describe('mergeInto (R-101)', () => {
     expect(must(graph.moves.at(-1)).variations).toEqual(['c2']);
   });
 
-  it('merges a transposition into the existing position', () => {
+  it('merges a transposition into the existing position (R-19)', () => {
     const existing = graphOf('1. d4 Nf6 2. c4 e6 *', 'black');
     const { graph } = merged(existing, '1. c4 e6 2. d4 Nf6 *', 'black');
     const keys = new Set(graph.moves.map((m) => m.to));

@@ -126,7 +126,7 @@ describe('isRepertoireNameRefusal', () => {
 });
 
 describe('commentSchema', () => {
-  it('keeps the form PGN carries; blank means none', () => {
+  it('keeps the form PGN carries; blank means none (R-105)', () => {
     expect(commentSchema.parse(' Idea:\n d4 ')).toBe('Idea: d4');
     expect(commentSchema.parse('  ')).toBe('');
     expect(commentSchema.parse('')).toBe('');

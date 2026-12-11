@@ -91,11 +91,14 @@ describe('dayStart', () => {
       '2026-03-29T12:00:00Z',
       '2026-03-28T22:00:00.000Z',
     ],
-  ])('is when the Vilnius day of the time begins, %s', (_, at, start) => {
-    expect(iso(dayStart(new Date(at)))).toBe(start);
-  });
+  ])(
+    'is when the Vilnius day of the time begins, %s (R-146)',
+    (_, at, start) => {
+      expect(iso(dayStart(new Date(at)))).toBe(start);
+    },
+  );
 
-  it('follows the time zone it is given', () => {
+  it('follows the time zone it is given (R-146)', () => {
     expect(iso(dayStart(new Date('2026-10-23T12:00:00Z'), 'UTC'))).toBe(
       '2026-10-23T00:00:00.000Z',
     );

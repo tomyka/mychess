@@ -67,6 +67,14 @@ describe('schedule', () => {
     expect(late).toBeGreaterThan(0);
   });
 
+  it('schedules each pass for when recall falls to the fixed 90% target (R-76)', () => {
+    let review = startReview('k', now);
+    for (let pass = 0; pass < 5; pass++) {
+      review = grade(review, 'pass', new Date(review.fsrs.due));
+      expect(retrievability(review, review.fsrs.due)).toBeCloseTo(0.9, 2);
+    }
+  });
+
   it('always schedules after the grading time', () => {
     expect(() => {
       fc.assert(

@@ -122,7 +122,7 @@ afterEach(async () => {
 });
 
 describe('a FIDE ID search (#316)', () => {
-  it('indexes the 12 newest months in the background, then answers from the index alone', async () => {
+  it('indexes the 12 newest months in the background, then answers from the index alone (R-184, R-186)', async () => {
     const runner = serverProcess(goodDumps(MONTHS));
     const first = await started();
     expect(first.player).toEqual({
@@ -175,6 +175,18 @@ describe('a FIDE ID search (#316)', () => {
     expect(second.snapshot.games).toHaveLength(12);
     await runner.settled();
     expect(dumpsFetched()).toHaveLength(12);
+  });
+
+  it('reads the FIDE player and over-the-board broadcasts only, never an online-play account (R-191)', async () => {
+    const runner = serverProcess(goodDumps(MONTHS));
+    await started();
+    await runner.settled();
+    expect(fide.fetched).toContain(`https://lichess.org/api/fide/player/${ID}`);
+    expect(
+      fide.fetched.filter((url) =>
+        /\/api\/(user|games\/user)\/|chess\.com/u.test(url),
+      ),
+    ).toEqual([]);
   });
 
   it('shows a month that keeps failing as waiting, then unavailable after its third attempt', async () => {
@@ -294,7 +306,7 @@ describe('a FIDE ID search (#316)', () => {
     expect(await polled(token)).toEqual({ kind: 'expired' });
   });
 
-  it('sends a signed-out visitor to sign-in, counting and fetching nothing', async () => {
+  it('sends a signed-out visitor to sign-in, counting and fetching nothing (R-186)', async () => {
     serverProcess(goodDumps(MONTHS));
     actAs({ id: '', cookie: '' });
     expect(await outcomeOf(start())).toEqual({ redirectedTo: '/sign-in' });

@@ -8,7 +8,7 @@ describe('normalizeComment', () => {
     ['Plan [%cal Ge2e4] here', 'Plan here'],
     ['Kodėl ne 5...Qc7?', 'Kodėl ne 5...Qc7?'],
     ['a}b', 'a b'],
-  ])('keeps %j as %j, the text PGN carries', (typed, kept) => {
+  ])('keeps %j as %j, the text PGN carries (R-105)', (typed, kept) => {
     expect(normalizeComment(typed)).toBe(kept);
   });
 

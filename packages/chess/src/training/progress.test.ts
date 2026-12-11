@@ -50,7 +50,7 @@ const neverDue = (review: ReviewState): ReviewState => ({
 });
 
 describe('mastered (R-56, R-178)', () => {
-  it('needs every key learned with recall of at least 0.9', () => {
+  it('needs every key learned with recall of at least 0.9 (R-182)', () => {
     const reviews = tracked(['a', fresh('a')], ['b', fresh('b')]);
     expect(mastered(moves('a', 'b'), reviews, now)).toBe(true);
     expect(mastered(moves('a', 'b', 'c'), reviews, now)).toBe(false);
@@ -60,7 +60,7 @@ describe('mastered (R-56, R-178)', () => {
     expect(mastered(moves(), tracked(['a', fresh('a')]), now)).toBe(false);
   });
 
-  it('is broken by a due move, whatever its recall, until it is reviewed', () => {
+  it('is broken by a due move, whatever its recall, until it is reviewed (R-182)', () => {
     // Learned 25 hours ago: due since an hour (R-58), recall still high.
     const learnedAt = new Date(now.getTime() - 25 * 3_600_000);
     const due = startReview('a', learnedAt);

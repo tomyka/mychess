@@ -639,7 +639,7 @@ describe('unassign', () => {
     ['with Coach mode off', 'c'],
     ['an unknown coach', 'nobody'],
   ] as const)(
-    'refuses %s as not a coach and changes nothing (R-113)',
+    'refuses %s as not a coach and changes nothing (R-113, R-138)',
     async (_, coachId) => {
       await assignTo({ groupId: g });
       const id = await assignmentId({ groupId: g });
@@ -744,7 +744,7 @@ describe('setDeadline', () => {
     ).toEqual(refused('assignment.notFound'));
   });
 
-  it('refuses with Coach mode off and leaves the deadline (R-113)', async () => {
+  it('refuses with Coach mode off and leaves the deadline (R-113, R-138)', async () => {
     await assignTo({ playerId: 'p' }, '2026-11-01');
     const id = await assignmentId({ playerId: 'p' });
     await query(`update accounts set coach_since = null where id = 'c'`);

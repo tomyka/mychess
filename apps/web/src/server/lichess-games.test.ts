@@ -152,7 +152,7 @@ beforeEach(() => {
 });
 
 describe('importFromLichess', () => {
-  it('refuses a press over the rate limit and fetches nothing', async () => {
+  it('refuses a press over the rate limit and fetches nothing (R-284)', async () => {
     db.rate.mockResolvedValue({
       ok: false,
       refusal: { reason: 'games.tooManyImports', limit: 1 },
@@ -172,7 +172,7 @@ describe('importFromLichess', () => {
     expect(db.synced).not.toHaveBeenCalled();
   });
 
-  it('refuses an account with no Lichess link and fetches nothing', async () => {
+  it('refuses an account with no Lichess link and fetches nothing (R-284)', async () => {
     links.username.mockResolvedValue(null);
     expect(await importFromLichess(ACCOUNT, NOW)).toEqual({
       ok: false,

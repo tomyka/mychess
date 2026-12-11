@@ -5,7 +5,7 @@ import {
   leaveGroupAction,
   unlinkCoachAction,
 } from '../../src/app/settings/coaching-actions';
-import { coachPlayerData } from '../../src/server/coach-pages';
+import { coachGroupData, coachPlayerData } from '../../src/server/coach-pages';
 import { myCoachesData } from '../../src/server/settings-page';
 import {
   actAs,
@@ -222,5 +222,53 @@ describe('My coaches in Settings (R-237)', () => {
       { coach: 'Ona', groups: [], assigned: ['Onos Londonas'] },
       { coach: 'Rimantas', groups: [], assigned: [] },
     ]);
+  });
+});
+
+describe('a group member and the fellow members (R-50)', () => {
+  it('sees the group by name only, never a fellow member, their progress, games or ratings (R-50)', async () => {
+    const rimantas = await coachPerson(sql, 'rimantas@example.lt', 'Rimantas');
+    const rokas = await person(sql, 'rokas@example.lt', 'Rokas');
+    const gabija = await person(sql, 'gabija@example.lt', 'Gabija');
+    const group = await groupOf(rimantas.id, 'Šeštadienio grupė');
+    await link(rimantas.id, rokas.id, group);
+    await link(rimantas.id, gabija.id, group);
+    const taimanov = await seedRepertoire(testDb(), 'rimantas@example.lt', {
+      pgn: TAIMANOV,
+      side: 'black',
+      name: 'Taimanovas',
+    });
+    await assignTo(rimantas.id, taimanov, { kind: 'group', groupId: group });
+
+    const { coaches } = await myCoachesData(rokas.id, new Date());
+    expect(coaches.map(({ groups }) => groups)).toEqual([
+      [{ id: group, name: 'Šeštadienio grupė' }],
+    ]);
+    const seen = JSON.stringify(coaches);
+    expect(seen).not.toContain(gabija.id);
+    expect(seen).not.toContain('Gabija');
+
+    actAs(rokas);
+    expect(await outcomeOf(coachGroupData(group))).toEqual({
+      redirectedTo: '/settings',
+    });
+    expect(await outcomeOf(coachPlayerData(gabija.id))).toEqual({
+      redirectedTo: '/settings',
+    });
+  });
+
+  it('as a coach too, still opens neither the group nor a fellow member (R-50)', async () => {
+    const rimantas = await coachPerson(sql, 'rimantas@example.lt', 'Rimantas');
+    const rokas = await coachPerson(sql, 'rokas@example.lt', 'Rokas');
+    const gabija = await person(sql, 'gabija@example.lt', 'Gabija');
+    const group = await groupOf(rimantas.id, 'Šeštadienio grupė');
+    await link(rimantas.id, rokas.id, group);
+    await link(rimantas.id, gabija.id, group);
+
+    actAs(rokas);
+    expect(await outcomeOf(coachGroupData(group))).toEqual({ notFound: true });
+    expect(await outcomeOf(coachPlayerData(gabija.id))).toEqual({
+      notFound: true,
+    });
   });
 });

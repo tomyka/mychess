@@ -409,7 +409,7 @@ describe('the learn drill, arrows round', () => {
     expect(panel()).toContain(T.learn.correct);
   });
 
-  it('has no typed-move field and no Type button: moves are played on the board (#428)', () => {
+  it('has no typed-move field and no Type button: moves are played on the board (#428, R-279)', () => {
     renderDrill();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByLabelText(MESSAGES.board.moveInput.label)).toBeNull();

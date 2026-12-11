@@ -53,7 +53,7 @@ function failing(error: Error): FakeFetch {
 }
 
 describe('lichessUserGames', () => {
-  it('asks for the rated blitz, rapid and classical games, newest first, as ndjson', async () => {
+  it('asks for the rated blitz, rapid and classical games, newest first, as ndjson, with no token (R-284)', async () => {
     const fetch = fakeFetch({ [GAMES_URL]: ndjson(FIXTURE) });
     await request(fetch);
     expect(fetch.calls).toHaveLength(1);
