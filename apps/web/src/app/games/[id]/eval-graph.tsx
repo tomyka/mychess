@@ -34,6 +34,12 @@ function runsOf(scores: readonly (Score | undefined)[]): Point[][] {
 }
 
 /**
+ * A coordinate to three decimals: the server and the browser can differ in
+ * the last digits of `Math.exp`, and the points must hydrate unchanged.
+ */
+const coordinate = (n: number): string => String(Math.round(n * 1000) / 1000);
+
+/**
  * White's area for one run: the curve through its positions, closed along
  * the bottom of the graph. Its top edge is the curve.
  */
@@ -42,11 +48,13 @@ function areaOf(
   step: number,
   y: (score: Score) => number,
 ): string {
-  const curve = run.map((p) => `${String(p.ply * step)},${String(y(p.score))}`);
+  const curve = run.map(
+    (p) => `${coordinate(p.ply * step)},${coordinate(y(p.score))}`,
+  );
   const first = run[0];
   const last = run[run.length - 1];
   const bottom = [last, first].map(
-    (p) => `${String((p?.ply ?? 0) * step)},${String(HEIGHT)}`,
+    (p) => `${coordinate((p?.ply ?? 0) * step)},${String(HEIGHT)}`,
   );
   return [...curve, ...bottom].join(' ');
 }

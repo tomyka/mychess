@@ -26,6 +26,22 @@ describe('EvalGraph', () => {
       screen.getByRole('img', { name: MESSAGES.games.game.graph }),
     ).toBeDefined();
   });
+  it('writes each point to at most three decimals, so the server and browser render the same points', () => {
+    const { container } = render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <EvalGraph scores={SCORES} total={7} ply={1} onGoto={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+    const numbers = (
+      container.querySelector('polygon')?.getAttribute('points') ?? ''
+    )
+      .split(/[ ,]/)
+      .filter((n) => n !== '');
+    expect(numbers.length).toBeGreaterThan(0);
+    for (const n of numbers) expect(n).toMatch(/^-?\d+(\.\d{1,3})?$/);
+    // 100 / 6 = 16.666..., written rounded.
+    expect(numbers[2]).toBe('16.667');
+  });
   it('jumps to the move pressed', () => {
     const onGoto = draw();
     fireEvent.click(screen.getByTestId('graph-ply-2'));
