@@ -43,4 +43,4 @@ Issue: #485. Owner decision 2026-12-10 (option B with C's fold).
    training-pace, training-per-repertoire, variation-learning follow the
    new screens.
 7. [x] Screenshots: phone and desktop, light and dark.
-8. [ ] Static gate, web tests, push, CI green, close #485.
+8. [x] Static gate, web tests, push, CI green, close #485.
