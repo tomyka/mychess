@@ -56,6 +56,11 @@ export {
   type FidePlayerHit,
 } from './lichess-fide-search';
 export {
+  lichessIdentity,
+  type LichessIdentity,
+  type LichessIdentityRefusal,
+} from './lichess-identity';
+export {
   lichessUserRating,
   type LichessUserRatingRefusal,
 } from './lichess-user-rating';

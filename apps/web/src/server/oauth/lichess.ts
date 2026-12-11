@@ -1,15 +1,10 @@
-import { z } from 'zod';
-
-const accountSchema = z.object({
-  id: z.string().min(1),
-  username: z.string().min(1),
-});
-const emailSchema = z.object({ email: z.string().min(1) });
-
-const LICHESS = 'https://lichess.org';
+// Better Auth's Lichess profile adapter (R-83, #455): the client that asks
+// Lichess is packages/integrations' lichessIdentity; this maps its answer
+// to the profile Better Auth expects.
+import { lichessIdentity, type Fetch } from '@mychess/integrations';
 
 // Open to more fields, as Better Auth's generic OAuth profile type is.
-interface LichessIdentity extends Record<string, unknown> {
+interface LichessProfile extends Record<string, unknown> {
   readonly id: string;
   readonly name: string;
   readonly email: string;
@@ -18,52 +13,30 @@ interface LichessIdentity extends Record<string, unknown> {
 
 export type LichessUserInfo = (tokens: {
   accessToken?: string | undefined;
-}) => Promise<LichessIdentity | null>;
+}) => Promise<LichessProfile | null>;
 
 const TIMEOUT_MS = 10_000;
-
-// A Lichess API answer as JSON, or undefined when Lichess refused, did not
-// answer in time or answered with something that is not JSON.
-async function lichessJson(
-  fetchImpl: typeof fetch,
-  path: string,
-  authorization: string,
-): Promise<unknown> {
-  try {
-    const response = await fetchImpl(`${LICHESS}${path}`, {
-      headers: { authorization },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    return response.ok ? await response.json() : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * The Lichess identity behind an access token (scope `email:read`, R-83).
  * Lichess does not say the email is verified, so it is reported unverified;
  * the domain's sign-in rules (`decideProviderJoin`) keep it from joining an
- * existing account by email (R-69, R-83).
+ * existing account by email (R-69, R-83). A refusal is null, which Better
+ * Auth turns into a failed sign-in; the log keeps only that it happened.
  */
-export function lichessUserInfo(
-  fetchImpl: typeof fetch = fetch,
-): LichessUserInfo {
+export function lichessUserInfo(fetchImpl: Fetch = fetch): LichessUserInfo {
   return async (tokens) => {
     if (tokens.accessToken === undefined) return null;
-    const authorization = `Bearer ${tokens.accessToken}`;
-    const [account, email] = await Promise.all([
-      lichessJson(fetchImpl, '/api/account', authorization),
-      lichessJson(fetchImpl, '/api/account/email', authorization),
-    ]);
-    const a = accountSchema.safeParse(account);
-    const e = emailSchema.safeParse(email);
-    if (!a.success || !e.success) return null;
-    return {
-      id: a.data.id,
-      name: a.data.username,
-      email: e.data.email,
-      emailVerified: false,
-    };
+    const read = await lichessIdentity({
+      fetch: fetchImpl,
+      accessToken: tokens.accessToken,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!read.ok) {
+      console.error('lichess sign-in: identity', read.refusal.reason);
+      return null;
+    }
+    const { id, username, email } = read.value;
+    return { id, name: username, email, emailVerified: false };
   };
 }

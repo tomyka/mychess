@@ -24,13 +24,13 @@ describe('lichessUserInfo', () => {
       email: 'ruta@example.lt',
       emailVerified: false,
     });
-    const headers = { authorization: 'Bearer tok' };
-    expect(fetch.mock.calls.map(([url, init]) => [url, init?.headers])).toEqual(
-      [
-        ['https://lichess.org/api/account', headers],
-        ['https://lichess.org/api/account/email', headers],
-      ],
-    );
+    // The integrations client asks (lichessIdentity, #455): with the token.
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      'https://lichess.org/api/account',
+      'https://lichess.org/api/account/email',
+    ]);
+    for (const [, init] of fetch.mock.calls)
+      expect(init?.headers).toMatchObject({ Authorization: 'Bearer tok' });
   });
 
   it('refuses an account Lichess gives no email for', async () => {
