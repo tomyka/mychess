@@ -11,7 +11,7 @@ Issue: [tomyka/mychess#245](https://github.com/tomyka/mychess/issues/245). Rulin
 | Location | Kaunas; runs a Saturday group at a local club and coaches some players online |
 | Titles | FIDE Master (FM), FIDE Trainer |
 | Ratings | FIDE 2205 (peak 2290). Lithuania rank from the FIDE-LTU list (#232). Lichess blitz 2310 (plays rarely) |
-| Language | Lithuanian; expects correct Lithuanian chess terminology and opening names from the šachmatai.lt taxonomy. Uses EN only when reading foreign material. The site is English only for now (R-217). |
+| Language | Lithuanian at home and with his students; the site is English only, with English opening names (R-217). |
 | Devices | Windows laptop (Chrome) for preparing and assigning material; Android phone for checking progress and replying to messages between lessons |
 | Students | Group "Šeštadienio grupė": [Rokas Petrauskas](u1400.md) (0-1400), [Gabija Navickaitė](1400-2000.md) (1400-2000), [Dovydas Jankauskas](2000plus.md) (2000+). About 15 more students outside the seed set in real life |
 
@@ -88,7 +88,7 @@ Laptop (1440x900) for preparation journeys, phone (390x844) for dashboard and me
 | C-M1-2 | Share the group invite link with the three players; each accepts | Each player appears in the group only after accepting; until then he sees nothing of theirs (Q2, Q34) |
 | C-M1-3 | Import "Karo-Kan gynyba: pagrindai" from PGN and assign it to the group | All three members receive it; a fourth account that joins later also receives it, with its deadline = later of the group date and the join date (Q31) |
 | C-M1-4 | Build "Itališkoji partija" with the board builder, add Lithuanian per-move notes, assign it individually to Rokas | Assignment appears for Rokas only; notes show in Lithuanian during Rokas's review |
-| C-M1-5 | Open the basic progress view for the group | Per player and per line: learned / due / skipped ("I know this") / not started, with Mastered (R-151, R-152); Rokas's private London repertoire is not listed (Q26) |
+| C-M1-5 | Open the basic progress view for the group | Per player and per line: learned / due / not started, with Mastered (R-151, R-152); skipped shows only for moves skipped before "I know this" was removed (R-274); Rokas's private London repertoire is not listed (Q26) |
 | C-M1-6 | Remove Rokas from the group (then re-add) | Group assignment disappears from Rokas's list but his individual assignments stay; re-adding restores it with progress intact (Q31) |
 
 ### M2 Coaching

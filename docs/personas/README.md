@@ -4,12 +4,12 @@ Four test personas for mychess v2, per owner rulings Q7 and Q18 in [#226](https:
 
 Tiers are QA personas plus soft product defaults (suggested repertoire depth, starter repertoire). They never gate features (Q7).
 
-| Persona | Doc | Issue | Rating | UI language | Main devices | Repertoire depth | Tester agent |
-|---|---|---|---|---|---|---|---|
-| Rimantas Vaitkus, coach (FM, FIDE Trainer) | [coach.md](coach.md) | [#245](https://github.com/tomyka/mychess/issues/245) | FIDE 2205 | LT | Windows laptop, Android phone | Assigns tier-fitting repertoires; group assignment 10-12 moves | [persona-coach](../../.claude/agents/persona-coach.md) |
-| Rokas Petrauskas, player 0-1400 | [u1400.md](u1400.md) | [#246](https://github.com/tomyka/mychess/issues/246) | Lichess rapid 1290, FIDE unrated | LT | Android phone (PWA) | Shallow, about 8 moves | [persona-u1400](../../.claude/agents/persona-u1400.md) |
-| Gabija Navickaitė, player 1400-2000 | [1400-2000.md](1400-2000.md) | [#247](https://github.com/tomyka/mychess/issues/247) | FIDE 1720 | LT, switches to EN | iPhone, MacBook | Main lines, about 12 moves, a few branches | [persona-1400-2000](../../.claude/agents/persona-1400-2000.md) |
-| Dovydas Jankauskas, player 2000+ (also coaches) | [2000plus.md](2000plus.md) | [#248](https://github.com/tomyka/mychess/issues/248) | FIDE 2185 | EN | Desktop, iPad | Deep, 20+ moves, many branches | [persona-2000plus](../../.claude/agents/persona-2000plus.md) |
+| Persona | Doc | Issue | Rating | Main devices | Repertoire depth | Tester agent |
+|---|---|---|---|---|---|---|
+| Rimantas Vaitkus, coach (FM, FIDE Trainer) | [coach.md](coach.md) | [#245](https://github.com/tomyka/mychess/issues/245) | FIDE 2205 | Windows laptop, Android phone | Assigns tier-fitting repertoires; group assignment 10-12 moves | [persona-coach](../../.claude/agents/persona-coach.md) |
+| Rokas Petrauskas, player 0-1400 | [u1400.md](u1400.md) | [#246](https://github.com/tomyka/mychess/issues/246) | Lichess rapid 1290, FIDE unrated | Android phone (PWA) | Shallow, about 8 moves | [persona-u1400](../../.claude/agents/persona-u1400.md) |
+| Gabija Navickaitė, player 1400-2000 | [1400-2000.md](1400-2000.md) | [#247](https://github.com/tomyka/mychess/issues/247) | FIDE 1720 | iPhone, MacBook | Main lines, about 12 moves, a few branches | [persona-1400-2000](../../.claude/agents/persona-1400-2000.md) |
+| Dovydas Jankauskas, player 2000+ (also coaches) | [2000plus.md](2000plus.md) | [#248](https://github.com/tomyka/mychess/issues/248) | FIDE 2185 | Desktop, iPad | Deep, 20+ moves, many branches | [persona-2000plus](../../.claude/agents/persona-2000plus.md) |
 
 All three players are in the coach's group "Šeštadienio grupė" and share the group assignment "Karo-Kan gynyba: pagrindai".
 
@@ -30,7 +30,7 @@ All three players are in the coach's group "Šeštadienio grupė" and share the 
 ## How personas are used
 
 1. **Seeded local accounts (R-168).** Each doc's "Seed data" section is the spec for the local persona seed (`pnpm --filter @mychess/db seed:personas`) (accounts `persona-<id>@mychess.test`, repertoires as PGN, links, groups, assignments, training history, goals, messages, games). The seed must be idempotent and must never run against production.
-   Journeys that start from a state the seed has already moved past (U1-M1-1, U1-M1-2, U1-M1-4, G-M1-1, D-M1-1, D-M1-3, C-M1-1, C-M1-2) run on a fresh `@mychess.test` account through the local test sign-in, which also stands in for Google sign-in locally. Not seeded in M1: Dovydas's two students, Gabija's EN setting, and any skipped ("I know this") moves; the journeys that need them create them.
+   Journeys that start from a state the seed has already moved past (U1-M1-1, U1-M1-2, U1-M1-4, G-M1-1, D-M1-1, D-M1-3, C-M1-1, C-M1-2) run on a fresh `@mychess.test` account through the local test sign-in, which also stands in for Google sign-in locally. Not seeded in M1: Dovydas's two students; the journeys that need them create them. The site is English only (R-217) and has no "I know this" (R-274).
 2. **E2E fixtures.** The same seed definitions back the E2E fixtures. Every journey ID (for example `U1-M1-3`, `C-M2-1`) maps to at least one happy-path E2E test; the test name should include the journey ID. The PGN files G-M1-2 and D-M1-2 import are `packages/chess/src/pgn/fixtures/persona-taimanov.pgn` (comments, nested variations) and `persona-katalonu.pgn` (comments, `$1`/`$14`); `apps/web/test/feature/persona-pgn-fixtures.test.ts` proves they import whole.
 3. **Persona tester agents.** The lead runs the four agents in `.claude/agents/persona-*.md` against the local persona stack at the end of each milestone (M1, M2, M3). Each agent walks its persona's journeys for that milestone in character and explores around them, then reports findings to the lead in a fixed format. The agents never edit code and never file issues; the lead triages and files them (labels `persona/<id>` plus `area/*`).
 
