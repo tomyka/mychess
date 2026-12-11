@@ -16,7 +16,7 @@ const server = vi.hoisted(() => ({
   signOut: vi.fn<() => Promise<void>>(),
   saveTraining: vi.fn<(...args: unknown[]) => Promise<void>>(),
   stored: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-  refresh: vi.fn(),
+  revalidate: vi.fn(),
   fresh: true,
 }));
 
@@ -36,7 +36,7 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
-vi.mock('next/cache', () => ({ refresh: server.refresh }));
+vi.mock('next/cache', () => ({ revalidatePath: server.revalidate }));
 
 vi.mock('@mychess/db', () => ({
   deleteConfirmedAccount: server.deleteAccount,
@@ -78,7 +78,7 @@ beforeEach(() => {
   server.send.mockReset().mockResolvedValue(undefined);
   server.signOut.mockReset().mockResolvedValue(undefined);
   server.saveTraining.mockReset().mockResolvedValue(undefined);
-  server.refresh.mockReset();
+  server.revalidate.mockReset();
   server.fresh = true;
   logged.mockClear();
   return () => {
@@ -198,7 +198,7 @@ describe('updateTrainingSettingsAction (R-62, R-205, R-269)', () => {
       },
       NOW,
     );
-    expect(server.refresh).toHaveBeenCalledOnce();
+    expect(server.revalidate).toHaveBeenCalledExactlyOnceWith('/', 'layout');
   });
 
   it('fails the whole save, and refreshes nothing, when a write fails', async () => {
@@ -206,7 +206,7 @@ describe('updateTrainingSettingsAction (R-62, R-205, R-269)', () => {
     await expect(
       updateTrainingSettingsAction({}, trainingForm('20', '1')),
     ).rejects.toThrow('write failed');
-    expect(server.refresh).not.toHaveBeenCalled();
+    expect(server.revalidate).not.toHaveBeenCalled();
   });
 
   it('turns the arrows off when the box is not ticked (R-205)', async () => {
@@ -249,7 +249,7 @@ describe('updateTrainingSettingsAction (R-62, R-205, R-269)', () => {
       await updateTrainingSettingsAction({}, trainingForm(size, perDay)),
     ).toEqual({ refusal });
     expect(server.saveTraining).not.toHaveBeenCalled();
-    expect(server.refresh).not.toHaveBeenCalled();
+    expect(server.revalidate).not.toHaveBeenCalled();
   });
 
   it('refuses a form without the fields', async () => {
@@ -290,7 +290,7 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238, R-269
       },
       NOW,
     );
-    expect(server.refresh).toHaveBeenCalledOnce();
+    expect(server.revalidate).toHaveBeenCalledExactlyOnceWith('/', 'layout');
   });
 
   it('refuses a repertoire’s number out of range, names the repertoire and saves nothing', async () => {
@@ -300,7 +300,7 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238, R-269
       repertoireId: 'r-2',
     });
     expect(server.saveTraining).not.toHaveBeenCalled();
-    expect(server.refresh).not.toHaveBeenCalled();
+    expect(server.revalidate).not.toHaveBeenCalled();
   });
 
   it('names the default first when it is refused too', async () => {
@@ -357,7 +357,7 @@ describe('updateRepertoireLimitsAction (R-238, R-269, #485)', () => {
       },
       NOW,
     );
-    expect(server.refresh).toHaveBeenCalledOnce();
+    expect(server.revalidate).toHaveBeenCalledExactlyOnceWith('/', 'layout');
   });
 
   it('refuses a number out of range, names the repertoire and saves nothing', async () => {
@@ -368,6 +368,6 @@ describe('updateRepertoireLimitsAction (R-238, R-269, #485)', () => {
       repertoireId: 'r-2',
     });
     expect(server.saveTraining).not.toHaveBeenCalled();
-    expect(server.refresh).not.toHaveBeenCalled();
+    expect(server.revalidate).not.toHaveBeenCalled();
   });
 });

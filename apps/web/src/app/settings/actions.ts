@@ -11,7 +11,7 @@ import {
   type AccountRefusal,
   type TrainingSettingsRefusal,
 } from '@mychess/domain';
-import { refresh } from 'next/cache';
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ROUTES } from '../../lib/routes';
 import { getMailer } from '../../server/auth';
@@ -36,7 +36,16 @@ export interface ProfileState {
   readonly saved?: boolean;
 }
 
-/** Saves a new display name; the page is refreshed so it shows the name. */
+/**
+ * Re-renders from the root layout down after a save (#485). Settings' list
+ * sits in its layout beside each screen and shows the saved values, so
+ * refresh() alone left it stale on a client navigation back to it.
+ */
+function showEverywhere(): void {
+  revalidatePath(ROUTES.home, 'layout');
+}
+
+/** Saves a new display name; Settings' list and the shell then show it. */
 export async function updateProfileAction(
   _previous: ProfileState,
   form: FormData,
@@ -45,7 +54,7 @@ export async function updateProfileAction(
   const profile = parseProfileInput(form);
   if (!profile.ok) return { refusal: profile.refusal.reason };
   await updateProfile(getDb(), account.id, profile.value, new Date());
-  refresh();
+  showEverywhere();
   return { saved: true };
 }
 
@@ -112,7 +121,7 @@ async function saveParsed(
     return { refusal: reason, ...named };
   }
   await saveTrainingSettings(getDb(), accountId, parsed.value, new Date());
-  refresh();
+  showEverywhere();
   return { saved: true };
 }
 
@@ -170,5 +179,5 @@ export async function deleteAccountAction(
 export async function dismissLichessUnlinkedAction(): Promise<void> {
   await requireAccount();
   await forgetLichessUnlinked();
-  refresh();
+  showEverywhere();
 }
