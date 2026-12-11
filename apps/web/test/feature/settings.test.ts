@@ -74,7 +74,7 @@ async function storedProfiles(): Promise<unknown> {
 }
 
 describe('updateProfileAction', () => {
-  it('stores the new name, sets no cookie and refreshes the page', async () => {
+  it('stores the new name, sets no cookie and re-renders from the root layout', async () => {
     request.cookie = await onboarded(RUTA, 'Rūta');
     expect(
       await outcomeOf(updateProfileAction({}, profileForm(' Rūta J '))),
@@ -83,7 +83,7 @@ describe('updateProfileAction', () => {
       { email: RUTA, displayName: 'Rūta J' },
     ]);
     expect(request.set).toEqual([]);
-    expect(request.refreshed).toBe(1);
+    expect(request.revalidated).toEqual([['/', 'layout']]);
   });
 
   it('refuses a blank name and stores nothing', async () => {
@@ -95,7 +95,7 @@ describe('updateProfileAction', () => {
       { email: RUTA, displayName: 'Rūta' },
     ]);
     expect(request.set).toEqual([]);
-    expect(request.refreshed).toBe(0);
+    expect(request.revalidated).toEqual([]);
   });
 
   it('sends an account that has not been through onboarding there first', async () => {
@@ -485,7 +485,7 @@ describe('the Lichess-disconnected notice', () => {
     expect(await shown()).toBe(false);
   });
 
-  it('is dismissed: the cookie goes and the page refreshes', async () => {
+  it('is dismissed: the cookie goes and the pages re-render', async () => {
     request.cookie = await provenAfterLichess();
     await dismissLichessUnlinkedAction();
     expect(request.set).toEqual([
@@ -495,6 +495,6 @@ describe('the Lichess-disconnected notice', () => {
         options: { deleted: true },
       },
     ]);
-    expect(request.refreshed).toBe(1);
+    expect(request.revalidated).toEqual([['/', 'layout']]);
   });
 });
