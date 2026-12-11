@@ -19,6 +19,14 @@
 # route on (#349); the same directory answers the Lichess broadcast API, so
 # the token, in Lichess's form but no Lichess token, never leaves the stack.
 # Both must equal apps/web/e2e/support/community-env.ts's defaults.
+#
+# fake-lichess runs the E2E's fake Lichess games server
+# (apps/web/e2e/support/fake-lichess-server.ts, #435, #445) from this
+# checkout, with the runner's installed node_modules, in the web container's
+# network: the app reaches it at http://127.0.0.1:3191, the only kind of
+# non-https origin LICHESS_API_URL accepts, and the runner reaches its control
+# endpoint on its own loopback through the port web publishes. It never
+# answers anything but the games and ratings a test sets.
 services:
   postgres:
     tmpfs:
@@ -34,6 +42,7 @@ services:
   web:
     ports:
       - '127.0.0.1:${E2E_WEB_PORT:-3100}:3000'
+      - '127.0.0.1:3191:3191'
     environment:
       MYCHESS_ENV: local
       BETTER_AUTH_SECRET: e2e-stack-only-not-a-secret-0123456789abcdef
@@ -47,9 +56,21 @@ services:
       FIDE_DUMP_FIXTURE_DIR: /fixtures/broadcast
       LICHESS_TOKEN: lip_SyntheticToken123
       CRON_SECRET: e2e-only-cron-secret-not-a-secret-0123
+      LICHESS_API_URL: http://127.0.0.1:3191
     volumes:
       # Relative to infra/compose, the first file's directory.
       - ../../apps/web/e2e/fixtures/broadcast:/fixtures/broadcast:ro
     depends_on:
       mailpit:
         condition: service_started
+
+  fake-lichess:
+    image: ${APP_IMAGE:?APP_IMAGE is required}
+    network_mode: service:web
+    working_dir: /repo
+    command: ['node', 'apps/web/e2e/support/fake-lichess-server.ts']
+    environment:
+      FAKE_LICHESS_HOST: 0.0.0.0
+      FAKE_LICHESS_PORT: '3191'
+    volumes:
+      - ../..:/repo:ro

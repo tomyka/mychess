@@ -87,7 +87,8 @@ const WEB_SERVER = {
 
 // The fake Lichess games server the import journeys read (#435). Node 24
 // strips the file's types. Not started when an external app is driven: that
-// app's own LICHESS_API_URL decides, and the Lichess journey skips itself
+// app's own LICHESS_API_URL decides. CI's stack runs the fake as a sidecar
+// (infra/compose/e2e.yml, #445); elsewhere the Lichess journey skips itself
 // when no fake answers.
 const FAKE_LICHESS_SERVER = {
   command: 'node e2e/support/fake-lichess-server.ts',

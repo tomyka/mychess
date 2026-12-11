@@ -226,8 +226,15 @@ test(
   'U1: Rokas imports his Lichess games, then the new ones; Lichess down changes nothing; once a minute',
   { tag: '@mobile' },
   async ({ page, request }) => {
+    const reachable = await fakeLichessReachable();
+    // CI's stack runs the fake (infra/compose/e2e.yml): there a missing fake
+    // fails the journey, so it can never silently stop running (#445).
+    expect(
+      reachable || process.env['CI'] !== 'true',
+      'the fake Lichess server must answer in CI',
+    ).toBe(true);
     test.skip(
-      !(await fakeLichessReachable()),
+      !reachable,
       'the fake Lichess server is not reachable: the app under test is external and not pointed at it',
     );
     test.setTimeout(240_000);

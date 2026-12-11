@@ -182,8 +182,15 @@ function send(response: ServerResponse, status: number, value: unknown): void {
   response.end(JSON.stringify(value));
 }
 
-/** Starts the fake on `port` (loopback only); resolves once it listens. */
-export function startFakeLichess(port: number): Promise<Server> {
+/**
+ * Starts the fake on `port`, loopback only unless `host` says otherwise (the
+ * CI stack's sidecar, whose port is published to the runner's loopback only);
+ * resolves once it listens.
+ */
+export function startFakeLichess(
+  port: number,
+  host = '127.0.0.1',
+): Promise<Server> {
   let control: FakeControl = { games: [], status: null };
   const requests: RecordedRequest[] = [];
   const ratings = new Map<string, number>();
@@ -237,7 +244,7 @@ export function startFakeLichess(port: number): Promise<Server> {
     }
   });
   return new Promise((resolve) => {
-    server.listen(port, '127.0.0.1', () => {
+    server.listen(port, host, () => {
       resolve(server);
     });
   });
@@ -245,5 +252,5 @@ export function startFakeLichess(port: number): Promise<Server> {
 
 if (import.meta.main) {
   const port = Number(process.env['FAKE_LICHESS_PORT'] ?? '3191');
-  await startFakeLichess(port);
+  await startFakeLichess(port, process.env['FAKE_LICHESS_HOST']);
 }
