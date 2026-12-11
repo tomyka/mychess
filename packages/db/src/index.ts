@@ -20,7 +20,7 @@ export {
   updateProfile,
 } from './accounts';
 
-export { disableAccount, grantAdmin, type AdminInput } from './admin';
+export { disableAccount, type AdminInput } from './admin';
 export {
   assign,
   setDeadline,
@@ -30,7 +30,6 @@ export {
   type DeadlineChange,
 } from './assignments/assign';
 export {
-  coachAssigneeCounts,
   repertoireAssignees,
   type AssigneesRequest,
   type CoachAssignment,
@@ -62,14 +61,12 @@ export {
   assignedRepertoireForPlayer,
   type AssignedRepertoire,
 } from './assignments/player-open';
-export { trainingRepertoires } from './assignments/player-training';
 export {
   markSeen,
   pauseAssignment,
   type PauseRequest,
   type SeenRequest,
 } from './assignments/player-state';
-export { auditEmailHash } from './audit-email';
 export {
   claimBroadcastMonth,
   failBroadcastMonth,
@@ -118,8 +115,6 @@ export {
   type Tx,
 } from './client';
 export {
-  coachAccessFacts,
-  coachPlayer,
   coachPlayers,
   playerCoaches,
   sharedRepertoireSnapshot,
@@ -135,7 +130,6 @@ export {
   deleteCoachNote,
   upsertCoachNote,
   type CoachNote,
-  type CoachNoteInput,
   type CoachNoteRemoval,
 } from './coach-notes';
 export { databaseEnvSchema, databaseUrlSchema } from './config';
@@ -160,7 +154,6 @@ export {
 } from './game-analyses';
 export {
   addMember,
-  coachGroup,
   coachGroups,
   createGroup,
   deleteGroup,
@@ -178,7 +171,6 @@ export {
   acceptInvite,
   coachInvites,
   createInvite,
-  openGroupInvite,
   revokeInvite,
   type AcceptedInvite,
   type CoachInvite,
@@ -234,7 +226,6 @@ export {
   mayAddRepertoire,
   renameRepertoire,
   type LoadedRepertoire,
-  type NewRepertoire,
   type RepertoireListItem,
   type RepertoireRename,
 } from './repertoires/repository';
@@ -245,11 +236,7 @@ export {
   type SharesRequest,
   type SharesSet,
 } from './shares';
-export {
-  assignedByMe,
-  trainingEntries,
-  type TrainingRepertoireEntry,
-} from './training/entries';
+export { assignedByMe, type TrainingRepertoireEntry } from './training/entries';
 export { type TrainingExport } from './training/export';
 export {
   accountRepertoires,
@@ -258,11 +245,7 @@ export {
   type AssignedAccountRepertoire,
   type OwnAccountRepertoire,
 } from './training/account-repertoires';
-export {
-  variationsStartedBetween,
-  openVariations,
-} from './training/variation-learning';
-export { reviewsOf, trackedKeys, type StoredReview } from './training/reviews';
+export { type StoredReview } from './training/reviews';
 export { recordResults } from './training/results';
 export {
   saveTrainingSettings,

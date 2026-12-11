@@ -1,12 +1,8 @@
 import { grade, startReview, type ReviewState } from '@mychess/chess';
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  assign,
-  trackedKeys,
-  pauseAssignment,
-  reviewsOf,
-  trainingEntries,
-} from '../src';
+import { assign, pauseAssignment } from '../src';
+import { trackedKeys, reviewsOf } from '../src/training/reviews';
+import { trainingEntries } from '../src/training/entries';
 import { assignmentPlayers } from '../src/assignment-schema';
 import { useTestDatabase } from '../src/testing';
 import { seedCoach, seedLink, seedPlayer } from './support/coaching';

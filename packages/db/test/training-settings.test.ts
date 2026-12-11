@@ -8,10 +8,10 @@ import {
   assign,
   pauseAssignment,
   saveTrainingSettings,
-  trainingEntries,
   trainingSettings,
   unassign,
 } from '../src';
+import { trainingEntries } from '../src/training/entries';
 import { assignmentPlayers } from '../src/assignment-schema';
 import { useTestDatabase } from '../src/testing';
 import { seedCoach, seedLink, seedPlayer } from './support/coaching';

@@ -29,7 +29,7 @@ export interface Standing {
  * and numbered from the variation root, with its signs (R-268):
  * "… 5. a4! Bf5".
  */
-export interface LineProgress extends Standing {
+interface LineProgress extends Standing {
   readonly text: string;
 }
 

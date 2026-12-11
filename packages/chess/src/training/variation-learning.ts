@@ -42,7 +42,7 @@ export type InProgressRefusal = Extract<
 >;
 
 /** Learning a variation now: starting it or continuing it, and its new moves. */
-export interface VariationLearn {
+interface VariationLearn {
   readonly kind: 'start' | 'continue';
   /** The variation's untracked own moves: what a session of it teaches. */
   readonly count: number;

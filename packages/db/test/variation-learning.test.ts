@@ -3,14 +3,12 @@ import { variationOwnKeys, startReview, type EditOp } from '@mychess/chess';
 import type { TrainingResult } from '@mychess/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { editRepertoire, loadRepertoire, recordResults } from '../src';
 import {
   variationsStartedBetween,
-  editRepertoire,
-  loadRepertoire,
   openVariations,
-  recordResults,
-  reviewsOf,
-} from '../src';
+} from '../src/training/variation-learning';
+import { reviewsOf } from '../src/training/reviews';
 import { useTestDatabase } from '../src/testing';
 import { seedAssignment } from './support/assignments';
 import { seedCoach, seedLink, seedPlayer } from './support/coaching';

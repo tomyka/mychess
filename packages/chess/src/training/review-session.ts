@@ -26,7 +26,7 @@ import {
 import type { TrainingRepertoire } from './scope';
 
 /** `replay`: after a Lapse, the arrow is shown until the move is played. */
-export type ReviewPhase = 'ask' | 'replay' | 'correct';
+type ReviewPhase = 'ask' | 'replay' | 'correct';
 
 export interface ReviewItemView {
   readonly item: QueueItem;
@@ -39,7 +39,7 @@ export interface ReviewItemView {
 }
 
 /** R-78: a move answered this session that comes back today, and when. */
-export interface Repeat {
+interface Repeat {
   readonly item: QueueItem;
   readonly due: Date;
 }

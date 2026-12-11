@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { auditEmailHash, findAccountById, grantAdmin } from '../src';
+import { findAccountById } from '../src';
+import { auditEmailHash } from '../src/audit-email';
+import { grantAdmin } from '../src/admin';
 import {
   deleteAccount,
   TEST_AUDIT_EMAIL_KEY,

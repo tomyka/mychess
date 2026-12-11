@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auditEmailHash } from '../src';
+import { auditEmailHash } from '../src/audit-email';
 import { TEST_AUDIT_EMAIL_KEY } from '../src/testing';
 
 const OTHER_KEY = 'other-audit-key-0123456789abcdef012';

@@ -15,10 +15,10 @@ import type { LearnLine, LearnPlanStep } from './learn-plan';
 import { askLearn, learnStep, startLearn, type LearnState } from './learn';
 
 /** The two rounds of a line's learn pass: with arrows, then blind. */
-export type LearnRound = 'arrows' | 'blind';
+type LearnRound = 'arrows' | 'blind';
 
 /** How many of the player's last known moves before a new one they play themselves (R-282). */
-export const LEAD_OWN_MOVES = 3;
+const LEAD_OWN_MOVES = 3;
 
 /**
  * The lead-in: the steps before `to` are autoplayed, from the line's start;

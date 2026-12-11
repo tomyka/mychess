@@ -51,7 +51,7 @@ export interface LichessBroadcastPage {
   readonly nextPage: number | null;
 }
 
-export interface LichessBroadcastRound {
+interface LichessBroadcastRound {
   readonly id: string;
   readonly startsAt: Date | null;
   readonly finishedAt: Date | null;

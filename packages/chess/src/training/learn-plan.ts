@@ -18,7 +18,7 @@ import { variationWalks } from '../repertoire/walk';
 import type { TrainingRepertoire } from './scope';
 
 /** `known`: a player move tracked before, or planned earlier in this plan. */
-export type LearnStepKind = 'opponent' | 'known' | 'new';
+type LearnStepKind = 'opponent' | 'known' | 'new';
 
 export interface LearnPlanStep {
   readonly kind: LearnStepKind;

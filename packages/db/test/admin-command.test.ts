@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { auditEmailHash, disableAccount, grantAdmin } from '../src';
+import { disableAccount } from '../src';
+import { auditEmailHash } from '../src/audit-email';
+import { grantAdmin } from '../src/admin';
 import { cliActor, runAdminCommand } from '../src/bin/admin-command';
 import type * as Client from '../src/client';
 import { TEST_AUDIT_EMAIL_KEY, useTestDatabase } from '../src/testing';

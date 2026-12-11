@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  auditEmailHash,
-  disableAccount,
-  findAccountById,
-  grantAdmin,
-} from '../src';
+import { disableAccount, findAccountById } from '../src';
+import { auditEmailHash } from '../src/audit-email';
+import { grantAdmin } from '../src/admin';
 import { TEST_AUDIT_EMAIL_KEY, useTestDatabase } from '../src/testing';
 import { seedAccount } from './support/accounts';
 

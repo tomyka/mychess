@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { auditEmailHash } from '../src';
+import { auditEmailHash } from '../src/audit-email';
 import { TEST_AUDIT_EMAIL_KEY, useTestDatabase } from '../src/testing';
 
 const { client } = useTestDatabase();

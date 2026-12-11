@@ -8,7 +8,6 @@ import {
   acceptInvite,
   addMember,
   createInvite,
-  coachGroup,
   coachGroups,
   createGroup,
   deleteGroup,
@@ -16,6 +15,7 @@ import {
   removeMember,
   renameGroup,
 } from '../src';
+import { coachGroup } from '../src/groups';
 import { inviteTokenHash } from '../src/invite-token';
 import { openInviteCount } from '../src/invites';
 import { useTestDatabase } from '../src/testing';

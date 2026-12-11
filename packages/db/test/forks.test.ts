@@ -22,9 +22,9 @@ import {
   pauseAssignment,
   playerAssignments,
   setPersonalNote,
-  trainingRepertoires,
   unassign,
 } from '../src';
+import { trainingRepertoires } from '../src/assignments/player-training';
 import { assignments } from '../src/assignment-schema';
 import { forkForDeletingCoach } from '../src/assignments/coach-delete';
 import { autoForkAssignment } from '../src/assignments/fork';

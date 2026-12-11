@@ -14,11 +14,11 @@ import {
   createInvite,
   inviteTeaser,
   leaveGroup,
-  openGroupInvite,
   previewInvite,
   revokeInvite,
   unlink,
 } from '../src';
+import { openGroupInvite } from '../src/invites';
 import { forkOffers } from '../src/assignment-schema';
 import { inviteTokenHash } from '../src/invite-token';
 import { useTestDatabase } from '../src/testing';

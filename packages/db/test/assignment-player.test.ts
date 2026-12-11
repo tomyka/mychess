@@ -23,10 +23,10 @@ import {
   removeMember,
   setAssignedPersonalNote,
   setPersonalNote,
-  trainingRepertoires,
   unassign,
   type LoadedRepertoire,
 } from '../src';
+import { trainingRepertoires } from '../src/assignments/player-training';
 import {
   assignmentPlayers,
   assignments,

@@ -1,13 +1,13 @@
 import { playerKeys, standingOf, startReview } from '@mychess/chess';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  coachAssigneeCounts,
   coachRepertoireProgress,
   forkAssignment,
   pauseAssignment,
   repertoireAssignees,
   unlink,
 } from '../src';
+import { coachAssigneeCounts } from '../src/assignments/coach';
 import { graphRows } from '../src/repertoires/repository';
 import { useTestDatabase } from '../src/testing';
 import { seedAssignment, seedRepertoire } from './support/assignments';

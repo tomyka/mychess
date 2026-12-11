@@ -49,10 +49,8 @@
  * The ts-fsrs scheduler stays behind this interface (`schedule.ts`).
  */
 export { askLearn, learnStep, startLearn } from './learn';
-export type { LearnEvent, LearnState } from './learn';
 export { allTracked, mastered } from './progress';
-export { moveState } from './move-state';
-export type { MoveState, TrackedReview } from './move-state';
+export type { TrackedReview } from './move-state';
 export {
   isUnstarted,
   percentLearned,
@@ -63,19 +61,15 @@ export {
 } from './coach-progress';
 export type {
   VariationProgress,
-  LineProgress,
   ProgressCounts,
   RepertoireProgress,
   Standing,
 } from './coach-progress';
 export {
-  allowanceLeft,
   allowanceOf,
-  dailyLimit,
   VARIATIONS_PER_DAY,
   DEFAULT_VARIATIONS_PER_DAY,
   startedTodayIn,
-  withStarted,
 } from './allowance';
 export type { Allowance } from './allowance';
 export {
@@ -87,30 +81,14 @@ export {
   isVariationComplete,
 } from './variation-learning';
 export type {
-  VariationLearn,
   VariationLearnState,
-  VariationOpening,
-  VariationOpeningFacts,
   VariationRefusal,
   InProgressRefusal,
 } from './variation-learning';
 export { buildQueue, QUEUE_LIMITS, reviewLimits } from './queue';
-export type {
-  Queue,
-  QueueInput,
-  QueueItem,
-  QueueLimits,
-  QueueRefusal,
-} from './queue';
+export type { QueueItem } from './queue';
 export { DAY_MS, grade, startReview } from './schedule';
-export {
-  budgetLeft,
-  catchUpDays,
-  forecast,
-  learningHeld,
-  reviewedToday,
-} from './budget';
-export type { DayBounds } from './budget';
+export { catchUpDays, forecast, learningHeld, reviewedToday } from './budget';
 export {
   DEFAULT_PACE,
   isPaceId,
@@ -121,35 +99,24 @@ export {
   settingsOf,
 } from './pace';
 export { hintQuiet, paceHint } from './pace-hint';
-export type { PaceHint, PaceHintReason, WeekDay } from './pace-hint';
-export type { PaceChoice, PaceId, PaceSettings } from './pace';
+export type { PaceHint, WeekDay } from './pace-hint';
+export type { PaceChoice, PaceId } from './pace';
 export type { Outcome, ReviewState } from './schedule';
 export { repertoireKeys } from './scope';
 export type { Scope, TrainingRepertoire } from './scope';
-export { reviewStateSchema, unreviewed } from './stored-review';
-export type { LineTo } from './line-to';
-export { learnPlan } from './learn-plan';
-export type {
-  LearnFocus,
-  LearnLine,
-  LearnPlanStep,
-  LearnStepKind,
-} from './learn-plan';
+export { reviewStateSchema } from './stored-review';
+export type { LearnFocus, LearnLine, LearnPlanStep } from './learn-plan';
 export {
   advanceLearn,
   autoplaying,
   currentLearnStep,
   followsAnswer,
   inLeadIn,
-  LEAD_OWN_MOVES,
   leadOf,
   playLearn,
   startLearnSession,
 } from './learn-session';
 export type {
-  LearnEmit,
-  LearnLead,
-  LearnRound,
   LearnSessionOptions,
   LearnSessionState,
   LearnTransition,
@@ -165,34 +132,21 @@ export {
 export type {
   ReviewEmit,
   ReviewItemView,
-  ReviewPhase,
   ReviewSessionState,
   ReviewTransition,
-  ReviewCounts,
   ReviewBounds,
-  ReviewClock,
-  ReviewProgress,
-  Repeat,
 } from './review-session';
 export {
   learnLines,
-  learnStart,
   newKeys,
   nextLearn,
   repertoireLearning,
   toLearnCount,
 } from './learn-outlook';
-export type {
-  LearnDay,
-  LearnStart,
-  NextLearn,
-  RepertoireLearning,
-} from './learn-outlook';
+export type { NextLearn, RepertoireLearning } from './learn-outlook';
 export { dayFromPlain, dayToPlain } from './plain-day';
 export type { PlainDay } from './plain-day';
 export {
-  dueByRepertoire,
-  dueCount,
   dueReviews,
   nextDue,
   startState,
@@ -203,7 +157,6 @@ export {
 } from './training-day';
 export type {
   LearnedMove,
-  RepertoireDue,
   StartState,
   TrainingCounts,
   TrainingDay,
@@ -214,4 +167,3 @@ export type {
 export { todayAction, todayRows, trackedReviews } from './today-rows';
 export type { TodayAction, TodayRow } from './today-rows';
 export { twoAnswers } from './answers';
-export type { OtherAnswer } from './answers';

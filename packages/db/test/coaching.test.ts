@@ -2,8 +2,6 @@ import { COACH_REFUSALS, INVITE_REFUSALS } from '@mychess/domain';
 import { describe, expect, it } from 'vitest';
 import {
   acceptInvite,
-  coachAccessFacts,
-  coachPlayer,
   coachPlayers,
   createInvite,
   playerCoaches,
@@ -11,6 +9,7 @@ import {
   stopCoaching,
   unlink,
 } from '../src';
+import { coachAccessFacts, coachPlayer } from '../src/coaching';
 import { inviteTokenHash } from '../src/invite-token';
 import { useTestDatabase } from '../src/testing';
 import {

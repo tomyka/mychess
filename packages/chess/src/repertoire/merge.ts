@@ -38,7 +38,7 @@ export interface MergedRepertoire {
 }
 
 /** What a merge adds to the repertoire it was merged into. */
-export interface MergeAddition {
+interface MergeAddition {
   readonly variations: number;
   readonly moves: number;
   /**

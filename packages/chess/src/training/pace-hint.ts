@@ -13,7 +13,7 @@ export interface WeekDay {
 }
 
 /** Why a pace is suggested. */
-export type PaceHintReason = 'easy' | 'accuracy' | 'backlog';
+type PaceHintReason = 'easy' | 'accuracy' | 'backlog';
 
 export interface PaceHint {
   readonly direction: 'up' | 'down';

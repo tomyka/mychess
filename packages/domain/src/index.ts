@@ -57,7 +57,7 @@ export {
   type DatedAssignmentStatus,
   type SeenFacts,
 } from './assignment';
-export { byDeadline, deadlinePassed, type LiveStatus } from './deadline';
+export { type LiveStatus } from './deadline';
 export { assigneeCount, livePlayerCount } from './assignees';
 export {
   settleAssignmentChange,
@@ -124,14 +124,11 @@ export {
   type BroadcastWindow,
 } from './broadcast-window';
 export {
-  fideId,
   fideIdSchema,
   fideSearchInput,
-  FIDE_NAME_REFUSALS,
   type FideId,
   type FideIdRefusal,
   type FideNameRefusal,
-  type FideSearchInput,
 } from './fide-id';
 export {
   HOME_TIME_ZONE,
@@ -230,14 +227,11 @@ export {
 export { ok, refuse, type Result } from '@mychess/chess';
 export { DISPLAY_NAME_ISSUES } from './display-name';
 export {
-  GAME_ISSUE,
   cursorMayAdvance,
-  GAME_PGN_MAX_BYTES,
   GAME_PLAYS,
   GAME_SOURCES,
   GAME_TEXT_MAX,
   GAMES_PER_PLAYER_MAX,
-  importedGameSchema,
   ownGameNames,
   roomLeft,
   type GamePlayed,
@@ -257,7 +251,6 @@ export {
   LICHESS_IMPORTED_PERFS,
   lichessGameAddress,
   lichessImportWindow,
-  type LichessGameInput,
   type LichessImportWindow,
 } from './lichess-games';
 export {
@@ -360,14 +353,13 @@ export {
   type SignInRefusalReason,
 } from './sign-in';
 export { isTeachingMaterial } from './teaching';
-export { repertoireCardOrder, type CardInOrder } from './card-order';
+export { repertoireCardOrder } from './card-order';
 export { openingGroups, type OpeningGroup } from './opening-groups';
 export {
   DEFAULT_TRAINING_SETTINGS,
   paceOfSettings,
   RESULT_KINDS,
   SECONDS_PER_REVIEW,
-  TRAINING_ISSUES,
   TRAINING_REFUSALS,
   acceptResult,
   canRecord,

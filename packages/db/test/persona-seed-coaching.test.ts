@@ -2,14 +2,14 @@
 // (docs/personas, #258). Split from persona-seed.test.ts (#366).
 import { describe, expect, it } from 'vitest';
 import {
-  coachAccessFacts,
-  coachGroup,
   coachGroups,
   coachInvites,
   listPersonalNotes,
   playerAssignments,
   playerCoaches,
 } from '../src';
+import { coachAccessFacts } from '../src/coaching';
+import { coachGroup } from '../src/groups';
 import { accounts } from '../src/schema';
 import { useTestDatabase } from '../src/testing';
 import { seedPersonas } from '../src/testing/personas/seed';

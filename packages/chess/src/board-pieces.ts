@@ -5,8 +5,7 @@
  */
 import type { Side } from './repertoire/graph';
 
-export type PieceRole =
-  'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king';
+type PieceRole = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king';
 
 export interface PlacedPiece {
   /** 0 is the a-file. */

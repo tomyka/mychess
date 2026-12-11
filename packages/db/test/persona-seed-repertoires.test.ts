@@ -5,12 +5,8 @@
 import { moveKey, playerKeys } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import {
-  listPersonalNotes,
-  listRepertoires,
-  loadRepertoire,
-  reviewsOf,
-} from '../src';
+import { listPersonalNotes, listRepertoires, loadRepertoire } from '../src';
+import { reviewsOf } from '../src/training/reviews';
 import { useTestDatabase } from '../src/testing';
 import { PERSONA_ACCOUNTS } from '../src/testing/personas/accounts';
 import { seedPersonas } from '../src/testing/personas/seed';

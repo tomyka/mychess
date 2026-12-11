@@ -8,7 +8,8 @@ import {
   type RepertoireGraph,
   type Side,
 } from '@mychess/chess';
-import { createRepertoire, type Executor, type NewRepertoire } from '../../src';
+import { createRepertoire, type Executor } from '../../src';
+import { type NewRepertoire } from '../../src/repertoires/repository';
 import { repertoires } from '../../src/schema';
 
 export const T0 = new Date('2026-10-17T08:00:00Z');

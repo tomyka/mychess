@@ -6,7 +6,6 @@ import {
 } from '@mychess/domain';
 import { describe, expect, it } from 'vitest';
 import {
-  coachAccessFacts,
   coachPlayerProgress,
   coachNotesOn,
   deleteCoachNote,
@@ -17,8 +16,9 @@ import {
   sharedRepertoireSnapshot,
   unlink,
   upsertCoachNote,
-  type CoachNoteInput,
 } from '../src';
+import { coachAccessFacts } from '../src/coaching';
+import { type CoachNoteInput } from '../src/coach-notes';
 import {
   deleteAccount,
   shareRepertoire,

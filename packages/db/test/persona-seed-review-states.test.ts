@@ -3,12 +3,8 @@
 // (#366).
 import { moveKey } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
-import {
-  coachNotesOn,
-  loadRepertoire,
-  playerAssignments,
-  reviewsOf,
-} from '../src';
+import { coachNotesOn, loadRepertoire, playerAssignments } from '../src';
+import { reviewsOf } from '../src/training/reviews';
 import { useTestDatabase } from '../src/testing';
 import { seedPersonas } from '../src/testing/personas/seed';
 import { NOW, SLOW, idOfRepertoire, persona } from './support/persona-seed';

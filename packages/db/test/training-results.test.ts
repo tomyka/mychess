@@ -13,8 +13,8 @@ import {
   deleteRepertoire,
   pauseAssignment,
   recordResults,
-  reviewsOf,
 } from '../src';
+import { reviewsOf } from '../src/training/reviews';
 import { useTestDatabase } from '../src/testing';
 import {
   openTransaction,
