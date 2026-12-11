@@ -40,16 +40,12 @@ beforeEach(() => {
 
 function renderControl(
   variant: 'row' | 'link',
-  canExport = true,
+  fresh = true,
   account: DeletableAccount = ACCOUNT,
 ): HTMLElement {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <DeleteAccountControl
-        account={account}
-        canExport={canExport}
-        variant={variant}
-      />
+      <DeleteAccountControl account={account} fresh={fresh} variant={variant} />
     </NextIntlClientProvider>,
   );
   return screen.getByRole('button', { name: d.open });
@@ -99,11 +95,18 @@ describe('DeleteAccountControl (#381 part 6)', () => {
     );
   });
 
-  it('asks a session older than a day to sign in again first (R-95)', () => {
+  it('asks a session older than a day to sign in again, with no form to fill (R-285, #465)', () => {
     const dialog = open(renderControl('link', false));
     expect(within(dialog).getByRole('note').textContent).toBe(
-      MESSAGES.settings.export.notFresh,
+      MESSAGES.settings.delete.notFresh,
     );
+    expect(within(dialog).queryByRole('textbox')).toBeNull();
+    // Only Cancel is left to press.
+    expect(
+      within(dialog)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual([MESSAGES.settings.delete.cancel]);
   });
 
   it('closes on Cancel, focus back on the button', () => {

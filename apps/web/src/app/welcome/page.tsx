@@ -28,7 +28,7 @@ export default async function OnboardingPage({
       below={
         <DeleteAccountControl
           account={deletableAccount(account)}
-          canExport={await hasFreshSession()}
+          fresh={await hasFreshSession()}
           variant="link"
         />
       }

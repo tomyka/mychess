@@ -42,14 +42,9 @@ export function ExportNotFresh(): JSX.Element {
   );
 }
 
-/** The export offered before deleting (R-82), when the session may export. */
-function ExportFirst({
-  canExport,
-}: {
-  readonly canExport: boolean;
-}): JSX.Element {
+/** The export offered before deleting (R-82), to a fresh session (R-95). */
+function ExportFirst(): JSX.Element {
   const t = useTranslations('settings.delete');
-  if (!canExport) return <ExportNotFresh />;
   return (
     <p>
       {t.rich('exportFirst', {
@@ -63,8 +58,8 @@ function ExportFirst({
   );
 }
 
-/** What deleting removes, and the export offered before it (R-82). */
-function WhatGoes({ canExport }: { readonly canExport: boolean }): JSX.Element {
+/** What deleting removes (R-82). */
+function WhatGoes(): JSX.Element {
   const t = useTranslations('settings.delete');
   return (
     <>
@@ -75,7 +70,6 @@ function WhatGoes({ canExport }: { readonly canExport: boolean }): JSX.Element {
         ))}
       </ul>
       <p className="font-medium">{t('irreversible')}</p>
-      <ExportFirst canExport={canExport} />
     </>
   );
 }
@@ -102,22 +96,53 @@ function ConfirmLabel({
 }
 
 /**
+ * In place of the form for a session signed in more than a day ago: the
+ * server refuses the deletion (R-285), so say so before anything is typed
+ * (#465). One note covers the export too (R-95).
+ */
+function SignInFirst(): JSX.Element {
+  const t = useTranslations('settings.delete');
+  return (
+    <div className="flex flex-col gap-4">
+      <WhatGoes />
+      <p role="note" className="rounded-control bg-sunken px-4 py-3 text-fg">
+        {t('notFresh')}
+      </p>
+    </div>
+  );
+}
+
+/**
  * Deleting the account (R-40, R-82, R-86): confirmed by typing the display
  * name, or the email before onboarding. The button waits for the same
- * domain check the server makes again. `canExport` is whether the session
- * is fresh enough to download the data first (R-95). No heading or card:
- * DeleteAccountControl's sheet holds it, and focuses the confirmation
- * field through `fieldRef` (#403).
+ * domain check the server makes again. `fresh` is whether the session was
+ * signed in within the last day: only then may it delete (R-285) or
+ * download its data first (R-95); otherwise the form is replaced by the
+ * ask to sign in again. No heading or card: its holder gives them, and
+ * DeleteAccountControl's sheet focuses the confirmation field through
+ * `fieldRef` (#403).
  */
 export function DeleteAccountForm({
   account,
-  canExport,
+  fresh,
   fieldRef,
 }: {
   readonly account: DeletableAccount;
-  readonly canExport: boolean;
+  readonly fresh: boolean;
   /** The confirmation field, for the holder to focus. */
   readonly fieldRef?: RefObject<HTMLInputElement | null>;
+}): JSX.Element {
+  if (!fresh) return <SignInFirst />;
+  return <ConfirmForm account={account} fieldRef={fieldRef} />;
+}
+
+/** The export, what goes, and the typed confirmation with its button. */
+function ConfirmForm({
+  account,
+  fieldRef,
+}: {
+  readonly account: DeletableAccount;
+  readonly fieldRef: RefObject<HTMLInputElement | null> | undefined;
 }): JSX.Element {
   const t = useTranslations();
   const fieldId = useId();
@@ -128,7 +153,8 @@ export function DeleteAccountForm({
   const byEmail = deleteConfirmation(account) === 'email';
   return (
     <div className="flex flex-col gap-4">
-      <WhatGoes canExport={canExport} />
+      <WhatGoes />
+      <ExportFirst />
       <StatusLine
         id={statusId}
         text={state.refusal === undefined ? null : t(state.refusal)}

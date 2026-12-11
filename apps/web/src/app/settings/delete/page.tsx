@@ -24,7 +24,7 @@ export default async function DeleteAccountPage({
     <SettingsScreen name="delete" from={from}>
       <DeleteAccountForm
         account={deletableAccount(account)}
-        canExport={await hasFreshSession()}
+        fresh={await hasFreshSession()}
       />
     </SettingsScreen>
   );

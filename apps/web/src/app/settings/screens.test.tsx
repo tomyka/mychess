@@ -421,9 +421,10 @@ describe('the Delete account screen', () => {
     ).toBe(true);
   });
 
-  it('asks a session older than a day to sign in again before the export (R-95)', async () => {
+  it('asks a session older than a day to sign in again, in place of the form (R-285, #465)', async () => {
     server.fresh = false;
     await open(DeleteAccountPage);
-    expect(screen.getByRole('note').textContent).toBe(s.export.notFresh);
+    expect(screen.getByRole('note').textContent).toBe(s.delete.notFresh);
+    expect(screen.queryByRole('button', { name: s.delete.confirm })).toBeNull();
   });
 });

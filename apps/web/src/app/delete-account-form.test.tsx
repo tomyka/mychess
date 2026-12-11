@@ -32,11 +32,11 @@ const FRESH: DeletableAccount = {
 
 function renderSection(
   account: DeletableAccount = ONBOARDED,
-  canExport = true,
+  fresh = true,
 ): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <DeleteAccountForm account={account} canExport={canExport} />
+      <DeleteAccountForm account={account} fresh={fresh} />
     </NextIntlClientProvider>,
   );
 }
@@ -85,14 +85,15 @@ describe('DeleteAccountForm (R-82)', () => {
     expect(status().textContent).toBe('');
   });
 
-  it('asks a session older than a day to sign in again instead of linking the export (R-95)', () => {
+  it('asks a session older than a day to sign in again before anything is typed (R-285, R-95, #465)', () => {
     renderSection(ONBOARDED, false);
-    expect(screen.queryByRole('link')).toBeNull();
-    expect(screen.queryByText(/download your data/u)).toBeNull();
-    expect(screen.getByRole('note').textContent).toBe(
-      MESSAGES.settings.export.notFresh,
-    );
+    // What goes is still said; one note replaces the export and the form.
     expect(screen.getByText(d.irreversible)).toBeDefined();
+    expect(screen.getByRole('note').textContent).toBe(d.notFresh);
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(server.action).not.toHaveBeenCalled();
   });
 
   it('shows the display name to type in bold', () => {

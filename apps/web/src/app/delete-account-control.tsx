@@ -26,11 +26,11 @@ const LOOKS: Record<DeleteAccountVariant, string> = {
  */
 export function DeleteAccountControl({
   account,
-  canExport,
+  fresh,
   variant,
 }: {
   readonly account: DeletableAccount;
-  readonly canExport: boolean;
+  readonly fresh: boolean;
   readonly variant: DeleteAccountVariant;
 }): JSX.Element {
   const t = useTranslations('settings.delete');
@@ -64,11 +64,7 @@ export function DeleteAccountControl({
           <h2 id={titleId} className={`${SECTION_TITLE} text-error`}>
             {t('title')}
           </h2>
-          <DeleteAccountForm
-            account={account}
-            canExport={canExport}
-            fieldRef={field}
-          />
+          <DeleteAccountForm account={account} fresh={fresh} fieldRef={field} />
           <button
             type="button"
             className={`${QUIET_ACTION} self-start`}

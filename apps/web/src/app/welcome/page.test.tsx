@@ -207,13 +207,14 @@ describe('the onboarding page', () => {
     expect(card?.contains(sheet)).toBe(false);
   });
 
-  it('asks a session older than a day to sign in again before exporting (R-95)', async () => {
+  it('asks a session older than a day to sign in again before deleting or exporting (R-285, R-95)', async () => {
     server.fresh = false;
     await renderPage();
     const sheet = openDelete();
     expect(within(sheet).queryByRole('link')).toBeNull();
+    expect(within(sheet).queryByRole('textbox')).toBeNull();
     expect(within(sheet).getByRole('note').textContent).toBe(
-      MESSAGES.settings.export.notFresh,
+      MESSAGES.settings.delete.notFresh,
     );
   });
 
