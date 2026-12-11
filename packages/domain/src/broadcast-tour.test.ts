@@ -8,7 +8,6 @@ import {
   APPROVED_BROADCAST_ORGANISERS,
   BROADCAST_TOUR_ID_PATTERN,
   BROADCAST_TOUR_REFUSALS,
-  approvedOrganiser,
   broadcastRoundIdSchema,
   broadcastTourIdSchema,
   isGameOfTour,
@@ -51,19 +50,6 @@ describe('APPROVED_BROADCAST_ORGANISERS (R-196, R-200)', () => {
       'kesnor7',
       'paulauskas',
     ]);
-  });
-});
-
-describe('approvedOrganiser', () => {
-  it('names an approved account, whatever its letter case', () => {
-    expect(approvedOrganiser('kesnor7')).toBe('kesnor7');
-    expect(approvedOrganiser('Paulauskas')).toBe('paulauskas');
-  });
-
-  it('is none for any other account', () => {
-    expect(approvedOrganiser('someone')).toBeNull();
-    expect(approvedOrganiser('')).toBeNull();
-    expect(approvedOrganiser(' vakarinis')).toBeNull();
   });
 });
 

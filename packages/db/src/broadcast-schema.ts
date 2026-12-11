@@ -90,7 +90,7 @@ export const broadcastMonths = pgTable(
 
 /**
  * A Lichess account name as an organiser is stored: lower case, as
- * approvedOrganiser gives it. Not the approved list itself, which changes
+ * APPROVED_BROADCAST_ORGANISERS writes it. Not the approved list itself, which changes
  * by a reviewed code change without a migration (R-200).
  */
 const ORGANISER_PATTERN = '^[a-z0-9_-]{2,30}$';

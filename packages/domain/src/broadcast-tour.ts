@@ -101,12 +101,6 @@ export const broadcastRoundIdSchema = z
 
 export type BroadcastRoundId = z.infer<typeof broadcastRoundIdSchema>;
 
-/** The approved organiser `account` names, any letter case; null for others. */
-export function approvedOrganiser(account: string): ApprovedOrganiser | null {
-  const lower = account.toLowerCase();
-  return APPROVED_BROADCAST_ORGANISERS.find((name) => name === lower) ?? null;
-}
-
 /** What Lichess says of a tournament, as qualifyBroadcastTour reads it. */
 export interface BroadcastTourCandidate {
   readonly id: string;

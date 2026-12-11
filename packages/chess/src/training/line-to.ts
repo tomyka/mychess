@@ -36,10 +36,3 @@ export function linesTo(graph: RepertoireGraph): ReadonlyMap<string, LineTo> {
   }
   return out;
 }
-
-export function lineTo(
-  graph: RepertoireGraph,
-  key: string,
-): LineTo | undefined {
-  return linesTo(graph).get(key);
-}

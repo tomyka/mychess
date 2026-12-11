@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { importPgn } from '../pgn/import-pgn';
 import { moveKey, type RepertoireGraph } from '../repertoire/graph';
-import { lineTo, linesTo } from './line-to';
+import { linesTo } from './line-to';
+
+/** The line to one move, as linesTo gives it. */
+const lineTo = (graphOf: RepertoireGraph, key: string) =>
+  linesTo(graphOf).get(key);
 
 function graph(pgn: string): RepertoireGraph {
   const r = importPgn(pgn, 'white');
@@ -18,7 +22,7 @@ const keyIn = (graphOf: RepertoireGraph, san: string) => {
 };
 const keyOf = (san: string) => keyIn(g, san);
 
-describe('lineTo', () => {
+describe('linesTo, one move', () => {
   it('gives the moves before the move, the move last', () => {
     expect(sans(lineTo(g, keyOf('Bc4')))).toEqual([
       'e4',
@@ -69,12 +73,15 @@ describe('lineTo', () => {
 });
 
 describe('linesTo', () => {
-  it('holds the line to every move of the graph, as lineTo gives it', () => {
+  it('holds the line to every move of the graph, each ending with its move', () => {
     const two = graph('1. e4 e5 2. Nf3 *\n\n1. e4 c5 2. Nc3 *');
     const all = linesTo(two);
     const keys = two.moves.map((m) => moveKey(m.from, m.san));
     expect([...all.keys()].sort()).toEqual([...keys].sort());
-    for (const key of keys) expect(all.get(key)).toEqual(lineTo(two, key));
+    for (const key of keys) {
+      const last = all.get(key)?.moves.at(-1);
+      expect(last && moveKey(last.from, last.san)).toBe(key);
+    }
   });
   it('puts a move both variations hold in the first variation', () => {
     const two = graph('1. e4 e5 2. Nf3 *\n\n1. e4 c5 2. Nc3 *');

@@ -168,7 +168,7 @@ A Coach's note on a Move of a Repertoire they own, shown to Players they assigne
 _Avoid_: Annotation, comment (a Comment belongs to the Repertoire; discussion is a Thread)
 
 **Reconciliation**:
-Carrying a Player's training state across a change to a live-linked Repertoire: unchanged Moves keep their state, new Moves become to-learn, removed Moves leave review, a changed Move starts fresh. Followed by a "coach updated" Notification.
+Carrying a Player's training state across a change to a live-linked Repertoire: unchanged Moves keep their state, new Moves become to-learn, removed Moves leave review, a changed Move starts fresh. Followed by a "coach updated" Notification. It has no step of its own: Reviews are keyed by position and Move, so the training day reading the live Repertoire is the Reconciliation (owner, #452); the edit's Move changes (`playerMoveChanges`) name what was added and removed.
 _Avoid_: Sync, migration, re-upload
 
 ### Training

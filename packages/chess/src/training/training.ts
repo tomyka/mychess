@@ -20,9 +20,9 @@
  *    the move back within minutes the same day (R-78); "continue" offers it
  *    again once it is Due.
  * 4. `mastered` (a set of moves, a line or a variation), `allTracked` (a
- *    whole repertoire, R-129) and `weakSpots` read
- *    progress (R-56); `reconcile` sorts the Reviews after a coach edit or an
- *    unlink (R-23, R-44).
+ *    whole repertoire, R-129) read progress
+ *    (R-56). Reconciliation after a coach edit or an unlink (R-23, R-44) is
+ *    the training day reading the live moves, not a step of its own (#452).
  *
  * Two sessions drive the browser's training screens. The learn session
  * (`startLearnSession`, `playLearn`, `advanceLearn`, `currentLearnStep`)
@@ -50,8 +50,7 @@
  */
 export { askLearn, learnStep, startLearn } from './learn';
 export type { LearnEvent, LearnState } from './learn';
-export { allTracked, mastered, reconcile, weakSpots } from './progress';
-export type { Reconciliation, WeakSpot } from './progress';
+export { allTracked, mastered } from './progress';
 export { moveState } from './move-state';
 export type { MoveState, TrackedReview } from './move-state';
 export {
@@ -125,10 +124,9 @@ export { hintQuiet, paceHint } from './pace-hint';
 export type { PaceHint, PaceHintReason, WeekDay } from './pace-hint';
 export type { PaceChoice, PaceId, PaceSettings } from './pace';
 export type { Outcome, ReviewState } from './schedule';
-export { repertoireKeys, trackedIn } from './scope';
+export { repertoireKeys } from './scope';
 export type { Scope, TrainingRepertoire } from './scope';
 export { reviewStateSchema, unreviewed } from './stored-review';
-export { lineTo } from './line-to';
 export type { LineTo } from './line-to';
 export { learnPlan } from './learn-plan';
 export type {

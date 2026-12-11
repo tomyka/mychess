@@ -1,8 +1,9 @@
 /**
  * Reconciliation under arbitrary coach edits (R-23, R-53, R-121, ruling
- * Q30): for any sequence of builder edits, the keys a player held before and
- * holds after split into kept, to learn and dormant, and the edit's player
- * move changes name the same keys.
+ * Q30): for any sequence of builder edits, the edit's player move changes
+ * name exactly the keys held after and not before (to learn) and before and
+ * not after (dormant). The training day reads the live moves, so that is
+ * all reconciliation is (#452).
  */
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -12,7 +13,6 @@ import { netMoveChanges, playerMoveChanges } from '../repertoire/changes';
 import { addMove, removeMove } from '../repertoire/edit';
 import type { Variation, RepertoireGraph, Side } from '../repertoire/graph';
 import { variationWalks } from '../repertoire/walk';
-import { reconcile } from './progress';
 import { repertoireKeys, scopeKeys, type TrainingRepertoire } from './scope';
 
 function graphOf(pgn: string, side: Side): RepertoireGraph {
@@ -166,37 +166,21 @@ function forAnyEdit(check: (e: Edited) => void): void {
   );
 }
 
-describe('reconcile across arbitrary coach edits (R-23, R-53, R-121)', () => {
+describe('reconciliation across arbitrary coach edits (R-23, R-53, R-121)', () => {
+  // The training day reads the live moves (#452): the keys held after an
+  // edit and not before are learned, those held before and not after go
+  // dormant; the edit's player move changes name exactly those keys.
   it(
-    'keeps the keys held before and after, queues the new ones and parks the removed ones',
+    'names as added and removed exactly the keys the edit adds and removes',
     () => {
       forAnyEdit(({ before, after }) => {
-        const was = heldBy(before);
-        const now = heldBy(after);
-        const reviews = new Map([...was].map((k) => [k, k]));
-        expect(
-          reconcile([{ id: 'r', graph: after, active: true }], reviews),
-        ).toEqual({
-          kept: [...now].filter((k) => was.has(k)).sort(),
-          toLearn: minus(now, was),
-          dormant: minus(was, now),
-        });
-      });
-    },
-    EDITING_A_HUNDRED_TIMES,
-  );
-
-  it(
-    'names the same added and removed keys in the edit as reconcile does',
-    () => {
-      forAnyEdit(({ before, after }) => {
-        const r = reconcile(
-          [{ id: 'r', graph: after, active: true }],
-          new Map([...heldBy(before)].map((k) => [k, k])),
-        );
         const changes = playerMoveChanges(before, after);
-        expect(sortedKeys(changes.added)).toEqual(r.toLearn);
-        expect(sortedKeys(changes.removed)).toEqual(r.dormant);
+        expect(sortedKeys(changes.added)).toEqual(
+          minus(heldBy(after), heldBy(before)),
+        );
+        expect(sortedKeys(changes.removed)).toEqual(
+          minus(heldBy(before), heldBy(after)),
+        );
       });
     },
     EDITING_A_HUNDRED_TIMES,
