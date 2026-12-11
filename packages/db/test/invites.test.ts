@@ -369,6 +369,11 @@ describe("the SQL open-invite filter and the domain's inviteState", () => {
     );
     expect(active).toHaveLength(3);
     expect(await openInviteCount(db, 'c', NOW)).toBe(active.length);
+    // The listing gives exactly those: SQL picks, inviteState agrees (#448).
+    const listed = await coachInvites(db, 'c', NOW);
+    expect(listed.map((row) => row.id).sort()).toEqual(
+      active.map((row) => row.id).sort(),
+    );
   });
 });
 

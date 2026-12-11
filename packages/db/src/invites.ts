@@ -6,6 +6,7 @@ import {
   INVITE_REFUSALS,
   inviteExpiry,
   inviteSchema,
+  inviteState,
   joinedGroupOf,
   ok,
   refuse,
@@ -415,9 +416,14 @@ export interface CoachInvite {
   readonly createdAt: Date;
 }
 
+/** Whether the domain calls `invite` open at `now`: SQL picked it, the domain decides (#448). */
+const isOpen = (invite: Invite, now: Date): boolean =>
+  inviteState(invite, now) === 'active';
+
 /**
  * The coach's open invites at `now` (inviteState active: not revoked, not
- * used, not expired), newest first, so expired ones no longer pile up on
+ * used, not expired; SQL picks them, then inviteState judges each row
+ * again), newest first, so expired ones no longer pile up on
  * the dashboard (#329). None is capped: R-114 holds them to 50, and the
  * coach must see each one to revoke it. Closed invites stay in the data
  * export (allCoachInvites, R-106).
@@ -433,14 +439,16 @@ export async function coachInvites(
       desc(invites.id),
     ),
   );
-  return open.map((row) => ({
-    id: row.id,
-    kind: row.kind,
-    groupId: row.groupId,
-    groupName: row.groupName,
-    expiresAt: row.expiresAt,
-    createdAt: row.createdAt,
-  }));
+  return open
+    .filter((row) => isOpen(row, now))
+    .map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      groupId: row.groupId,
+      groupName: row.groupName,
+      expiresAt: row.expiresAt,
+      createdAt: row.createdAt,
+    }));
 }
 
 /** A group's open invite as its page shows it; never a token or its hash. */
@@ -449,13 +457,11 @@ export interface OpenGroupInvite {
   readonly expiresAt: Date;
 }
 
-const openGroupInviteSchema = z.object({ id: z.uuid(), expiresAt: z.date() });
-
 /**
  * The newest open invite at `now` of the coach's group (R-232), or
- * undefined: none open, another coach's group, or a malformed id. Reads
- * only the id and expiry; the token is never stored and its hash never
- * selected.
+ * undefined: none open, another coach's group, or a malformed id. SQL
+ * picks it and inviteState judges it again (#448). Reads no token: it is
+ * never stored and its hash never selected.
  */
 export async function openGroupInvite(
   db: Executor,
@@ -465,10 +471,14 @@ export async function openGroupInvite(
 ): Promise<OpenGroupInvite | undefined> {
   if (!isUuid(groupId)) return undefined;
   const [row] = await db
-    .select({ id: invites.id, expiresAt: invites.expiresAt })
+    .select(inviteColumns)
     .from(invites)
     .where(openLinksOf(coachId, groupId, now))
     .orderBy(desc(invites.createdAt), desc(invites.id))
     .limit(1);
-  return row === undefined ? undefined : openGroupInviteSchema.parse(row);
+  if (row === undefined) return undefined;
+  const invite = inviteSchema.parse(row);
+  return isOpen(invite, now)
+    ? { id: invite.id, expiresAt: invite.expiresAt }
+    : undefined;
 }
