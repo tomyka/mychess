@@ -63,6 +63,25 @@
   "settings": {
     "title": "Settings",
     "saved": "Saved",
+    "list": {
+      "training": "Training",
+      "trainingValue": "{pace}, {count} reviews a day",
+      "repertoireLimits": "Per repertoire",
+      "profile": "Profile",
+      "signIn": "Sign-in methods",
+      "email": "Email",
+      "coaches": "My coaches",
+      "coachesValue": "{count, plural, =0 {None} one {# coach} other {# coaches}}",
+      "coachMode": "Coach mode",
+      "install": "Install the app",
+      "export": "Export my data",
+      "delete": "Delete account"
+    },
+    "training": {
+      "fineTune": "Fine-tune numbers",
+      "perRepertoireValue": "{count, plural, =0 {Every repertoire on the default} one {# repertoire with its own number} other {# repertoires with their own number}}",
+      "perRepertoireEmpty": "You have no repertoire to train yet. Each one you train gets its own number here."
+    },
     "account": {
       "title": "Account"
     },
@@ -113,7 +132,8 @@
       "button": "Install MyChess",
       "short": "Install",
       "close": "Got it",
-      "ios": "On iPhone or iPad, tap Share, then Add to Home Screen."
+      "ios": "On iPhone or iPad, tap Share, then Add to Home Screen.",
+      "none": "This browser has no install to offer here, or MyChess is already installed. Your browser menu may still have it."
     },
     "export": {
       "title": "Your data",

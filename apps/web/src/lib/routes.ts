@@ -45,11 +45,35 @@ const flag = z
   .transform(() => true)
   .catch(false);
 
-/** The id of settings' training section, which ROUTES.trainingSettings opens. */
-export const TRAINING_SETTINGS_SECTION = 'training';
+/**
+ * Settings' screens (#485): the list at `/settings` opens each one. Training
+ * has its own sub-screen for each repertoire's number.
+ */
+export const SETTINGS_SCREENS = {
+  training: '/settings/training',
+  repertoireLimits: '/settings/training/repertoires',
+  profile: '/settings/profile',
+  signIn: '/settings/sign-in',
+  coaches: '/settings/coaches',
+  install: '/settings/install',
+  export: '/settings/export',
+  delete: '/settings/delete',
+} as const;
 
-/** The id of settings' My coaches section, which ROUTES.myCoaches opens. */
-export const MY_COACHES_SECTION = 'coaches';
+/** A Settings screen's path. */
+export type SettingsScreen =
+  (typeof SETTINGS_SCREENS)[keyof typeof SETTINGS_SCREENS];
+
+/**
+ * The screen an old one-page Settings link's hash named (`/settings#coaches`,
+ * `/settings#training`), or null; the hash never reaches the server.
+ */
+export const settingsScreenOfHash = (hash: string): SettingsScreen | null =>
+  hash === '#training'
+    ? SETTINGS_SCREENS.training
+    : hash === '#coaches'
+      ? SETTINGS_SCREENS.coaches
+      : null;
 
 export const ROUTES = {
   home: '/',
@@ -67,10 +91,10 @@ export const ROUTES = {
   gamesImport: '/games/import',
   /** The FIDE ID search, the Opponents part of Games (#316, #434); the ID is posted, never in the URL. */
   opponents: '/games/opponents',
-  /** The "My coaches" section of settings (plan decision 12). */
-  myCoaches: `/settings#${MY_COACHES_SECTION}`,
-  /** The training section of settings: the limits and the arrows (R-205). */
-  trainingSettings: `/settings#${TRAINING_SETTINGS_SECTION}`,
+  /** Settings' My coaches screen (plan decision 12, #485). */
+  myCoaches: SETTINGS_SCREENS.coaches,
+  /** Settings' Training screen: the pace, the limits and the arrows (R-205, #485). */
+  trainingSettings: SETTINGS_SCREENS.training,
 } as const;
 
 /** An invite link's page; the token is one path segment. */
@@ -132,13 +156,26 @@ export type TabId = 'today' | 'repertoires' | 'games' | 'coach';
 /** Settings' query parameters: the tab it came from, a provider's error. */
 const SETTINGS_PARAMS = { from: 'from', error: 'error' } as const;
 
+const TAB_IDS: readonly TabId[] = ['today', 'repertoires', 'games', 'coach'];
+
+/** `from` if it names a tab, else null: what Settings' links may carry on. */
+export const tabIdOf = (from: string | null | undefined): TabId | null =>
+  TAB_IDS.find((id) => id === from) ?? null;
+
+/**
+ * A Settings page (the list or a screen), keeping the tab Settings was opened
+ * from, so the list's back link still returns there (#485).
+ */
+export const settingsPagePath = (path: string, from: TabId | null): string =>
+  from === null ? path : `${path}?${SETTINGS_PARAMS.from}=${from}`;
+
 /** Settings, opened from the tab `from`, so its back link returns there. */
 export const settingsPath = (from: TabId): string =>
-  `${ROUTES.settings}?${SETTINGS_PARAMS.from}=${from}`;
+  settingsPagePath(ROUTES.settings, from);
 
-/** Settings' My coaches section, opened from the tab `from`. */
+/** Settings' My coaches screen, opened from the tab `from`. */
 export const myCoachesPath = (from: TabId): string =>
-  `${settingsPath(from)}#${MY_COACHES_SECTION}`;
+  settingsPagePath(SETTINGS_SCREENS.coaches, from);
 
 /**
  * Settings' query: the tab it was opened from (checked against the

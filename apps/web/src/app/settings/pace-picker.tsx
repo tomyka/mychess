@@ -10,11 +10,18 @@ import {
 } from '@mychess/chess';
 import type { TrainingSettings } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
-import { useId, useState, type JSX } from 'react';
+import { useId, useState, type JSX, type ReactNode } from 'react';
 
 /** The limits' field names, as the form sends them and the refusals name them. */
 export type LimitName =
   'reviewBudget' | 'breakEvery' | 'learningHold' | 'variationsPerDay';
+
+const LIMIT_NAMES: readonly LimitName[] = [
+  'reviewBudget',
+  'breakEvery',
+  'learningHold',
+  'variationsPerDay',
+];
 
 /** What the four fields hold, as the player typed it: a blank hold is off. */
 type Typed = Record<LimitName, string>;
@@ -136,18 +143,49 @@ function PaceChoices({
 }
 
 /**
- * The pace picker and the four numbers it sets (R-300 to R-303, R-269):
- * choosing a pace fills the numbers, and editing one leaves the paces for
- * Custom. The fields are the form's, so a save sends what they hold.
+ * "Fine-tune numbers" (#485): a fold under the pace. Folded, its fields are
+ * still the form's, so Save sends them; `open` opens it for a refusal.
+ */
+function FineTune({
+  open,
+  children,
+}: {
+  readonly open: boolean;
+  readonly children: ReactNode;
+}): JSX.Element {
+  const t = useTranslations('settings.training');
+  return (
+    <details open={open} className="group flex flex-col">
+      <summary className="flex min-h-touch cursor-pointer items-center gap-2 font-semibold">
+        <span
+          aria-hidden="true"
+          className="inline-block transition-transform group-open:rotate-90"
+        >
+          ›
+        </span>
+        {t('fineTune')}
+      </summary>
+      <div className="flex flex-col gap-6 pt-2">{children}</div>
+    </details>
+  );
+}
+
+/**
+ * The pace picker, then the four numbers it sets in the Fine-tune fold
+ * (R-300 to R-303, R-269, #485), with `children` (the learn arrows) last in
+ * it: choosing a pace fills the numbers, and editing one leaves the paces
+ * for Custom. The fields are the form's, so a save sends what they hold.
  */
 export function PaceFields({
   settings,
   invalid,
   statusId,
+  children,
 }: {
   readonly settings: TrainingSettings;
   readonly invalid: (field: LimitName) => boolean;
   readonly statusId: string;
+  readonly children?: ReactNode;
 }): JSX.Element {
   const [typed, setTyped] = useState<Typed>(typedOf(settings));
   const set = (name: LimitName) => (value: string) => {
@@ -172,14 +210,17 @@ export function PaceFields({
           setTyped(typedOf(settingsOf(id)));
         }}
       />
-      {field('reviewBudget', 10, 100)}
-      {field('breakEvery', 5, 50)}
-      {field('learningHold', 10, 500)}
-      {field(
-        'variationsPerDay',
-        VARIATIONS_PER_DAY.min,
-        VARIATIONS_PER_DAY.max,
-      )}
+      <FineTune open={LIMIT_NAMES.some(invalid)}>
+        {field('reviewBudget', 10, 100)}
+        {field('breakEvery', 5, 50)}
+        {field('learningHold', 10, 500)}
+        {field(
+          'variationsPerDay',
+          VARIATIONS_PER_DAY.min,
+          VARIATIONS_PER_DAY.max,
+        )}
+        {children}
+      </FineTune>
     </>
   );
 }

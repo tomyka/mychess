@@ -3,15 +3,12 @@
 import type { GroupRef } from '@mychess/db';
 import { useTranslations } from 'next-intl';
 import { useId, type JSX } from 'react';
-import { MY_COACHES_SECTION } from '../../lib/routes';
 import type { MyCoach } from '../../server/settings-page';
 import { DANGER_ROW_FITTED } from '../buttons';
 import { AssignmentStatusLine } from '../coach/assignment-status-line';
 import { ConfirmedAction } from '../confirmed-action';
 import { PendingButton } from '../pending-button';
-import { useHashTarget } from '../use-hash-target';
 import { leaveGroupAction, unlinkCoachAction } from './coaching-actions';
-import { SECTION_TITLE, SETTINGS_CARD } from './styles';
 
 /** A row of a coach: its text first, its action at the end from sm. */
 const ROW =
@@ -142,8 +139,8 @@ function CoachRow({
  * "My coaches" (R-237): every coach the player is linked to, with what each
  * assigns and the player's groups of it, Unlink and Leave group (spec:
  * either side may unlink; R-45); with none, how a coach links. `today` is
- * the page's Vilnius day, for the deadlines. When ROUTES.myCoaches opens
- * it, its scroll margin clears the top bar, which is sticky only from md.
+ * the page's Vilnius day, for the deadlines. The content of its own
+ * Settings screen (#485).
  */
 export function MyCoaches({
   coaches,
@@ -153,29 +150,13 @@ export function MyCoaches({
   readonly today: string;
 }): JSX.Element {
   const t = useTranslations('settings.myCoaches');
-  const titleId = useId();
-  // A hard reload of /settings#coaches streams this in after the
-  // browser's hash scroll (#403).
-  const ref = useHashTarget<HTMLElement>(MY_COACHES_SECTION);
-  return (
-    <section
-      ref={ref}
-      id={MY_COACHES_SECTION}
-      aria-labelledby={titleId}
-      className={`${SETTINGS_CARD} scroll-mt-4 md:scroll-mt-[calc(var(--spacing-tabbar)+1rem)]`}
-    >
-      <h2 id={titleId} className={SECTION_TITLE}>
-        {t('title')}
-      </h2>
-      {coaches.length === 0 ? (
-        <p className="text-fg-muted">{t('empty')}</p>
-      ) : (
-        <ul className="flex flex-col gap-4">
-          {coaches.map((coach) => (
-            <CoachRow key={coach.id} coach={coach} today={today} />
-          ))}
-        </ul>
-      )}
-    </section>
+  return coaches.length === 0 ? (
+    <p className="text-fg-muted">{t('empty')}</p>
+  ) : (
+    <ul className="flex flex-col gap-4">
+      {coaches.map((coach) => (
+        <CoachRow key={coach.id} coach={coach} today={today} />
+      ))}
+    </ul>
   );
 }

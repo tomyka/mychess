@@ -3,10 +3,10 @@
 import type { Provider } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useId, useState, type JSX, type ReactNode } from 'react';
+import { useState, type JSX } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { offeredProviders } from '../../lib/providers';
-import { ROUTES } from '../../lib/routes';
+import { SETTINGS_SCREENS } from '../../lib/routes';
 import { linkErrorKey, type LinkErrorKey } from '../../lib/sign-in-errors';
 import type { ProviderLink } from '../../server/provider-links';
 import { StatusLine } from '../status-line';
@@ -21,14 +21,13 @@ export interface ProvidersProps {
   readonly email: string;
   /** The `?error=` code a failed link was sent back with. */
   readonly error?: string | undefined;
-  /** A notice about the links, shown above them (R-90). */
-  readonly children?: ReactNode;
 }
 
-// Where Better Auth sends the browser after a link, whether it worked or not.
+// Where Better Auth sends the browser after a link, whether it worked or
+// not: back to Sign-in methods (#485).
 const BACK_HERE = {
-  callbackURL: ROUTES.settings,
-  errorCallbackURL: ROUTES.settings,
+  callbackURL: SETTINGS_SCREENS.signIn,
+  errorCallbackURL: SETTINGS_SCREENS.signIn,
 } as const;
 
 /** The error a request ended with, or null when it went through. */
@@ -99,19 +98,17 @@ function ProviderRow({
 }
 
 /**
- * Google and Lichess: link each from here, or unlink it. A block of
- * Settings' Account card, under its heading.
+ * Google and Lichess: link each from here, or unlink it: the content of
+ * Settings' Sign-in methods screen (#485).
  */
 export function Providers({
   links,
   googleEnabled,
   email,
   error,
-  children,
 }: ProvidersProps): JSX.Element {
   const t = useTranslations();
   const router = useRouter();
-  const titleId = useId();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Outcome>(() =>
     error === undefined ? null : linkErrorKey(error),
@@ -127,14 +124,10 @@ export function Providers({
   };
   const providers = offeredProviders(googleEnabled);
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <h3 id={titleId} className="text-lg font-semibold">
-        {t('settings.providers.title')}
-      </h3>
+    <div className="flex flex-col gap-4">
       <p className="text-fg-muted">
         {t('settings.providers.intro', { email })}
       </p>
-      {children}
       <StatusLine text={failure === null ? null : t(failure)} tone="error" />
       <ul className="flex flex-col divide-y divide-border">
         {providers.map((provider) => (
@@ -152,6 +145,6 @@ export function Providers({
           />
         ))}
       </ul>
-    </section>
+    </div>
   );
 }

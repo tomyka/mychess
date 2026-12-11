@@ -1,10 +1,10 @@
 import type { PlayerAssignment } from '@mychess/db';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { JSX } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
 import { MESSAGES } from '../../i18n/catalogue';
+import SettingsLayout from './layout';
 import SettingsPage from './page';
 
 // What the mocked server knows: the Google pair and the account's links.
@@ -25,6 +25,8 @@ const server = vi.hoisted(() => {
     assignments: PlayerAssignment[];
     assignmentsOf: string[];
     trainingOf: string[];
+    path: string;
+    search: string;
   } = {
     google: { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' },
     links: [],
@@ -36,6 +38,8 @@ const server = vi.hoisted(() => {
     assignments: [],
     assignmentsOf: [],
     trainingOf: [],
+    path: '/settings',
+    search: '',
   };
   return state;
 });
@@ -77,30 +81,36 @@ vi.mock('../../lib/auth-client', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
-  usePathname: () => '/settings',
+  useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
+  usePathname: () => server.path,
+  useSearchParams: () => new URLSearchParams(server.search),
 }));
 
-// The delete control as it is, keeping the account each render hands it:
+// The delete form as it is, keeping the account each render hands it:
 // a client component, so whatever it is given reaches the browser.
 const handed = vi.hoisted(() => {
   const state: { accounts: unknown[] } = { accounts: [] };
   return state;
 });
-vi.mock('../delete-account-control', async (original) => {
-  const actual = await original<typeof import('../delete-account-control')>();
+vi.mock('../delete-account-form', async (original) => {
+  const actual = await original<typeof import('../delete-account-form')>();
   return {
     ...actual,
-    DeleteAccountControl: (
-      props: Parameters<typeof actual.DeleteAccountControl>[0],
+    DeleteAccountForm: (
+      props: Parameters<typeof actual.DeleteAccountForm>[0],
     ) => {
       handed.accounts.push(props.account);
-      return actual.DeleteAccountControl(props);
+      return actual.DeleteAccountForm(props);
     },
   };
 });
 
 vi.mock('../../server/db', () => ({ getDb: () => ({}) }));
+
+// The app shell (tabs, account menu) is the shell's own tests'.
+vi.mock('../shell/shell-layout', () => ({
+  default: ({ children }: { children: JSX.Element }) => children,
+}));
 
 // The player's coaches, as the repository lists them for the account asked.
 vi.mock('@mychess/db', async (original) => ({
@@ -151,15 +161,12 @@ vi.mock('./actions', () => ({
   deleteAccountAction: vi.fn(),
   dismissLichessUnlinkedAction: vi.fn(),
   updateTrainingSettingsAction: vi.fn(),
+  updateRepertoireLimitsAction: vi.fn(),
 }));
 
 type Search = Record<string, string | string[] | undefined>;
 
-const page = (search: Search = {}): Promise<JSX.Element> =>
-  SettingsPage({ searchParams: Promise.resolve(search) });
-
-async function renderPage(search: Search = {}): Promise<void> {
-  const element = await page(search);
+function show(element: JSX.Element): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
       {element}
@@ -168,17 +175,9 @@ async function renderPage(search: Search = {}): Promise<void> {
 }
 
 const s = MESSAGES.settings;
-const provider = (template: string, name: string) =>
-  template.replace('{provider}', name);
-
-/** Presses Delete account…; the delete sheet it opens. */
-const openDelete = (): HTMLElement => {
-  fireEvent.click(screen.getByRole('button', { name: s.delete.open }));
-  return screen.getByRole('dialog', { name: s.delete.title });
-};
 
 beforeEach(() => {
-  // jsdom has no matchMedia; the Install card asks it if the app is installed.
+  // jsdom has no matchMedia; the Install row asks it if the app is installed.
   vi.stubGlobal(
     'matchMedia',
     vi.fn(() => ({ matches: false })),
@@ -193,59 +192,78 @@ beforeEach(() => {
   server.assignments = [];
   server.assignmentsOf = [];
   server.trainingOf = [];
+  server.path = '/settings';
+  server.search = '';
 });
 
-describe('the settings page', () => {
-  it('has its cards most used first: Training, My coaches, Account, Coach mode, Your data (#381 part 6)', async () => {
-    await renderPage();
+const home = async (search: Search = {}): Promise<void> => {
+  show(await SettingsPage({ searchParams: Promise.resolve(search) }));
+};
+
+/** The list's row link named `label` (its value is part of its name). */
+const row = (label: string): HTMLElement =>
+  within(
+    screen.getAllByRole('navigation', { name: s.title })[0] ?? document.body,
+  )
+    .getAllByRole('link')
+    .find((link) => link.textContent?.startsWith(label)) ?? document.body;
+
+describe('the Settings list (#485)', () => {
+  it('names each screen with its current value, in order', async () => {
+    server.links = [{ id: 'pa-1', provider: 'lichess' }];
+    server.coaches = [
+      { id: 'c-1', displayName: 'Jonas', linkedAt: new Date(), groups: [] },
+    ];
+    await home();
     expect(
       screen.getByRole('heading', { level: 1, name: s.title }),
     ).toBeDefined();
+    const nav = screen.getByRole('navigation', { name: s.title });
     expect(
-      screen
-        .getAllByRole('heading', { level: 2 })
-        .map((heading) => heading.textContent),
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
-      MESSAGES.training.settings.title,
-      s.myCoaches.title,
-      s.account.title,
-      s.coachMode.title,
-      s.export.title,
+      ['TrainingCustom, 30 reviews a day', '/settings/training'],
+      ['ProfileRūta Jonaitė', '/settings/profile'],
+      ['Sign-in methodsEmail, Lichess', '/settings/sign-in'],
+      ['My coaches1 coach', '/settings/coaches'],
+      ['Export my data', '/settings/export'],
+      ['Delete account', '/settings/delete'],
     ]);
   });
 
-  it('holds the display name and the sign-in methods in Account', async () => {
-    await renderPage();
-    const account = screen.getByRole('region', { name: s.account.title });
-    expect(
-      within(account).getByLabelText<HTMLInputElement>(s.profile.displayName)
-        .value,
-    ).toBe('Rūta Jonaitė');
-    expect(
-      within(account).getByRole('heading', {
-        level: 3,
-        name: s.providers.title,
-      }),
-    ).toBeDefined();
+  it('says None for no coach, and Email alone with nothing linked', async () => {
+    await home();
+    expect(row(s.list.coaches).textContent).toBe('My coachesNone');
+    expect(row(s.list.signIn).textContent).toBe('Sign-in methodsEmail');
   });
 
-  it('holds Download my data and Delete account… in Your data', async () => {
-    await renderPage();
-    const data = screen.getByRole('region', { name: s.export.title });
-    expect(
-      within(data)
-        .getByRole('link', { name: s.export.download })
-        .getAttribute('href'),
-    ).toBe('/api/account/export');
-    expect(
-      within(data).getByRole('button', { name: s.delete.open }),
-    ).toBeDefined();
+  it('keeps the tab it was opened from on every row', async () => {
+    server.search = 'from=games';
+    await home({ from: 'games' });
+    expect(row(s.list.profile).getAttribute('href')).toBe(
+      '/settings/profile?from=games',
+    );
   });
 
-  it('has no primary button: every Save is secondary', async () => {
-    await renderPage();
-    for (const button of screen.getAllByRole('button'))
-      expect(button.className.split(' ')).not.toContain('bg-accent');
+  it('has Coach mode as a switch, off with its intro, on with the off note', async () => {
+    await home();
+    const off = screen.getByRole('switch', { name: s.list.coachMode });
+    expect(off.getAttribute('aria-checked')).toBe('false');
+    expect(off.getAttribute('aria-describedby')).not.toBeNull();
+    expect(screen.getByText(s.coachMode.intro)).toBeDefined();
+  });
+
+  it('shows Coach mode on for a coach (R-11)', async () => {
+    server.coachSince = new Date('2026-10-17T08:00:00Z');
+    await home();
+    expect(
+      screen
+        .getByRole('switch', { name: s.list.coachMode })
+        .getAttribute('aria-checked'),
+    ).toBe('true');
+    expect(screen.getByText(s.coachMode.offNote)).toBeDefined();
   });
 
   it.each([
@@ -257,7 +275,7 @@ describe('the settings page', () => {
   ])(
     'goes back to the tab it was opened from (from=%s)',
     async (from, name, href) => {
-      await renderPage(from === undefined ? {} : { from });
+      await home(from === undefined ? {} : { from });
       expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(
         href,
       );
@@ -266,202 +284,75 @@ describe('the settings page', () => {
 
   it('goes back to Coach for a coach opened from Coach', async () => {
     server.coachSince = new Date('2026-10-17T08:00:00Z');
-    await renderPage({ from: 'coach' });
+    await home({ from: 'coach' });
     expect(
       screen.getByRole('link', { name: 'Back to Coach' }).getAttribute('href'),
     ).toBe('/coach');
   });
 
   it('goes back to Today for a player with ?from=coach: a player has no Coach tab (#400)', async () => {
-    await renderPage({ from: 'coach' });
+    await home({ from: 'coach' });
     expect(
       screen.getByRole('link', { name: 'Back to Today' }).getAttribute('href'),
     ).toBe('/');
-    expect(screen.queryByRole('link', { name: 'Back to Coach' })).toBeNull();
   });
 
-  it("shows the session account's training settings (R-62, R-205, R-269)", async () => {
-    await renderPage();
+  it("shows the session account's Training beside the list, from lg", async () => {
+    await home();
     const t = MESSAGES.training.settings;
-    expect(server.trainingOf).toEqual(['a1']);
+    expect(server.trainingOf).toContain('a1');
+    const training = screen.getByRole('region', { name: s.list.training });
+    expect(training.className).toContain('hidden lg:flex');
     expect(
-      screen.getByLabelText<HTMLInputElement>(t.reviewBudgetLabel).value,
+      within(training).getByLabelText<HTMLInputElement>(t.reviewBudgetLabel)
+        .value,
     ).toBe('30');
     expect(
-      screen.getByLabelText<HTMLInputElement>(t.variationsPerDayLabel).value,
-    ).toBe('3');
-    expect(
-      screen.getByRole<HTMLInputElement>('checkbox', {
-        name: t.learnArrowsLabel,
-      }).checked,
-    ).toBe(false);
+      within(training)
+        .getByRole('link', { name: /Per repertoire/u })
+        .getAttribute('href'),
+    ).toBe('/settings/training/repertoires');
   });
 
-  it("lists the session account's repertoires with their own numbers (R-238)", async () => {
-    await renderPage();
-    const t = MESSAGES.training.settings;
-    expect(server.trainingOf).toEqual(['a1']);
-    const field = within(
-      screen.getByRole('group', { name: t.perRepertoireTitle }),
-    ).getByRole<HTMLInputElement>('spinbutton', { name: /Sicilian/u });
-    expect(field.value).toBe('2');
-    expect(field.placeholder).toBe('3');
+  it('has no primary button: every Save is secondary', async () => {
+    await home();
+    for (const button of screen.getAllByRole('button'))
+      expect(button.className.split(' ')).not.toContain('bg-accent');
+  });
+});
+
+describe('the Settings layout (#485)', () => {
+  const layout = async (): Promise<void> => {
+    show(await SettingsLayout({ children: <p>the screen</p> }));
+  };
+
+  it('puts the list beside the open screen, the list only from lg', async () => {
+    server.path = '/settings/profile';
+    await layout();
+    expect(screen.getByText('the screen')).toBeDefined();
+    const nav = screen.getByRole('navigation', { name: s.title });
+    expect(nav.parentElement?.className).toBe('hidden lg:block');
+    expect(row(s.list.profile).getAttribute('aria-current')).toBe('page');
+    expect(row(s.list.training).getAttribute('aria-current')).toBeNull();
   });
 
-  it('shows the account’s links and the error code a link came back with', async () => {
-    server.links = [{ id: 'pa-1', provider: 'lichess' }];
-    await renderPage({ error: ['account_already_linked_to_different_user'] });
-    expect(
-      screen.getByRole('button', {
-        name: provider(s.providers.unlink, 'Lichess'),
-      }),
-    ).toBeDefined();
-    expect(
-      screen
-        .getAllByRole('status')
-        .some((line) => line.textContent === s.providers.error.linkedElsewhere),
-    ).toBe(true);
-  });
-
-  it('offers no Google when its secret is missing', async () => {
-    server.google = { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: '' };
-    await renderPage();
-    expect(
-      screen.queryByRole('button', {
-        name: provider(s.providers.link, 'Google'),
-      }),
-    ).toBeNull();
-    expect(
-      screen.getByRole('button', {
-        name: provider(s.providers.link, 'Lichess'),
-      }),
-    ).toBeDefined();
+  it('marks Training beside the list on /settings, without naming it current', async () => {
+    await layout();
+    const training = row(s.list.training);
+    expect(training.getAttribute('aria-current')).toBeNull();
+    expect(training.className).toContain('lg:bg-accent-soft');
   });
 
   it('says why Lichess is gone when proving the email ended its link (R-90)', async () => {
     server.lichessUnlinked = true;
-    await renderPage();
-    const providers = screen.getByRole('region', { name: s.providers.title });
-    expect(within(providers).getByRole('note').textContent).toContain(
+    await layout();
+    expect(screen.getByRole('note').textContent).toContain(
       s.providers.lichessUnlinked,
     );
   });
 
-  it('hands the delete control only what deciding a deletion needs', async () => {
-    handed.accounts = [];
-    await renderPage();
-    const [account] = handed.accounts;
-    expect(Object.keys(z.object({}).loose().parse(account)).sort()).toEqual([
-      'displayName',
-      'email',
-      'onboardedAt',
-    ]);
-    expect(account).toMatchObject({
-      displayName: 'Rūta Jonaitė',
-      email: 'ruta@example.lt',
-    });
-  });
-
-  it('asks a session older than a day to sign in again instead of offering the export (R-95)', async () => {
-    server.fresh = false;
-    await renderPage();
-    const data = screen.getByRole('region', { name: s.export.title });
-    expect(
-      within(data).queryByRole('link', { name: s.export.download }),
-    ).toBeNull();
-    expect(within(data).getByRole('note').textContent).toBe(s.export.notFresh);
-    const deletion = openDelete();
-    expect(within(deletion).queryByRole('link')).toBeNull();
-    expect(within(deletion).getByRole('note').textContent).toBe(
-      s.export.notFresh,
-    );
-  });
-
-  it('links the export from the delete sheet for a fresh session', async () => {
-    await renderPage();
-    const deletion = openDelete();
-    expect(within(deletion).getByRole('link').getAttribute('href')).toBe(
-      '/api/account/export',
-    );
-  });
-
-  it('offers Delete account… in Your data, opening the delete sheet (#381 part 6)', async () => {
-    await renderPage();
-    const data = screen.getByRole('region', { name: s.export.title });
-    expect(within(data).getByRole('button', { name: s.delete.open })).toBe(
-      screen.getByRole('button', { name: s.delete.open }),
-    );
-    expect(
-      within(openDelete()).getByRole('button', { name: s.delete.confirm }),
-    ).toBeDefined();
-  });
-
-  it('offers to switch Coach mode on for an account that has not', async () => {
-    await renderPage();
-    const coachMode = screen.getByRole('region', { name: s.coachMode.title });
-    expect(within(coachMode).getByText(s.coachMode.intro)).toBeDefined();
-    expect(
-      within(coachMode).getByRole('button', { name: s.coachMode.switchOn }),
-    ).toBeDefined();
-  });
-
-  it('offers to switch Coach mode off for a coach (R-11)', async () => {
-    server.coachSince = new Date('2026-10-17T08:00:00Z');
-    await renderPage();
-    const coachMode = screen.getByRole('region', { name: s.coachMode.title });
-    expect(
-      within(coachMode).getByRole('button', { name: s.coachMode.switchOff }),
-    ).toBeDefined();
-  });
-
-  it("lists the session account's own coaches with what each assigns and the groups (R-237)", async () => {
-    server.coaches = [
-      {
-        id: 'c-1',
-        displayName: 'Jonas',
-        linkedAt: new Date(),
-        groups: [{ id: 'g-1', name: 'Šeštadienio grupė' }],
-      },
-    ];
-    server.assignments = [
-      {
-        repertoireId: 'r-1',
-        name: 'Caro-Kann basics',
-        side: 'black',
-        variations: 1,
-        moves: 12,
-        coachId: 'c-1',
-        coachName: 'Jonas',
-        deadline: null,
-        paused: false,
-        done: false,
-        badges: { overdue: false, paused: false, updated: false },
-      },
-    ];
-    await renderPage();
-    expect(server.coachesOf).toEqual(['a1']);
-    expect(server.assignmentsOf).toEqual(['a1']);
-    const coaches = screen.getByRole('region', { name: s.myCoaches.title });
-    expect(coaches.id).toBe('coaches');
-    expect(
-      within(coaches).getByRole('heading', { level: 3, name: 'Jonas' }),
-    ).toBeDefined();
-    expect(within(coaches).getByText('Caro-Kann basics')).toBeDefined();
-    expect(within(coaches).getByText('No deadline')).toBeDefined();
-    expect(within(coaches).getByText('Šeštadienio grupė')).toBeDefined();
-  });
-
-  it('no longer says an invite was accepted: Today does (R-234)', async () => {
-    server.coaches = [
-      { id: 'c-1', displayName: 'Jonas', linkedAt: new Date(), groups: [] },
-    ];
-    await renderPage({ coach: 'c-1' });
-    const coaches = screen.getByRole('region', { name: s.myCoaches.title });
-    expect(within(coaches).queryByRole('status')).toBeNull();
-  });
-
   it('says nothing about Lichess otherwise', async () => {
-    await renderPage();
+    await layout();
     expect(screen.queryByRole('note')).toBeNull();
   });
 });

@@ -3,19 +3,20 @@ import type { JSX } from 'react';
 import { ROUTES } from '../../lib/routes';
 import { CardSkeletons } from '../card-skeletons';
 import { PageHeader } from '../shell/page-header';
-import { CONTENT } from '../surfaces';
 
-/** Settings while it loads: its header, then its cards, in its column. */
+/**
+ * A Settings page while it loads, in the open screen's pane (#485): the
+ * header, then one card about a screen's height.
+ */
 export default function SettingsLoading(): JSX.Element {
   const t = useTranslations();
   return (
-    <main aria-busy="true" className={`${CONTENT} gap-8`}>
+    <main aria-busy="true" className="flex flex-col gap-6">
       <PageHeader
         back={{ href: ROUTES.home, parent: t('nav.today') }}
         title={t('settings.title')}
       />
-      {/* About each card's height, in the page's order (ux-designer). */}
-      <CardSkeletons sizes={['h-[29rem]', 'h-40', 'h-96', 'h-44', 'h-56']} />
+      <CardSkeletons sizes={['h-[26rem]']} />
     </main>
   );
 }

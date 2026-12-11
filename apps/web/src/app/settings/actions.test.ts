@@ -1,6 +1,10 @@
 import { ACCOUNT_REFUSALS } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { deleteAccountAction, updateTrainingSettingsAction } from './actions';
+import {
+  deleteAccountAction,
+  updateRepertoireLimitsAction,
+  updateTrainingSettingsAction,
+} from './actions';
 
 const DB = { name: 'the db' };
 const TO = 'ruta@example.lt';
@@ -11,6 +15,7 @@ const server = vi.hoisted(() => ({
   send: vi.fn<(message: unknown) => Promise<void>>(),
   signOut: vi.fn<() => Promise<void>>(),
   saveTraining: vi.fn<(...args: unknown[]) => Promise<void>>(),
+  stored: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   refresh: vi.fn(),
   fresh: true,
 }));
@@ -37,6 +42,7 @@ vi.mock('@mychess/db', () => ({
   deleteConfirmedAccount: server.deleteAccount,
   updateProfile: vi.fn(),
   saveTrainingSettings: server.saveTraining,
+  trainingSettings: server.stored,
 }));
 
 vi.mock('../../server/db', () => ({ getDb: () => DB }));
@@ -303,5 +309,65 @@ describe('updateTrainingSettingsAction, each repertoire’s number (R-238, R-269
     expect(await updateTrainingSettingsAction({}, form)).toEqual({
       refusal: 'training.settings.variationsPerDay',
     });
+  });
+});
+
+describe('updateRepertoireLimitsAction (R-238, R-269, #485)', () => {
+  const STORED = {
+    reviewBudget: 40,
+    breakEvery: 10,
+    learningHold: null,
+    variationsPerDay: 2,
+    learnArrows: true,
+  };
+
+  /** A Per repertoire form: only the repertoires' own numbers. */
+  function limitsForm(numbers: Record<string, string>): FormData {
+    const form = new FormData();
+    for (const [id, value] of Object.entries(numbers)) {
+      form.set(`repertoire:${id}`, value);
+    }
+    return form;
+  }
+
+  beforeEach(() => {
+    server.stored.mockReset().mockResolvedValue({
+      settings: STORED,
+      repertoires: [],
+    });
+  });
+
+  it('saves the numbers sent with the stored settings, for the session account', async () => {
+    expect(
+      await updateRepertoireLimitsAction(
+        {},
+        limitsForm({ 'r-1': '3', 'r-2': '' }),
+      ),
+    ).toEqual({ saved: true });
+    expect(server.stored).toHaveBeenCalledExactlyOnceWith(DB, 'a1');
+    expect(server.saveTraining).toHaveBeenCalledExactlyOnceWith(
+      DB,
+      'a1',
+      {
+        ...STORED,
+        ownVariationsPerDay: new Map([
+          ['r-1', 3],
+          ['r-2', null],
+        ]),
+      },
+      NOW,
+    );
+    expect(server.refresh).toHaveBeenCalledOnce();
+  });
+
+  it('refuses a number out of range, names the repertoire and saves nothing', async () => {
+    expect(
+      await updateRepertoireLimitsAction({}, limitsForm({ 'r-2': '51' })),
+    ).toEqual({
+      refusal: 'training.settings.repertoireVariationsPerDay',
+      repertoireId: 'r-2',
+    });
+    expect(server.saveTraining).not.toHaveBeenCalled();
+    expect(server.refresh).not.toHaveBeenCalled();
   });
 });

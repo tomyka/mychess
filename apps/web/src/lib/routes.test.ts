@@ -38,7 +38,11 @@ import {
   readSettingsQuery,
   repertoiresListPath,
   readTrainingQuery,
+  settingsPagePath,
   settingsPath,
+  settingsScreenOfHash,
+  SETTINGS_SCREENS,
+  tabIdOf,
   trainingPath,
   trainingResultsRoute,
 } from './routes';
@@ -49,13 +53,13 @@ describe('ROUTES', () => {
     expect(ROUTES.repertoireImport).toBe('/repertoires/import');
   });
 
-  it('names the coach dashboard and the "My coaches" section of settings', () => {
+  it('names the coach dashboard and the "My coaches" screen of settings', () => {
     expect(ROUTES.coach).toBe('/coach');
-    expect(ROUTES.myCoaches).toBe('/settings#coaches');
+    expect(ROUTES.myCoaches).toBe('/settings/coaches');
   });
 
-  it('names the training section of settings (R-205)', () => {
-    expect(ROUTES.trainingSettings).toBe('/settings#training');
+  it('names the training screen of settings (R-205, #485)', () => {
+    expect(ROUTES.trainingSettings).toBe('/settings/training');
   });
 });
 
@@ -101,11 +105,48 @@ describe('settings from a tab', () => {
   it('carries the tab it is opened from', () => {
     expect(settingsPath('coach')).toBe('/settings?from=coach');
     expect(myCoachesPath('repertoires')).toBe(
-      '/settings?from=repertoires#coaches',
+      '/settings/coaches?from=repertoires',
     );
-    // The same section ROUTES.myCoaches opens.
-    expect(myCoachesPath('today')).toBe('/settings?from=today#coaches');
-    expect(ROUTES.myCoaches).toBe('/settings#coaches');
+    expect(myCoachesPath('today')).toBe('/settings/coaches?from=today');
+  });
+
+  it('keeps the tab on any Settings page, and none when there is none (#485)', () => {
+    expect(settingsPagePath(SETTINGS_SCREENS.profile, 'games')).toBe(
+      '/settings/profile?from=games',
+    );
+    expect(settingsPagePath(SETTINGS_SCREENS.delete, null)).toBe(
+      '/settings/delete',
+    );
+  });
+
+  it('reads a tab id, and nothing else, from a query value', () => {
+    expect(tabIdOf('coach')).toBe('coach');
+    expect(tabIdOf('today')).toBe('today');
+    expect(tabIdOf('settings')).toBeNull();
+    expect(tabIdOf(undefined)).toBeNull();
+    expect(tabIdOf(null)).toBeNull();
+  });
+});
+
+describe('Settings screens (#485)', () => {
+  it('names one path per screen, under /settings', () => {
+    expect(Object.values(SETTINGS_SCREENS)).toEqual([
+      '/settings/training',
+      '/settings/training/repertoires',
+      '/settings/profile',
+      '/settings/sign-in',
+      '/settings/coaches',
+      '/settings/install',
+      '/settings/export',
+      '/settings/delete',
+    ]);
+  });
+
+  it('takes an old one-page link to its screen', () => {
+    expect(settingsScreenOfHash('#training')).toBe('/settings/training');
+    expect(settingsScreenOfHash('#coaches')).toBe('/settings/coaches');
+    expect(settingsScreenOfHash('#account')).toBeNull();
+    expect(settingsScreenOfHash('')).toBeNull();
   });
 });
 

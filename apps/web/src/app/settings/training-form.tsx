@@ -1,12 +1,16 @@
 'use client';
 
-import { VARIATIONS_PER_DAY } from '@mychess/chess';
 import type { SettingsRepertoire } from '@mychess/db';
 import type { TrainingSettings } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useActionState, useId, type JSX } from 'react';
-import { TRAINING_SETTINGS_SECTION } from '../../lib/routes';
-import { pillClass } from '../pill';
+import {
+  SETTINGS_SCREENS,
+  settingsPagePath,
+  type TabId,
+} from '../../lib/routes';
+import { FORWARD_ICON, Icon } from '../line-icon';
 import { StatusLine } from '../status-line';
 import { submitByHand } from '../submit-by-hand';
 import {
@@ -15,8 +19,6 @@ import {
 } from './actions';
 import { PaceFields, type LimitName } from './pace-picker';
 import { SaveRow } from './save-row';
-import { repertoireField } from './training-fields';
-import { SECTION_TITLE, SETTINGS_CARD } from './styles';
 
 const INITIAL: TrainingSettingsState = {};
 
@@ -51,134 +53,58 @@ function ArrowsField({ initial }: { readonly initial: boolean }): JSX.Element {
   );
 }
 
-/** One repertoire's own variations a day: its name and side, then its field. */
-function RepertoireLimitRow({
-  repertoire,
-  fallback,
-  invalid,
-  statusId,
-}: {
-  readonly repertoire: SettingsRepertoire;
-  readonly fallback: number;
-  readonly invalid: boolean;
-  readonly statusId: string;
-}): JSX.Element {
-  const t = useTranslations();
-  const fieldId = useId();
-  return (
-    <li className="flex min-h-touch items-center gap-3">
-      {/* The name truncates on its own line; on a phone the side and the
-          Paused pill go under it, so the name keeps the row's width (UX
-          sign-off). The separator stays in the field's name. */}
-      <label
-        htmlFor={fieldId}
-        className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center"
-      >
-        <span className="min-w-0 truncate">{repertoire.name}</span>
-        <span className="flex shrink-0 items-center gap-2 text-sm whitespace-nowrap text-fg-muted sm:text-base">
-          <span className="whitespace-pre">
-            <span className="max-sm:sr-only">
-              {t('repertoires.list.separator')}
-            </span>
-            {t(
-              repertoire.side === 'white'
-                ? 'repertoires.list.white'
-                : 'repertoires.list.black',
-            )}
-          </span>
-          {repertoire.paused ? (
-            <>
-              {/* Keeps "White Paused" apart in the field's name. */}{' '}
-              <span className={pillClass('neutral')}>
-                {t('assignment.badge.paused')}
-              </span>
-            </>
-          ) : null}
-        </span>
-      </label>
-      <input
-        id={fieldId}
-        name={repertoireField(repertoire.id)}
-        type="number"
-        inputMode="numeric"
-        min={VARIATIONS_PER_DAY.min}
-        max={VARIATIONS_PER_DAY.max}
-        step={1}
-        placeholder={String(fallback)}
-        defaultValue={repertoire.variationsPerDay ?? ''}
-        aria-invalid={invalid ? true : undefined}
-        aria-describedby={invalid ? statusId : undefined}
-        className="min-h-touch w-32 shrink-0 rounded-control border border-border-strong bg-surface px-3 text-base text-fg aria-invalid:border-error"
-      />
-    </li>
-  );
-}
-
 /**
- * Each repertoire's own variations a day (R-238, R-269), in learn order, the
- * default as each field's placeholder; nothing without repertoires.
+ * The way to the Per repertoire screen (#485), with how many repertoires
+ * have their own number; nothing without repertoires.
  */
-function RepertoireLimits({
+function PerRepertoireRow({
   repertoires,
-  fallback,
-  invalidId,
-  statusId,
+  from,
 }: {
   readonly repertoires: readonly SettingsRepertoire[];
-  readonly fallback: number;
-  readonly invalidId: string | undefined;
-  readonly statusId: string;
+  readonly from: TabId | null;
 }): JSX.Element | null {
-  const t = useTranslations('training.settings');
-  const titleId = useId();
-  const hintId = useId();
+  const t = useTranslations();
   if (repertoires.length === 0) return null;
+  const own = repertoires.filter((r) => r.variationsPerDay !== null).length;
   return (
-    <fieldset
-      aria-labelledby={titleId}
-      aria-describedby={hintId}
-      // min-w-0: a fieldset is min-content wide by default, which would
-      // stop the names truncating and push the fields off a phone.
-      className="flex min-w-0 flex-col gap-2"
+    <Link
+      href={settingsPagePath(SETTINGS_SCREENS.repertoireLimits, from)}
+      className="-mx-2 flex min-h-touch items-center gap-3 rounded-control border-t border-border px-2 pt-4 hover:bg-sunken"
     >
-      <legend id={titleId} className="font-semibold">
-        {t('perRepertoireTitle')}
-      </legend>
-      <p id={hintId} className="text-sm text-fg-muted">
-        {t('perRepertoireHint')}
-      </p>
-      <ul className="flex flex-col gap-2">
-        {repertoires.map((repertoire) => (
-          <RepertoireLimitRow
-            key={repertoire.id}
-            repertoire={repertoire}
-            fallback={fallback}
-            invalid={repertoire.id === invalidId}
-            statusId={statusId}
-          />
-        ))}
-      </ul>
-    </fieldset>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-semibold">
+          {t('training.settings.perRepertoireTitle')}
+        </span>
+        <span className="text-sm text-fg-muted">
+          {t('settings.training.perRepertoireValue', { count: own })}
+        </span>
+      </span>
+      <Icon path={FORWARD_ICON} className="size-5 shrink-0 text-fg-muted" />
+    </Link>
   );
 }
 
 /**
- * The player's training settings (R-300 to R-303, R-205, R-238, R-269): the
- * pace, the daily review budget, the break, the learning hold, the default variations a day and each repertoire's own, and the
- * learn arrows. The server parses them with the domain's bounds; a refusal
- * marks its field and keeps what was typed.
+ * Settings' Training screen (R-300 to R-303, R-205, #485): the pace, then
+ * the Fine-tune fold with the daily review budget, the break, the learning
+ * hold, the default variations a day and the learn arrows, and one Save;
+ * then the way to Per repertoire. The server parses them with the domain's
+ * bounds; a refusal marks its field, opens the fold and keeps what was
+ * typed.
  */
 export function TrainingForm({
   settings,
   repertoires,
+  from,
 }: {
   readonly settings: TrainingSettings;
   /** Every repertoire the player trains, in learn order (R-145). */
   readonly repertoires: readonly SettingsRepertoire[];
+  readonly from: TabId | null;
 }): JSX.Element {
   const t = useTranslations();
   const statusId = useId();
-  const titleId = useId();
   const [state, action, pending] = useActionState(
     updateTrainingSettingsAction,
     INITIAL,
@@ -187,14 +113,7 @@ export function TrainingForm({
   const invalid = (field: LimitName) =>
     state.refusal === `training.settings.${field}`;
   return (
-    <section
-      id={TRAINING_SETTINGS_SECTION}
-      aria-labelledby={titleId}
-      className={SETTINGS_CARD}
-    >
-      <h2 id={titleId} className={SECTION_TITLE}>
-        {t('training.settings.title')}
-      </h2>
+    <>
       <StatusLine
         id={statusId}
         text={state.refusal === undefined ? null : t(state.refusal)}
@@ -207,20 +126,16 @@ export function TrainingForm({
         onSubmit={submitByHand(action)}
         className="flex flex-col gap-6"
       >
-        <PaceFields settings={settings} invalid={invalid} statusId={statusId} />
-        <RepertoireLimits
-          repertoires={repertoires}
-          fallback={settings.variationsPerDay}
-          invalidId={state.repertoireId}
-          statusId={statusId}
-        />
-        <ArrowsField initial={settings.learnArrows} />
+        <PaceFields settings={settings} invalid={invalid} statusId={statusId}>
+          <ArrowsField initial={settings.learnArrows} />
+        </PaceFields>
         <SaveRow
           label={t('training.settings.submit')}
           pending={pending}
           saved={!refused && state.saved === true}
         />
       </form>
-    </section>
+      <PerRepertoireRow repertoires={repertoires} from={from} />
+    </>
   );
 }

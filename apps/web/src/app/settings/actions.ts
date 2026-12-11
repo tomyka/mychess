@@ -3,6 +3,7 @@
 import {
   deleteConfirmedAccount,
   saveTrainingSettings,
+  trainingSettings,
   updateProfile,
 } from '@mychess/db';
 import {
@@ -67,7 +68,7 @@ export async function updateTrainingSettingsAction(
   form: FormData,
 ): Promise<TrainingSettingsState> {
   const account = await requireOnboarded();
-  const parsed = parseTrainingSettings({
+  return saveParsed(account.id, {
     reviewBudget: form.get('reviewBudget'),
     breakEvery: form.get('breakEvery'),
     learningHold: form.get('learningHold'),
@@ -76,11 +77,41 @@ export async function updateTrainingSettingsAction(
     learnArrows: form.get('learnArrows') === 'on',
     ownVariationsPerDay: repertoireFields(form),
   });
+}
+
+/**
+ * Saves the session account's own number for each repertoire on the Per
+ * repertoire screen (R-238, R-269, #485): the stored settings with the
+ * form's repertoire fields, parsed by the same rule as the Training screen,
+ * so the other settings stay as stored.
+ */
+export async function updateRepertoireLimitsAction(
+  _previous: TrainingSettingsState,
+  form: FormData,
+): Promise<TrainingSettingsState> {
+  const account = await requireOnboarded();
+  const { settings } = await trainingSettings(getDb(), account.id);
+  return saveParsed(account.id, {
+    reviewBudget: settings.reviewBudget,
+    breakEvery: settings.breakEvery,
+    learningHold: settings.learningHold,
+    variationsPerDay: settings.variationsPerDay,
+    learnArrows: settings.learnArrows,
+    ownVariationsPerDay: repertoireFields(form),
+  });
+}
+
+/** Parses the settings and saves them in one transaction; a refusal saves nothing. */
+async function saveParsed(
+  accountId: string,
+  input: Parameters<typeof parseTrainingSettings>[0],
+): Promise<TrainingSettingsState> {
+  const parsed = parseTrainingSettings(input);
   if (!parsed.ok) {
     const { reason, ...named } = parsed.refusal;
     return { refusal: reason, ...named };
   }
-  await saveTrainingSettings(getDb(), account.id, parsed.value, new Date());
+  await saveTrainingSettings(getDb(), accountId, parsed.value, new Date());
   refresh();
   return { saved: true };
 }

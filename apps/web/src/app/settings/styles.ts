@@ -17,9 +17,12 @@ export const DANGER_SECTION = `${SECTION_BASE} border-error`;
 export const SETTINGS_CARD =
   'flex flex-col gap-4 rounded-card border border-card-edge bg-surface p-4 shadow-card sm:p-6';
 
-/** Settings' column: 640px on a wide screen. */
-export const SETTINGS_COLUMN =
-  'mx-auto flex w-full max-w-[40rem] flex-col gap-6 px-gutter py-6 sm:px-gutter-wide sm:py-8';
+/**
+ * Settings' frame (#485): one 640px column below lg; from lg the list's pane
+ * and the open screen side by side.
+ */
+export const SETTINGS_FRAME =
+  'mx-auto grid w-full max-w-[40rem] gap-6 px-gutter py-6 sm:px-gutter-wide sm:py-8 lg:max-w-content lg:grid-cols-[20rem_minmax(0,40rem)] lg:items-start lg:gap-8';
 
 /** A text field's width in Settings: up to 360px. */
 export const SETTINGS_FIELD = 'max-w-[22.5rem]';

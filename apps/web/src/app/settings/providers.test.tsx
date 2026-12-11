@@ -57,10 +57,6 @@ describe('Providers', () => {
   it('says the email link always works, to the account’s address (decision 6)', () => {
     renderProviders();
     expect(
-      // A block of the Account card, under its h2 (#381 part 6).
-      screen.getByRole('heading', { level: 3, name: p.title }),
-    ).toBeDefined();
-    expect(
       screen.getByText(p.intro.replace('{email}', 'ruta@example.lt')),
     ).toBeDefined();
     expect(status().textContent).toBe('');
@@ -78,15 +74,15 @@ describe('Providers', () => {
     ['google', 'Google'],
     ['lichess', 'Lichess'],
   ] as const)(
-    'links %s and comes back to settings either way',
+    'links %s and comes back to Sign-in methods either way (#485)',
     async (provider, name) => {
       renderProviders();
       fireEvent.click(button(label(p.link, name)));
       await waitFor(() => {
         expect(client.linkSocial).toHaveBeenCalledWith({
           provider,
-          callbackURL: '/settings',
-          errorCallbackURL: '/settings',
+          callbackURL: '/settings/sign-in',
+          errorCallbackURL: '/settings/sign-in',
         });
       });
       expect(status().textContent).toBe('');

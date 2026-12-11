@@ -15,7 +15,7 @@ describe('the account menu links (#381 part 6)', () => {
   ])('from %s carry ?from=%s', (path, from) => {
     expect(accountLinks(path)).toEqual({
       settings: `/settings?from=${from}`,
-      myCoaches: `/settings?from=${from}#coaches`,
+      myCoaches: `/settings/coaches?from=${from}`,
     });
   });
 });

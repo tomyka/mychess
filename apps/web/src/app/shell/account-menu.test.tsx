@@ -157,7 +157,7 @@ describe('AccountMenu', () => {
       ).toBe(`/settings?from=${from}`);
       expect(
         screen.getByRole('link', { name: 'My coaches' }).getAttribute('href'),
-      ).toBe(`/settings?from=${from}#coaches`);
+      ).toBe(`/settings/coaches?from=${from}`);
     },
   );
 

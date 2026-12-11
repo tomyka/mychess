@@ -171,7 +171,7 @@ describe('SummaryLine (spec, Summary row)', () => {
       screen.getByText(/Daily limit reached: 1 variation a day\./u),
     ).toBeDefined();
     expect(href(MESSAGES.training.repertoire.limitSettings)).toBe(
-      '/settings#training',
+      '/settings/training',
     );
     expect(href('Review 2')).toBe(`/training?mode=review&r=${ID}`);
   });
@@ -188,7 +188,7 @@ describe('SummaryLine (spec, Summary row)', () => {
       within(short)
         .getByRole('link', { name: MESSAGES.repertoires.summary.limitChange })
         .getAttribute('href'),
-    ).toBe('/settings#training');
+    ).toBe('/settings/training');
     const full = screen.getByText(/Daily limit reached/u);
     expect(full.className.split(/\s+/u)).toContain('lg:hidden');
   });
@@ -220,7 +220,7 @@ describe('SummaryLine (spec, Summary row)', () => {
       ),
     ).toBeDefined();
     expect(href(MESSAGES.training.repertoire.limitSettings)).toBe(
-      '/settings#training',
+      '/settings/training',
     );
   });
 

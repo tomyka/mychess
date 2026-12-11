@@ -41,6 +41,7 @@ function renderForm(
           learnArrows,
         }}
         repertoires={repertoires}
+        from={null}
       />
     </NextIntlClientProvider>,
   );
@@ -64,10 +65,13 @@ const ROWS: readonly SettingsRepertoire[] = [
   },
 ];
 
-const perRepertoire = () =>
-  screen.getByRole('group', { name: t.perRepertoireTitle });
-const repertoireField = (name: RegExp) =>
-  within(perRepertoire()).getByRole<HTMLInputElement>('spinbutton', { name });
+const fold = (): HTMLDetailsElement => {
+  const details = screen
+    .getByText(MESSAGES.settings.training.fineTune)
+    .closest('details');
+  if (details === null) throw new Error('no fold');
+  return details;
+};
 
 const sessionField = () =>
   screen.getByLabelText<HTMLInputElement>(t.reviewBudgetLabel);
@@ -110,9 +114,6 @@ beforeEach(() => {
 describe('TrainingForm (R-62, R-269)', () => {
   it('shows the current limits, with their ranges', () => {
     renderForm();
-    expect(
-      screen.getByRole('heading', { level: 2, name: t.title }),
-    ).toBeDefined();
     expect(sessionField().value).toBe('20');
     expect(variationsField().value).toBe('1');
     expect(variationsField().min).toBe('0');
@@ -152,11 +153,6 @@ describe('TrainingForm (R-62, R-269)', () => {
     expect(arrowsBox().getAttribute('aria-describedby')).toContain(
       screen.getByText(t.learnArrowsHint).id,
     );
-  });
-
-  it('is the settings section #training that training links to', () => {
-    renderForm();
-    expect(screen.getByRole('region', { name: t.title }).id).toBe('training');
   });
 
   it('shows the arrows setting off when stored off', () => {
@@ -214,89 +210,78 @@ describe('TrainingForm (R-62, R-269)', () => {
   });
 });
 
-describe('TrainingForm, each repertoire’s variations a day (R-238, R-269)', () => {
-  it('names the default as such', () => {
-    renderForm(true, ROWS);
-    expect(variationsField().value).toBe('1');
-    expect(t.variationsPerDayLabel).toBe('Variations a day (default)');
-  });
-
-  it('lists each repertoire with its side and own number, the default as placeholder', () => {
-    renderForm(true, ROWS);
-    const sicilian = repertoireField(/Sicilian/u);
-    expect(sicilian.value).toBe('');
-    expect(sicilian.placeholder).toBe('1');
-    expect(sicilian.name).toBe('repertoire:r-1');
-    // The list's separator: a no-break space, the dot, a space.
-    const separator = MESSAGES.repertoires.list.separator;
-    expect(sicilian.labels?.[0]?.textContent).toBe(`Sicilian${separator}Black`);
-    const london = repertoireField(/London/u);
-    expect(london.value).toBe('3');
-    expect(london.name).toBe('repertoire:r-2');
-    expect(london.labels?.[0]?.textContent).toBe(
-      `London${separator}White Paused`,
-    );
-    expect(london.min).toBe('0');
-    expect(london.max).toBe('5');
-  });
-
-  it('says once that an empty field uses the default', () => {
-    renderForm(true, ROWS);
-    const hint = within(perRepertoire()).getByText(t.perRepertoireHint);
-    expect(perRepertoire().getAttribute('aria-describedby')).toBe(hint.id);
-  });
-
-  it('lists them in the order given, the learn order', () => {
-    renderForm(true, [...ROWS].reverse());
+describe('TrainingForm, the pace first and the numbers folded (#485)', () => {
+  it('folds the numbers and the arrows under Fine-tune numbers, closed', () => {
+    renderForm();
+    expect(fold().open).toBe(false);
+    expect(fold().contains(sessionField())).toBe(true);
+    expect(fold().contains(variationsField())).toBe(true);
+    expect(fold().contains(arrowsBox())).toBe(true);
     expect(
-      within(perRepertoire())
-        .getAllByRole('spinbutton')
-        .map((field) => field.getAttribute('name')),
-    ).toEqual(['repertoire:r-2', 'repertoire:r-1']);
+      fold().contains(screen.getByRole('radiogroup', { name: t.pace.title })),
+    ).toBe(false);
+    expect(fold().contains(saveButton())).toBe(false);
   });
 
-  it('leaves the list out with no repertoires', () => {
-    renderForm(true, []);
-    expect(
-      screen.queryByRole('group', { name: t.perRepertoireTitle }),
-    ).toBeNull();
-  });
-
-  it('sends each repertoire’s field with the one Save', async () => {
-    server.action.mockResolvedValue({ saved: true });
-    renderForm(true, ROWS);
-    fireEvent.change(repertoireField(/Sicilian/u), { target: { value: '4' } });
-    fireEvent.change(repertoireField(/London/u), { target: { value: '' } });
+  it('still sends the folded numbers with Save', async () => {
+    renderForm();
     fireEvent.click(saveButton());
     await waitFor(() => {
       expect(saved().textContent).not.toBe('');
     });
     expect(submitted()).toMatchObject({
-      'repertoire:r-1': '4',
-      'repertoire:r-2': '',
+      reviewBudget: '20',
+      breakEvery: '10',
+      learningHold: '40',
+      variationsPerDay: '1',
+      learnArrows: 'on',
     });
   });
 
-  it('marks the refused repertoire’s field and keeps what was typed', async () => {
+  it('opens the fold when a refusal names a number in it', async () => {
     server.action.mockResolvedValue({
-      refusal: 'training.settings.repertoireVariationsPerDay',
-      repertoireId: 'r-2',
+      refusal: 'training.settings.breakEvery',
     });
-    renderForm(true, ROWS);
-    fireEvent.change(repertoireField(/London/u), { target: { value: '6' } });
+    renderForm();
     fireEvent.click(saveButton());
     await waitFor(() => {
-      expect(status().textContent).toBe(
-        "A repertoire's variations a day must be empty or a whole number from 0 to 5.",
-      );
+      expect(status().textContent).toBe(t.breakEvery);
     });
-    const london = repertoireField(/London/u);
-    expect(london.value).toBe('6');
-    expect(london.getAttribute('aria-invalid')).toBe('true');
-    expect(london.getAttribute('aria-describedby')).toBe(status().id);
+    expect(fold().open).toBe(true);
+  });
+});
+
+describe('TrainingForm, the way to Per repertoire (R-238, #485)', () => {
+  const link = () => screen.queryByRole('link', { name: /Per repertoire/u });
+
+  it('says how many repertoires have their own number, and leads there', () => {
+    renderForm(true, ROWS);
+    expect(link()?.getAttribute('href')).toBe('/settings/training/repertoires');
+    expect(link()?.textContent).toBe(
+      'Per repertoire1 repertoire with its own number',
+    );
+  });
+
+  it('says every repertoire is on the default when none has its own', () => {
+    renderForm(true, ROWS.slice(0, 1));
+    expect(link()?.textContent).toBe(
+      'Per repertoireEvery repertoire on the default',
+    );
+  });
+
+  it('is not there with no repertoires', () => {
+    renderForm(true, []);
+    expect(link()).toBeNull();
+  });
+
+  it('sends no repertoire field: Per repertoire saves its own', async () => {
+    renderForm(true, ROWS);
+    fireEvent.click(saveButton());
+    await waitFor(() => {
+      expect(saved().textContent).not.toBe('');
+    });
     expect(
-      repertoireField(/Sicilian/u).getAttribute('aria-invalid'),
-    ).toBeNull();
-    expect(variationsField().getAttribute('aria-invalid')).toBeNull();
+      Object.keys(submitted()).filter((name) => name.startsWith('repertoire:')),
+    ).toEqual([]);
   });
 });

@@ -45,7 +45,8 @@ function offer(prompt: () => Promise<void>): Event {
   return event;
 }
 
-const heading = () => screen.queryByRole('heading', { name: t.title });
+/** The line saying the browser has no install to offer (#485). */
+const none = () => screen.queryByText(t.none);
 const button = () => screen.queryByRole('button', { name: t.button });
 
 beforeEach(() => {
@@ -61,15 +62,15 @@ afterEach(() => {
 });
 
 describe('InstallApp', () => {
-  it('shows nothing until the browser offers an install', () => {
+  it('says there is no install until the browser offers one', () => {
     renderCard();
-    expect(heading()).toBeNull();
+    expect(none()).not.toBeNull();
   });
 
   it('offers a button when the browser offers its prompt, and keeps the infobar away', () => {
     renderCard();
     const event = offer(() => Promise.resolve());
-    expect(heading()).not.toBeNull();
+    expect(none()).toBeNull();
     expect(screen.getByText(t.intro)).toBeDefined();
     expect(button()).not.toBeNull();
     expect(event.defaultPrevented).toBe(true);
@@ -84,7 +85,7 @@ describe('InstallApp', () => {
       await Promise.resolve();
     });
     expect(prompt).toHaveBeenCalledTimes(1);
-    expect(heading()).toBeNull();
+    expect(none()).not.toBeNull();
   });
 
   it('withdraws the offer when the app gets installed', () => {
@@ -93,14 +94,14 @@ describe('InstallApp', () => {
     act(() => {
       window.dispatchEvent(new Event('appinstalled'));
     });
-    expect(heading()).toBeNull();
+    expect(none()).not.toBeNull();
   });
 
-  it('shows nothing when the app already runs installed', () => {
+  it('says there is no install when the app already runs installed', () => {
     setBrowser({ standalone: true });
     renderCard();
     offer(() => Promise.resolve());
-    expect(heading()).toBeNull();
+    expect(none()).not.toBeNull();
   });
 
   it('treats the iOS home-screen flag as installed', () => {
@@ -110,14 +111,14 @@ describe('InstallApp', () => {
       configurable: true,
     });
     renderCard();
-    expect(heading()).toBeNull();
+    expect(none()).not.toBeNull();
     Reflect.deleteProperty(navigator, 'standalone');
   });
 
   it('tells iOS Safari how to add it to the home screen, with no button', () => {
     setBrowser({ userAgent: SAFARI });
     renderCard();
-    expect(heading()).not.toBeNull();
+    expect(none()).toBeNull();
     expect(screen.getByText(t.ios)).toBeDefined();
     expect(button()).toBeNull();
   });
