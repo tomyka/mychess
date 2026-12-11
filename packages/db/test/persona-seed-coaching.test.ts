@@ -1,6 +1,6 @@
 // The persona seed's accounts, group, links, assignments, notes and shares
 // (docs/personas, #258). Split from persona-seed.test.ts (#366).
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   coachGroups,
   coachInvites,
@@ -15,13 +15,17 @@ import { useTestDatabase } from '../src/testing';
 import { seedPersonas } from '../src/testing/personas/seed';
 import { NOW, SLOW, idOfRepertoire, persona } from './support/persona-seed';
 
-const { db } = useTestDatabase();
+const { db } = useTestDatabase('once');
+
+// One seed for the whole file: every test below only reads it (#462).
+beforeAll(async () => {
+  await seedPersonas(db, NOW);
+}, SLOW);
 
 describe('seedPersonas', () => {
   it(
     'makes accounts the persona sign-in finds: verified, onboarded',
     async () => {
-      await seedPersonas(db, NOW);
       const rows = await db
         .select({
           email: accounts.email,
@@ -66,7 +70,6 @@ describe('seedPersonas', () => {
   it(
     "gives the coach's group three members, with their join dates, and a pending invite",
     async () => {
-      await seedPersonas(db, NOW);
       const coach = await persona(db, 'persona-coach@mychess.test');
       const [summary, ...others] = await coachGroups(db, coach.id);
       expect(others).toEqual([]);
@@ -97,7 +100,6 @@ describe('seedPersonas', () => {
   it(
     'gives Rokas his Italian with its deadline, his other assignments and his note on 4.c3',
     async () => {
-      await seedPersonas(db, NOW);
       const rokas = await persona(db, 'persona-u1400@mychess.test');
       const assigned = await playerAssignments(db, rokas.id, NOW);
       expect(assigned.map((a) => [a.name, a.coachName]).sort()).toEqual([
@@ -121,7 +123,6 @@ describe('seedPersonas', () => {
   it(
     "keeps Rokas's London private and shares Gabija's Taimanov and Dovydas's fork (Q26)",
     async () => {
-      await seedPersonas(db, NOW);
       const coach = await persona(db, 'persona-coach@mychess.test');
       const rokas = await persona(db, 'persona-u1400@mychess.test');
       const gabija = await persona(db, 'persona-1400-2000@mychess.test');
@@ -150,7 +151,6 @@ describe('seedPersonas', () => {
   it(
     'gives Gabija two coaches, the second with no assignments',
     async () => {
-      await seedPersonas(db, NOW);
       const gabija = await persona(db, 'persona-1400-2000@mychess.test');
       expect(
         (await playerCoaches(db, gabija.id)).map((c) => c.displayName),

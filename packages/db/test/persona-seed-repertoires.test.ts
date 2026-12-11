@@ -3,7 +3,7 @@
 // comments, NAGs and long notes (#332). Split from persona-seed.test.ts
 // (#366).
 import { moveKey, playerKeys } from '@mychess/chess';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { listPersonalNotes, listRepertoires, loadRepertoire } from '../src';
 import { reviewsOf } from '../src/training/reviews';
@@ -12,7 +12,13 @@ import { PERSONA_ACCOUNTS } from '../src/testing/personas/accounts';
 import { seedPersonas } from '../src/testing/personas/seed';
 import { NOW, SLOW, idOfRepertoire, persona } from './support/persona-seed';
 
-const { db, client } = useTestDatabase();
+const { db, client } = useTestDatabase('once');
+
+// One seed for the whole file: every test below only reads it (#462).
+let seeded: Awaited<ReturnType<typeof seedPersonas>>;
+beforeAll(async () => {
+  seeded = await seedPersonas(db, NOW);
+}, SLOW);
 
 const learnedSchema = z.array(
   z.object({
@@ -36,7 +42,6 @@ describe('seedPersonas', () => {
   it(
     "gives Dovydas his fork with the coach's variations and his own five",
     async () => {
-      await seedPersonas(db, NOW);
       const dovydas = await persona(db, 'persona-2000plus@mychess.test');
       const owned = await listRepertoires(db, dovydas.id);
       expect(owned.map((r) => [r.name, r.variations]).sort()).toEqual([
@@ -53,7 +58,7 @@ describe('seedPersonas', () => {
   it(
     'writes the training history through the app, with its lapses, and reports what is due',
     async () => {
-      const summary = await seedPersonas(db, NOW);
+      const summary = seeded;
       const reviewsOfPersona = async (email: string) => [
         ...(await reviewsOf(db, (await persona(db, email)).id)).values(),
       ];
@@ -87,7 +92,6 @@ describe('seedPersonas', () => {
   it(
     'names the repertoire that taught each learned Review, one that holds the move (R-238)',
     async () => {
-      await seedPersonas(db, NOW);
       const { rows } = await client.query(
         `select r.move_key, r.learned_from_repertoire_id as repertoire_id,
            p.owner_account_id as owner_id
@@ -118,7 +122,6 @@ describe('seedPersonas imports (#332)', () => {
   it(
     "imports Gabija's Taimanov from her PGN file, with its comments and sidelines (G-M1-3)",
     async () => {
-      await seedPersonas(db, NOW);
       const gabija = await persona(db, 'persona-1400-2000@mychess.test');
       const id = await idOfRepertoire(
         db,
@@ -142,7 +145,6 @@ describe('seedPersonas imports (#332)', () => {
   it(
     "imports Dovydas's Catalan from his PGN file, with its comments and NAGs (D-M1-2)",
     async () => {
-      await seedPersonas(db, NOW);
       const dovydas = await persona(db, 'persona-2000plus@mychess.test');
       const id = await idOfRepertoire(db, dovydas.id, 'Katalonų pradžia');
       const graph = (await loadRepertoire(db, id, dovydas.id))?.graph;
@@ -162,7 +164,6 @@ describe('seedPersonas imports (#332)', () => {
   it(
     'gives Dovydas his long notes on 12.g5 and 17.Rb3 in his Najdorf fork (D-M8 layout)',
     async () => {
-      await seedPersonas(db, NOW);
       const dovydas = await persona(db, 'persona-2000plus@mychess.test');
       const fork = await idOfRepertoire(db, dovydas.id, 'Naidorfo variantas');
       const graph = (await loadRepertoire(db, fork, dovydas.id))?.graph;

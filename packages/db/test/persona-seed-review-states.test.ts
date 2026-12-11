@@ -2,14 +2,19 @@
 // overdue assignment (R-51, R-107, R-174). Split from persona-seed.test.ts
 // (#366).
 import { moveKey } from '@mychess/chess';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { coachNotesOn, loadRepertoire, playerAssignments } from '../src';
 import { reviewsOf } from '../src/training/reviews';
 import { useTestDatabase } from '../src/testing';
 import { seedPersonas } from '../src/testing/personas/seed';
 import { NOW, SLOW, idOfRepertoire, persona } from './support/persona-seed';
 
-const { db } = useTestDatabase();
+const { db } = useTestDatabase('once');
+
+// One seed for the whole file: every test below only reads it (#462).
+beforeAll(async () => {
+  await seedPersonas(db, NOW);
+}, SLOW);
 
 describe('seedPersonas M2 review states', () => {
   /** Is the review of move `key` due for `playerId` at the seed date? */
@@ -21,7 +26,6 @@ describe('seedPersonas M2 review states', () => {
   it(
     'puts a coach comment on a Caro-Kann move due for Rokas at the seed date (U1-M2-4, R-174)',
     async () => {
-      await seedPersonas(db, NOW);
       const coach = await persona(db, 'persona-coach@mychess.test');
       const rokas = await persona(db, 'persona-u1400@mychess.test');
       const id = await idOfRepertoire(
@@ -47,7 +51,6 @@ describe('seedPersonas M2 review states', () => {
   it(
     "gives Gabija's shared Taimanov Rimantas's coach note on 9...Be7, due at the seed date (R-107, R-174)",
     async () => {
-      await seedPersonas(db, NOW);
       const gabija = await persona(db, 'persona-1400-2000@mychess.test');
       const id = await idOfRepertoire(
         db,
@@ -71,7 +74,6 @@ describe('seedPersonas M2 review states', () => {
   it(
     "leaves Rokas's QGD overdue at the seed date: its deadline passed, not done (R-51)",
     async () => {
-      await seedPersonas(db, NOW);
       const rokas = await persona(db, 'persona-u1400@mychess.test');
       const assigned = await playerAssignments(db, rokas.id, NOW);
       expect(

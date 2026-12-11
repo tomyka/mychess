@@ -113,18 +113,29 @@ export interface TestDatabaseConnection {
 }
 
 /**
+ * When the tables are emptied: before each test (the default), or once,
+ * before the file's first test, for a file whose tests only read what one
+ * expensive setup wrote (the persona seed, #462).
+ */
+export type TestDatabaseReset = 'eachTest' | 'once';
+
+/**
  * Connects this test file to its vitest worker's own copy of the suite's
  * template (`templateDatabaseUrl`), made by the worker's first file, empties
- * every table before each test and closes the connection after the last.
- * Files on other workers run at the same time on other copies, so they never
- * see this file's rows (R-211). Call it once, at the top of the file.
+ * every table before each test (or once, `reset`) and closes the connection
+ * after the last. Files on other workers run at the same time on other
+ * copies, so they never see this file's rows (R-211). Call it once, at the
+ * top of the file.
  */
-export function useTestDatabase(): TestDatabaseConnection {
+export function useTestDatabase(
+  reset: TestDatabaseReset = 'eachTest',
+): TestDatabaseConnection {
   const templateUrl = providedDatabaseUrl(inject('templateDatabaseUrl'));
   const url = workerDatabaseUrl(templateUrl, process.env['VITEST_POOL_ID']);
   const { db, pool } = connect(url);
   beforeAll(() => ensureDatabaseCopy(templateUrl, databaseNameOf(url)));
-  beforeEach(() => truncateAll(db));
+  if (reset === 'once') beforeAll(() => truncateAll(db));
+  else beforeEach(() => truncateAll(db));
   afterAll(() => pool.end());
   return { url, db, client: pool };
 }
