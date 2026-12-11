@@ -43,6 +43,7 @@ check "up: prints the web's base URL" test "$out" = http://127.0.0.1:3100
 check "up: starts the given image" grep -q "APP_IMAGE=mychess:t-arm64 compose -p mychess-e2e-1" "$work/docker.calls"
 check "up: app.yml with e2e.yml" grep -q "compose/app.yml -f .*compose/e2e.yml" "$work/docker.calls"
 check "up: migrates before web starts" test "$(at 'run --rm migrate')" -lt "$(at 'up -d --wait web')"
+check "up: starts the fake Lichess once web is up" test "$(at 'up -d --wait web')" -lt "$(at 'up -d --wait fake-lichess')"
 check "up: seeds nothing (the tests make their own data)" bash -c '! grep -q seed "$1"' _ "$work/docker.calls"
 
 reset

@@ -38,16 +38,7 @@ case "$action" in
     "${compose[@]}" run --rm migrate >&2
     "${compose[@]}" up -d --wait web >&2
     # The fake Lichess (e2e.yml): the Lichess journey fails in CI without it.
-    "${compose[@]}" up -d fake-lichess >&2
-    for _ in $(seq 1 30); do
-      curl -fsS -o /dev/null http://127.0.0.1:3191/__requests && break
-      sleep 1
-    done
-    curl -fsS -o /dev/null http://127.0.0.1:3191/__requests || {
-      echo "e2e-stack.sh up: the fake Lichess server did not answer" >&2
-      "${compose[@]}" logs --tail 50 fake-lichess >&2
-      exit 1
-    }
+    "${compose[@]}" up -d --wait fake-lichess >&2
     addr="$(port web 3000)"
     echo "http://$addr"
     ;;

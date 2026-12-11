@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { readGames } from '@mychess/chess';
-import { LICHESS_IMPORTED_PERFS } from '@mychess/domain';
+import { LICHESS_IMPORTED_PERFS, lichessImportWindow } from '@mychess/domain';
 import {
   fakeLichessReachable,
   forgetRequests,
@@ -109,7 +109,7 @@ test(
   },
 );
 
-/** The first press: nothing since, 200 games, no bullet or correspondence; three stored. */
+/** The first press: the last twelve months (R-296), 200 games, no bullet or correspondence; three stored. */
 async function firstImport(page: Page, email: string): Promise<void> {
   await serve(FIRST_SET);
   await openTab(page, en, 'games');
@@ -118,9 +118,12 @@ async function firstImport(page: Page, email: string): Promise<void> {
   await expect(
     addSheet(page).getByText(t.importLichess.neverSynced, { exact: true }),
   ).toBeVisible();
+  const floorBefore = lichessImportWindow(null, new Date()).since;
   await press(page, 1);
   const query = await lastQuery();
-  expect(query['since']).toBeUndefined();
+  const floorAfter = lichessImportWindow(null, new Date()).since;
+  expect(Number(query['since'])).toBeGreaterThanOrEqual(floorBefore);
+  expect(Number(query['since'])).toBeLessThanOrEqual(floorAfter);
   expect(query['max']).toBe('200');
   expect(query['rated']).toBe('true');
   expect(query['perfType']).toBe(LICHESS_IMPORTED_PERFS.join(','));

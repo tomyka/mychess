@@ -3,6 +3,7 @@ import { exportAccount, loadRepertoire, setPersonalNote } from '@mychess/db';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { GET } from '../../src/app/api/account/export/route';
+import { jsonObjectStream } from '../../src/server/json-stream';
 import { SESSION_NOT_FRESH } from '../../src/lib/sign-in-errors';
 import { actAs, person } from './support/coaching';
 import { signIn, useRequestHarness } from './support/harness';
@@ -57,17 +58,16 @@ describe('the data export (R-40)', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(response.headers.get('content-type')).toContain('application/json');
     const body: unknown = await response.json();
-    expect(body).toEqual(
-      JSON.parse(
-        JSON.stringify(
-          await exportAccount(
-            db,
-            await sql.accountId('ruta@example.lt'),
-            new Date(),
-          ),
-        ),
-      ),
+    const expected = await exportAccount(
+      db,
+      await sql.accountId('ruta@example.lt'),
+      new Date(),
     );
+    // The games are streamed (#474): written as the array they read.
+    expect(body).toEqual(
+      JSON.parse(await new Response(jsonObjectStream(expected ?? {})).text()),
+    );
+    expect(body).toHaveProperty('games', []);
     expect(body).toMatchObject({ account: { email: 'ruta@example.lt' } });
     // The site has one language: the account stores none (#378).
     expect(body).not.toHaveProperty('account.locale');
