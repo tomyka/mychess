@@ -129,21 +129,35 @@ describe('previewImport variation titles (R-158)', () => {
   });
 });
 
-describe('previewImport what the file holds', () => {
-  it('counts the file alone when merging, not the merged repertoire', async () => {
-    ownsRepertoireOf([CLASSICAL, BISHOP].join('\n\n'));
-    const merged = await preview(ADVANCE, INTO);
-    expect(merged.summary).toEqual((await preview(ADVANCE)).summary);
-    expect(merged.summary.variations).toBe(1);
+describe('previewImport target', () => {
+  it('names no target for a new repertoire', async () => {
+    const p = await preview(ADVANCE);
+    expect(p.target).toBeNull();
+    expect(p.refusal).toBeNull();
+    expect(p.summary).toMatchObject({ variations: 1, moves: 8 });
   });
 
-  it('counts the file even when nothing in it can be added (R-115)', async () => {
+  it('names the repertoire merged into, at its version, with what the merge adds', async () => {
+    ownsRepertoireOf(CLASSICAL);
+    const p = await preview(ADVANCE, INTO);
+    expect(p.target).toEqual({
+      id: INTO,
+      name: 'Karo-Kan',
+      version: 3,
+      added: { variations: 1, moves: 4, annotated: 0 },
+    });
+    expect(server.own).toHaveBeenCalledWith(ACCOUNT, INTO, 'edit');
+  });
+
+  it('keeps the target when nothing in the file can be added, and says why (R-115)', async () => {
     ownsRepertoireOf([ADVANCE, CLASSICAL].join('\n\n'));
-    const merged = await preview(ADVANCE, INTO);
-    expect(merged.refusal).toBe('pgn.nothingToAdd');
-    expect(merged.summary).toMatchObject({ variations: 1, moves: 8 });
+    const p = await preview(ADVANCE, INTO);
+    expect(p.refusal).toBe('pgn.nothingToAdd');
+    expect(p.target?.added).toEqual({ variations: 0, moves: 0, annotated: 0 });
   });
+});
 
+describe('previewImport what the file holds', () => {
   it('suggests the name from the Event every game shares, for a merge too', async () => {
     const shared = [ADVANCE, CLASSICAL]
       .map((game) => `[Event "Karo-Kan"]\n\n${game}`)
@@ -192,16 +206,6 @@ describe('previewImport renamed variations (R-159)', () => {
     expect((await preview(WING, INTO)).renamed).toEqual([
       bishopRenamed('3.\u00A0Bd3'),
     ]);
-  });
-
-  it('lists none when their names already tell them apart', async () => {
-    ownsRepertoireOf(ADVANCE);
-    expect((await preview(TWO_KNIGHTS, INTO)).renamed).toEqual([]);
-  });
-
-  it('lists none for a new repertoire', async () => {
-    const upload = [ADVANCE, TWO_KNIGHTS].join('\n\n');
-    expect((await preview(upload)).renamed).toEqual([]);
   });
 });
 
@@ -252,50 +256,17 @@ describe('previewImport within the repertoire limits (R-162)', () => {
 });
 
 describe('previewImport added comments and NAGs (R-175, R-176)', () => {
-  const ANNOTATED_ADVANCE =
-    '1. e4 c6 2. d4 d5 3. e5 { Space } Bf5 $14 4. Nf3 { Quiet } e6 *';
-
-  it('lists the comments and NAGs a file adds to the moves already there, and takes it', async () => {
+  it('lists the comments and NAGs a file adds to the moves already there, and counts them on the target', async () => {
     ownsRepertoireOf(ADVANCE);
-    const p = await preview(ANNOTATED_ADVANCE, INTO);
-    expect(p.refusal).toBeNull();
-    expect(p.variations).toEqual([]);
-    expect(p.target?.added).toEqual({ variations: 0, moves: 0, annotated: 3 });
+    const p = await preview(
+      '1. e4 c6 2. d4 d5 3. e5 { Space } Bf5 $14 4. Nf3 e6 *',
+      INTO,
+    );
     expect(p.annotations).toEqual([
       { move: '3. e5', comment: 'Space' },
       { move: '3... Bf5 ⩲', comment: null },
-      { move: '4. Nf3', comment: 'Quiet' },
     ]);
-  });
-
-  it('leaves out a move that gains only a NAG with no glyph, yet takes the file (R-175, #335)', async () => {
-    ownsRepertoireOf(ADVANCE);
-    const p = await preview(
-      '1. e4 c6 2. d4 d5 3. e5 $146 Bf5 $14 4. Nf3 e6 *',
-      INTO,
-    );
-    // $146 ("novelty") has no glyph: listing 3. e5 would show nothing new.
-    expect(p.annotations).toEqual([{ move: '3... Bf5 ⩲', comment: null }]);
-    // The count says what the list shows.
-    expect(p.target?.added).toEqual({ variations: 0, moves: 0, annotated: 1 });
-    expect(p.refusal).toBeNull();
-    const only = await preview('1. e4 c6 2. d4 d5 3. e5 $146 *', INTO);
-    expect(only.annotations).toEqual([]);
-    expect(only.target?.added.annotated).toBe(0);
-    // Still something to add: Import stays enabled (R-115).
-    expect(only.refusal).toBeNull();
-  });
-
-  it('lists none when the repertoire already has them, and refuses the file (R-115)', async () => {
-    ownsRepertoireOf(ANNOTATED_ADVANCE);
-    const p = await preview(ANNOTATED_ADVANCE, INTO);
-    expect(p.refusal).toBe('pgn.nothingToAdd');
-    expect(p.annotations).toEqual([]);
-    expect(p.target?.added).toEqual({ variations: 0, moves: 0, annotated: 0 });
-  });
-
-  it('lists none for a new repertoire: its comments come with its moves', async () => {
-    expect((await preview(ANNOTATED_ADVANCE)).annotations).toEqual([]);
+    expect(p.target?.added).toEqual({ variations: 0, moves: 0, annotated: 2 });
   });
 });
 

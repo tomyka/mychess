@@ -1,4 +1,9 @@
-import { PGN_LIMITS, playerSide, type Side } from '@mychess/chess';
+import {
+  importTargets,
+  PGN_LIMITS,
+  playerSide,
+  type Side,
+} from '@mychess/chess';
 import {
   useEffect,
   useReducer,
@@ -20,7 +25,6 @@ import {
   NEW,
   reduceFlow,
   shownRefusal,
-  targetsOf,
   unsent,
   type Busy,
   type FlowEvent,
@@ -349,7 +353,7 @@ function previewedOf(parts: Parts): PreviewedView | null {
       headingRef: parts.focus.headingRef,
     },
     target: {
-      options: targetsOf(parts.options, upload.side),
+      options: importTargets(parts.options, upload.side),
       side: upload.side,
       target: state.target,
       name: state.name,

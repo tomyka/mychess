@@ -20,6 +20,7 @@ import {
   type RepertoireMove,
   type Side,
 } from './graph';
+import { mayJoin } from './import-targets';
 import { RepertoireMoves, type DraftMove } from './moves';
 import { namedByMoves } from './naming';
 import { numbering } from './notation';
@@ -308,7 +309,7 @@ export function mergeInto(
   existing: RepertoireGraph,
   imported: ImportedRepertoire,
 ): Result<MergedRepertoire, MergeRefusal> {
-  if (existing.side !== imported.graph.side)
+  if (!mayJoin(existing.side, imported.graph.side))
     return { ok: false, refusal: { reason: 'repertoire.sideMismatch' } };
   const merge = new Merge(existing);
   const childrenOf = variationChildren(imported.graph);

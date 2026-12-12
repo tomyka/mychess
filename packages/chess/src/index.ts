@@ -81,6 +81,15 @@ export {
   type NothingToAdd,
 } from './repertoire/merge';
 export {
+  importPreview,
+  type ImportAddition,
+  type ImportPreviewBody,
+  type RenamedVariation,
+  type ShownAnnotation,
+  type SkippedGame,
+} from './repertoire/import-preview';
+export { importTargets } from './repertoire/import-targets';
+export {
   variationChildren,
   variationPlies,
   variationTree,

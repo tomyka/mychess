@@ -1,11 +1,9 @@
+import type { SkippedGame } from '@mychess/chess';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '../../../i18n/catalogue';
-import type {
-  ImportPreview,
-  SkippedGame,
-} from '../../../server/import-preview';
+import type { ImportPreview } from '../../../server/import-preview';
 import { ImportSummary } from './import-summary';
 
 const i = MESSAGES.repertoires.import;

@@ -4,36 +4,30 @@ import 'server-only';
 // is checked on the server whatever the browser did, and the confirm never
 // trusts a preview. The preview of adding to a repertoire reads it through
 // ownRepertoire (the domain's access rule, enforced again by the owner
-// filter in the query) and merges in memory. The confirm decides in
-// editRepertoire under the row lock: owner, then the version the preview
-// showed (decision 6), then the merge, refused when nothing in the file can
-// be added (R-115). An account runs at most thirty previews (R-208) and ten
-// confirms (R-119) a minute, counted apart and before the text is read; the
-// file is parsed and checked against its limits (R-66) before the lock is
-// taken.
+// filter in the query) and merges in memory; what the summary shows is
+// chess's `importPreview`. The confirm decides in editRepertoire under the
+// row lock: owner, then the version the preview showed (decision 6), then
+// the merge, refused when nothing in the file can be added (R-115). An
+// account runs at most thirty previews (R-208) and ten confirms (R-119) a
+// minute, counted apart and before the text is read; the file is parsed and
+// checked against its limits (R-66) before the lock is taken.
 // The account's repertoire limits (R-162) refuse a new repertoire past 50
 // and a graph past 5,000 moves: the preview asks the domain up front, and
 // createRepertoire or editRepertoire decide again at the confirm.
 import {
-  hasGlyph,
   importPgn,
+  importPreview,
   mergeInto,
-  numberedMove,
-  START_NUMBERING,
   suggestedRepertoireName,
   suggestedSide as sideToSuggest,
   SIDES,
-  summarize,
-  type AddedAnnotation as MergedAnnotation,
+  type ImportAddition,
   type ImportedRepertoire,
+  type ImportPreviewBody,
   type LimitRefusal,
   type MergedRepertoire,
   type NothingToAdd,
-  type RepertoireGraph,
-  type RepertoireSummary,
   type Side,
-  type SkipReason,
-  type Skipped,
 } from '@mychess/chess';
 import {
   countRateLimited,
@@ -73,68 +67,12 @@ export interface ImportTarget {
    * What the merge adds to it: variations, moves, and the moves already
    * there that gain a comment or NAGs (R-176).
    */
-  readonly added: {
-    readonly variations: number;
-    readonly moves: number;
-    /** The moves listed in `annotations`: those whose addition shows. */
-    readonly annotated: number;
-  };
-}
-
-/**
- * An Annotation (a comment, NAGs or both) a merge adds to a move the target
- * already has (R-176): the move as players read it ("8. Qxc4!", with the
- * glyphs of the NAGs it gains, R-175), and the comment it gains or null.
- */
-export interface AddedAnnotation {
-  readonly move: string;
-  readonly comment: string | null;
-}
-
-/**
- * A game the import left out, or the part of it below a second answer
- * (R-54, R-64), as the summary lists it.
- */
-export interface SkippedGame {
-  /** The game's 1-based position among the file's games. */
-  readonly game: number;
-  readonly reason: SkipReason;
-  /**
-   * The move at fault as players read it: a second answer numbered ("5... a6",
-   * "2. Bf4"), any other move as the file wrote it ("Nxe4"); null for none.
-   */
-  readonly moveText: string | null;
-}
-
-/** An existing variation whose title a merge changes (R-159). */
-export interface RenamedVariation {
-  readonly from: string;
-  readonly to: string;
+  readonly added: ImportAddition;
 }
 
 /** What the import summary shows before the player confirms (R-64). */
-export interface ImportPreview {
-  /** What the file holds, alone: for a merge too, not the merged repertoire. */
-  readonly summary: RepertoireSummary;
-  /**
-   * The titles of the variations the upload brings, in order, as the
-   * repertoire page will show them after the import (R-158).
-   */
-  readonly variations: readonly string[];
-  /**
-   * The target's variations whose title the merge changes, because a variation
-   * of the same name joins them (R-158, R-159); empty for a new repertoire.
-   */
-  readonly renamed: readonly RenamedVariation[];
-  readonly skipped: readonly SkippedGame[];
-  /**
-   * The comments and NAGs a merge adds that show (R-175, R-176); empty for
-   * a new repertoire.
-   */
-  readonly annotations: readonly AddedAnnotation[];
+export interface ImportPreview extends Omit<ImportPreviewBody, 'added'> {
   readonly target: ImportTarget | null;
-  /** Why Import is refused for this target (R-115), or null. */
-  readonly refusal: NothingToAdd['reason'] | null;
   /**
    * The side the file looks like a repertoire for, when it is not the one
    * chosen (#364, R-214): most games lost second answers, and fewer would
@@ -314,118 +252,39 @@ function importFile(file: z.infer<typeof previewRequestSchema>): ImportedFile {
 }
 
 /**
- * The titles of `graph`'s variations from the `from`th on: each
- * as the repertoire page will name it once `graph` is saved, told apart
- * from any variation of the same name (R-158).
+ * Chess's preview with the repertoire it was merged into, if any, as the
+ * target, which carries what the merge adds.
  */
-const titlesFrom = (graph: RepertoireGraph, from: number): string[] =>
-  graph.variations.slice(from).map(variationLabelOf(graph));
-
-/**
- * `before`'s variations whose title differs in `after`, the
- * repertoire a merge made of it (R-159): each with its old and new title.
- */
-function renamedBy(
-  before: RepertoireGraph,
-  after: RepertoireGraph,
-): RenamedVariation[] {
-  const was = variationLabelOf(before);
-  const becomes = variationLabelOf(after);
-  return before.variations
-    .map((variation) => ({ from: was(variation), to: becomes(variation) }))
-    .filter(({ from, to }) => from !== to);
+function withTarget(
+  { added, ...body }: ImportPreviewBody,
+  into: LoadedRepertoire | null,
+): PreviewBody {
+  if (added === null || into === null) return { ...body, target: null };
+  const { id, name, version } = into.repertoire;
+  return { ...body, target: { id, name, version, added } };
 }
 
-/**
- * The move a skip names as players read it: a second answer of `side` with
- * its full-move number ("5... a6" for Black, "2. Bf4" for White), any other
- * as the file wrote it, or null.
- */
-function skippedMove(skipped: Skipped, side: Side): string | null {
-  return skipped.reason === 'pgn.secondAnswer'
-    ? numberedMove(skipped.move, side, skipped.san)
-    : (skipped.san ?? null);
-}
+/** A new repertoire's preview: the import as it stands, titled as on its page. */
+const newPreview = (imported: ImportedRepertoire): PreviewBody =>
+  withTarget(
+    importPreview({ imported, merge: null, title: variationLabelOf }),
+    null,
+  );
 
-/** `skipped` as the summary lists it, in game order, each move numbered. */
-const listedSkips = (skipped: readonly Skipped[], side: Side): SkippedGame[] =>
-  [...skipped]
-    .sort((a, b) => a.game - b.game)
-    .map((item) => ({
-      game: item.game,
-      reason: item.reason,
-      moveText: skippedMove(item, side),
-    }));
-
-/** A new repertoire's preview: the import as it stands. */
-function newPreview(imported: ImportedRepertoire): PreviewBody {
-  return {
-    summary: summarize(imported.graph),
-    variations: titlesFrom(imported.graph, 0),
-    renamed: [],
-    skipped: listedSkips(imported.skipped, imported.graph.side),
-    annotations: [],
-    target: null,
-    refusal: null,
-  };
-}
-
-/**
- * The added annotations the preview lists: each that shows something, a
- * comment or a NAG's glyph (R-175). A move gaining only glyph-less NAGs
- * ($146) would read as nothing new, so it is left out of the list and of
- * the target's `annotated` count; the file still adds it, so the merge does
- * not refuse it as nothing to add (R-115).
- */
-function listedAnnotations(
-  added: readonly MergedAnnotation[],
-): AddedAnnotation[] {
-  return added.flatMap(({ ply, san, nags, comment }) => {
-    if (comment === null && !hasGlyph(nags)) return [];
-    // `ply` counts from White's first move: the start position's numbering.
-    const move = START_NUMBERING.text(ply, { san, nags });
-    return [{ move, comment }];
-  });
-}
-
-/**
- * The preview of adding `imported` to `loaded`: what the file holds, and
- * the variations, renames and annotations the merge brings.
- */
-function mergedPreview(
+/** The preview of adding `imported` to `loaded`, titled as on its page. */
+const mergedPreview = (
   loaded: LoadedRepertoire,
   imported: ImportedRepertoire,
   merged: MergedRepertoire,
-): PreviewBody {
-  const before = loaded.graph;
-  const after = merged.graph;
-  const { id, name, version } = loaded.repertoire;
-  const addition = merged.added;
-  const annotations = listedAnnotations(
-    addition.ok ? addition.value.annotations : [],
+): PreviewBody =>
+  withTarget(
+    importPreview({
+      imported,
+      merge: { before: loaded.graph, merged },
+      title: variationLabelOf,
+    }),
+    loaded,
   );
-  return {
-    summary: summarize(imported.graph),
-    variations: titlesFrom(after, before.variations.length),
-    renamed: renamedBy(before, after),
-    skipped: listedSkips(
-      [...imported.skipped, ...merged.skipped],
-      imported.graph.side,
-    ),
-    annotations,
-    target: {
-      id,
-      name,
-      version,
-      added: {
-        variations: addition.ok ? addition.value.variations : 0,
-        moves: addition.ok ? addition.value.moves : 0,
-        annotated: annotations.length,
-      },
-    },
-    refusal: addition.ok ? null : addition.refusal.reason,
-  };
-}
 
 type Merged =
   | {

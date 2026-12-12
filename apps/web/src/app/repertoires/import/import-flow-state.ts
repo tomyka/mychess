@@ -18,8 +18,9 @@ import {
 
 // The import flow's state and the rules it decides: what each event does,
 // whether Import may be pressed and what it sends, which refusal marks the
-// name, which repertoires may take the upload. The hook (use-import-flow)
-// runs it; the steps only show what it decided.
+// name. Which repertoires may take the upload is chess's `importTargets`
+// (R-101). The hook (use-import-flow) runs it; the steps only show what it
+// decided.
 
 /** One of the account's repertoires the upload can be added to. */
 export interface ImportOption {
@@ -291,12 +292,6 @@ export function confirmRequest(state: FlowState): ConfirmRequest | null {
     ? null
     : { text: upload.text, side: upload.side, target };
 }
-
-/** The repertoires of `side`: the only ones an upload of it can join (R-101). */
-export const targetsOf = (
-  options: readonly ImportOption[],
-  side: Side,
-): readonly ImportOption[] => options.filter((option) => option.side === side);
 
 /**
  * What the merge into the chosen repertoire adds, to show under it: none

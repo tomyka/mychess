@@ -1,14 +1,15 @@
 'use client';
 
-import type { RepertoireSummary, Side } from '@mychess/chess';
+import type {
+  RenamedVariation,
+  RepertoireSummary,
+  ShownAnnotation,
+  Side,
+  SkippedGame,
+} from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import { useId, useState, type JSX, type RefObject } from 'react';
-import type {
-  AddedAnnotation,
-  ImportPreview,
-  RenamedVariation,
-  SkippedGame,
-} from '../../../server/import-preview';
+import type { ImportPreview } from '../../../server/import-preview';
 import { SECONDARY_BUTTON } from '../../buttons';
 import { SECTION_TITLE } from '../../settings/styles';
 import { StatusLine } from '../../status-line';
@@ -117,7 +118,7 @@ function RenamedVariations({
 function AddedAnnotations({
   added,
 }: {
-  readonly added: readonly AddedAnnotation[];
+  readonly added: readonly ShownAnnotation[];
 }): JSX.Element {
   const t = useTranslations('repertoires.import');
   const titleId = useId();
