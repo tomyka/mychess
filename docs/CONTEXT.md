@@ -203,7 +203,7 @@ A Review whose scheduled time has arrived, so it belongs in the next review sess
 _Avoid_: Overdue (unless meaning past due by a stated margin), pending
 
 **Next due**:
-The earliest time after now at which a Review of an active Repertoire becomes Due; none when no such Review is waiting. Shown when nothing is Due.
+The earliest time after now at which a Review of a Repertoire that is not paused becomes Due; none when no such Review is waiting. Shown when nothing is Due.
 
 **Allowance**:
 How many Variations the Player may still start learning today in one Repertoire: its Variations a day less the Variations started there since midnight in the Player's time zone, never below zero (R-269). Continuing the Variation in progress needs none. An unscoped learn session teaches the first Repertoire in the Learn order that has a Variation to learn (R-239, R-273).

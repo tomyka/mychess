@@ -226,7 +226,7 @@ describe('RepertoireCard', () => {
       }),
     );
     expect(descriptionOf(nameLink('Itališkoji partija'))[0]).toBe(
-      `White${NBSP}· Jonas${NBSP}· due Oct 1${NBSP}· 4 variations · 96 moves`,
+      `White${NBSP}· Jonas${NBSP}· deadline Oct 1${NBSP}· 4 variations · 96 moves`,
     );
     const item = cardItem();
     expect(within(item).getByText(l.tagAssigned)).toBeDefined();
@@ -240,7 +240,7 @@ describe('RepertoireCard', () => {
 
   it('shows a deadline in another year with its year', () => {
     show(card({ facts: assignedFacts({ deadline: '2027-01-15' }) }));
-    expect(within(cardItem()).getByText('due Jan 15, 2027')).toBeDefined();
+    expect(within(cardItem()).getByText('deadline Jan 15, 2027')).toBeDefined();
   });
 
   it('puts the tag and badges in the name line, after the name', () => {

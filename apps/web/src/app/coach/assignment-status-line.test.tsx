@@ -50,34 +50,34 @@ const tone = (text: string): string | undefined =>
 describe('AssignmentStatusLine (R-231)', () => {
   it('says the deadline and the days to it, in the due tone when near', () => {
     show({ deadline: '2026-11-30' });
-    expect(tone('Due Nov 30 · in 3 days')).toBe('due');
+    expect(tone('Deadline Nov 30 · in 3 days')).toBe('due');
   });
 
-  it('says "Due today" on the day, in the due tone', () => {
+  it('says "Deadline today" on the day, in the due tone', () => {
     show({ deadline: TODAY });
-    expect(tone('Due today')).toBe('due');
+    expect(tone('Deadline today')).toBe('due');
   });
 
   it('says one day in the singular', () => {
     show({ deadline: '2026-11-28' });
-    expect(screen.getByText('Due Nov 28 · in 1 day')).toBeTruthy();
+    expect(screen.getByText('Deadline Nov 28 · in 1 day')).toBeTruthy();
   });
 
   it('is not amber more than three days away', () => {
     show({ deadline: '2026-12-01' });
-    expect(tone('Due Dec 1 · in 4 days')).toBe('neutral');
+    expect(tone('Deadline Dec 1 · in 4 days')).toBe('neutral');
   });
 
   it('is not amber once done, and shows the Done pill', () => {
     show({ deadline: '2026-11-30', done: true });
-    expect(tone('Due Nov 30')).toBe('neutral');
+    expect(tone('Deadline Nov 30')).toBe('neutral');
     expect(pill('Done').dataset['tone']).toBe('done');
   });
 
   it('says the passed deadline, then the Overdue pill, when overdue', () => {
     const { textContent } = show({ deadline: '2026-11-01', overdue: true });
     expect(pill('Overdue').dataset['tone']).toBe('overdue');
-    expect(textContent).toBe('Due Nov 1Overdue');
+    expect(textContent).toBe('Deadline Nov 1Overdue');
     expect(screen.queryByText(/in -/u)).toBeNull();
   });
 
@@ -92,7 +92,7 @@ describe('AssignmentStatusLine (R-231)', () => {
   it('shows the Paused pill when paused', () => {
     show({ deadline: '2026-12-20', paused: true });
     expect(pill('Paused').dataset['tone']).toBe('neutral');
-    expect(screen.getByText('Due Dec 20 · in 23 days')).toBeTruthy();
+    expect(screen.getByText('Deadline Dec 20 · in 23 days')).toBeTruthy();
   });
 
   it('says "No deadline" without one', () => {
@@ -125,7 +125,7 @@ describe('AssignmentStatusLine (R-231)', () => {
 
   it('writes the year of a deadline in another year', () => {
     show({ deadline: '2027-01-15' });
-    expect(screen.getByText('Due Jan 15, 2027 · in 49 days')).toBeTruthy();
+    expect(screen.getByText('Deadline Jan 15, 2027 · in 49 days')).toBeTruthy();
   });
 });
 

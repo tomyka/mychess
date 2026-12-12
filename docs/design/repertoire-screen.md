@@ -442,7 +442,7 @@ variation's view directly. Builder mode navigates the same way.
   none` at each width. The variation rows never repeat it; only an open
   variation's unavailable Learn variation names it as its reason.
 - **Assigned status strip** (second line of the summary, `text-sm`): the
-  coach's name (semibold) · "due <date> · in N days", "due today", or the
+  coach's name (semibold) · "deadline <date> · in N days", "deadline today", or the
   Overdue pill; the Paused pill. No urgency colour before the deadline.
 - **Coach's shared view:** the summary row is the player's name and
   **Progress**; the read-only sentence goes under the move list (where the
@@ -828,7 +828,7 @@ between them on a phone).
 |--------------------------------------|
 | Assigned to                          |  coach: one row per assignment
 | Sestadienio grupe                    |  a group: its name semibold,
-| 3 players · due Dec 20     [Change]  |  one Change (deadline / clear /
+| 3 players · deadline Dec 20 [Change] |  one Change (deadline / clear /
 |  | Dovydas Jankauskas                |  unassign inline, for the group);
 |  | ===========-------                |  its members' progress rows under
 |  | New · 43 moves                    |  it, border-l; a fork: Own copy,

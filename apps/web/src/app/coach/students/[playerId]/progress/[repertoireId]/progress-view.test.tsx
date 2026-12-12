@@ -125,7 +125,9 @@ describe('the progress page (R-152)', () => {
     ).toBe('/coach/students/p-1');
     expect(within(header()).getByText('Rokas')).toBeTruthy();
     expect(within(header()).getByText('Assigned')).toBeTruthy();
-    expect(within(header()).getByText('Due Nov 30 · in 3 days')).toBeTruthy();
+    expect(
+      within(header()).getByText('Deadline Nov 30 · in 3 days'),
+    ).toBeTruthy();
   });
 
   it('heads with the whole bar and the counts in words', () => {

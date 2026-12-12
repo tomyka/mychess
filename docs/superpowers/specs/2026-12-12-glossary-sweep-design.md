@@ -147,6 +147,9 @@ Answered by the owner on 2026-12-12; each item says what was done.
   `coach.groups.assignmentDeadline` "{name} due {date}";
   `repertoires.list.deadline` "due {date}"; `repertoires.summary.deadlineIn`
   / `deadlineToday`; `coach.attention.deadlineNear` "due today / due in N
-  days". CONTEXT: Deadline, avoid "due date".
+  days". CONTEXT: Deadline, avoid "due date". **Done:** each now says
+  "Deadline" ("Deadline {date} · in N days", "Deadline today", "deadline
+  {date}", "{name} deadline {date}", "deadline today / deadline in N days").
 - **CONTEXT.md itself** says "a Review of an active Repertoire" under Next
-  due, which this sweep reads as "not paused".
+  due, which this sweep reads as "not paused". **Done:** it says "a Review
+  of a Repertoire that is not paused".

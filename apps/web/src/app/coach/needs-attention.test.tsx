@@ -53,7 +53,7 @@ describe('NeedsAttention (R-229)', () => {
       screen.getAllByRole('listitem').map((item) => item.textContent),
     ).toEqual([
       'RokasItalian is 2 days overdue',
-      'GabijaSlav due in 3 days · 3% learned',
+      'GabijaSlav deadline in 3 days · 3% learned',
       'Dovydas52 moves due',
       'EglėHas not trained for 12 days',
     ]);
@@ -79,7 +79,7 @@ describe('NeedsAttention (R-229)', () => {
     ).toBeDefined();
   });
 
-  it('says "due today" and one day in the singular', () => {
+  it('says "deadline today" and one day in the singular', () => {
     show([
       card('p-1', 'Rokas', {
         kind: 'deadlineNear',
@@ -94,7 +94,7 @@ describe('NeedsAttention (R-229)', () => {
       }),
     ]);
     expect(
-      within(cardOf('Rokas')).getByText('Slav due today · 40% learned'),
+      within(cardOf('Rokas')).getByText('Slav deadline today · 40% learned'),
     ).toBeDefined();
     expect(
       within(cardOf('Gabija')).getByText('Slav is 1 day overdue'),

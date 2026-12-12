@@ -230,7 +230,7 @@ both; the meta takes two lines at both). Today it is 273.
 
 - Three or more assignments would miss the 160px target by 20px per extra
   meta line. Lead decision: the meta line names at most one assignment, the
-  one with the nearest deadline ("6 players · Slav Defence due 30 Nov ·
+  one with the nearest deadline ("6 players · Slav Defence deadline 30 Nov ·
   +2 more"); every assignment and deadline is in "Assigned to this group"
   just below. So the meta line stays within two lines and Progress at 140
   to 160.

@@ -20,7 +20,7 @@ type OwnFacts = Exclude<RepertoireCardData['facts'], AssignedCardFacts>;
 
 /**
  * A meta part's text, and whether it may break across lines: a fact stays
- * whole ("due Dec 20"), only the longer fork line wraps (UX sign-off).
+ * whole ("deadline Dec 20"), only the longer fork line wraps (UX sign-off).
  */
 interface MetaPart {
   readonly text: string;

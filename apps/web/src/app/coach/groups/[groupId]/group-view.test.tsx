@@ -179,7 +179,9 @@ describe('GroupView: the header', () => {
       ],
     });
     expect(
-      screen.getByText('2 students · Karo-Kan gynyba due Nov 30 · +1 more'),
+      screen.getByText(
+        '2 students · Karo-Kan gynyba deadline Nov 30 · +1 more',
+      ),
     ).toBeDefined();
   });
 
@@ -267,12 +269,14 @@ describe('GroupView: the sections', () => {
     renderView();
     const link = assigned().getByRole('link', { name: 'Karo-Kan gynyba' });
     expect(link.getAttribute('href')).toBe('/repertoires/r-1/manage');
-    expect(assignedLine('due Nov 30')).toBe('due Nov 30 · 1 done of 2');
+    expect(assignedLine('deadline Nov 30')).toBe(
+      'deadline Nov 30 · 1 done of 2',
+    );
   });
 
   it('draws a near deadline in the due tone, as the Repertoire screen does', () => {
     renderView();
-    expect(assigned().getByText('due Nov 30').dataset['tone']).toBe('due');
+    expect(assigned().getByText('deadline Nov 30').dataset['tone']).toBe('due');
   });
 
   it('draws a far deadline muted', () => {
@@ -282,7 +286,9 @@ describe('GroupView: the sections', () => {
       ...PAGE,
       grid: { ...PAGE.grid, columns: [{ ...column, deadline: '2026-12-30' }] },
     });
-    expect(assigned().getByText('due Dec 30').dataset['tone']).toBe('neutral');
+    expect(assigned().getByText('deadline Dec 30').dataset['tone']).toBe(
+      'neutral',
+    );
   });
 
   it('says the done count the read gives, over the live holders only (R-155)', () => {
@@ -292,7 +298,9 @@ describe('GroupView: the sections', () => {
       ...PAGE,
       grid: { ...PAGE.grid, columns: [{ ...column, done: 3, count: 5 }] },
     });
-    expect(assignedLine('due Nov 30')).toBe('due Nov 30 · 3 done of 5');
+    expect(assignedLine('deadline Nov 30')).toBe(
+      'deadline Nov 30 · 3 done of 5',
+    );
   });
 
   it('says No deadline for an assignment without one', () => {

@@ -93,7 +93,7 @@ describe('RepertoireCards (R-231)', () => {
     show([NAJDORF]);
     const najdorf = card('Najdorf');
     expect(najdorf.getByText(c.progress.tag.assigned)).toBeDefined();
-    expect(najdorf.getByText('Due Nov 30 · in 10 days')).toBeDefined();
+    expect(najdorf.getByText('Deadline Nov 30 · in 10 days')).toBeDefined();
     expect(najdorf.getByText(COUNTS_LINE)).toBeDefined();
     expect(hrefOf(najdorf, c.progress.title)).toBe(
       '/coach/students/p-1/progress/r-1',

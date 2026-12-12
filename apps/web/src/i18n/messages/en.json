@@ -187,7 +187,7 @@
       "title": "Needs attention",
       "overdue": "{days, plural, =0 {{name} is overdue} one {{name} is # day overdue} other {{name} is # days overdue}}",
       "overdueMany": "{count} repertoires overdue",
-      "deadlineNear": "{name} {days, plural, =0 {due today} one {due in # day} other {due in # days}} · {percent}% learned",
+      "deadlineNear": "{name} {days, plural, =0 {deadline today} one {deadline in # day} other {deadline in # days}} · {percent}% learned",
       "duePile": "{count, plural, one {# move due} other {# moves due}}",
       "idle": "Has not trained for {days, plural, one {# day} other {# days}}",
       "idleNever": "Has not trained since linking, {days, plural, one {# day} other {# days}} ago"
@@ -215,7 +215,7 @@
       "name": "Group name",
       "create": "Create group",
       "members": "{count, plural, one {# student} other {# students}}",
-      "assignmentDeadline": "{name} due {date}",
+      "assignmentDeadline": "{name} deadline {date}",
       "more": "+{count} more",
       "createdNoLink": "The group was created, but without an invite link: you already have {limit} open invites. Once one expires, is used or is revoked, make a new link on the group’s page."
     },
@@ -331,11 +331,11 @@
       "lastTrainedNote": "Last trained counts only the repertoires you can see."
     },
     "status": {
-      "deadlineIn": "Due {date} · {days, plural, one {in # day} other {in # days}}",
-      "deadlineToday": "Due today",
-      "deadlineOn": "Due {date}",
+      "deadlineIn": "Deadline {date} · {days, plural, one {in # day} other {in # days}}",
+      "deadlineToday": "Deadline today",
+      "deadlineOn": "Deadline {date}",
       "deadline": "deadline {date}",
-      "deadlineShort": "due {date}",
+      "deadlineShort": "deadline {date}",
       "noDeadline": "No deadline",
       "done": "Done"
     }
@@ -489,7 +489,7 @@
       "empty": "You have no repertoires yet.",
       "meta": "{variations, plural, one {# variation} other {# variations}} · {moves, plural, one {# move} other {# moves}}",
       "changed": "changed {date}",
-      "deadline": "due {date}",
+      "deadline": "deadline {date}",
       "noDeadline": "no deadline",
       "separator": " · ",
       "tagAssigned": "Assigned",
@@ -602,8 +602,8 @@
     "summary": {
       "separator": " · ",
       "review": "Review {count}",
-      "deadlineIn": "due {date} · {days, plural, one {in # day} other {in # days}}",
-      "deadlineToday": "due today",
+      "deadlineIn": "deadline {date} · {days, plural, one {in # day} other {in # days}}",
+      "deadlineToday": "deadline today",
       "limitDone": "{count, plural, =0 {Review only: no new variations.} other {No variations left today.}}",
       "limitChange": "Change"
     },

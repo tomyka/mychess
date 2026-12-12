@@ -102,7 +102,7 @@ describe('GroupsSection', () => {
       ['/coach/groups/g-1', 'Sekmadienio grupė1 student'],
       [
         '/coach/groups/g-2',
-        'Šeštadienio grupė6 students · Slav Defence due Nov 30 · +2 more',
+        'Šeštadienio grupė6 students · Slav Defence deadline Nov 30 · +2 more',
       ],
       ['/coach/groups/g-3', 'Vakarinė grupė12 students · London'],
     ]);

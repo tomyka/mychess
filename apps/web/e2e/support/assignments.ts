@@ -37,7 +37,7 @@ export function shortDay(day: string): string {
   }).format(new Date(`${day}T12:00:00Z`));
 }
 
-/** An assignment card's deadline part of its meta line ("due Dec 6"). */
+/** An assignment card's deadline part of its meta line ("deadline Dec 6"). */
 export const deadlineText = (messages: Messages, day: string): string =>
   format(messages.repertoires.list.deadline, { date: shortDay(day) });
 

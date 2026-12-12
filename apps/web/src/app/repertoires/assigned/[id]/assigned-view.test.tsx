@@ -249,7 +249,7 @@ describe('AssignedView (R-21, R-102)', () => {
     ).toBe(`/training?mode=review&r=${ID}`);
     expect(header.queryByRole('link', { name: /today/u })).toBeNull();
     expect(header.getByText('Jonas')).toBeDefined();
-    expect(header.getByText('due Nov 30 · in 4 days')).toBeDefined();
+    expect(header.getByText('deadline Nov 30 · in 4 days')).toBeDefined();
     expect(header.queryByText(a.badge.overdue)).toBeNull();
   });
 

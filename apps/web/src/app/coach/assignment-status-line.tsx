@@ -11,10 +11,10 @@ import { Pill, type PillTone } from '../pill';
 import { useShortDeadline } from '../use-deadline';
 
 /**
- * How a Deadline is worded: `deadlineIn` "Due …" with the days to it in a
- * list; `deadline` "deadline …" where "due" would read as training;
- * `deadlineShort` "due …" alone before other parts, as a group's
- * assignment before its done count.
+ * How a Deadline is worded: `deadlineIn` "Deadline …" with the days to it
+ * in a list; `deadline` "deadline …" with no days; `deadlineShort`
+ * "deadline …" alone before other parts, as a group's assignment before
+ * its done count.
  */
 type Wording = 'deadlineIn' | 'deadline' | 'deadlineShort';
 
@@ -34,10 +34,9 @@ interface DeadlineText {
 /**
  * The deadline in words, as the domain's deadlineStatus says it: nothing,
  * "No deadline", or the date, in `deadline` or `deadlineShort` wording
- * alone, in `deadlineIn` wording with the days to it ("Due today" on the
- * day), the date
- * alone once settled (the Overdue pill follows it). The domain decides
- * the due tone.
+ * alone, in `deadlineIn` wording with the days to it ("Deadline today" on
+ * the day), the date alone once settled (the Overdue pill follows it).
+ * The domain decides the due tone.
  */
 function useDeadlineText(
   status: Pick<LiveStatus, 'deadline' | 'overdue' | 'done'>,
@@ -104,14 +103,14 @@ function StatusPills({
 
 /**
  * An assignment's status in the same words everywhere (spec, Shared
- * pieces): "Due Nov 30 · in 3 days" (amber when near and not done), "Due
- * today", "No deadline", then the Overdue, Paused and Done pills. Only a
- * live assignment has one: an own copy has no deadline or done (R-155), so
- * its callers leave it out and its card says "own copy" itself. `today` is
- * the page's Vilnius day from the loader, so the server and the browser
- * agree. With `parts="pills"` it leaves the deadline to a row that says it
- * already (a group's member under the group's row), and is nothing with no
- * pill on.
+ * pieces): "Deadline Nov 30 · in 3 days" (amber when near and not done),
+ * "Deadline today", "No deadline", then the Overdue, Paused and Done
+ * pills. Only a live assignment has one: an own copy has no deadline or
+ * done (R-155), so its callers leave it out and its card says "own copy"
+ * itself. `today` is the page's Vilnius day from the loader, so the
+ * server and the browser agree. With `parts="pills"` it leaves the
+ * deadline to a row that says it already (a group's member under the
+ * group's row), and is nothing with no pill on.
  */
 export function AssignmentStatusLine({
   status,

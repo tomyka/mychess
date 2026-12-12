@@ -128,7 +128,7 @@ function TrainLinks({
 }
 
 /**
- * "due Nov 30 · in 4 days" or "due today"; nothing without a deadline or
+ * "deadline Nov 30 · in 4 days" or "deadline today"; nothing without a deadline or
  * once overdue, where the Overdue pill says it instead (spec, Header).
  */
 function useDueText(assignment: SummaryAssignment): string | null {

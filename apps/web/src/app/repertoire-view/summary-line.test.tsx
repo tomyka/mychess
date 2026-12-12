@@ -239,8 +239,8 @@ describe('SummaryLine: the assigned status strip', () => {
     renderLine({ training: trained(4), assignment: assignment() });
     // One inline run.
     const run = screen.getByText('Rimantas V.').parentElement;
-    expect(run?.textContent).toBe('Rimantas V. · due Nov 30 · in 4 days');
-    expect(screen.getByText('due Nov 30 · in 4 days')).toBeDefined();
+    expect(run?.textContent).toBe('Rimantas V. · deadline Nov 30 · in 4 days');
+    expect(screen.getByText('deadline Nov 30 · in 4 days')).toBeDefined();
     expect(screen.queryByText(a.badge.overdue)).toBeNull();
     const strip = run?.parentElement;
     // The second line: after the row with the share learned.
@@ -251,12 +251,12 @@ describe('SummaryLine: the assigned status strip', () => {
 
   it('says one day in the singular', () => {
     renderLine({ assignment: assignment({ today: '2026-11-29' }) });
-    expect(screen.getByText('due Nov 30 · in 1 day')).toBeDefined();
+    expect(screen.getByText('deadline Nov 30 · in 1 day')).toBeDefined();
   });
 
-  it('says due today on the day', () => {
+  it('says deadline today on the day', () => {
     renderLine({ assignment: assignment({ today: '2026-11-30' }) });
-    expect(screen.getByText('due today')).toBeDefined();
+    expect(screen.getByText('deadline today')).toBeDefined();
   });
 
   it('shows the Overdue pill in place of the deadline once it passed', () => {
@@ -264,7 +264,7 @@ describe('SummaryLine: the assigned status strip', () => {
       assignment: assignment({ today: '2026-12-02', overdue: true }),
     });
     expect(screen.getByText(a.badge.overdue)).toBeDefined();
-    expect(screen.queryByText(/^due/u)).toBeNull();
+    expect(screen.queryByText(/^deadline/u)).toBeNull();
     const run = screen.getByText('Rimantas V.').parentElement;
     expect(run?.textContent).toBe('Rimantas V.');
     // The pills follow the run, after the flex gap.
@@ -278,7 +278,7 @@ describe('SummaryLine: the assigned status strip', () => {
     expect(screen.getByText('Rimantas V.').parentElement?.textContent).toBe(
       'Rimantas V.',
     );
-    expect(screen.queryByText(/due/u)).toBeNull();
+    expect(screen.queryByText(/deadline|due/u)).toBeNull();
   });
 
   it('keeps the share learned while paused, with the Paused pill and no buttons (R-222, R-46)', () => {

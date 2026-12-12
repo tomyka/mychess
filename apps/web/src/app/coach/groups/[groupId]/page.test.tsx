@@ -85,7 +85,7 @@ describe('the coach dashboard’s group page', () => {
     ).toContain('Karo-Kan gynyba');
     expect(
       screen.getByRole('region', { name: c.group.assignedTitle }).textContent,
-    ).toContain('due Oct 30');
+    ).toContain('deadline Oct 30');
     expect(screen.getByText('An open link expires Oct 25')).toBeDefined();
     expect(
       screen.getByRole('button', {

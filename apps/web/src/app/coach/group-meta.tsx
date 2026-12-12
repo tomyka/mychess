@@ -5,7 +5,7 @@ import type { JSX } from 'react';
 import { useShortDeadline } from '../use-deadline';
 
 /**
- * A group's meta line: "6 players · Slav Defence due Nov 30 · +2 more".
+ * A group's meta line: "6 players · Slav Defence deadline Nov 30 · +2 more".
  * It names one assignment, the nearest deadline's, so it stays within two
  * lines (height budget, docs/design/coach-shared-repertoire.md); the
  * group page lists every one. `today` is the loader's Vilnius day.
