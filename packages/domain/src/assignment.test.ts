@@ -25,6 +25,7 @@ import {
   isTrainingActive,
   isUpdated,
   newsOf,
+  seenVersionAfter,
   type AssignFacts,
   type AssignmentFacts,
   type AssignmentReach,
@@ -544,6 +545,29 @@ describe('newsOf and isUpdated (R-133, R-136)', () => {
 
   it('is not updated without any change', () => {
     expect(isUpdated(seen(null, individually(1)), undefined)).toBe(false);
+  });
+});
+
+describe('seenVersionAfter (R-133): the version stored when the player sees a page', () => {
+  it('stores the version the page showed', () => {
+    expect(seenVersionAfter({ stored: null, shown: 3, current: 5 })).toBe(3);
+    expect(seenVersionAfter({ stored: 2, shown: 3, current: 5 })).toBe(3);
+  });
+
+  it('stores the current version at most', () => {
+    expect(seenVersionAfter({ stored: null, shown: 5, current: 5 })).toBe(5);
+    expect(seenVersionAfter({ stored: null, shown: 6, current: 5 })).toBe(5);
+  });
+
+  it('never stores below 0', () => {
+    expect(seenVersionAfter({ stored: null, shown: -1, current: 5 })).toBe(0);
+    expect(seenVersionAfter({ stored: null, shown: 0, current: 5 })).toBe(0);
+  });
+
+  it('never lowers the stored version', () => {
+    expect(seenVersionAfter({ stored: 4, shown: 3, current: 5 })).toBe(4);
+    expect(seenVersionAfter({ stored: 4, shown: 4, current: 5 })).toBe(4);
+    expect(seenVersionAfter({ stored: 4, shown: -2, current: 5 })).toBe(4);
   });
 });
 

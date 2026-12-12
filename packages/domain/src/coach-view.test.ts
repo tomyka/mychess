@@ -8,7 +8,13 @@ import {
 import { describe, expect, it } from 'vitest';
 import type { AssignmentFacts } from './assignment';
 import type { ProgressRepertoire } from './coach-progress';
-import { coachViewOf, coachViewTag, type CoachView } from './coach-view';
+import {
+  coachViewOf,
+  coachViewTag,
+  columnTally,
+  type CoachView,
+  type GroupCell,
+} from './coach-view';
 
 function graphOf(pgn: string): RepertoireGraph {
   const imported = importPgn(pgn, 'white');
@@ -163,5 +169,41 @@ describe('coachViewTag (one rule for the player and progress pages)', () => {
     expect(coachViewTag(view({ source: 'shared', forkOf: 'italian' }))).toBe(
       'fork',
     );
+  });
+});
+
+describe('columnTally (R-153, R-155): a group-grid column’s done count', () => {
+  const live = (done: boolean): GroupCell => ({
+    status: { done },
+    view: { kind: 'granted', standing: STANDING },
+  });
+  const forked = (done: boolean): GroupCell => ({
+    status: { done },
+    view: { kind: 'forked', sharedForkId: null },
+  });
+
+  it('counts nothing in an empty column', () => {
+    expect(columnTally([])).toEqual({ done: 0, count: 0 });
+  });
+
+  it('counts the members who hold it live, and the done ones among them', () => {
+    expect(columnTally([live(true), live(false), live(true)])).toEqual({
+      done: 2,
+      count: 3,
+    });
+  });
+
+  it('leaves out members without the assignment (null or no cell)', () => {
+    expect(columnTally([null, undefined, live(true)])).toEqual({
+      done: 1,
+      count: 1,
+    });
+  });
+
+  it('leaves out a member with their own copy, done or not (R-155)', () => {
+    expect(columnTally([forked(true), forked(false), live(false)])).toEqual({
+      done: 0,
+      count: 1,
+    });
   });
 });

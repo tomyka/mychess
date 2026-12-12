@@ -1,4 +1,5 @@
 import {
+  FOUND_GAMES_LIMIT,
   broadcastGameSchema,
   gameForPlayer,
   preferOfficialCopies,
@@ -6,7 +7,7 @@ import {
   type BroadcastWindow,
 } from '@mychess/domain';
 import { describe, expect, it } from 'vitest';
-import { FOUND_GAMES_LIMIT, gamesForFideId } from '../src';
+import { gamesForFideId } from '../src';
 import { useTestDatabase } from '../src/testing';
 import { writeMonth, writeTour } from './support/broadcast-writes';
 import {

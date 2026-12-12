@@ -47,6 +47,7 @@ export {
   isTrainingActive,
   isUpdated,
   newsOf,
+  seenVersionAfter,
   type AssignablePlayer,
   type AssignmentFacts,
   type AssignmentReach,
@@ -66,8 +67,10 @@ export {
 export {
   BROADCAST_RESULTS,
   BROADCAST_TEXT_MAX,
+  FOUND_GAMES_LIMIT,
   LICHESS_GAME_URL,
   broadcastGameSchema,
+  capFoundGames,
   gameForPlayer,
   groupByColourAndFamily,
   preferOfficialCopies,
@@ -149,7 +152,12 @@ export {
   type PlayerSummary,
 } from './coach-attention';
 export { playerPageCards, type RepertoireCard } from './coach-player-page';
-export { coachViewOf, coachViewTag, type CoachView } from './coach-view';
+export {
+  coachViewOf,
+  coachViewTag,
+  columnTally,
+  type CoachView,
+} from './coach-view';
 export {
   FORK_OFFER_DAYS,
   FORK_OFFER_REASONS,

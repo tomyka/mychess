@@ -3,8 +3,10 @@ import {
   BROADCAST_GAME_ISSUE,
   BROADCAST_RESULTS,
   BROADCAST_TEXT_MAX,
+  FOUND_GAMES_LIMIT,
   LICHESS_GAME_URL,
   broadcastGameSchema,
+  capFoundGames,
   gameForPlayer,
   groupByColourAndFamily,
   isIndexableGame,
@@ -444,5 +446,26 @@ describe('preferOfficialCopies (#349, spec decision 5)', () => {
       found('o', { outcome: 'unknown' }),
     ];
     expect(urls(preferOfficialCopies(games))).toEqual(['o']);
+  });
+});
+
+describe('capFoundGames (#316, security L1)', () => {
+  const numbered = (n: number): number[] =>
+    Array.from({ length: n }, (_, i) => i);
+
+  it('gives at most 1,000 games a search', () => {
+    expect(FOUND_GAMES_LIMIT).toBe(1000);
+  });
+
+  it('gives every game up to the limit, not truncated', () => {
+    expect(capFoundGames([])).toEqual({ games: [], truncated: false });
+    const full = numbered(FOUND_GAMES_LIMIT);
+    expect(capFoundGames(full)).toEqual({ games: full, truncated: false });
+  });
+
+  it('gives the first games up to the limit, truncated, when there are more', () => {
+    const found = capFoundGames(numbered(FOUND_GAMES_LIMIT + 1));
+    expect(found.games).toEqual(numbered(FOUND_GAMES_LIMIT));
+    expect(found.truncated).toBe(true);
   });
 });

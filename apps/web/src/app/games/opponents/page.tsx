@@ -1,4 +1,4 @@
-import { FOUND_GAMES_LIMIT } from '@mychess/db';
+import { FOUND_GAMES_LIMIT } from '@mychess/domain';
 import type { JSX } from 'react';
 import { requireOnboarded } from '../../../server/session';
 import { CONTENT } from '../../surfaces';

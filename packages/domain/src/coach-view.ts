@@ -90,6 +90,35 @@ export function coachViewOf(
   };
 }
 
+/** One member's cell of a group-grid column, as its tally reads it. */
+export interface GroupCell extends Pick<CoachView, 'view'> {
+  readonly status: Pick<AssignmentStatus, 'done'>;
+}
+
+/** How many members hold a column live, and how many of them are done. */
+interface ColumnTally {
+  readonly done: number;
+  readonly count: number;
+}
+
+/**
+ * The done count of one group-grid column (R-153): the members who hold
+ * the assignment live, and the done ones among them. A member without it
+ * (no cell) or with their own copy (R-155) is left out.
+ */
+export function columnTally(
+  cells: readonly (GroupCell | null | undefined)[],
+): ColumnTally {
+  const live = cells.filter(
+    (cell): cell is GroupCell =>
+      cell !== null && cell !== undefined && cell.view.kind !== 'forked',
+  );
+  return {
+    done: live.filter(({ status }) => status.done).length,
+    count: live.length,
+  };
+}
+
 /**
  * How the coach has the repertoire: their assignment, shared with them
  * (R-42), or the player's Fork of one of the coach's repertoires (R-155,

@@ -150,6 +150,7 @@ export {
   hintReview,
   isVariationComplete,
   isUnstarted,
+  knownWithoutLearning,
   learnLines,
   newKeys,
   nextDue,

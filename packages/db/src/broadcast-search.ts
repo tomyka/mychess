@@ -9,9 +9,11 @@
  */
 import {
   BROADCAST_RESULTS,
+  FOUND_GAMES_LIMIT,
   broadcastMonthSchema,
   broadcastTourIdSchema,
   broadcastWindowStart,
+  capFoundGames,
   fideIdSchema,
   gameForPlayer,
   type BroadcastMonth,
@@ -63,9 +65,6 @@ export interface BroadcastSearchScope {
   readonly window: BroadcastWindow | null;
 }
 
-/** The most games one search gives (security L1). */
-export const FOUND_GAMES_LIMIT = 1000;
-
 const gameRowsSchema = z.array(
   z.object({
     url: z.string(),
@@ -115,8 +114,8 @@ const copyTour = alias(broadcastTours, 'official_copy_tour');
  * The games the player with `id` played in `scope`'s months and in the
  * tournaments whose last round is in its window, newest month first, then
  * newest date, undated last (R-185), with no community copy of an official
- * game the scope also covers (preferOfficialCopies): at most
- * FOUND_GAMES_LIMIT of them, and `truncated` when there were more.
+ * game the scope also covers (preferOfficialCopies), capped by the domain
+ * (capFoundGames): one row past FOUND_GAMES_LIMIT is read so it can tell.
  */
 export async function gamesForFideId(
   db: Executor,
@@ -156,10 +155,8 @@ export async function gamesForFideId(
       )
       .limit(FOUND_GAMES_LIMIT + 1),
   );
-  const games = rows
-    .slice(0, FOUND_GAMES_LIMIT)
-    .map((row) => foundGame(row, id));
-  return { games, truncated: rows.length > FOUND_GAMES_LIMIT };
+  const { games, truncated } = capFoundGames(rows);
+  return { games: games.map((row) => foundGame(row, id)), truncated };
 }
 
 /**

@@ -7,6 +7,7 @@
  */
 import {
   allowanceOf,
+  knownWithoutLearning,
   reviewedToday,
   repertoireKeys,
   type Allowance,
@@ -28,7 +29,7 @@ import {
   type TrainingRepertoireEntry,
 } from './entries';
 import { variationsStartedBetween, openVariations } from './variation-learning';
-import { knownWithoutLearning, reviewsOf, type StoredReview } from './reviews';
+import { reviewsOf, type StoredReview } from './reviews';
 import { accountSettings, ownVariationsPerDay } from './settings';
 
 /** Every repertoire the player trains, or one of them. */

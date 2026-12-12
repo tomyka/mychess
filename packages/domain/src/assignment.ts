@@ -385,6 +385,27 @@ export const isUpdated = (
   latest: ChangeStamp | undefined,
 ): boolean => latest !== undefined && isNews(facts, latest);
 
+/** What the version a player has seen is computed from (R-133). */
+interface SeenUpdate {
+  /** The version stored before; null if never seen. */
+  readonly stored: number | null;
+  /** The version the page showed the player, as they report it. */
+  readonly shown: number;
+  /** The repertoire's current version. */
+  readonly current: number;
+}
+
+/**
+ * The version to store once the player has seen the page at `shown`
+ * (R-133): never below 0 or above the repertoire's current version, and
+ * never below what was stored, so a later coach save stays "Updated".
+ */
+export const seenVersionAfter = ({
+  stored,
+  shown,
+  current,
+}: SeenUpdate): number => Math.max(stored ?? 0, Math.min(shown, current));
+
 /** A paused assignment leaves training (R-46); anything else trains. */
 export const isTrainingActive = (pausedAt: Date | null): boolean =>
   pausedAt === null;

@@ -21,6 +21,17 @@ export interface TrackedReview {
 }
 
 /**
+ * Whether a stored Review entered training by "I know this" (R-58, R-151):
+ * it has a skip time. The choice is gone (R-274), so only moves skipped
+ * before then have one; they keep it.
+ */
+export const knownWithoutLearning = ({
+  skippedAt,
+}: {
+  readonly skippedAt: Date | null;
+}): boolean => skippedAt !== null;
+
+/**
  * R-151: due once the Review is due (a skipped move's first Review
  * included); skipped while a move skipped by "I know this" (before
  * R-274) was never graded since; else learned.

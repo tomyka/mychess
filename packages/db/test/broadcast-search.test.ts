@@ -1,7 +1,10 @@
-import { type BroadcastGameInput, type BroadcastWindow } from '@mychess/domain';
-import { describe, expect, it } from 'vitest';
 import {
   FOUND_GAMES_LIMIT,
+  type BroadcastGameInput,
+  type BroadcastWindow,
+} from '@mychess/domain';
+import { describe, expect, it } from 'vitest';
+import {
   claimBroadcastMonth,
   claimBroadcastTour,
   gamesForFideId,

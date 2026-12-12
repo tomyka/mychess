@@ -21,6 +21,7 @@ import {
   type TrackedReview,
 } from '@mychess/chess';
 import {
+  columnTally,
   isCoachLinked,
   ownScope,
   progressRepertoire,
@@ -314,23 +315,6 @@ async function groupRepertoireDeadlines(
   return new Map(rows.map((row) => [row.id, row.deadline]));
 }
 
-/** How many of a column's cells hold it live, and how many of those are done. */
-function doneOf(
-  rows: readonly GroupProgressRow[],
-  index: number,
-): Pick<GroupColumn, 'done' | 'count'> {
-  const live = rows.flatMap(({ cells }) => {
-    const cell = cells[index];
-    return cell === undefined || cell === null || cell.view.kind === 'forked'
-      ? []
-      : [cell];
-  });
-  return {
-    done: live.filter(({ status }) => status.done).length,
-    count: live.length,
-  };
-}
-
 /**
  * The member's cell of `column`: null unless progressRepertoire shows this
  * coach's assignment of it, live or forked; its status, and its
@@ -436,7 +420,7 @@ export async function groupGrid(
     columns: columns.map(({ repertoire }, index) => ({
       ...repertoire,
       deadline: deadlines.get(repertoire.id) ?? null,
-      ...doneOf(rows, index),
+      ...columnTally(rows.map(({ cells }) => cells[index])),
     })),
     rows,
   };

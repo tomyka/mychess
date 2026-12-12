@@ -152,6 +152,27 @@ export function preferOfficialCopies<G extends OfficialCopyGame>(
   });
 }
 
+/** The most games one FIDE ID search gives (#316, security L1). */
+export const FOUND_GAMES_LIMIT = 1000;
+
+/** A search's games, and whether more were left out past the limit. */
+interface CappedGames<G> {
+  readonly games: G[];
+  readonly truncated: boolean;
+}
+
+/**
+ * One search's games, in the order given, cut to FOUND_GAMES_LIMIT, and
+ * `truncated` when there were more. The database search asks for one game
+ * past the limit, so it can tell.
+ */
+export function capFoundGames<G>(found: readonly G[]): CappedGames<G> {
+  return {
+    games: found.slice(0, FOUND_GAMES_LIMIT),
+    truncated: found.length > FOUND_GAMES_LIMIT,
+  };
+}
+
 /** What two copies of one game share; null when it cannot be told. */
 function copyKey(game: OfficialCopyGame): string | null {
   const { date, colour, opponent, outcome } = game;

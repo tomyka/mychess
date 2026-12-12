@@ -13,7 +13,6 @@ const server = vi.hoisted(() => ({
 vi.mock('../../../server/session', () => ({
   requireOnboarded: server.account,
 }));
-vi.mock('@mychess/db', () => ({ FOUND_GAMES_LIMIT: 1000 }));
 vi.mock('./actions', () => ({
   startFideSearchAction: vi.fn(),
   pollFideSearchAction: vi.fn(),

@@ -14,11 +14,14 @@ import {
   canUseAssignment,
   ok,
   refuse,
+  seenVersionAfter,
+  type AssignmentFacts,
   type AssignmentRefusal,
   type PlayerRepertoire,
   type Result,
 } from '@mychess/domain';
-import { sql, type SQL } from 'drizzle-orm';
+import { eq, sql, type SQL } from 'drizzle-orm';
+import { z } from 'zod';
 import type { Db, Tx } from '../client';
 import { assignmentPlayers } from '../assignment-schema';
 import { isUuid } from '../ids';
@@ -31,7 +34,7 @@ const NOT_FOUND = refuse(ASSIGNMENT_REFUSALS.notFound);
 
 type StateColumns = Partial<{
   pausedAt: Date | null;
-  seenVersion: SQL<number>;
+  seenVersion: number | SQL<number>;
 }>;
 
 /**
@@ -60,13 +63,15 @@ async function writeState(
 function onOwnAssignment(
   db: Db,
   key: PlayerRepertoire,
-  write: (tx: Tx) => Promise<void>,
+  write: (tx: Tx, facts: AssignmentFacts) => Promise<void>,
 ): Promise<AssignmentResult> {
   if (!isUuid(key.repertoireId)) return Promise.resolve(NOT_FOUND);
   return db.transaction(async (tx) => {
-    const allowed = canUseAssignment(await holdAssignment(tx, key));
+    const facts = await holdAssignment(tx, key);
+    if (facts === undefined) return NOT_FOUND;
+    const allowed = canUseAssignment(facts);
     if (!allowed.ok) return allowed;
-    await write(tx);
+    await write(tx, facts);
     return ok();
   });
 }
@@ -96,28 +101,46 @@ export interface SeenRequest extends PlayerRepertoire {
   readonly seenVersion: number;
 }
 
+/** Exactly one row: the held assignment keeps its repertoire (FK). */
+const currentVersionSchema = z.tuple([z.object({ version: z.number().int() })]);
+
+/** The repertoire's current version. */
+async function currentVersion(tx: Tx, repertoireId: string): Promise<number> {
+  const [row] = currentVersionSchema.parse(
+    await tx
+      .select({ version: repertoires.version })
+      .from(repertoires)
+      .where(eq(repertoires.id, repertoireId)),
+  );
+  return row.version;
+}
+
 /**
  * The player has seen the repertoire at `seenVersion`, the version the
  * page showed: "Updated" goes off unless the coach saved a later one
- * meanwhile (R-133). The stored version never goes down, below 0 or above
- * the repertoire's current version.
+ * meanwhile (R-133). The domain decides the version to store
+ * (seenVersionAfter); the update keeps the greater of it and the stored
+ * one, a guard against a concurrent first write that the held state row
+ * could not lock.
  */
 export function markSeen(
   db: Db,
   { playerId, repertoireId, seenVersion }: SeenRequest,
 ): Promise<AssignmentResult> {
   const key = { playerId, repertoireId };
-  const current = sql`(select ${repertoires.version} from ${repertoires} where ${repertoires.id} = ${repertoireId})`;
-  return onOwnAssignment(db, key, (tx) =>
-    writeState(
+  return onOwnAssignment(db, key, async (tx, facts) => {
+    const seen = seenVersionAfter({
+      stored: facts.seenVersion,
+      shown: seenVersion,
+      current: await currentVersion(tx, repertoireId),
+    });
+    await writeState(
       tx,
       key,
-      {
-        seenVersion: sql<number>`greatest(0, least(${seenVersion}::int, ${current}))`,
-      },
+      { seenVersion: seen },
       {
         seenVersion: sql<number>`greatest(${assignmentPlayers.seenVersion}, excluded.seen_version)`,
       },
-    ),
-  );
+    );
+  });
 }

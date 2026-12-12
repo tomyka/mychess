@@ -5,6 +5,7 @@
  * reviewStateSchema.
  */
 import {
+  knownWithoutLearning,
   reviewStateSchema,
   type ReviewState,
   type TrackedReview,
@@ -125,14 +126,6 @@ export interface StoredReview {
   readonly learnedAt: Date | null;
   readonly skippedAt: Date | null;
 }
-
-/**
- * Whether a stored Review entered by "I know this" (R-58, R-151, before
- * R-274).
- */
-export const knownWithoutLearning = ({
-  skippedAt,
-}: Pick<StoredReview, 'skippedAt'>): boolean => skippedAt !== null;
 
 /** Every Review of `playerId`, by move key. */
 export async function reviewsOf(
