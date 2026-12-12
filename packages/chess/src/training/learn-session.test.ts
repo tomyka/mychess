@@ -31,7 +31,7 @@ const [variationOne = '', variationTwo = ''] = italian.variations.map(
   (c) => c.id,
 );
 // Variation one whole, then variation two once variation one is learned: its
-// shared moves known, 4. d3 new.
+// shared moves covered, 4. d3 new.
 const firstVariation = learnPlan(italianRepertoire, new Set(), variationOne);
 const plan = [
   ...firstVariation,
@@ -48,13 +48,13 @@ function lineAt(i: number): LearnLine {
 }
 const first = lineAt(0);
 const second = lineAt(1);
-// The first line with 2. Nf3 known: a known step after a new one, which the
-// player still plays (the lead-in covers only the known steps before the
+// The first line with 2. Nf3 covered: a covered step after a new one, which the
+// player still plays (the lead-in takes only the covered steps before the
 // first new one).
 const mixed: LearnLine = {
   ...first,
   steps: first.steps.map((step) =>
-    step.move.san === 'Nf3' ? { ...step, kind: 'known' as const } : step,
+    step.move.san === 'Nf3' ? { ...step, kind: 'covered' as const } : step,
   ),
 };
 /** `s` advanced through whatever is autoplayed, to the step the player is asked. */
@@ -63,27 +63,27 @@ function leadEnd(s: LearnSessionState): LearnSessionState {
   while (autoplaying(state)) state = advanceLearn(state);
   return state;
 }
-/** `s` played on, through the new step and the replies, to the known step. */
-function atKnown(s: LearnSessionState): LearnSessionState {
+/** `s` played on, through the new step and the replies, to the covered step. */
+function atCovered(s: LearnSessionState): LearnSessionState {
   let state = s;
-  while (currentLearnStep(state)?.kind !== 'known') {
+  while (currentLearnStep(state)?.kind !== 'covered') {
     const step = currentLearnStep(state);
-    if (step === undefined) throw new Error('no known step');
+    if (step === undefined) throw new Error('no covered step');
     state = autoplaying(state)
       ? advanceLearn(state)
       : playLearn(state, step.move.san, now).state;
   }
   return state;
 }
-/** A line of known and opponent steps, then one new step. */
-function knownLine(knownCount: number): LearnLine {
+/** A line of covered and opponent steps, then one new step. */
+function coveredLine(coveredCount: number): LearnLine {
   const template = first.steps[0];
   if (template === undefined) throw new Error('no step');
-  const plies = knownCount * 2;
+  const plies = coveredCount * 2;
   const steps = Array.from({ length: plies }, (_, i) => ({
     ...template,
     key: `k${String(i)}`,
-    kind: i % 2 === 0 ? ('known' as const) : ('opponent' as const),
+    kind: i % 2 === 0 ? ('covered' as const) : ('opponent' as const),
   }));
   return {
     ...first,
@@ -233,15 +233,15 @@ describe('learnSession', () => {
     });
     expect(advanceLearn(state)).toBe(state);
   });
-  it('a known step goes on in the arrows round without a learn state', () => {
-    const s = atKnown(startLearnSession(mixed));
+  it('a covered step goes on in the arrows round without a learn state', () => {
+    const s = atCovered(startLearnSession(mixed));
     const t = playLearn(s, 'Nf3', now);
     expect(t.correct).toBe(true);
     expect(t.state.index).toBe(s.index + 1);
     expect(t.state.states).toEqual(s.states);
   });
-  it('a known step emits nothing blind; a wrong move shows its arrow only', () => {
-    const blind = atKnown(blindStart(mixed));
+  it('a covered step emits nothing blind; a wrong move shows its arrow only', () => {
+    const blind = atCovered(blindStart(mixed));
     const wrong = playLearn(blind, 'd4', now);
     expect(wrong).toMatchObject({ emit: null, correct: false });
     expect(wrong.state.arrow).toBe(true);
@@ -272,15 +272,15 @@ describe('learnSession', () => {
     expect(arrows).toEqual([
       ['new:e4', true],
       ['opponent:e5', false],
-      ['known:Nf3', false],
+      ['covered:Nf3', false],
       ['opponent:Nc6', false],
       ['new:Bc4', true],
       ['opponent:Bc5', false],
       ['new:c3', true],
     ]);
   });
-  it('a wrong move on a known step in the arrows round shows its arrow, the right one goes on', () => {
-    const s = atKnown(startLearnSession(mixed));
+  it('a wrong move on a covered step in the arrows round shows its arrow, the right one goes on', () => {
+    const s = atCovered(startLearnSession(mixed));
     const wrong = playLearn(s, 'd4', now);
     expect(wrong).toMatchObject({ emit: null, correct: false });
     expect(wrong.state).toMatchObject({
@@ -322,7 +322,7 @@ describe('learnSession', () => {
       correct: false,
     });
   });
-  it('emits only the new move of a line with known steps', () => {
+  it('emits only the new move of a line with covered steps', () => {
     const { emits } = runRound(blindStart(second));
     expect(emits).toEqual([{ kind: 'tracked', key: keyOf(second, 'd3') }]);
   });
@@ -338,30 +338,30 @@ describe('the lead-in and branch points (R-282)', () => {
     })),
   });
 
-  it('stops short of the last branch point among the player’s last 3 known moves', () => {
-    const line = knownLine(5);
+  it('stops short of the last branch point among the player’s last 3 covered moves', () => {
+    const line = coveredLine(5);
     expect(leadOf(line)).toEqual({ to: 4 });
     expect(leadOf(branchingAt(line, 7))).toEqual({ to: 7 });
     expect(leadOf(branchingAt(line, 6, 8))).toEqual({ to: 8 });
   });
   it('ignores a branch point before them or at their first move', () => {
-    const line = knownLine(5);
+    const line = coveredLine(5);
     expect(leadOf(branchingAt(line, 2))).toEqual({ to: 4 });
     expect(leadOf(branchingAt(line, 4))).toEqual({ to: 4 });
   });
   it('autoplays right up to the branch point, then asks the player', () => {
-    let s = startLearnSession(branchingAt(knownLine(5), 6));
+    let s = startLearnSession(branchingAt(coveredLine(5), 6));
     let steps = 0;
     while (autoplaying(s)) {
       steps += 1;
       s = advanceLearn(s);
     }
     expect(steps).toBe(6);
-    expect(currentLearnStep(s)?.kind).toBe('known');
+    expect(currentLearnStep(s)?.kind).toBe('covered');
     expect(s.index).toBe(6);
   });
-  it('has no lead-in for 3 or fewer known moves, branch point or not', () => {
-    expect(leadOf(branchingAt(knownLine(3), 2))).toBeNull();
+  it('has no lead-in for 3 or fewer covered moves, branch point or not', () => {
+    expect(leadOf(branchingAt(coveredLine(3), 2))).toBeNull();
   });
 });
 
@@ -370,35 +370,35 @@ describe('the lead-in (R-282)', () => {
     expect(leadOf(first)).toBeNull();
     expect(startLearnSession(first)).toMatchObject({ lead: null, index: 0 });
   });
-  it('has none up to 3 known own moves before the new one: the player plays them', () => {
+  it('has none up to 3 covered own moves before the new one: the player plays them', () => {
     expect(leadOf(second)).toBeNull();
-    expect(leadOf(knownLine(3))).toBeNull();
+    expect(leadOf(coveredLine(3))).toBeNull();
     const s = startLearnSession(second);
     expect(s).toMatchObject({ index: 0, arrow: false });
     expect(autoplaying(s)).toBe(false);
-    expect(currentLearnStep(s)?.kind).toBe('known');
+    expect(currentLearnStep(s)?.kind).toBe('covered');
   });
-  it('autoplays all but the last 3 known own moves, with the replies', () => {
-    expect(leadOf(knownLine(4))).toEqual({ to: 2 });
-    const line = knownLine(5);
+  it('autoplays all but the last 3 covered own moves, with the replies', () => {
+    expect(leadOf(coveredLine(4))).toEqual({ to: 2 });
+    const line = coveredLine(5);
     expect(leadOf(line)).toEqual({ to: 4 });
     const s = startLearnSession(line);
     expect(s).toMatchObject({ index: 0, lead: { to: 4 } });
     expect(autoplaying(s)).toBe(true);
   });
-  it('autoplays step by step, then asks the 3rd last known move as a known one', () => {
-    let s = startLearnSession(knownLine(5));
+  it('autoplays step by step, then asks the 3rd last covered move as a covered one', () => {
+    let s = startLearnSession(coveredLine(5));
     let steps = 0;
     while (autoplaying(s)) {
       steps += 1;
       s = advanceLearn(s);
     }
     expect(steps).toBe(4);
-    expect(currentLearnStep(s)?.kind).toBe('known');
+    expect(currentLearnStep(s)?.kind).toBe('covered');
     expect(s).toMatchObject({ index: 4, arrow: false });
   });
   it('is never asked of the player: a move at an autoplayed step changes nothing', () => {
-    const s = startLearnSession(knownLine(5));
+    const s = startLearnSession(coveredLine(5));
     expect(playLearn(s, 'e4', now)).toEqual({
       state: s,
       emit: null,
@@ -406,28 +406,28 @@ describe('the lead-in (R-282)', () => {
     });
   });
   it('begins the blind round with the lead-in again', () => {
-    const { state } = runRound(startLearnSession(knownLine(5)));
+    const { state } = runRound(startLearnSession(coveredLine(5)));
     expect(state.round).toBe('blind');
     expect(state.index).toBe(0);
     expect(autoplaying(state)).toBe(true);
   });
   it('is no answer: the lead-in follows none, the reply after the first played move does', () => {
-    const s = startLearnSession(knownLine(5));
+    const s = startLearnSession(coveredLine(5));
     expect(followsAnswer(s)).toBe(false);
     expect(followsAnswer(leadEnd(s))).toBe(false);
     const answered = playLearn(leadEnd(s), 'e4', now).state;
     expect(followsAnswer(answered)).toBe(true);
   });
   it('is in the lead-in only through its steps, not at an opponent reply or after it', () => {
-    const lead = startLearnSession(knownLine(5));
+    const lead = startLearnSession(coveredLine(5));
     expect(inLeadIn(lead)).toBe(true);
     expect(inLeadIn(leadEnd(lead))).toBe(false);
     // A first line's opening reply is the opponent's, not a lead-in.
     expect(inLeadIn(startLearnSession(first))).toBe(false);
     expect(inLeadIn(startLearnSession({ ...first, steps: [] }))).toBe(false);
   });
-  it('learns only the new move, the known ones played by the player after the lead-in', () => {
-    const arrows = runRound(startLearnSession(knownLine(5)));
+  it('learns only the new move, the covered ones played by the player after the lead-in', () => {
+    const arrows = runRound(startLearnSession(coveredLine(5)));
     const blind = runRound(arrows.state);
     expect(blind.state.done).toBe(true);
     expect(blind.emits).toEqual([{ kind: 'tracked', key: 'new' }]);
@@ -474,7 +474,7 @@ describe('learnSession without arrows (R-205)', () => {
     expect(state.done).toBe(true);
     expect(emits.map((e) => e.key)).toEqual(newKeys);
   });
-  it('plays known moves for context and learns only the new one', () => {
+  it('plays covered moves for context and learns only the new one', () => {
     const { state, emits } = runRound(startLearnSession(second, noArrows));
     expect(state.done).toBe(true);
     expect(emits).toEqual([{ kind: 'tracked', key: keyOf(second, 'd3') }]);

@@ -172,15 +172,15 @@ test('U1-M1-4: the Two Knights after the Pianissimo teaches only its own new mov
     description: asked.map((a) => `${a.move.san} (${a.prompt})`).join(', '),
   });
   const taught = asked
-    .filter((a) => a.prompt !== en.training.learn.known)
+    .filter((a) => a.prompt !== en.training.learn.covered)
     .map((a) => a.move.san);
   expect(new Set(taught)).toEqual(new Set(['d3', 'c3']));
   const pianissimo = new Set(ownKeys(italian).slice(0, 8));
-  // Only 3 own moves are known before 4.d3: no lead-in (R-282), so the
-  // player plays them, asked as known.
+  // Only 3 own moves are covered before 4.d3: no lead-in (R-282), so the
+  // player plays them, asked as covered.
   const shared = asked.filter((a) => pianissimo.has(`${a.key}|${a.move.san}`));
   expect(shared.length).toBeGreaterThan(0);
-  for (const a of shared) expect(a.prompt).toBe(en.training.learn.known);
+  for (const a of shared) expect(a.prompt).toBe(en.training.learn.covered);
   await expect(stat(page, en.training.done.learned)).toHaveText('2');
   await expect(async () => {
     expect(await storedReviews(email)).toHaveLength(10);
@@ -204,7 +204,7 @@ const keyOf = (a: Asked): string => `${a.key}|${a.move.san}`;
 const taughtSans = (asked: readonly Asked[]): Set<string> =>
   new Set(
     asked
-      .filter((a) => a.prompt !== en.training.learn.known)
+      .filter((a) => a.prompt !== en.training.learn.covered)
       .map((a) => a.move.san),
   );
 
@@ -270,7 +270,7 @@ test('decision 2: moves learned but not yet sent are not taught again on a fresh
   await page.route(`**${RESULTS}`, (route) => route.abort());
   const justLearned = new Set(
     (await learnTwoKnights(drill))
-      .filter((a) => a.prompt !== en.training.learn.known)
+      .filter((a) => a.prompt !== en.training.learn.covered)
       .map(keyOf),
   );
   expect(await storedReviews(email)).toHaveLength(8);
@@ -280,8 +280,8 @@ test('decision 2: moves learned but not yet sent are not taught again on a fresh
     type: 'decision 2',
     description: asked.map((a) => `${a.move.san} (${a.prompt})`).join(', '),
   });
-  // Not taught again: first asked as known, never shown with its arrow.
-  // (The blind round replays the whole line, known moves too.)
+  // Not taught again: first asked as covered, never shown with its arrow.
+  // (The blind round replays the whole line, covered moves too.)
   // 4.d3 is on the 4...Be7 variation's way, so it comes up at least once.
   const again = [...justLearned].filter((k) =>
     asked.some((a) => keyOf(a) === k),
@@ -289,7 +289,7 @@ test('decision 2: moves learned but not yet sent are not taught again on a fresh
   expect(again.length).toBeGreaterThan(0);
   for (const key of again) {
     const asks = asked.filter((a) => keyOf(a) === key);
-    expect([key, asks[0]?.prompt]).toEqual([key, en.training.learn.known]);
+    expect([key, asks[0]?.prompt]).toEqual([key, en.training.learn.covered]);
     expect(asks.map((a) => a.prompt)).not.toContain(en.training.learn.arrows);
   }
   const learnedNow = Number(

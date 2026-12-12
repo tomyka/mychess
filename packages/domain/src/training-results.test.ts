@@ -84,7 +84,7 @@ describe('resultBatchSchema', () => {
   });
 
   it('refuses a kind that never existed with the badBatch key', () => {
-    expect(issuesOf([{ ...RESULT, kind: 'known' }])).toEqual([BAD_BATCH]);
+    expect(issuesOf([{ ...RESULT, kind: 'guess' }])).toEqual([BAD_BATCH]);
   });
 
   it.each([

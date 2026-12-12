@@ -37,7 +37,7 @@ type StatusKey =
   | 'hinted'
   | 'again'
   | 'prompt'
-  | 'known'
+  | 'covered'
   | 'arrows'
   | 'blind'
   | 'recall'
@@ -51,7 +51,7 @@ const TONES: Record<StatusKey, StatusTone> = {
   hinted: 'due',
   again: 'due',
   prompt: 'prompt',
-  known: 'prompt',
+  covered: 'prompt',
   leadIn: 'prompt',
   arrows: 'prompt',
   blind: 'prompt',

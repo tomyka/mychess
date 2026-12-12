@@ -81,14 +81,14 @@ describe('the learn drill state', () => {
   });
 });
 
-/** The drill over `graph` with its own moves `known` already tracked. */
+/** The drill over `graph` with its own moves `covered` already tracked. */
 function drillOver(
   graph: RepertoireGraph,
-  known: readonly string[],
+  covered: readonly string[],
   arrows = true,
 ): LearnDrillState {
   const tracked = new Set(
-    known.map((san) => {
+    covered.map((san) => {
       const move = graph.moves.find((m) => m.san === san);
       if (move === undefined) throw new Error(`the line has ${san}`);
       return moveKey(move.from, san);
@@ -128,7 +128,7 @@ function until(
 }
 
 describe('the lead-in in the learn drill state (R-282)', () => {
-  it('slides the known start in by itself, then asks the 3rd last known move as known', () => {
+  it('slides the covered start in by itself, then asks the 3rd last covered move as covered', () => {
     let s = drillOver(graphOf(PLAIN), OWN);
     // 1. d4 d5 2. c4 e6 slide in: nothing asked, no answer to wait on.
     for (let i = 0; i < 4; i += 1) {
@@ -138,7 +138,7 @@ describe('the lead-in in the learn drill state (R-282)', () => {
       s = step(s);
     }
     expect(leadingIn(s)).toBe(false);
-    expect(askedStep(s)?.kind).toBe('known');
+    expect(askedStep(s)?.kind).toBe('covered');
     expect(frameOf(s).playable).toBe(true);
     expect(frameOf(s).arrow).toBeUndefined();
   });
@@ -188,20 +188,20 @@ describe('the lead-in in the learn drill state (R-282)', () => {
     );
     let s = drillOver(black, ['c5', 'd6', 'cxd4', 'Nf6']);
     expect(s.session?.lead).toEqual({ to: 3 });
-    // 1. e4 c5 2. Nf3 slide in; the player then plays 2...d6 as a known move.
+    // 1. e4 c5 2. Nf3 slide in; the player then plays 2...d6 as a covered move.
     for (let i = 0; i < 3; i += 1) {
       expect(leadingIn(s)).toBe(true);
       s = step(s);
     }
     expect(leadingIn(s)).toBe(false);
     expect(askedStep(s)?.move.san).toBe('d6');
-    expect(askedStep(s)?.kind).toBe('known');
+    expect(askedStep(s)?.kind).toBe('covered');
   });
 
-  it('has none when 3 or fewer own moves are known, as in a first line', () => {
+  it('has none when 3 or fewer own moves are covered, as in a first line', () => {
     const s = drillOver(graphOf(PLAIN), ['d4', 'c4', 'Nc3']);
     expect(s.session?.lead).toBeNull();
     expect(leadingIn(s)).toBe(false);
-    expect(askedStep(s)?.kind).toBe('known');
+    expect(askedStep(s)?.kind).toBe('covered');
   });
 });

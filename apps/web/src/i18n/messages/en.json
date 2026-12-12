@@ -892,7 +892,7 @@
       "recall": "Play the new move",
       "wrong": "Not that move. Play the move the arrow shows.",
       "correct": "Correct",
-      "known": "You know this move: play it.",
+      "covered": "You know this move: play it.",
       "leadIn": "Here is the line so far"
     },
     "today": {

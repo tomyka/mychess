@@ -97,16 +97,16 @@ describe('learnPlan: one variation, whole (R-269)', () => {
     expect(newKeys(learnPlan(rep('r', long), none, id))).toHaveLength(12);
   });
 
-  it('treats a tracked key as known, and plans a key on two paths once', () => {
+  it('treats a tracked key as covered, and plans a key on two paths once', () => {
     const g = graph('1. e4 e5 (1... c5 2. Nf3) 2. Nc3 *');
     const id = g.variations[0]?.id ?? '';
     expect(learnPlan(rep('r', g), none, id).map(steps)).toEqual([
       ['new:e4', 'opponent:e5', 'new:Nc3'],
-      ['known:e4', 'opponent:c5', 'new:Nf3'],
+      ['covered:e4', 'opponent:c5', 'new:Nf3'],
     ]);
     const tracked = new Set([keyOf(g, 'e4'), keyOf(g, 'Nc3')]);
     expect(learnPlan(rep('r', g), tracked, id).map(steps)).toEqual([
-      ['known:e4', 'opponent:c5', 'new:Nf3'],
+      ['covered:e4', 'opponent:c5', 'new:Nf3'],
     ]);
   });
 

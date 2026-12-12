@@ -33,11 +33,11 @@ const REP_ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
 /** A short White line: two own moves around one reply. */
 const SHORT = graphOf('1. d4 d5 2. Bf4 *');
 const D4 = moveKey(START_KEY, 'd4');
-/** A long White line whose first five own moves are known, 6. Nf3 new. */
+/** A long White line whose first five own moves are covered, 6. Nf3 new. */
 const LONG = graphOf(
   '1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 *',
 );
-const LONG_KNOWN = ['d4', 'c4', 'Nc3', 'Bg5', 'e3'].map((san) => {
+const LONG_COVERED = ['d4', 'c4', 'Nc3', 'Bg5', 'e3'].map((san) => {
   const move = LONG.moves.find((m) => m.san === san);
   if (move === undefined) throw new Error(`the line has ${san}`);
   return moveKey(move.from, san);
@@ -344,11 +344,11 @@ describe('the learn drill, arrows round', () => {
     expect(recorded).toEqual([]);
   });
 
-  it('plays a known move without an arrow and records nothing for it', () => {
+  it('plays a covered move without an arrow and records nothing for it', () => {
     renderDrill(data({ tracked: [D4] }));
     expect(counter()).toBe('0 / 1');
     expect(arrows()).toEqual([]);
-    expect(panel()).toContain(T.learn.known);
+    expect(panel()).toContain(T.learn.covered);
     miss('e4');
     expect(arrows()).toEqual(['d2d4']);
     play('d4');
@@ -361,7 +361,7 @@ describe('the learn drill, arrows round', () => {
     expect(learnedKeys()).toEqual([BF4]);
   });
 
-  it('autoplays a long known part up to 3 own moves before the new one, which the player plays (R-282)', () => {
+  it('autoplays a long covered part up to 3 own moves before the new one, which the player plays (R-282)', () => {
     renderDrill(
       data({
         entries: [
@@ -375,7 +375,7 @@ describe('the learn drill, arrows round', () => {
             graph: LONG,
           },
         ],
-        tracked: LONG_KNOWN,
+        tracked: LONG_COVERED,
       }),
     );
     expect(counter()).toBe('0 / 1');
@@ -392,8 +392,8 @@ describe('the learn drill, arrows round', () => {
       expect(panel()).toContain(T.learn.leadIn);
     }
     wait(200);
-    // Then the last 3 own moves are the player's, as known moves.
-    expect(panel()).toContain(T.learn.known);
+    // Then the last 3 own moves are the player's, as covered moves.
+    expect(panel()).toContain(T.learn.covered);
     expect(arrows()).toEqual([]);
     for (const move of ['Nc3', 'Bg5', 'e3']) play(move);
     expect(arrows()).toEqual(['g1f3']);
@@ -559,7 +559,7 @@ describe('the learn drill over a whole plan', () => {
         else play(step.move.san);
     };
     for (const [at, line] of lines.entries()) {
-      // Neither line has more than 3 known own moves: no lead-in (R-282).
+      // Neither line has more than 3 covered own moves: no lead-in (R-282).
       expect(leadOf(line)).toBeNull();
       expect(lastWith('fen')).toBe(fenOf(line.rootKey));
       round(line.steps);

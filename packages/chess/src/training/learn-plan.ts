@@ -17,8 +17,8 @@ import {
 import { variationWalks } from '../repertoire/walk';
 import type { TrainingRepertoire } from './scope';
 
-/** `known`: a player move tracked before, or planned earlier in this plan. */
-type LearnStepKind = 'opponent' | 'known' | 'new';
+/** `covered`: a player move tracked before, or planned earlier in this plan. */
+type LearnStepKind = 'opponent' | 'covered' | 'new';
 
 export interface LearnPlanStep {
   readonly kind: LearnStepKind;
@@ -56,7 +56,7 @@ function stepOf(
   const branches = branchPoints.has(move.from);
   if (!isPlayerMove(repertoire.graph, move))
     return { kind: 'opponent', move, key, branches };
-  if (planned.has(key)) return { kind: 'known', move, key, branches };
+  if (planned.has(key)) return { kind: 'covered', move, key, branches };
   planned.add(key);
   return { kind: 'new', move, key, branches };
 }

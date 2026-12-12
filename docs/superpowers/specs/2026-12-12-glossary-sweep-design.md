@@ -137,7 +137,10 @@ Answered by the owner on 2026-12-12; each item says what was done.
 - **Learn step kind `'known'`** (`LearnPlanStep.kind`, in memory only): a
   Move tracked before or planned earlier in the same plan. "known" is on
   Tracked's avoid list, but "tracked" would be wrong for a planned Move;
-  CONTEXT has no term. Needs a name from the owner.
+  CONTEXT has no term. Needs a name from the owner. **Done:** the owner
+  named it `'covered'`: `LearnStepKind`, `playCovered`, the web drill's
+  status and prompt key and the message key `training.learn.covered` (its
+  text unchanged).
 - **Visible text that says "due" for a Deadline** (values unchanged):
   `coach.status.deadlineIn` "Due {date} · in N days", `deadlineToday` "Due
   today", `deadlineOn` "Due {date}", `deadlineShort` "due {date}";

@@ -108,7 +108,7 @@ function askingTexts(messages: Messages): string[] {
     learn.arrows,
     learn.blind,
     learn.recall,
-    learn.known,
+    learn.covered,
     learn.wrong,
   ];
 }
@@ -199,7 +199,7 @@ export async function itemRepertoire(
  * The panel's prompt once it holds still: while the opponent's reply is
  * still sliding in, the line so far already shows it but the panel may
  * still say what the round asks of a new move, not the move about to be
- * asked (a known one says so only once its turn comes).
+ * asked (a covered one says so only once its turn comes).
  */
 async function settledPrompt(d: Drill): Promise<string> {
   const seen: { last: string | null } = { last: null };

@@ -15,11 +15,12 @@ import {
 import { useLearnDrill } from './use-learn-drill';
 
 /**
- * What the panel says. 'known' mirrors chess's `kind: 'known'` learn step:
- * a Tracked move, played for its line.
+ * What the panel says. 'covered' mirrors chess's `kind: 'covered'` learn
+ * step: a move tracked before or planned earlier in the plan, played for
+ * its line.
  */
 type PromptKey =
-  'correct' | 'wrong' | 'known' | 'arrows' | 'blind' | 'recall' | 'leadIn';
+  'correct' | 'wrong' | 'covered' | 'arrows' | 'blind' | 'recall' | 'leadIn';
 
 /**
  * What the panel asks (docs/design/training-screen.md, Learn pass): with
@@ -30,7 +31,7 @@ function promptOf(state: LearnDrillState): PromptKey {
   if (leadingIn(state)) return 'leadIn';
   if (state.hold !== null || answeredAwaitingReply(state)) return 'correct';
   if (state.wrong && state.session?.arrow === true) return 'wrong';
-  if (askedStep(state)?.kind === 'known') return 'known';
+  if (askedStep(state)?.kind === 'covered') return 'covered';
   return newMovePrompt(state);
 }
 

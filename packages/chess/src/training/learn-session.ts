@@ -4,11 +4,11 @@
  * blind. In the `arrows` round each new move shows its arrow;
  * in the `blind` round it is asked without one. A new move runs its learn
  * pass (`learnStep`) and is emitted once learned, so the caller records it. A
- * known move is played for context, never graded and shown without an arrow;
+ * covered move is played for context, never graded and shown without an arrow;
  * a wrong move on it shows its arrow until the right one is played. When a
- * line has more than `LEAD_OWN_MOVES` known moves before its first new move,
+ * line has more than `LEAD_OWN_MOVES` covered moves before its first new move,
  * though, all but the last of them are autoplayed, with the opponent's
- * replies, as the lead-in (R-282): the player plays the last known moves and
+ * replies, as the lead-in (R-282): the player plays the last covered moves and
  * then learns the new one. The browser drives it; it holds no clock of its own.
  */
 import type { LearnLine, LearnPlanStep } from './learn-plan';
@@ -17,7 +17,7 @@ import { askLearn, learnStep, startLearn, type LearnState } from './learn';
 /** The two rounds of a line's learn pass: with arrows, then blind. */
 type LearnRound = 'arrows' | 'blind';
 
-/** How many of the player's last known moves before a new one they play themselves (R-282). */
+/** How many of the player's last covered moves before a new one they play themselves (R-282). */
 const LEAD_OWN_MOVES = 3;
 
 /**
@@ -29,21 +29,21 @@ export interface LearnLead {
 }
 
 /**
- * The lead-in of `line`: its steps up to its last `LEAD_OWN_MOVES` known
+ * The lead-in of `line`: its steps up to its last `LEAD_OWN_MOVES` covered
  * moves before the first new one (the opponent's replies included), or up
  * to the last branch point among those moves, whichever comes later, so
  * the player plays from the branch the new move hangs on; null when no
- * more than that many known moves come before the first new one, as in a
+ * more than that many covered moves come before the first new one, as in a
  * variation's first line.
  */
 export function leadOf(line: LearnLine): LearnLead | null {
   const firstNew = line.steps.findIndex((step) => step.kind === 'new');
   const end = firstNew === -1 ? line.steps.length : firstNew;
-  const known = line.steps
+  const covered = line.steps
     .slice(0, end)
-    .flatMap((step, i) => (step.kind === 'known' ? [i] : []));
-  const from = known[known.length - LEAD_OWN_MOVES];
-  if (known.length <= LEAD_OWN_MOVES || from === undefined) return null;
+    .flatMap((step, i) => (step.kind === 'covered' ? [i] : []));
+  const from = covered[covered.length - LEAD_OWN_MOVES];
+  if (covered.length <= LEAD_OWN_MOVES || from === undefined) return null;
   const branch = line.steps.findLastIndex(
     (s, i) => s.branches && i > from && i < end,
   );
@@ -176,8 +176,8 @@ export function advanceLearn(s: LearnSessionState): LearnSessionState {
 const learnStateOf = (s: LearnSessionState, key: string): LearnState =>
   s.states.get(key) ?? startLearn(key);
 
-/** A known move, in either round: no grade; a wrong move shows its arrow. */
-const playKnown = (s: LearnSessionState, right: boolean): LearnTransition =>
+/** A covered move, in either round: no grade; a wrong move shows its arrow. */
+const playCovered = (s: LearnSessionState, right: boolean): LearnTransition =>
   right ? goOn(s) : wrong(showArrow(s));
 
 /** Arrows round, new move: wrong changes nothing; right marks it seen. */
@@ -225,7 +225,7 @@ export function playLearn(
   const step = currentLearnStep(s);
   if (s.done || step === undefined || autoplaying(s)) return wrong(s);
   const right = san === step.move.san;
-  if (step.kind === 'known') return playKnown(s, right);
+  if (step.kind === 'covered') return playCovered(s, right);
   return s.round === 'arrows'
     ? arrowsNew(s, step, right, now)
     : blindNew(s, step, right, now);
