@@ -198,7 +198,7 @@ describe('TRAINING_REFUSALS', () => {
     expect(TRAINING_REFUSALS).toStrictEqual({
       notHeld: 'training.notHeld',
       paused: 'training.paused',
-      notLearned: 'training.notLearned',
+      notTracked: 'training.notTracked',
       badBatch: 'training.badBatch',
     });
   });
@@ -273,7 +273,7 @@ describe('acceptResult', () => {
     (kind) => {
       expect(acceptResult(kind, at, { exists: false }, now)).toEqual({
         ok: false,
-        refusal: { reason: 'training.notLearned' },
+        refusal: { reason: 'training.notTracked' },
       });
     },
   );

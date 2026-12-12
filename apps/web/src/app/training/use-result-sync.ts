@@ -1,6 +1,6 @@
 'use client';
 
-import type { LearnedMove } from '@mychess/chess';
+import type { TrackedMove } from '@mychess/chess';
 import type { TrainingResult } from '@mychess/domain';
 import {
   useCallback,
@@ -15,7 +15,7 @@ import { trainingResultsRoute } from '../../lib/routes';
 import {
   enqueue,
   flush,
-  learnedIn,
+  trackedIn,
   pending,
   queueKey,
   type QueueStore,
@@ -169,13 +169,13 @@ export function useResultSync(accountId: string): ResultSync {
  * while the page hydrates, so the first render matches the server's; read
  * once, as moves learned on this page are the drill's own.
  */
-export function useQueuedLearned(
+export function useQueuedTracked(
   accountId: string,
-): readonly LearnedMove[] | null {
+): readonly TrackedMove[] | null {
   const read = useMemo(() => {
     const store = browserStore(queueKey(accountId), () => window.localStorage);
-    let once: readonly LearnedMove[] | undefined;
-    return () => (once ??= learnedIn(pending(store)));
+    let once: readonly TrackedMove[] | undefined;
+    return () => (once ??= trackedIn(pending(store)));
   }, [accountId]);
   return useSyncExternalStore(neverChanges, read, noSnapshot);
 }

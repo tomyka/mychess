@@ -26,7 +26,7 @@ import {
 } from './learn-outlook';
 import type { TrainingRepertoire } from './scope';
 import { todayRows } from './today-rows';
-import { withLearned, type TrainingDay } from './training-day';
+import { withTracked, type TrainingDay } from './training-day';
 
 const NOW = new Date('2026-11-29T08:00:00Z');
 
@@ -566,7 +566,7 @@ describe('learnOutlook: once per day', () => {
 
   it('is a new outlook for a day caught up with a learned move', () => {
     const [first = ''] = newKeys(learnLines(BASE));
-    const caught = withLearned(
+    const caught = withTracked(
       BASE,
       [{ key: first, repertoireId: 'a', variationId: ONE, at: NOW }],
       new Date('2026-11-28T22:00:00Z'),

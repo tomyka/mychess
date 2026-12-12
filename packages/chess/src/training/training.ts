@@ -43,7 +43,7 @@
  * (`training-day.ts`) reads a player's snapshot: the allowance and open
  * variations, what is due, when the next Review is, the progress and the
  * screen training starts on, and catches a day up with moves learned in
- * the browser (`withLearned`), opening their variations. `twoAnswers` names the
+ * the browser (`withTracked`), opening their variations. `twoAnswers` names the
  * other answers the player's repertoires give (R-54).
  *
  * The ts-fsrs scheduler stays behind this interface (`schedule.ts`).
@@ -154,10 +154,10 @@ export {
   trainingCounts,
   trainingProgress,
   dayStanding,
-  withLearned,
+  withTracked,
 } from './training-day';
 export type {
-  LearnedMove,
+  TrackedMove,
   StartState,
   TrainingCounts,
   TrainingDay,

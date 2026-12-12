@@ -8,7 +8,7 @@ import { enqueue, pending, queueKey } from './result-queue';
 import {
   browserStore,
   SYNC_INTERVAL_MS,
-  useQueuedLearned,
+  useQueuedTracked,
   useResultSync,
 } from './use-result-sync';
 
@@ -328,7 +328,7 @@ describe('browserStore', () => {
   });
 });
 
-describe('useQueuedLearned (#330 decision 2)', () => {
+describe('useQueuedTracked (#330 decision 2)', () => {
   const learned = (n: number): TrainingResult => ({
     ...result(n),
     kind: 'learned',
@@ -337,7 +337,7 @@ describe('useQueuedLearned (#330 decision 2)', () => {
   it('reads the account’s queued learned moves', () => {
     enqueue(storage, learned(1));
     enqueue(storage, result(2));
-    const { result: hook } = renderHook(() => useQueuedLearned('rokas'));
+    const { result: hook } = renderHook(() => useQueuedTracked('rokas'));
     expect(hook.current).toEqual([
       {
         key: learned(1).moveKey,
@@ -352,13 +352,13 @@ describe('useQueuedLearned (#330 decision 2)', () => {
       browserStore(queueKey('ona'), () => window.localStorage),
       learned(1),
     );
-    const { result: hook } = renderHook(() => useQueuedLearned('rokas'));
+    const { result: hook } = renderHook(() => useQueuedTracked('rokas'));
     expect(hook.current).toEqual([]);
   });
 
   it('reads the queue once, as the page opened: later moves are the drill’s own', () => {
     const { result: hook, rerender } = renderHook(() =>
-      useQueuedLearned('rokas'),
+      useQueuedTracked('rokas'),
     );
     enqueue(storage, learned(1));
     rerender();
@@ -369,7 +369,7 @@ describe('useQueuedLearned (#330 decision 2)', () => {
     enqueue(storage, learned(1));
     let seen: unknown = 'unset';
     const Probe = () => {
-      seen = useQueuedLearned('rokas');
+      seen = useQueuedTracked('rokas');
       return null;
     };
     renderToString(createElement(Probe));

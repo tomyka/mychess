@@ -5,7 +5,7 @@
 // chess's plain day (PlainDay); the rest is the page's. Types only, so
 // both sides share them without importing each other.
 import type {
-  LearnedMove,
+  TrackedMove,
   LearnFocus,
   PlainDay,
   RepertoireGraph,
@@ -80,7 +80,7 @@ export interface TrainingData extends PlainDay {
    * 2), set by the training screen once mounted: the snapshot may have been
    * read before they reached the server. Never sent by the server.
    */
-  readonly queued?: readonly LearnedMove[];
+  readonly queued?: readonly TrackedMove[];
   /** The one variation or line a learn session teaches (R-206), when the URL names one. */
   readonly focus?: LearnFocus;
 }

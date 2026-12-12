@@ -39,7 +39,7 @@ import {
   startState,
   trainingCounts,
   trainingProgress,
-  withLearned,
+  withTracked,
   type TrainingDay,
 } from './training-day';
 
@@ -347,7 +347,7 @@ describe('a key two repertoires share (R-53, R-270)', () => {
 
   it('opens and counts against the repertoire that taught it only', () => {
     // Learned in `b`'s learn pass, as when `a` could not start.
-    const next = withLearned(
+    const next = withTracked(
       sharedDay(),
       [
         {
@@ -371,7 +371,7 @@ describe('a key two repertoires share (R-53, R-270)', () => {
   });
 });
 
-describe('withLearned opens variations (R-269, R-270)', () => {
+describe('withTracked opens variations (R-269, R-270)', () => {
   const START = new Date('2026-10-24T21:00:00Z');
   // Two variations sharing only 1. e4 (a position has one own answer).
   const twoVariations = graph(
@@ -391,7 +391,7 @@ describe('withLearned opens variations (R-269, R-270)', () => {
   });
 
   it('opens a variation on its first learned move and uses one start', () => {
-    const next = withLearned(variationDay(), [move(e4, ONE)], START);
+    const next = withTracked(variationDay(), [move(e4, ONE)], START);
     expect(next.openVariations).toEqual(new Map([['r1', ONE]]));
     expect(startedTodayIn(next.allowance, 'r1')).toBe(1);
     expect(learnStart(next)).toEqual({ kind: 'drill' });
@@ -399,27 +399,27 @@ describe('withLearned opens variations (R-269, R-270)', () => {
   });
 
   it('uses no start for a second move of the open variation', () => {
-    const next = withLearned(
+    const next = withTracked(
       variationDay(),
       [move(e4, ONE), move(nf3, ONE)],
       START,
     );
     expect(startedTodayIn(next.allowance, 'r1')).toBe(1);
-    const later = withLearned(next, [move(bc4, ONE)], START);
+    const later = withTracked(next, [move(bc4, ONE)], START);
     expect(startedTodayIn(later.allowance, 'r1')).toBe(1);
   });
 
   it('opens nothing for a move that names no variation', () => {
-    const next = withLearned(variationDay(), [move(e4, undefined)], START);
+    const next = withTracked(variationDay(), [move(e4, undefined)], START);
     expect(next.openVariations).toEqual(new Map());
     expect(startedTodayIn(next.allowance, 'r1')).toBe(0);
     expect(next.tracked.has(e4)).toBe(true);
   });
 
   it('opens nothing for a variation that does not hold the move, or a repertoire the day does not hold', () => {
-    const wrong = withLearned(variationDay(), [move(bc4, TWO)], START);
+    const wrong = withTracked(variationDay(), [move(bc4, TWO)], START);
     expect(wrong.openVariations).toEqual(new Map());
-    const elsewhere = withLearned(
+    const elsewhere = withTracked(
       variationDay(),
       [{ ...move(e4, ONE), repertoireId: 'gone' }],
       START,
@@ -430,13 +430,13 @@ describe('withLearned opens variations (R-269, R-270)', () => {
 
   it('opens nothing while another variation is in progress', () => {
     const open = variationDay({ openVariations: new Map([['r1', ONE]]) });
-    const next = withLearned(open, [move(d4, TWO)], START);
+    const next = withTracked(open, [move(d4, TWO)], START);
     expect(next.openVariations).toEqual(new Map([['r1', ONE]]));
     expect(startedTodayIn(next.allowance, 'r1')).toBe(0);
   });
 
   it('opens the next variation once the open one is complete, with a start', () => {
-    const next = withLearned(
+    const next = withTracked(
       variationDay({ variationsPerDay: 2 }),
       [move(e4, ONE), move(nf3, ONE), move(bc4, ONE), move(d4, TWO)],
       START,
@@ -446,7 +446,7 @@ describe('withLearned opens variations (R-269, R-270)', () => {
   });
 
   it('closes the open variation once its last move is learned (R-270)', () => {
-    const next = withLearned(
+    const next = withTracked(
       variationDay(),
       [move(e4, ONE), move(nf3, ONE), move(bc4, ONE)],
       START,
@@ -463,7 +463,7 @@ describe('withLearned opens variations (R-269, R-270)', () => {
       tracked: new Set([e4, nf3]),
     });
     const [r2Variation] = italianOnly.variations.map((c) => c.id);
-    const next = withLearned(
+    const next = withTracked(
       both,
       [{ ...move(bc4, r2Variation), repertoireId: 'r2' }],
       START,
@@ -482,8 +482,8 @@ describe('withLearned opens variations (R-269, R-270)', () => {
       fc.property(fc.shuffledSubarray(keys), fc.boolean(), (learned, split) => {
         const moves = learned.map((key) => move(key, variationOfKey(key)));
         const half = split ? Math.floor(moves.length / 2) : moves.length;
-        const next = withLearned(
-          withLearned(variationDay(), moves.slice(0, half), START),
+        const next = withTracked(
+          withTracked(variationDay(), moves.slice(0, half), START),
           moves.slice(half),
           START,
         );
@@ -497,17 +497,17 @@ describe('withLearned opens variations (R-269, R-270)', () => {
 
   it('opens a variation learned before today without using today’s start', () => {
     const yesterday = new Date(START.getTime() - 1);
-    const next = withLearned(variationDay(), [move(e4, ONE, yesterday)], START);
+    const next = withTracked(variationDay(), [move(e4, ONE, yesterday)], START);
     expect(next.openVariations).toEqual(new Map([['r1', ONE]]));
     expect(startedTodayIn(next.allowance, 'r1')).toBe(0);
-    const atStart = withLearned(variationDay(), [move(e4, ONE, START)], START);
+    const atStart = withTracked(variationDay(), [move(e4, ONE, START)], START);
     expect(startedTodayIn(atStart.allowance, 'r1')).toBe(1);
   });
 
   it('counts each repertoire’s starts against it', () => {
     const [a1 = '', a2 = ''] = playerKeys(GRAPH_A);
     const [b1 = ''] = playerKeys(GRAPH_B);
-    const next = withLearned(
+    const next = withTracked(
       twoDay(),
       [
         { key: a1, repertoireId: 'a', variationId: 'c1', at: NOW },
@@ -787,7 +787,7 @@ describe('a focused training day (R-272)', () => {
   });
 });
 
-describe('withLearned (decision 2)', () => {
+describe('withTracked (decision 2)', () => {
   /** Midnight in Vilnius on 25 October 2026 (UTC+3 until 04:00 local). */
   const DAY_START = new Date('2026-10-24T21:00:00Z');
 
@@ -801,7 +801,7 @@ describe('withLearned (decision 2)', () => {
 
   it('a move learned in the browser is tracked, so no learn plan teaches it again', () => {
     expect(newKeys(learnLines(day()))).toContain(E4);
-    const caught = withLearned(day(), [learnedMove(E4)], DAY_START);
+    const caught = withTracked(day(), [learnedMove(E4)], DAY_START);
     expect(caught.tracked.has(E4)).toBe(true);
     expect(caught.reviews.get(E4)).toEqual(startReview(E4, NOW));
     expect(newKeys(learnLines(caught))).not.toContain(E4);
@@ -809,7 +809,7 @@ describe('withLearned (decision 2)', () => {
   });
   it('uses today’s variation only when learned today', () => {
     const startedBy = (at: Date) =>
-      withLearned(
+      withTracked(
         day(),
         [learnedMove(E4, at)],
         DAY_START,
@@ -825,8 +825,8 @@ describe('withLearned (decision 2)', () => {
       tracked: new Set([E4]),
       startedToday: started(1),
     });
-    expect(withLearned(known, [learnedMove(E4)], DAY_START)).toBe(known);
-    const twice = withLearned(
+    expect(withTracked(known, [learnedMove(E4)], DAY_START)).toBe(known);
+    const twice = withTracked(
       day(),
       [learnedMove(NF3), learnedMove(NF3, new Date(NOW.getTime() + 1000))],
       DAY_START,
@@ -836,7 +836,7 @@ describe('withLearned (decision 2)', () => {
   });
   it('keeps the snapshot’s Reviews and tracked keys, and does not change it', () => {
     const base = day(reviewed(reviewIn(E4, DAY_MS)));
-    const caught = withLearned(base, [learnedMove(NF3)], DAY_START);
+    const caught = withTracked(base, [learnedMove(NF3)], DAY_START);
     expect([...caught.tracked]).toEqual([E4, NF3]);
     expect(caught.reviews.get(E4)).toEqual(reviewIn(E4, DAY_MS));
     expect(base.tracked.has(NF3)).toBe(false);
@@ -848,7 +848,7 @@ describe('withLearned (decision 2)', () => {
       ...reviewed(reviewIn(E4, DAY_MS)),
       skippedLearnPass: new Set([E4]),
     });
-    const caught = withLearned(base, [learnedMove(NF3)], DAY_START);
+    const caught = withTracked(base, [learnedMove(NF3)], DAY_START);
     expect(caught).not.toBe(base);
     expect([...caught.skippedLearnPass]).toEqual([E4]);
   });

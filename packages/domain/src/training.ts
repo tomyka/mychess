@@ -265,7 +265,7 @@ export const clampAnsweredAt = (at: Date, now: Date): Date =>
 export const TRAINING_REFUSALS = {
   notHeld: 'training.notHeld',
   paused: 'training.paused',
-  notLearned: 'training.notLearned',
+  notTracked: 'training.notTracked',
   /** A result batch that can never be recorded (training-results.ts). */
   badBatch: 'training.badBatch',
 } as const;
@@ -337,7 +337,7 @@ export function acceptResult(
   if (kind === 'learned') {
     return ok({ verdict: stored.exists ? 'stale' : 'apply', at });
   }
-  if (!stored.exists) return refuse(TRAINING_REFUSALS.notLearned);
+  if (!stored.exists) return refuse(TRAINING_REFUSALS.notTracked);
   return ok({ verdict: gradedVerdict(at, stored.lastReview), at });
 }
 

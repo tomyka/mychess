@@ -13,7 +13,7 @@ import {
   flush,
   FLUSH_BATCH,
   flushThenClear,
-  learnedIn,
+  trackedIn,
   pending,
   queueKey,
   SIGN_OUT_FLUSH_MS,
@@ -359,13 +359,13 @@ describe('flushThenClear', () => {
   });
 });
 
-describe('learnedIn (#330 decision 2)', () => {
+describe('trackedIn (#330 decision 2)', () => {
   it('gives the learned results as moves, in queue order, graded ones left out', () => {
     const learned = (n: number): TrainingResult => ({
       ...result(n),
       kind: 'learned',
     });
-    expect(learnedIn([learned(1), result(2), learned(3)])).toEqual([
+    expect(trackedIn([learned(1), result(2), learned(3)])).toEqual([
       {
         key: result(1).moveKey,
         repertoireId: REPERTOIRE,
@@ -386,7 +386,7 @@ describe('learnedIn (#330 decision 2)', () => {
       kind: 'learned',
       repertoireId: other,
     };
-    expect(learnedIn([elsewhere]).map((m) => m.repertoireId)).toEqual([other]);
+    expect(trackedIn([elsewhere]).map((m) => m.repertoireId)).toEqual([other]);
   });
 
   it('keeps the variation each move was learned in, none when it names none (R-270)', () => {
@@ -396,12 +396,12 @@ describe('learnedIn (#330 decision 2)', () => {
       variationId: 'c2',
     };
     const unnamed: TrainingResult = { ...result(6), kind: 'learned' };
-    expect(learnedIn([inVariation, unnamed]).map((m) => m.variationId)).toEqual(
+    expect(trackedIn([inVariation, unnamed]).map((m) => m.variationId)).toEqual(
       ['c2', undefined],
     );
   });
 
   it('gives none for an empty queue', () => {
-    expect(learnedIn([])).toEqual([]);
+    expect(trackedIn([])).toEqual([]);
   });
 });

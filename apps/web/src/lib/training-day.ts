@@ -5,7 +5,7 @@
 // where the repertoires stand are chess's (training-day).
 import {
   dayFromPlain,
-  withLearned,
+  withTracked,
   type PlainDay,
   type TrainingDay,
 } from '@mychess/chess';
@@ -30,5 +30,5 @@ export function dayOf(
   };
   return data.queued === undefined
     ? day
-    : withLearned(day, data.queued, dayStart(data.now));
+    : withTracked(day, data.queued, dayStart(data.now));
 }

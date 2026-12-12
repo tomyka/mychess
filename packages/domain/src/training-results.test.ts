@@ -105,7 +105,7 @@ describe('isLogged', () => {
 
   it.each([
     TRAINING_REFUSALS.paused,
-    TRAINING_REFUSALS.notLearned,
+    TRAINING_REFUSALS.notTracked,
     TRAINING_REFUSALS.badBatch,
   ])('logs a result refused as %s', (reason) => {
     expect(isLogged({ reason })).toBe(true);

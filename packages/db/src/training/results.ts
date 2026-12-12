@@ -30,8 +30,8 @@ import { z } from 'zod';
 import type { Executor, Tx } from '../client';
 import { reviewResults, reviews } from '../training-schema';
 import {
-  completeLearnedVariations,
-  noteVariationLearned,
+  completeTrackedVariations,
+  noteTrackedMove,
 } from './variation-learning';
 import { trainingEntries } from './entries';
 import { lockReviews, reviewRow } from './reviews';
@@ -122,7 +122,7 @@ async function noteVariation(
 ): Promise<void> {
   const trained = rec.trained.get(repertoireId);
   if (variationId === undefined || trained === undefined) return;
-  await noteVariationLearned(rec.tx, {
+  await noteTrackedMove(rec.tx, {
     playerId: rec.playerId,
     repertoireId,
     graph: trained.graph,
@@ -263,7 +263,7 @@ type LogRow = typeof reviewResults.$inferInsert;
  */
 async function finish(rec: Recording, log: readonly LogRow[]): Promise<void> {
   if (log.some((entry) => entry.kind === 'learned' && entry.applied))
-    await completeLearnedVariations(
+    await completeTrackedVariations(
       rec.tx,
       rec.playerId,
       (id) => rec.trained.get(id)?.graph,

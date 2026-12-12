@@ -34,7 +34,7 @@ vi.mock('./use-result-sync', () => ({
     sync.accounts.push(accountId);
     return { unsynced: sync.unsynced, record: sync.record, retry: sync.retry };
   },
-  useQueuedLearned: () => sync.queued,
+  useQueuedTracked: () => sync.queued,
 }));
 
 vi.mock('@lichess-org/chessground', () => ({

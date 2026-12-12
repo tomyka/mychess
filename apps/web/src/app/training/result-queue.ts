@@ -2,7 +2,7 @@
 // decision 3, plan decision 10): one stored list per account, posted in
 // batches. Pure: the storage and the post are injected, so the hook decides
 // where the list lives and how it is sent.
-import type { LearnedMove } from '@mychess/chess';
+import type { TrackedMove } from '@mychess/chess';
 import {
   settleFlush,
   trainingResultSchema,
@@ -50,7 +50,7 @@ export function pending(store: QueueStore): TrainingResult[] {
  * (#330 decision 2), each with the repertoire and the variation it was
  * learned in (R-270); graded results are left out.
  */
-export const learnedIn = (results: readonly TrainingResult[]): LearnedMove[] =>
+export const trackedIn = (results: readonly TrainingResult[]): TrackedMove[] =>
   results
     .filter((r) => r.kind === 'learned')
     .map((r) => ({

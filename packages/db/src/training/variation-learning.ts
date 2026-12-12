@@ -134,7 +134,7 @@ const closeOpen = (tx: Executor, rows: OpenRows, now: Date) =>
     );
 
 /** What one learned move tells variation learning. */
-export interface VariationLearned {
+export interface TrackedMoveNote {
   readonly playerId: string;
   readonly repertoireId: string;
   readonly graph: RepertoireGraph;
@@ -154,9 +154,9 @@ const NONE: ReadonlySet<string> = new Set();
  * opening the move's variation. Reviews are looked up for exactly the keys
  * `variationOpeningKeys` names. Run inside `recordResults`'s transaction.
  */
-export async function noteVariationLearned(
+export async function noteTrackedMove(
   tx: Tx,
-  learned: VariationLearned,
+  learned: TrackedMoveNote,
 ): Promise<void> {
   const { playerId, repertoireId, graph, variationId, moveKey, at, now } =
     learned;
@@ -209,7 +209,7 @@ const openOwnKeys = (
  * variations' own keys only (a player has at most one open row per
  * repertoire). Run inside `recordResults`'s transaction.
  */
-export async function completeLearnedVariations(
+export async function completeTrackedVariations(
   tx: Tx,
   playerId: string,
   graphOf: (repertoireId: string) => RepertoireGraph | undefined,

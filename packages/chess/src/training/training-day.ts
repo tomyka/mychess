@@ -215,7 +215,7 @@ export function dueReviews(
 }
 
 /** A move learned in the browser whose result the snapshot may not hold yet. */
-export interface LearnedMove {
+export interface TrackedMove {
   readonly key: string;
   /** The repertoire whose learn pass taught it. */
   readonly repertoireId: string;
@@ -230,10 +230,10 @@ export interface LearnedMove {
 
 /** `learned` without the keys `tracked` holds, each key once, first kept. */
 function untracked(
-  learned: readonly LearnedMove[],
+  learned: readonly TrackedMove[],
   tracked: ReadonlySet<string>,
-): LearnedMove[] {
-  const byKey = new Map<string, LearnedMove>();
+): TrackedMove[] {
+  const byKey = new Map<string, TrackedMove>();
   for (const move of learned) {
     if (!tracked.has(move.key) && !byKey.has(move.key))
       byKey.set(move.key, move);
@@ -255,7 +255,7 @@ function opened(
   graphOf: (repertoireId: string) => RepertoireGraph | undefined,
   open: ReadonlyMap<string, string>,
   tracked: ReadonlySet<string>,
-  move: LearnedMove,
+  move: TrackedMove,
 ): string | null {
   const { variationId, repertoireId, key } = move;
   const graph = graphOf(repertoireId);
@@ -283,9 +283,9 @@ function opened(
  * server's once the result is posted. A move the snapshot already tracks
  * changes nothing; with none left, `day` itself is returned.
  */
-export function withLearned(
+export function withTracked(
   day: TrainingDay,
-  learned: readonly LearnedMove[],
+  learned: readonly TrackedMove[],
   dayStart: Date,
 ): TrainingDay {
   const fresh = untracked(learned, day.tracked);

@@ -185,7 +185,7 @@ describe('recordResults', () => {
   it('refuses a graded result for a move not learned, and logs it unapplied', async () => {
     const pass = result('pass', D4);
     expect(await record([pass])).toEqual([
-      refused(pass, 'training.notLearned'),
+      refused(pass, 'training.notTracked'),
     ]);
     expect(await reviewOf(D4)).toBeUndefined();
     expect(await logOf()).toMatchObject([

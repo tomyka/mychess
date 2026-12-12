@@ -1,6 +1,6 @@
 'use client';
 
-import { nextDue, startState, type LearnedMove } from '@mychess/chess';
+import { nextDue, startState, type TrackedMove } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import { useMemo, type JSX } from 'react';
 import {
@@ -18,7 +18,7 @@ import { ReviewDrill } from './review-drill';
 import { sessionHeader } from './session-header';
 import { SyncBanner } from './sync-banner';
 import { TrainingFrame } from './training-frame';
-import { useQueuedLearned, useResultSync } from './use-result-sync';
+import { useQueuedTracked, useResultSync } from './use-result-sync';
 
 export interface TrainingScreenProps {
   readonly data: TrainingData;
@@ -58,7 +58,7 @@ const linksFor = (scoped: ScopedRepertoire | null): TrainingLinks => {
  */
 const caughtUp = (
   data: TrainingData,
-  queued: readonly LearnedMove[] | null,
+  queued: readonly TrackedMove[] | null,
 ): TrainingData =>
   data.mode !== 'learn' || queued === null || queued.length === 0
     ? data
@@ -77,7 +77,7 @@ export function TrainingScreen({
 }: TrainingScreenProps): JSX.Element {
   const t = useTranslations('training');
   const sync = useResultSync(accountId);
-  const queued = useQueuedLearned(accountId);
+  const queued = useQueuedTracked(accountId);
   const data = useMemo(() => caughtUp(snapshot, queued), [snapshot, queued]);
   const day = useMemo(() => dayOf(data), [data]);
   // Decided from the snapshot, and again once the queue is read; never
