@@ -57,9 +57,9 @@ describe('coachTrackedReviews', () => {
     const read = await coachTrackedReviews(db, 'c1', ['p1', 'p2', 'p3'], ['a']);
     expect(read.get('p1')?.get('a')).toEqual({
       review: learned,
-      knownWithoutLearning: false,
+      skippedLearnPass: false,
     });
-    expect(read.get('p2')?.get('a')?.knownWithoutLearning).toBe(true);
+    expect(read.get('p2')?.get('a')?.skippedLearnPass).toBe(true);
     expect(read.get('p2')?.has('b')).toBe(false);
     expect(read.get('p3')?.size).toBe(0);
     expect([...read.keys()]).toEqual(['p1', 'p2', 'p3']);

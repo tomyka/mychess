@@ -40,7 +40,7 @@ export interface TrainingDay extends LearnDay {
    * R-274) rather than a learn pass: a subset of `tracked`. R-151 counts
    * such a move as skipped until its Review is first graded.
    */
-  readonly knownWithoutLearning: ReadonlySet<string>;
+  readonly skippedLearnPass: ReadonlySet<string>;
   /** The player's session size, already parsed (R-62). */
   readonly limits: QueueLimits;
 }

@@ -75,7 +75,7 @@ const BASE: TrainingDay = {
   repertoires: [repertoire('a'), repertoire('b')],
   reviews: new Map(),
   tracked: new Set(),
-  knownWithoutLearning: new Set(),
+  skippedLearnPass: new Set(),
   allowance: allowanceOf({ variationsPerDay: 1 }),
   openVariations: new Map(),
   limits: { reviews: 20 },

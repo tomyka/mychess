@@ -22,7 +22,7 @@ export interface PlainDay {
   /** Its held Reviews, each once. */
   readonly reviews: readonly ReviewState[];
   readonly tracked: readonly string[];
-  readonly knownWithoutLearning: readonly string[];
+  readonly skippedLearnPass: readonly string[];
   /** Its Allowance, the counts as pairs. */
   readonly allowance: {
     readonly variationsPerDay: number;
@@ -42,7 +42,7 @@ const counts = z.array(z.tuple([repertoireId, count]));
 const plainDaySchema: z.ZodType<PlainDay> = z.object({
   reviews: z.array(reviewStateSchema),
   tracked: z.array(z.string()),
-  knownWithoutLearning: z.array(z.string()),
+  skippedLearnPass: z.array(z.string()),
   allowance: z.object({
     variationsPerDay: count,
     ownVariationsPerDay: counts,
@@ -56,7 +56,7 @@ const plainDaySchema: z.ZodType<PlainDay> = z.object({
 export const dayToPlain = (day: TrainingDay): PlainDay => ({
   reviews: [...day.reviews.values()],
   tracked: [...day.tracked],
-  knownWithoutLearning: [...day.knownWithoutLearning],
+  skippedLearnPass: [...day.skippedLearnPass],
   allowance: {
     variationsPerDay: day.allowance.variationsPerDay,
     ownVariationsPerDay: [...day.allowance.ownVariationsPerDay],
@@ -80,7 +80,7 @@ export function dayFromPlain(
     repertoires: [...repertoires],
     reviews: new Map(plain.reviews.map((review) => [review.key, review])),
     tracked: new Set(plain.tracked),
-    knownWithoutLearning: new Set(plain.knownWithoutLearning),
+    skippedLearnPass: new Set(plain.skippedLearnPass),
     allowance: allowanceOf({
       variationsPerDay: plain.allowance.variationsPerDay,
       own: plain.allowance.ownVariationsPerDay,

@@ -89,7 +89,7 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
     others: [],
     reviews: [],
     tracked: [],
-    knownWithoutLearning: [],
+    skippedLearnPass: [],
     coachNotes: [],
     limits: { reviews: 20 },
     allowance: {

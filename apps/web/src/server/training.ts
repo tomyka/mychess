@@ -114,7 +114,7 @@ const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
   })),
   reviews: snapshot.reviews,
   tracked: snapshot.tracked,
-  knownWithoutLearning: snapshot.knownWithoutLearning,
+  skippedLearnPass: snapshot.skippedLearnPass,
   allowance: snapshot.allowance,
   openVariations: snapshot.openVariations,
   limits: reviewLimits(snapshot.settings.reviewBudget, snapshot.reviewedToday),

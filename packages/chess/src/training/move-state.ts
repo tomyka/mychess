@@ -17,7 +17,7 @@ export interface TrackedReview {
    * is gone (R-274), but a move skipped before then keeps this. Not the
    * 'skipped' MoveState: that also needs the Review never graded since.
    */
-  readonly knownWithoutLearning: boolean;
+  readonly skippedLearnPass: boolean;
 }
 
 /**
@@ -25,7 +25,7 @@ export interface TrackedReview {
  * it has a skip time. The choice is gone (R-274), so only moves skipped
  * before then have one; they keep it.
  */
-export const knownWithoutLearning = ({
+export const skippedLearnPass = ({
   skippedAt,
 }: {
   readonly skippedAt: Date | null;
@@ -42,7 +42,7 @@ export function moveState(
 ): MoveState {
   if (tracked === undefined) return 'notStarted';
   if (isDue(tracked.review, now)) return 'due';
-  return tracked.knownWithoutLearning && unreviewed(tracked.review)
+  return tracked.skippedLearnPass && unreviewed(tracked.review)
     ? 'skipped'
     : 'learned';
 }

@@ -50,7 +50,7 @@
  */
 export { askLearn, learnStep, startLearn } from './learn';
 export { allTracked, mastered } from './progress';
-export { knownWithoutLearning } from './move-state';
+export { skippedLearnPass } from './move-state';
 export type { TrackedReview } from './move-state';
 export {
   isUnstarted,

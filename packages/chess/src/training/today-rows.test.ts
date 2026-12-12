@@ -55,7 +55,7 @@ function day(
     repertoires,
     reviews: new Map(reviews.map((r) => [r.key, r])),
     tracked: new Set(reviews.map((r) => r.key)),
-    knownWithoutLearning: new Set(),
+    skippedLearnPass: new Set(),
     allowance: allowanceOf({ variationsPerDay: 1 }),
     openVariations: new Map(),
     limits: { reviews: 20 },
@@ -207,7 +207,7 @@ describe('todayRows', () => {
   it('counts each own move in its one state', () => {
     const rows = todayRows(
       day([W], [dueNow(E4), fresh(NF3), fresh(BC4)], {
-        knownWithoutLearning: new Set([BC4]),
+        skippedLearnPass: new Set([BC4]),
       }),
       NOW,
     );
@@ -267,17 +267,17 @@ describe('trackedReviews', () => {
     const learned = fresh(E4);
     const known = fresh(NF3);
     const d = day([W], [learned, known], {
-      knownWithoutLearning: new Set([NF3]),
+      skippedLearnPass: new Set([NF3]),
     });
     const tracked = trackedReviews(d);
     expect([...tracked.keys()]).toEqual([E4, NF3]);
     expect(tracked.get(E4)).toEqual({
       review: learned,
-      knownWithoutLearning: false,
+      skippedLearnPass: false,
     });
     expect(tracked.get(NF3)).toEqual({
       review: known,
-      knownWithoutLearning: true,
+      skippedLearnPass: true,
     });
   });
 });

@@ -91,7 +91,7 @@ describe('mastery of a set of moves and a variation (R-56, R-178)', () => {
     new Map(
       [...reviews].map(([k, review]) => [
         k,
-        { review, knownWithoutLearning: false },
+        { review, skippedLearnPass: false },
       ]),
     );
   const learnedTracked = (keys: readonly string[], at: Date) =>
@@ -188,7 +188,7 @@ describe('mastery of a set of moves and a variation (R-56, R-178)', () => {
       new Map(
         states.map((review) => [
           review.key,
-          { review, knownWithoutLearning: true },
+          { review, skippedLearnPass: true },
         ]),
       );
     expect(mastered(scope, known(reviews), evening)).toBe(false);

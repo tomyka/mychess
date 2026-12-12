@@ -91,7 +91,7 @@ function day(overrides: DayOverrides = {}): TrainingDay {
     repertoires: [repertoire(white)],
     reviews: new Map(),
     tracked: new Set(),
-    knownWithoutLearning: new Set(),
+    skippedLearnPass: new Set(),
     allowance: allowanceOf({
       variationsPerDay,
       own: variationsPerDayOf,
@@ -846,11 +846,11 @@ describe('withLearned (decision 2)', () => {
   it('keeps the keys known without learning: a learned move is not one', () => {
     const base = day({
       ...reviewed(reviewIn(E4, DAY_MS)),
-      knownWithoutLearning: new Set([E4]),
+      skippedLearnPass: new Set([E4]),
     });
     const caught = withLearned(base, [learnedMove(NF3)], DAY_START);
     expect(caught).not.toBe(base);
-    expect([...caught.knownWithoutLearning]).toEqual([E4]);
+    expect([...caught.skippedLearnPass]).toEqual([E4]);
   });
 });
 
@@ -860,7 +860,7 @@ describe('repertoireDay', () => {
   const base = day({
     repertoires: [W, B],
     ...reviewed(reviewIn(E4, DAY_MS), reviewIn(BLACK_KEYS[0] ?? '', DAY_MS)),
-    knownWithoutLearning: new Set([E4]),
+    skippedLearnPass: new Set([E4]),
     startedToday: started(1),
     openVariations: new Map([['b', BLACK_VARIATION]]),
     limits: { reviews: 5 },
@@ -872,7 +872,7 @@ describe('repertoireDay', () => {
     expect(narrowed.repertoires).toEqual([B]);
     expect(narrowed.reviews).toBe(base.reviews);
     expect(narrowed.tracked).toBe(base.tracked);
-    expect(narrowed.knownWithoutLearning).toBe(base.knownWithoutLearning);
+    expect(narrowed.skippedLearnPass).toBe(base.skippedLearnPass);
     expect(narrowed.allowance).toBe(base.allowance);
     expect(narrowed.openVariations).toBe(base.openVariations);
     expect(narrowed.limits).toBe(base.limits);

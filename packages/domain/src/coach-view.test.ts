@@ -125,7 +125,7 @@ describe('coachViewOf (the Coach view, R-155)', () => {
     const tracked = new Map(
       playerKeys(GRAPH).map((key): [string, TrackedReview] => [
         key,
-        { review: startReview(key, NOW), knownWithoutLearning: true },
+        { review: startReview(key, NOW), skippedLearnPass: true },
       ]),
     );
     const view = coachViewOf(entry, ITALIAN, { ...REVIEWED, tracked });

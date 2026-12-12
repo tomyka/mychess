@@ -5,7 +5,7 @@
  * reviewStateSchema.
  */
 import {
-  knownWithoutLearning,
+  skippedLearnPass,
   reviewStateSchema,
   type ReviewState,
   type TrackedReview,
@@ -256,7 +256,7 @@ export async function coachTrackedReviews(
   for (const row of rows)
     out.get(row.playerId)?.set(row.moveKey, {
       review: toReviewState(row),
-      knownWithoutLearning: knownWithoutLearning(row),
+      skippedLearnPass: skippedLearnPass(row),
     });
   return out;
 }

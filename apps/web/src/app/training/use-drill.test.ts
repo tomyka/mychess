@@ -26,7 +26,7 @@ const data: TrainingData = {
   others: [],
   reviews: [],
   tracked: [],
-  knownWithoutLearning: [],
+  skippedLearnPass: [],
   coachNotes: [],
   limits: { reviews: 20 },
   allowance: { variationsPerDay: 1, ownVariationsPerDay: [], startedToday: [] },

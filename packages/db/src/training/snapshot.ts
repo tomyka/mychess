@@ -7,7 +7,7 @@
  */
 import {
   allowanceOf,
-  knownWithoutLearning,
+  skippedLearnPass,
   reviewedToday,
   repertoireKeys,
   type Allowance,
@@ -67,7 +67,7 @@ export interface TrainingSnapshot {
    * Held keys whose Review entered by "I know this" before R-274
    * (skippedAt set), for the skipped state of R-151; a subset of `tracked`.
    */
-  readonly knownWithoutLearning: ReadonlySet<string>;
+  readonly skippedLearnPass: ReadonlySet<string>;
   /**
    * The player's Allowance for their day (R-238, R-269): their default
    * variations a day, each trained repertoire's own number where it has one,
@@ -148,13 +148,13 @@ function heldReviews(
  * The keys of `held` whose stored Review entered by "I know this" (before
  * R-274).
  */
-const knownWithoutLearningKeys = (
+const skippedLearnPassKeys = (
   stored: ReadonlyMap<string, StoredReview>,
   held: ReadonlySet<string>,
 ): Set<string> =>
   new Set(
     [...stored]
-      .filter(([key, review]) => held.has(key) && knownWithoutLearning(review))
+      .filter(([key, review]) => held.has(key) && skippedLearnPass(review))
       .map(([key]) => key),
   );
 
@@ -184,7 +184,7 @@ export async function snapshotOf(
     others: othersOf(all, entries),
     reviews,
     tracked: new Set(reviews.keys()),
-    knownWithoutLearning: knownWithoutLearningKeys(stored, held),
+    skippedLearnPass: skippedLearnPassKeys(stored, held),
     allowance: await allowanceIn(tx, playerId, { all, now, variationsPerDay }),
     openVariations: await openVariations(tx, playerId),
     reviewedToday: reviewedToday(reviews.values(), {

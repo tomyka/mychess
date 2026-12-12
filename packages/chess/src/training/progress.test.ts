@@ -37,7 +37,7 @@ describe('thresholds', () => {
 /** Tracked as a learn pass (not "I know this"). */
 const viaLearn = (review: ReviewState): TrackedReview => ({
   review,
-  knownWithoutLearning: false,
+  skippedLearnPass: false,
 });
 const tracked = (
   ...entries: (readonly [string, ReviewState])[]
@@ -73,7 +73,7 @@ describe('mastered (R-56, R-178)', () => {
   it('counts a skipped move only after its first review', () => {
     const skipped = startReview('a', daysAgo(0.5));
     const known = (review: ReviewState) =>
-      new Map([['a', { review, knownWithoutLearning: true }]]);
+      new Map([['a', { review, skippedLearnPass: true }]]);
     expect(mastered(moves('a'), known(skipped), now)).toBe(false);
     const firstReview = grade(skipped, 'pass', daysAgo(0.25));
     expect(mastered(moves('a'), known(firstReview), now)).toBe(true);

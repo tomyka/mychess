@@ -37,12 +37,12 @@ export interface TodayRow {
  * R-274, or a learn pass).
  */
 export const trackedReviews = (
-  day: Pick<TrainingDay, 'reviews' | 'knownWithoutLearning'>,
+  day: Pick<TrainingDay, 'reviews' | 'skippedLearnPass'>,
 ): Map<string, TrackedReview> =>
   new Map(
     [...day.reviews].map(([key, review]) => [
       key,
-      { review, knownWithoutLearning: day.knownWithoutLearning.has(key) },
+      { review, skippedLearnPass: day.skippedLearnPass.has(key) },
     ]),
   );
 

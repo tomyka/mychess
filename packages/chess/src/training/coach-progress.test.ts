@@ -48,12 +48,12 @@ const learned = (key: string): TrackedReview => {
       ...review,
       fsrs: { ...review.fsrs, due: new Date(NOW.getTime() + DAY_MS) },
     },
-    knownWithoutLearning: false,
+    skippedLearnPass: false,
   };
 };
 const dueNow = (key: string): TrackedReview => ({
   review: startReview(key, new Date(NOW.getTime() - 2 * DAY_MS)),
-  knownWithoutLearning: false,
+  skippedLearnPass: false,
 });
 /** Learned a week ago and reviewed correctly an hour ago. */
 const reviewedToday = (key: string): TrackedReview => ({
@@ -62,11 +62,11 @@ const reviewedToday = (key: string): TrackedReview => ({
     'pass',
     new Date(NOW.getTime() - 3_600_000),
   ),
-  knownWithoutLearning: false,
+  skippedLearnPass: false,
 });
 const skippedNotDue = (key: string): TrackedReview => ({
   review: startReview(key, NOW),
-  knownWithoutLearning: true,
+  skippedLearnPass: true,
 });
 
 describe('moveState (R-151)', () => {
@@ -76,7 +76,7 @@ describe('moveState (R-151)', () => {
 
   it('is due once the Review is due, skipped or not', () => {
     expect(moveState(dueNow('k'), NOW)).toBe('due');
-    expect(moveState({ ...dueNow('k'), knownWithoutLearning: true }, NOW)).toBe(
+    expect(moveState({ ...dueNow('k'), skippedLearnPass: true }, NOW)).toBe(
       'due',
     );
   });
@@ -87,9 +87,9 @@ describe('moveState (R-151)', () => {
 
   it('is learned for a skipped move graded since', () => {
     const graded = grade(startReview('k', WEEK_AGO), 'pass', DAY_AGO);
-    expect(
-      moveState({ review: graded, knownWithoutLearning: true }, DAY_AGO),
-    ).toBe('learned');
+    expect(moveState({ review: graded, skippedLearnPass: true }, DAY_AGO)).toBe(
+      'learned',
+    );
   });
 
   it('is learned for a learn pass not yet due', () => {
@@ -376,7 +376,7 @@ describe('a variation learned yesterday (#321, R-177, R-178)', () => {
   const reviewedAt = new Date(NOW.getTime() - 3_600_000);
   const viaLearn = (review: ReviewState): TrackedReview => ({
     review,
-    knownWithoutLearning: false,
+    skippedLearnPass: false,
   });
   const yesterday = new Map(
     keys.map((k) => [k, viaLearn(startReview(k, learnedAt))]),
@@ -429,7 +429,7 @@ describe('a variation learned yesterday (#321, R-177, R-178)', () => {
     const withSkip = new Map(reviewed);
     withSkip.set(first, {
       review: startReview(first, reviewedAt),
-      knownWithoutLearning: true,
+      skippedLearnPass: true,
     });
     const progress = progressOf(ruy, withSkip, NOW);
     expect(progress.counts).toEqual({

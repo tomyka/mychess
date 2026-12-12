@@ -92,7 +92,7 @@ const anyDay: fc.Arbitrary<TrainingDay> = fc
         ]),
       ),
       tracked: new Set(p.tracked),
-      knownWithoutLearning: new Set(p.tracked.filter((_, i) => p.known[i])),
+      skippedLearnPass: new Set(p.tracked.filter((_, i) => p.known[i])),
       allowance: allowanceOf({
         variationsPerDay: p.variationsPerDay,
         own: p.own,

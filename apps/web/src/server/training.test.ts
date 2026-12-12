@@ -129,7 +129,7 @@ const SNAPSHOT: TrainingSnapshot = {
     ['k2|Bf4', review('k2|Bf4')],
   ]),
   tracked: new Set(['k1|d4', 'k2|Bf4']),
-  knownWithoutLearning: new Set(['k2|Bf4']),
+  skippedLearnPass: new Set(['k2|Bf4']),
   allowance: allowance({ own: [[OTHER, 3]], started: [[ID, 1]] }),
   openVariations: new Map([[ID, LONDON_FIRST]]),
   reviewedToday: 0,
@@ -198,7 +198,7 @@ describe('loadTraining', () => {
       reviews: [review('k1|d4'), review('k2|Bf4')],
       tracked: ['k1|d4', 'k2|Bf4'],
       // The player's own "I know this" keys reach the browser (#383).
-      knownWithoutLearning: ['k2|Bf4'],
+      skippedLearnPass: ['k2|Bf4'],
       // The player's variations a day, each repertoire's own number and the
       // variations started today, as pairs (R-238, R-269).
       allowance: {
@@ -387,7 +387,7 @@ describe('todaySummary (U1-M1-3)', () => {
       ),
       reviews: new Map(),
       tracked: new Set<string>(),
-      knownWithoutLearning: new Set<string>(),
+      skippedLearnPass: new Set<string>(),
       // Both on the player's default, one variation a day.
       allowance: allowance({ started: [[ID, 1]] }),
     };
@@ -479,7 +479,7 @@ describe('trainedRows (R-221)', () => {
     const [known = ''] = LONDON_KEYS;
     everySnapshot({
       ...londonDue([]),
-      knownWithoutLearning: new Set([known]),
+      skippedLearnPass: new Set([known]),
     });
     const [row] = await trainedRows(ROKAS);
     expect(row?.standing.counts).toEqual({
@@ -559,7 +559,7 @@ describe('repertoireTraining', () => {
         [d4, learned(d4)],
       ]),
       tracked: new Set([c3, d4]),
-      knownWithoutLearning: new Set([d4]),
+      skippedLearnPass: new Set([d4]),
     });
     const [first, second] = LONDON_GRAPH.variations;
     const training = await repertoireTraining(ROKAS, ID);
