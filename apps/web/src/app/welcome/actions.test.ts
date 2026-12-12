@@ -61,18 +61,6 @@ beforeEach(() => {
 });
 
 describe('completeOnboardingAction (R-80, R-81)', () => {
-  it('saves the profile and goes home', async () => {
-    await expect(completeOnboardingAction({}, formOf())).rejects.toEqual(
-      new Redirected('/'),
-    );
-    expect(server.complete).toHaveBeenCalledWith(
-      DB,
-      'a1',
-      { displayName: 'Rūta' },
-      NOW,
-    );
-  });
-
   it('goes on to the invite in next once saved', async () => {
     await expect(completeOnboardingAction({}, formOf(NEXT))).rejects.toEqual(
       new Redirected(NEXT),

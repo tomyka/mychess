@@ -3,8 +3,8 @@
  * for line, each label a variation (2000plus.md's in repertoires-2000plus.ts).
  * A repertoire with a `pgnFile` is seeded from that file instead (pgn-files.ts),
  * which must hold these lines and may add comments, NAGs and sidelines.
- * Keep them in step with the docs (and with
- * packages/chess/src/personas.test.ts, which checks the same lines).
+ * Keep them in step with the docs; test/persona-families.test.ts checks
+ * each line imports whole and reaches the opening family its doc names.
  * Pure data.
  */
 import { variation, type PersonaRepertoire } from './lines';
