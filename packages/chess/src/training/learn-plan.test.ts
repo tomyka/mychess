@@ -32,23 +32,19 @@ const italian = graph(
 const [one = '', two = ''] = italian.variations.map((c) => c.id);
 const none = new Set<string>();
 
-describe('learnPlan: forks (R-282)', () => {
+describe('learnPlan: branch points (R-282)', () => {
   const branching = graph('1. e4 e5 2. Nf3 Nc6 (2... Nf6 3. Nxe5) 3. Bc4 *');
   const [only = ''] = branching.variations.map((c) => c.id);
 
   it('marks the steps whose position holds more than one move of the variation', () => {
     const [line] = learnPlan(rep('r', branching), none, only);
-    expect(line?.steps.map((s) => `${s.move.san}:${String(s.fork)}`)).toEqual([
-      'e4:false',
-      'e5:false',
-      'Nf3:false',
-      'Nc6:true',
-      'Bc4:false',
-    ]);
+    expect(
+      line?.steps.map((s) => `${s.move.san}:${String(s.branches)}`),
+    ).toEqual(['e4:false', 'e5:false', 'Nf3:false', 'Nc6:true', 'Bc4:false']);
   });
   it('marks no step of a line that never branches', () => {
     const [line] = learnPlan(rep('r', italian), none, one);
-    expect(line?.steps.some((s) => s.fork)).toBe(false);
+    expect(line?.steps.some((s) => s.branches)).toBe(false);
   });
 });
 

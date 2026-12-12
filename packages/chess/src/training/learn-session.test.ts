@@ -328,26 +328,29 @@ describe('learnSession', () => {
   });
 });
 
-describe('the lead-in and forks (R-282)', () => {
-  /** `line` with a fork at each of the steps `at`. */
-  const forkedAt = (line: LearnLine, ...at: number[]): LearnLine => ({
+describe('the lead-in and branch points (R-282)', () => {
+  /** `line` with a branch point at each of the steps `at`. */
+  const branchingAt = (line: LearnLine, ...at: number[]): LearnLine => ({
     ...line,
-    steps: line.steps.map((step, i) => ({ ...step, fork: at.includes(i) })),
+    steps: line.steps.map((step, i) => ({
+      ...step,
+      branches: at.includes(i),
+    })),
   });
 
-  it('stops short of the last fork among the player’s last 3 known moves', () => {
+  it('stops short of the last branch point among the player’s last 3 known moves', () => {
     const line = knownLine(5);
     expect(leadOf(line)).toEqual({ to: 4 });
-    expect(leadOf(forkedAt(line, 7))).toEqual({ to: 7 });
-    expect(leadOf(forkedAt(line, 6, 8))).toEqual({ to: 8 });
+    expect(leadOf(branchingAt(line, 7))).toEqual({ to: 7 });
+    expect(leadOf(branchingAt(line, 6, 8))).toEqual({ to: 8 });
   });
-  it('ignores a fork before them or at their first move', () => {
+  it('ignores a branch point before them or at their first move', () => {
     const line = knownLine(5);
-    expect(leadOf(forkedAt(line, 2))).toEqual({ to: 4 });
-    expect(leadOf(forkedAt(line, 4))).toEqual({ to: 4 });
+    expect(leadOf(branchingAt(line, 2))).toEqual({ to: 4 });
+    expect(leadOf(branchingAt(line, 4))).toEqual({ to: 4 });
   });
-  it('autoplays right up to the fork, then asks the player', () => {
-    let s = startLearnSession(forkedAt(knownLine(5), 6));
+  it('autoplays right up to the branch point, then asks the player', () => {
+    let s = startLearnSession(branchingAt(knownLine(5), 6));
     let steps = 0;
     while (autoplaying(s)) {
       steps += 1;
@@ -357,8 +360,8 @@ describe('the lead-in and forks (R-282)', () => {
     expect(currentLearnStep(s)?.kind).toBe('known');
     expect(s.index).toBe(6);
   });
-  it('has no lead-in for 3 or fewer known moves, fork or not', () => {
-    expect(leadOf(forkedAt(knownLine(3), 2))).toBeNull();
+  it('has no lead-in for 3 or fewer known moves, branch point or not', () => {
+    expect(leadOf(branchingAt(knownLine(3), 2))).toBeNull();
   });
 });
 

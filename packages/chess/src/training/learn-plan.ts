@@ -28,7 +28,7 @@ export interface LearnPlanStep {
    * The variation holds more than one move from this move's position: the
    * line branches here (R-282, which keeps the lead-in short of a branch).
    */
-  readonly fork: boolean;
+  readonly branches: boolean;
 }
 
 export interface LearnLine {
@@ -50,30 +50,30 @@ function stepOf(
   repertoire: TrainingRepertoire,
   move: RepertoireMove,
   planned: Set<string>,
-  forks: ReadonlySet<string>,
+  branchPoints: ReadonlySet<string>,
 ): LearnPlanStep {
   const key = moveKey(move.from, move.san);
-  const fork = forks.has(move.from);
+  const branches = branchPoints.has(move.from);
   if (!isPlayerMove(repertoire.graph, move))
-    return { kind: 'opponent', move, key, fork };
-  if (planned.has(key)) return { kind: 'known', move, key, fork };
+    return { kind: 'opponent', move, key, branches };
+  if (planned.has(key)) return { kind: 'known', move, key, branches };
   planned.add(key);
-  return { kind: 'new', move, key, fork };
+  return { kind: 'new', move, key, branches };
 }
 
-/** The positions where `variationId` holds more than one move: its forks. */
-function forksOf(
+/** The positions where `variationId` holds more than one move: its branch points. */
+function branchPointsOf(
   repertoire: TrainingRepertoire,
   variationId: string,
 ): ReadonlySet<string> {
   const seen = new Set<string>();
-  const forks = new Set<string>();
+  const branchPoints = new Set<string>();
   for (const move of repertoire.graph.moves) {
     if (!move.variations.includes(variationId)) continue;
-    if (seen.has(move.from)) forks.add(move.from);
+    if (seen.has(move.from)) branchPoints.add(move.from);
     seen.add(move.from);
   }
-  return forks;
+  return branchPoints;
 }
 
 /** The path's steps up to its last new move; none when it has nothing new. */
@@ -81,9 +81,11 @@ function planPath(
   repertoire: TrainingRepertoire,
   path: readonly RepertoireMove[],
   planned: Set<string>,
-  forks: ReadonlySet<string>,
+  branchPoints: ReadonlySet<string>,
 ): LearnPlanStep[] {
-  const steps = path.map((move) => stepOf(repertoire, move, planned, forks));
+  const steps = path.map((move) =>
+    stepOf(repertoire, move, planned, branchPoints),
+  );
   const last = steps.findLastIndex((s) => s.kind === 'new');
   return steps.slice(0, last + 1);
 }
@@ -105,10 +107,10 @@ export function learnPlan(
   );
   if (!repertoire.active || variation === undefined) return [];
   const planned = new Set(tracked);
-  const forks = forksOf(repertoire, variationId);
+  const branchPoints = branchPointsOf(repertoire, variationId);
   const plan: LearnLine[] = [];
   for (const path of variationWalks(repertoire.graph)(variationId).paths()) {
-    const steps = planPath(repertoire, path, planned, forks);
+    const steps = planPath(repertoire, path, planned, branchPoints);
     if (steps.length > 0)
       plan.push({
         repertoireId: repertoire.id,

@@ -115,7 +115,7 @@ function step(s: LearnDrillState): LearnDrillState {
 const OWN = ['d4', 'c4', 'Nc3', 'Bg5', 'e3'];
 /** One line, no branch: the lead-in stops 3 own moves before 6. Nf3. */
 const PLAIN = '1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 *';
-/** Two lines branching after 5. e3: the lead-in runs up to that fork (R-282). */
+/** Two lines branching after 5. e3: the lead-in runs up to that branch point (R-282). */
 const LONG =
   '1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O (5... c6 6. Bd3) 6. Nf3 *';
 
