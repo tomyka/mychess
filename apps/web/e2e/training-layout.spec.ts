@@ -7,7 +7,7 @@ import { expect, type Page } from '@playwright/test';
 import { en, newOnboardedAccount, test } from './support/journey';
 import { importRepertoire } from './support/assignments';
 import { seedDue } from './support/training-db';
-import { expectCounter, keyAfter } from './support/training';
+import { expectCounter, keyAfter, skipReplay } from './support/training';
 import { BACKLOG, BACKLOG_PGN, backlog } from './support/training-cast';
 
 /** The backlog's first line up to its last White move, 16. Ra3. */
@@ -90,6 +90,8 @@ test('#323: the training screen fits from a phone to a desktop, the board and Hi
     // Each width opens the card afresh, as a player would.
     await page.goto('/training?mode=review');
     await expectCounter(page, 0, 1);
+    // Measured at the asked position, past the line's replay (R-308).
+    await skipReplay(page, en);
     await expect(
       page.getByRole('button', { name: en.training.review.hint, exact: true }),
     ).toBeVisible();

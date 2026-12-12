@@ -72,7 +72,14 @@ export interface DrillShellProps extends Pick<DrillProps, 'links' | 'frame'> {
    * A review's break (R-303): offered after every `every` Reviews while
    * `ready`, the moment between two asks; absent for a learn pass.
    */
-  readonly rest?: { readonly every: number; readonly ready: boolean };
+  readonly rest?: {
+    readonly every: number;
+    readonly ready: boolean;
+    /** Called on Keep going, as the player is back. */
+    readonly resume?: () => void;
+  };
+  /** A press on any square of the board: a review's replay skips (R-308). */
+  readonly onBoardPress?: () => void;
   /** The daily review budget the done screen forecasts at (R-303); absent for a learn pass. */
   readonly forecastBudget?: number;
   /** The live panel's tools, under the status: a review's Hint. */
@@ -144,6 +151,7 @@ function useBreak(props: DrillShellProps): {
     on,
     keepGoing: () => {
       setKeptAt(reviewed);
+      rest?.resume?.();
     },
   };
 }
@@ -209,6 +217,7 @@ export function DrillShell(props: DrillShellProps): JSX.Element {
       label={t('board.label')}
       describe={describe}
       onMove={drill.onMove}
+      onSquare={() => props.onBoardPress?.()}
     />
   );
   if (rest.on) return frame(breakParts(props, board, rest.keepGoing));

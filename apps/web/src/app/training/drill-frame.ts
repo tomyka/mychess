@@ -42,6 +42,11 @@ export interface Asked extends ItemIds {
   readonly key: string;
   /** The move that led to it (UCI), if any. */
   readonly last: string | undefined;
+  /**
+   * The position asked, when the board shows an earlier one: a review's
+   * line replaying to it (R-308). Absent, `key`.
+   */
+  readonly asks?: string;
   /** The move shown as an arrow (UCI), if any. */
   readonly arrow?: string | undefined;
   /** The move whose piece is marked as the hint (UCI), if any. */
@@ -87,12 +92,13 @@ export const colorToMove = (key: string): Color =>
 
 /** What `asked` shows with `marks`: a wrong move held in its place (#381). */
 export function drillFrame(asked: Asked, marks: Marks): DrillFrame {
+  const position = asked.asks ?? asked.key;
   const frame: DrillFrame = {
     ...asked,
-    asked: asked.key,
+    asked: position,
     flash: marks.flash,
     revision: marks.revision,
-    toMove: colorToMove(asked.key),
+    toMove: colorToMove(position),
   };
   const held = marks.flash?.kind === 'wrong' ? marks.flash.after : undefined;
   if (held === undefined) return frame;

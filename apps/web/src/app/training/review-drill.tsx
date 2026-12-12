@@ -10,16 +10,18 @@ import {
   canHint,
   isRepeat,
   playedMoves,
+  replaying,
   replyText,
   sessionCounts,
   type ReviewDrillState,
 } from './review-drill-state';
 import { useReviewDrill } from './use-review-drill';
 
-type StatusKey = 'correct' | 'lapse' | 'hinted' | 'again' | 'prompt';
+type StatusKey = 'correct' | 'lapse' | 'hinted' | 'again' | 'prompt' | 'leadIn';
 
-/** What the panel says about the current answer. */
+/** What the panel says about the current answer, or the line replaying to it (R-308). */
 function statusOf(state: ReviewDrillState): StatusKey {
+  if (replaying(state)) return 'leadIn';
   if (state.session.phase === 'correct') return 'correct';
   if (state.session.phase === 'replay') return 'lapse';
   if (state.session.hinted) return 'hinted';
@@ -34,9 +36,10 @@ const replyOf = (state: ReviewDrillState): string | null =>
 
 /**
  * The review drill (docs/design/training-screen.md): the Due Reviews one at
- * a time, each in its repertoire and after its line so far (R-143), until
- * the done summary. Its live line says the opponent's reply and the
- * answer's result; Hint sits under it.
+ * a time, each in its repertoire, its line replayed to it as it loads
+ * (R-308, a press on the board or any key skips), until the done summary.
+ * Its live line says the opponent's reply and the answer's result; Hint
+ * sits under it.
  */
 export function ReviewDrill({
   data,
@@ -64,7 +67,11 @@ export function ReviewDrill({
           drill.next === null &&
           state.session.phase === 'ask' &&
           !state.replying,
+        // The item loaded behind the break: its line replays once the
+        // player is back (R-308).
+        resume: drill.replayAgain,
       }}
+      onBoardPress={drill.skip}
       forecastBudget={data.reviewBudget}
       status={{ key: status, text: t(status) }}
       said={reply === null ? null : <p>{t('replied', { move: reply })}</p>}

@@ -882,7 +882,8 @@
       "correct": "Correct",
       "lapse": "Not that move. Play the move the arrow shows.",
       "hinted": "Hint: move the highlighted piece.",
-      "hint": "Hint"
+      "hint": "Hint",
+      "leadIn": "Here is the line so far. Tap the board or press any key to skip."
     },
     "learn": {
       "arrows": "Play the move the arrow shows",

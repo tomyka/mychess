@@ -135,6 +135,19 @@ async function goOn(d: Drill): Promise<void> {
   if (await resume.isVisible()) await resume.click();
 }
 
+/** The panel's line while a new review item's line replays (R-308). */
+const replaying = (d: Drill): Locator =>
+  d.page.getByText(d.messages.training.review.leadIn, { exact: true });
+
+/**
+ * Skips the line's replay with a key, as a player may (R-308): a long
+ * backlog line takes seconds a card. A key pressed before the page listens
+ * is lost; the caller retries.
+ */
+async function skipping(d: Drill): Promise<void> {
+  if (await replaying(d).isVisible()) await d.page.keyboard.press('Escape');
+}
+
 /** The panel's line while a move is asked. */
 const asking = (d: Drill): Locator =>
   d.page.getByText(
@@ -290,6 +303,7 @@ export async function answer(d: Drill, how: Play = 'right'): Promise<Asked> {
   let asked: Asked | undefined;
   await expect(async () => {
     await goOn(d);
+    await skipping(d);
     await expect(asking(d)).toBeVisible({ timeout: 2_000 });
     asked = await readAsked(d);
     await played(d, asked, how);
@@ -304,7 +318,7 @@ export async function drillToDone(d: Drill): Promise<Asked[]> {
   const seen: Asked[] = [];
   for (;;) {
     await expect(
-      asking(d).or(done).or(nextButton(d)).or(keepGoing(d)),
+      asking(d).or(done).or(nextButton(d)).or(keepGoing(d)).or(replaying(d)),
     ).toBeVisible({ timeout: 10_000 });
     if (await done.isVisible()) return seen;
     // The last right answer held, or a break: going on may end the session.
@@ -314,6 +328,32 @@ export async function drillToDone(d: Drill): Promise<Asked[]> {
     }
     seen.push(await answer(d));
   }
+}
+
+/**
+ * Skips a new review item's line replay (R-308) with a key, as a player
+ * may, once the board is up (the page then listens), and waits for the
+ * prompt at the asked position. For a step that reads the asked position
+ * without answering, such as the layout's measures; `answer` skips by
+ * itself.
+ */
+export async function skipReplay(
+  page: Page,
+  messages: Messages,
+): Promise<void> {
+  await expect(page.locator('cg-board')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByText(messages.training.review.prompt, { exact: true }),
+  ).toBeVisible();
+}
+
+/** Hint (R-61) on the first item, once at its asked position (R-308). */
+export async function askHint(page: Page, messages: Messages): Promise<void> {
+  await skipReplay(page, messages);
+  await page
+    .getByRole('button', { name: messages.training.review.hint, exact: true })
+    .click();
 }
 
 /** The top bar's "done / total". */

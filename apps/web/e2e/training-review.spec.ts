@@ -10,6 +10,7 @@ import { plural } from './support/repertoires';
 import { loggedResults, seedDue } from './support/training-db';
 import {
   answer,
+  askHint,
   counter,
   doneHeading,
   drillToDone,
@@ -123,9 +124,7 @@ test('D-M1-5: Dovydas reviews from a backlog of 150: the daily budget of 20, eve
   await startTodayReview(page, en);
   await expectCounter(page, 0, 20);
   // R-61: a hint marks the piece to move and counts as a lapse.
-  await page
-    .getByRole('button', { name: en.training.review.hint, exact: true })
-    .click();
+  await askHint(page, en);
   await expect(page.getByText(en.training.review.hinted)).toBeVisible();
   await answer(drill);
   // R-223: the hinted move is owed its repeat, so it is not finished yet,

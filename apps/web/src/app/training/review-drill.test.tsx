@@ -23,6 +23,7 @@ import {
   pgnWithMoves,
   TAIMANOV,
 } from '../../../test/fixtures/repertoires';
+import { prefersReducedMotion } from '../../../test/motion';
 import { MESSAGES } from '../../i18n/catalogue';
 import { isKey } from '../board/squares';
 import type { TrainingData } from '../../lib/training-data';
@@ -230,6 +231,9 @@ const kinds = () => recorded.map((r) => r.kind);
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // Each item opens on its asked position, as under reduced motion: the
+  // line's replay (R-308) has its own tests (review-replay.test.tsx).
+  prefersReducedMotion(true);
   recorded = [];
   clock = { at: NOW, ids: 0 };
   ground.sets.length = 0;
@@ -238,6 +242,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('the review drill', () => {

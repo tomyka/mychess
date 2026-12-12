@@ -6,7 +6,7 @@
 // piece put back), records each step's result with the clock's id and
 // time (R-60), holds a right answer for its flash or, while its Coach notes or the other answers wait
 // to be read, until Next (R-174, #330 decision 4), lets the opponent's move (or a
-// lead-in move, R-282) slide in, reads where the player's day stands, and once the session is
+// lead-in move, R-282, or a review's replayed line, R-308) slide in, reads where the player's day stands, and once the session is
 // over offers its next steps, Continue starting it again. A drill supplies
 // only its rules: how it starts, what it asks, how a move is answered, what
 // comes next and what it offers when done.
@@ -77,6 +77,11 @@ export interface DrillRules<S extends DrillCore> {
    * (a learn lead-in, R-282): a new number restarts the slide's timer.
    */
   readonly slideKey?: (s: S) => number;
+  /**
+   * How long the slide takes, in ms: a move's animation by default, a
+   * review's replay step (R-308) is longer.
+   */
+  readonly slideMs?: (s: S) => number;
   /** Once it has slid in. */
   readonly slid: (s: S) => S;
   /** The session is over: the Done state shows. */
@@ -182,7 +187,12 @@ function useDrillTimers<S extends DrillCore>(
     },
     [rules, setState],
   );
-  useTimer(rules.sliding(state), MOVE_DURATION, slid, rules.slideKey?.(state));
+  useTimer(
+    rules.sliding(state),
+    rules.slideMs?.(state) ?? MOVE_DURATION,
+    slid,
+    rules.slideKey?.(state),
+  );
   return onward;
 }
 

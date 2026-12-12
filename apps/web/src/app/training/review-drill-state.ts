@@ -1,7 +1,8 @@
 // The review drill's state between the player's answers: chess's review
 // session (what is asked, what each answer means), the Reviews graded in
 // the browser as the session goes (S6 decision 1), and what the board shows
-// meanwhile (a flash, the reply sliding in). What each answer means, and
+// meanwhile (a flash, the reply sliding in, a new item's line replaying to
+// its asked position, R-308). What each answer means, and
 // when a move comes back today (R-78), is chess's; this keeps the answers
 // and draws them.
 import {
@@ -28,6 +29,7 @@ import {
   type Asked,
   type DrillFrame,
 } from './drill-frame';
+import { replayedOn, replayOf, type Replay } from './line-replay';
 import type { ItemIds } from './session-header';
 
 /** The review drill's state; its `reviews` are graded as the session answers them. */
@@ -38,6 +40,8 @@ export interface ReviewDrillState extends DrillCore {
   readonly shown: ReviewItemView | null;
   /** The opponent's reply is sliding in; the board takes no move yet. */
   readonly replying: boolean;
+  /** The item's line replaying to its asked position (R-308); no move is taken meanwhile. */
+  readonly replay: Replay;
 }
 
 /** A session over `items`, from the player's `reviews`, at board revision 0. */
@@ -53,6 +57,7 @@ export function startReviewDrill(
     session,
     shown: session.current,
     replying: false,
+    replay: replayOf(session.current),
   };
 }
 
@@ -98,7 +103,8 @@ export function afterHint(
 
 /**
  * After the correct flash, or Next, at `now`: the chained item (its reply first), a
- * move whose relearning step has run out (R-78), or the next due one.
+ * move whose relearning step has run out (R-78), or the next due one, its
+ * line replayed first (R-308).
  */
 export function released(
   s: ReviewDrillState,
@@ -112,14 +118,33 @@ export function released(
     session,
     shown: current ?? s.shown,
     replying: (current?.reply ?? null) !== null,
+    replay: replayOf(current),
     flash: null,
   };
 }
 
-/** After the opponent's reply slid in: the board takes the player's move. */
-export const advanced = (s: ReviewDrillState): ReviewDrillState => ({
+/** Is the item's line replaying to its asked position (R-308)? */
+export const replaying = (s: ReviewDrillState): boolean => s.replay !== null;
+
+/**
+ * After a move slid in: the replay's next move, or once the opponent's
+ * reply slid in, the board takes the player's move.
+ */
+export const advanced = (s: ReviewDrillState): ReviewDrillState =>
+  s.shown !== null && replaying(s)
+    ? { ...s, replay: replayedOn(s.replay, s.shown) }
+    : { ...s, replying: false };
+
+/** The replay skipped: the board shows the asked position (R-308). */
+export const skipped = (s: ReviewDrillState): ReviewDrillState => ({
   ...s,
-  replying: false,
+  replay: null,
+});
+
+/** The item's line replayed again from its root, as after a break (R-308). */
+export const replayedAgain = (s: ReviewDrillState): ReviewDrillState => ({
+  ...s,
+  replay: replayOf(s.session.current),
 });
 
 export const isDone = (s: ReviewDrillState): boolean =>
@@ -144,16 +169,26 @@ export const answeredMove = (
     ? undefined
     : s.shown?.line.moves.at(-1);
 
-/** The moves on the board: the line so far, with the asked one once it is played. */
-export function playedMoves(s: ReviewDrillState): readonly RepertoireMove[] {
+/** The line so far, with the asked move once it is played. */
+function lineSoFar(s: ReviewDrillState): readonly RepertoireMove[] {
   const moves = s.shown?.line.moves ?? [];
   const played = isDone(s) || s.session.phase === 'correct';
   return played ? moves : moves.slice(0, -1);
 }
 
+/** The moves on the board: the line so far, as far as its replay has played it (R-308). */
+export function playedMoves(s: ReviewDrillState): readonly RepertoireMove[] {
+  const moves = lineSoFar(s);
+  return s.replay === null ? moves : moves.slice(0, s.replay);
+}
+
 /** The position on the board, and the move that led to it. */
 const shownEnd = (s: ReviewDrillState): Pick<Asked, 'key' | 'last'> =>
   lineEnd(playedMoves(s), s.shown?.line.rootKey);
+
+/** The position asked, also while the line replays to it. */
+const askedKey = (s: ReviewDrillState): string =>
+  lineEnd(lineSoFar(s), s.shown?.line.rootKey).key;
 
 /** The position on the board. */
 export const shownKey = (s: ReviewDrillState): string => shownEnd(s).key;
@@ -166,7 +201,8 @@ const itemIds = (s: ReviewDrillState): ItemIds => ({
 
 /**
  * What the drill asks: the expected move as an arrow after a Lapse (R-59),
- * its piece once hinted (R-61); the board waits for the reply's slide.
+ * its piece once hinted (R-61); the board waits for the reply's slide and
+ * for the line's replay (R-308).
  */
 function askedOf(s: ReviewDrillState): Asked {
   const expected = isDone(s) ? undefined : s.shown?.line.moves.at(-1)?.uci;
@@ -174,7 +210,8 @@ function askedOf(s: ReviewDrillState): Asked {
   return {
     ...itemIds(s),
     ...shownEnd(s),
-    playable: asking(s) && !s.replying,
+    asks: askedKey(s),
+    playable: asking(s) && !s.replying && !replaying(s),
     arrow: phase === 'replay' ? expected : undefined,
     hint: hinted && phase !== 'correct' ? expected : undefined,
   };

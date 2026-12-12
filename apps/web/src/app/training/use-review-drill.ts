@@ -13,11 +13,16 @@ import {
 } from '@mychess/chess';
 import { dayEnd } from '@mychess/domain';
 import { useEffect, useMemo, useState } from 'react';
+import { MOVE_DURATION } from '../board/board-config';
 import type { DrillResult, Step } from './drill-core';
 import { BROWSER_CLOCK, type DrillClock } from './drill-input';
+import { REPLAY_STEP_MS } from './line-replay';
 import {
   advanced,
   released,
+  replayedAgain,
+  replaying,
+  skipped,
   afterAnswer,
   afterHint,
   answeredMove,
@@ -33,6 +38,7 @@ import {
   type DrillRules,
   type DrillSource,
 } from './use-drill';
+import { useReplaySkip } from './use-line-replay';
 import type { ResultSync } from './use-result-sync';
 
 /** The longest wait `setTimeout` keeps (about 24.8 days). */
@@ -40,7 +46,19 @@ const MAX_TIMER_MS = 2 ** 31 - 1;
 
 export interface ReviewDrill extends Drill<ReviewDrillState> {
   readonly hint: () => void;
+  /** While the line replays, straight to the asked position (R-308). */
+  readonly skip: () => void;
+  /** The item's line replayed again from its root, as after a break (R-308). */
+  readonly replayAgain: () => void;
 }
+
+/** A step that records nothing. */
+const quietly =
+  (change: (s: ReviewDrillState) => ReviewDrillState) =>
+  (s: ReviewDrillState): Step<ReviewDrillState> => ({
+    state: change(s),
+    result: null,
+  });
 
 /** A session at `now`: the player's size, up to the end of their day. */
 const boundsOf = (
@@ -94,7 +112,8 @@ function hinted(s: ReviewDrillState, now: Date): Step<ReviewDrillState> {
  * How the review drill goes: the Reviews due at the snapshot, each answer
  * graded in the browser; a right answer is held for its flash, or by its
  * notices until Next, then the next item is chosen at its time (a repeat
- * may be due, R-78); a Lapse's arrow waits for its move.
+ * may be due, R-78); a Lapse's arrow waits for its move. A new item's line
+ * replays to it a move at a time (R-308); a chained one's reply slides in.
  */
 const REVIEW_RULES: DrillRules<ReviewDrillState> = {
   start: ({ day, now }) => drillAt(day, now),
@@ -103,7 +122,9 @@ const REVIEW_RULES: DrillRules<ReviewDrillState> = {
   noticed: (s) => ({ move: answeredMove(s), holds: true }),
   answeredRight: (s) => s.session.phase === 'correct',
   onward: (s, day, now) => released(s, day.repertoires, now),
-  sliding: (s) => s.replying,
+  sliding: (s) => s.replying || replaying(s),
+  slideKey: (s) => s.replay ?? -1,
+  slideMs: (s) => (replaying(s) ? REPLAY_STEP_MS : MOVE_DURATION),
   slid: advanced,
   isDone,
   // Continue while the Reviews graded so far leave more due now (R-62,
@@ -168,10 +189,18 @@ export function useReviewDrill(
     [day, state.reviews],
   );
   useDueAgain(isDone(state), gradedDay, clock);
+  const skip = (): void => {
+    if (replaying(state)) take(quietly(skipped));
+  };
+  useReplaySkip(replaying(state), skip);
   return {
     ...drill,
     hint() {
       if (canHint(state)) take(hinted);
+    },
+    skip,
+    replayAgain() {
+      take(quietly(replayedAgain));
     },
   };
 }
