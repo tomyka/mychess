@@ -20,6 +20,15 @@ export type GamePlayed = (typeof GAME_PLAYS)[number];
 /** Most games a player keeps (owner delegated to the lead, 2026-12-01). */
 export const GAMES_PER_PLAYER_MAX = 5_000;
 
+/** The games My games shows a page; "Show more" adds the next page (#434). */
+export const GAMES_PAGE_SIZE = 25;
+
+/** The most pages My games shows: every game a player keeps. */
+export const GAMES_PAGES_MAX = GAMES_PER_PLAYER_MAX / GAMES_PAGE_SIZE;
+
+/** How many games `pages` pages of My games show. */
+export const gamesShown = (pages: number): number => GAMES_PAGE_SIZE * pages;
+
 /** The largest PGN one stored game may have, in bytes. */
 export const GAME_PGN_MAX_BYTES = 64 * 1024;
 

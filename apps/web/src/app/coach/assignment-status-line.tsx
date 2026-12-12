@@ -1,17 +1,14 @@
 import {
-  deadlineNearness,
-  type DatedAssignmentStatus,
+  deadlineStatus,
+  statusFlagsOn,
   type LiveStatus,
+  type StatusFlag,
+  type StatusFlags,
 } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import type { JSX, ReactNode } from 'react';
 import { Pill, type PillTone } from '../pill';
 import { useShortDeadline } from '../use-deadline';
-import {
-  STATUS_FLAGS,
-  type StatusFlag,
-  type StatusFlags,
-} from './standing-headline';
 
 /**
  * "Due …" with the days to it in a list; "deadline …" where "due" would
@@ -19,19 +16,6 @@ import {
  * assignment before its done count.
  */
 type Wording = 'due' | 'deadline' | 'dueShort';
-
-/**
- * What of a row's status the line shows: a live assignment's facts, or
- * null for a row with no status (a share) or a fork, which has no deadline
- * or done of its own (R-155).
- */
-export function liveStatus(
-  status: DatedAssignmentStatus | null,
-): LiveStatus | null {
-  if (status === null || status.forked) return null;
-  const { deadline, overdue, paused, done } = status;
-  return { deadline, overdue, paused, done };
-}
 
 /** Each status pill's tone. */
 const TONES = {
@@ -47,11 +31,11 @@ interface DeadlineText {
 }
 
 /**
- * The deadline in words: none when done or overdue without one. Otherwise
- * the date, in "deadline" or short "due" wording alone, in "due" wording
- * with the days to it ("Due today" on the day), the date alone once done
- * or overdue (the Overdue pill follows it). The domain decides what is
- * near; done and overdue are never near.
+ * The deadline in words, as the domain's deadlineStatus says it: nothing,
+ * "No deadline", or the date, in "deadline" or short "due" wording alone,
+ * in "due" wording with the days to it ("Due today" on the day), the date
+ * alone once settled (the Overdue pill follows it). The domain decides
+ * the due tone.
  */
 function useDeadlineText(
   status: Pick<LiveStatus, 'deadline' | 'overdue' | 'done'>,
@@ -60,17 +44,17 @@ function useDeadlineText(
 ): DeadlineText | null {
   const t = useTranslations('coach.status');
   const date = useShortDeadline(today);
-  const { deadline, overdue, done } = status;
-  if (deadline === null)
-    return done || overdue ? null : { text: t('noDeadline'), near: false };
-  const on = date(deadline);
-  const { days, near } = deadlineNearness(deadline, today);
-  const tone = near && !done && !overdue;
-  if (wording !== 'due') return { text: t(wording, { date: on }), near: tone };
-  if (done || overdue) return { text: t('dueOn', { date: on }), near: false };
+  const shown = deadlineStatus(status, today);
+  if (shown.kind === 'unshown') return null;
+  if (shown.kind === 'noDeadline')
+    return { text: t('noDeadline'), near: false };
+  const { days, near } = shown;
+  const on = date(shown.deadline);
+  if (wording !== 'due') return { text: t(wording, { date: on }), near };
+  if (shown.settled) return { text: t('dueOn', { date: on }), near };
   return days === 0
-    ? { text: t('dueToday'), near: tone }
-    : { text: t('due', { date: on, days }), near: tone };
+    ? { text: t('dueToday'), near }
+    : { text: t('due', { date: on, days }), near };
 }
 
 /** A status pill: its word and its tone. */
@@ -95,7 +79,7 @@ export function useStatusPill(): (flag: StatusFlag) => StatusPill {
  */
 export function useStatusPills(): (status: StatusFlags) => StatusPill[] {
   const pill = useStatusPill();
-  return (status) => STATUS_FLAGS.filter((flag) => status[flag]).map(pill);
+  return (status) => statusFlagsOn(status).map(pill);
 }
 
 /** The Overdue, Paused and Done pills an assignment's status has on. */

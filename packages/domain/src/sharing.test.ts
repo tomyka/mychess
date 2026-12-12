@@ -5,6 +5,7 @@ import {
   COACH_NOTE_ISSUES,
   COACH_NOTE_MAX,
   COACH_NOTE_REFUSALS,
+  SHARE_COACHES_MAX,
   SHARE_REFUSALS,
   canChangeShares,
   canShare,
@@ -32,6 +33,10 @@ describe('the sharing keys and limits', () => {
 
   it('caps a coach note like a move comment', () => {
     expect(COACH_NOTE_MAX).toBe(COMMENT_MAX);
+  });
+
+  it('reads at most 100 coaches from one share form', () => {
+    expect(SHARE_COACHES_MAX).toBe(100);
   });
 });
 

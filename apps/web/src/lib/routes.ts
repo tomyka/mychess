@@ -9,7 +9,7 @@ import {
   type Side,
   type TrainingMode,
 } from '@mychess/chess';
-import { GAME_PLAYS, type GamePlayed } from '@mychess/domain';
+import { GAME_PLAYS, GAMES_PAGES_MAX, type GamePlayed } from '@mychess/domain';
 import { z } from 'zod';
 
 /**
@@ -436,7 +436,7 @@ const OPENING_PARAM = 'opening';
 const PLAYED_PARAM = 'played';
 const outcomeParam = z.enum(['win', 'draw', 'loss']).nullable().catch(null);
 const playedParam = z.enum(GAME_PLAYS).nullable().catch(null);
-const pageParam = z.coerce.number().int().min(1).max(200).catch(1);
+const pageParam = z.coerce.number().int().min(1).max(GAMES_PAGES_MAX).catch(1);
 
 /** The longest search My games takes, in characters (#484). */
 export const GAMES_SEARCH_MAX = 100;

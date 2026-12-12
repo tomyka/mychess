@@ -1,4 +1,4 @@
-import type { AccountRef } from '@mychess/domain';
+import { liveStatus, type AccountRef } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, type JSX } from 'react';
@@ -15,7 +15,7 @@ import type {
 import { Pill } from '../../../pill';
 import { SECTION_TITLE, TEXT_LINK } from '../../../settings/styles';
 import { CARD } from '../../../surfaces';
-import { AssignmentStatusLine, liveStatus } from '../../assignment-status-line';
+import { AssignmentStatusLine } from '../../assignment-status-line';
 import { useOwnCopyTitle } from '../../own-copy-title';
 import { ProgressCounts } from '../../progress-counts';
 import { StateBar } from '../../state-bar';

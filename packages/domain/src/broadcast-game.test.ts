@@ -3,10 +3,13 @@ import {
   BROADCAST_GAME_ISSUE,
   BROADCAST_RESULTS,
   BROADCAST_TEXT_MAX,
+  FIDE_SEARCH_LIFETIME_MS,
   FOUND_GAMES_LIMIT,
   LICHESS_GAME_URL,
   broadcastGameSchema,
   capFoundGames,
+  fideSearchExpired,
+  fideSearchExpiresAt,
   gameForPlayer,
   groupByColourAndFamily,
   isIndexableGame,
@@ -467,5 +470,28 @@ describe('capFoundGames (#316, security L1)', () => {
     const found = capFoundGames(numbered(FOUND_GAMES_LIMIT + 1));
     expect(found.games).toEqual(numbered(FOUND_GAMES_LIMIT));
     expect(found.truncated).toBe(true);
+  });
+});
+
+describe('the FIDE ID search lifetime (#316, security task 4)', () => {
+  const STARTED = new Date('2026-11-10T10:00:00Z');
+  const at = (ms: number) => new Date(STARTED.getTime() + ms);
+
+  it('lasts an hour from the start', () => {
+    expect(FIDE_SEARCH_LIFETIME_MS).toBe(60 * 60_000);
+    expect(fideSearchExpiresAt(STARTED)).toBe(STARTED.getTime() + 60 * 60_000);
+  });
+
+  it('holds until the hour ends and has expired at its end', () => {
+    const expiresAt = fideSearchExpiresAt(STARTED);
+    expect(fideSearchExpired(expiresAt, at(FIDE_SEARCH_LIFETIME_MS - 1))).toBe(
+      false,
+    );
+    expect(fideSearchExpired(expiresAt, at(FIDE_SEARCH_LIFETIME_MS))).toBe(
+      true,
+    );
+    expect(fideSearchExpired(expiresAt, at(FIDE_SEARCH_LIFETIME_MS + 1))).toBe(
+      true,
+    );
   });
 });

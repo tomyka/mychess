@@ -9,6 +9,7 @@ import {
   acceptResult,
   canRecord,
   clampAnsweredAt,
+  estimatedMinutes,
   learnOrder,
   paceOfSettings,
   parseTrainingSettings,
@@ -175,9 +176,20 @@ describe('trainingSettingsSchema', () => {
   });
 });
 
-describe('SECONDS_PER_REVIEW', () => {
+describe('SECONDS_PER_REVIEW and estimatedMinutes', () => {
   it('estimates eight seconds per due move', () => {
     expect(SECONDS_PER_REVIEW).toBe(8);
+  });
+
+  it.each([
+    [0, 0],
+    [1, 1],
+    [7, 1],
+    [8, 2],
+    [15, 2],
+    [16, 3],
+  ])('takes %i due moves as %i minutes, rounded up', (due, minutes) => {
+    expect(estimatedMinutes(due)).toBe(minutes);
   });
 });
 

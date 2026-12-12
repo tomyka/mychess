@@ -1,10 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import {
   cursorMayAdvance,
+  GAMES_PAGE_SIZE,
+  GAMES_PAGES_MAX,
   GAMES_PER_PLAYER_MAX,
+  gamesShown,
   ownGameNames,
   roomLeft,
 } from './imported-game';
+
+describe('My games pages (#434)', () => {
+  it('shows 25 games a page, up to the 200 pages that hold every kept game', () => {
+    expect(GAMES_PAGE_SIZE).toBe(25);
+    expect(GAMES_PAGES_MAX).toBe(200);
+    expect(GAMES_PAGE_SIZE * GAMES_PAGES_MAX).toBe(GAMES_PER_PLAYER_MAX);
+  });
+
+  it.each([
+    [1, 25],
+    [2, 50],
+    [200, 5_000],
+  ])('shows the games of %i pages: %i', (pages, games) => {
+    expect(gamesShown(pages)).toBe(games);
+  });
+});
 
 describe('cursorMayAdvance', () => {
   it('may when no game was left out for lack of room', () => {

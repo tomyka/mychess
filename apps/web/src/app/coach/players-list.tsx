@@ -1,5 +1,5 @@
 import type { ProgressCounts } from '@mychess/chess';
-import type { PlayerSummary } from '@mychess/domain';
+import { coachStatusWord, type PlayerSummary } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, type JSX, type ReactNode } from 'react';
@@ -12,15 +12,14 @@ import { useShortDeadline } from '../use-deadline';
 import { useStatusPills } from './assignment-status-line';
 import { LastTrained, LastTrainedNote } from './last-trained';
 import { ROW_LINK } from './row-link';
-import { standingHeadline } from './standing-headline';
 import { StateBar } from './state-bar';
 
 /**
- * The share learned of a standing's headline: none for an empty one, 0
+ * The share learned of a standing's status word: none for an empty one, 0
  * for one not started.
  */
 const percentOf = (counts: ProgressCounts): number | null => {
-  const headline = standingHeadline(counts, null);
+  const headline = coachStatusWord(counts, null);
   if (headline.kind === 'counts') return headline.percent;
   return headline.kind === 'notStarted' ? 0 : null;
 };

@@ -13,6 +13,12 @@ export const SHARE_REFUSALS = {
   notLinked: 'share.notLinked',
 } as const;
 
+/**
+ * The most coaches one share form names. No ruling sets it: it bounds the
+ * input read from one request (R-42).
+ */
+export const SHARE_COACHES_MAX = 100;
+
 export interface ShareRefusal {
   readonly reason: (typeof SHARE_REFUSALS)[keyof typeof SHARE_REFUSALS];
 }

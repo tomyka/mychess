@@ -1,4 +1,5 @@
 import {
+  SHARE_COACHES_MAX,
   SHARE_REFUSALS,
   type Result,
   type ShareRefusal,
@@ -15,7 +16,7 @@ export interface SharesForm {
 
 const sharesSchema = z.object({
   repertoireId: z.uuid(),
-  coachIds: z.array(accountIdSchema).max(100),
+  coachIds: z.array(accountIdSchema).max(SHARE_COACHES_MAX),
 });
 
 /**

@@ -1,4 +1,5 @@
 import { isUnstarted, percentLearned, type Standing } from '@mychess/chess';
+import { liveStatus } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, type JSX } from 'react';
@@ -15,10 +16,7 @@ import { SECONDARY_BUTTON } from '../../../../../buttons';
 import { MasteredBadge } from '../../../../../mastered-badge';
 import { Pill } from '../../../../../pill';
 import { SECTION, SECTION_TITLE } from '../../../../../settings/styles';
-import {
-  AssignmentStatusLine,
-  liveStatus,
-} from '../../../../assignment-status-line';
+import { AssignmentStatusLine } from '../../../../assignment-status-line';
 import { useOwnCopyTitle } from '../../../../own-copy-title';
 import { ProgressCounts } from '../../../../progress-counts';
 import { StateBar } from '../../../../state-bar';

@@ -33,6 +33,7 @@ import {
 import {
   GAMES_ADD_RATE_LIMIT,
   gamesAddRateKey,
+  gamesShown,
   intakeGames,
   notStoredGames,
   otherPlayed,
@@ -207,8 +208,6 @@ export interface GamesQuery {
   readonly page: number;
 }
 
-export const GAMES_PAGE_SIZE = 25;
-
 const withOutcome = <G extends StoredGame>(
   game: G,
 ): G & { readonly outcome: PlayerOutcome } => ({
@@ -231,7 +230,7 @@ export async function myGames(
       family: query.opening,
       played: query.played,
     },
-    { offset: 0, limit: GAMES_PAGE_SIZE * query.page },
+    { offset: 0, limit: gamesShown(query.page) },
   );
   return { games: games.map(withOutcome), total };
 }

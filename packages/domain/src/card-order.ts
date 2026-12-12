@@ -14,6 +14,13 @@ export interface CardInOrder<R> {
 }
 
 /**
+ * Whether Today lists `card` (R-221): a repertoire the account trains has
+ * a Today row; teaching material has none, and is not on Today (R-230).
+ */
+export const trainsToday = (card: { readonly training: unknown }): boolean =>
+  card.training !== null;
+
+/**
  * Every repertoire of `repertoires` in card order. `rows` are Today's rows
  * of the same read: a repertoire a row names is trained, in the rows'
  * order; one no row names is teaching material (R-230 keeps it off Today),

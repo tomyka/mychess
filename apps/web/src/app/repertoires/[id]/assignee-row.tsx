@@ -1,12 +1,10 @@
 'use client';
 
 import type { AssigneeStanding, CoachAssignmentPlayer } from '@mychess/db';
+import { liveStatus } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import type { JSX, ReactNode } from 'react';
-import {
-  AssignmentStatusLine,
-  liveStatus,
-} from '../../coach/assignment-status-line';
+import { AssignmentStatusLine } from '../../coach/assignment-status-line';
 import { ProgressCounts } from '../../coach/progress-counts';
 import { StateBar } from '../../coach/state-bar';
 

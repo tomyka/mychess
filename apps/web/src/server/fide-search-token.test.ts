@@ -1,11 +1,11 @@
-import { broadcastMonthSchema, fideIdSchema } from '@mychess/domain';
+import {
+  FIDE_SEARCH_LIFETIME_MS,
+  broadcastMonthSchema,
+  fideIdSchema,
+} from '@mychess/domain';
 import { createHmac, hkdfSync } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import {
-  SEARCH_TOKEN_TTL_MS,
-  readSearchToken,
-  signSearchToken,
-} from './fide-search-token';
+import { readSearchToken, signSearchToken } from './fide-search-token';
 
 const SECRET = 'a-test-secret-of-at-least-32-characters!';
 const NOW = new Date('2026-11-10T10:00:00Z');
@@ -36,13 +36,16 @@ describe('the FIDE search token', () => {
 
   it('holds while the hour lasts and expires at its end', () => {
     expect(
-      readSearchToken(SECRET, sign(), 'rokas', later(SEARCH_TOKEN_TTL_MS - 1))
-        .ok,
+      readSearchToken(
+        SECRET,
+        sign(),
+        'rokas',
+        later(FIDE_SEARCH_LIFETIME_MS - 1),
+      ).ok,
     ).toBe(true);
     expect(
-      readSearchToken(SECRET, sign(), 'rokas', later(SEARCH_TOKEN_TTL_MS)),
+      readSearchToken(SECRET, sign(), 'rokas', later(FIDE_SEARCH_LIFETIME_MS)),
     ).toEqual({ ok: false, refusal: { reason: 'fide.searchExpired' } });
-    expect(SEARCH_TOKEN_TTL_MS).toBe(60 * 60_000);
   });
 
   it('is refused to another account', () => {
@@ -74,7 +77,7 @@ describe('the FIDE search token', () => {
         a: 'rokas',
         f: 1,
         m: ['2026-10'],
-        e: later(SEARCH_TOKEN_TTL_MS).getTime(),
+        e: later(FIDE_SEARCH_LIFETIME_MS).getTime(),
       }),
     ).toString('base64url');
     expect(

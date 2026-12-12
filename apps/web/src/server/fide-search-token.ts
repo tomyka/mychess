@@ -14,6 +14,8 @@ import {
   BROADCAST_MONTH_RULES,
   broadcastMonthSchema,
   fideIdSchema,
+  fideSearchExpired,
+  fideSearchExpiresAt,
   refuse,
   ok,
   type BroadcastMonth,
@@ -22,9 +24,6 @@ import {
 } from '@mychess/domain';
 import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-
-/** How long a search's progress can be polled: an hour. */
-export const SEARCH_TOKEN_TTL_MS = 60 * 60_000;
 
 /** Catalogue key of a token that is missing, forged, foreign or expired. */
 const SEARCH_EXPIRED = 'fide.searchExpired';
@@ -59,7 +58,7 @@ const payloadSchema = z.object({
 
 const tokenSchema = z.string().max(MAX_TOKEN_CHARS);
 
-/** The search `search` of `accountId`, signed at `now` for an hour. */
+/** The search `search` of `accountId`, signed at `now` for its lifetime. */
 export function signSearchToken(
   secret: string,
   search: TokenSearch & { readonly accountId: string },
@@ -70,7 +69,7 @@ export function signSearchToken(
       a: search.accountId,
       f: search.fideId,
       m: search.months,
-      e: now.getTime() + SEARCH_TOKEN_TTL_MS,
+      e: fideSearchExpiresAt(now),
     }),
   ).toString('base64url');
   return `${payload}.${mac(secret, payload).toString('base64url')}`;
@@ -87,7 +86,7 @@ export function readSearchToken(
   now: Date,
 ): Result<TokenSearch, SearchTokenRefusal> {
   const payload = verifiedPayload(secret, raw);
-  if (payload?.a !== accountId || payload.e <= now.getTime()) {
+  if (payload?.a !== accountId || fideSearchExpired(payload.e, now)) {
     return refuse(SEARCH_EXPIRED);
   }
   return ok({ fideId: payload.f, months: payload.m });

@@ -4,7 +4,7 @@ import 'server-only';
 // after accepting an invite (R-234).
 import type { PaceHint } from '@mychess/chess';
 import { playerCoaches } from '@mychess/db';
-import type { Account } from '@mychess/domain';
+import { trainsToday, type Account } from '@mychess/domain';
 import { todayForkOffers, type TodayForkOffer } from './assignment-pages';
 import type { LinkedQuery } from '../lib/routes';
 import { getDb } from './db';
@@ -51,8 +51,8 @@ async function linkedFact(
 
 /**
  * The session account's Today page. The summary and the cards share one
- * request-cached snapshot read; the cards come in Today's order with
- * teaching material, which the player does not train, left out (R-221).
+ * request-cached snapshot read; the cards come in Today's order, only
+ * those the domain says Today lists (trainsToday, R-221, R-230).
  * Every part is read for `account`, the session account the page holds.
  */
 export async function todayPage(
@@ -70,7 +70,7 @@ export async function todayPage(
     displayName: account.displayName,
     summary,
     paceHint,
-    cards: cards.filter(({ training }) => training !== null),
+    cards: cards.filter(trainsToday),
     offers,
     linked,
   };

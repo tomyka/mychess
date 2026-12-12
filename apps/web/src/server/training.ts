@@ -36,8 +36,8 @@ import {
   type TrainingSnapshot,
 } from '@mychess/db';
 import {
+  estimatedMinutes,
   paceOfSettings,
-  SECONDS_PER_REVIEW,
   type Account,
   type OwnCoachNote,
 } from '@mychess/domain';
@@ -257,7 +257,7 @@ async function loadTodaySummary(account: Account): Promise<TodaySummary> {
       ...snapshot.settings,
       variationsPerDay: snapshot.allowance.variationsPerDay,
     }),
-    minutes: Math.ceil((due * SECONDS_PER_REVIEW) / 60),
+    minutes: estimatedMinutes(due),
     nextDue: nextDue(day, now),
     learn: nextLearn(day),
   };

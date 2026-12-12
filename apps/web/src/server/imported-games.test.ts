@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addGames,
   flipGameSide,
-  GAMES_PAGE_SIZE,
   myGame,
   gameFamilies,
   myGames,
@@ -294,9 +293,8 @@ describe('myGames', () => {
         family: 'Sicilian Defense',
         played: 'otb',
       },
-      { offset: 0, limit: GAMES_PAGE_SIZE * 2 },
+      { offset: 0, limit: 50 },
     );
-    expect(GAMES_PAGE_SIZE).toBe(25);
   });
 });
 

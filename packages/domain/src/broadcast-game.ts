@@ -152,6 +152,20 @@ export function preferOfficialCopies<G extends OfficialCopyGame>(
   });
 }
 
+/**
+ * How long a started FIDE ID search's progress can be followed (#316,
+ * security task 4): an hour.
+ */
+export const FIDE_SEARCH_LIFETIME_MS = 60 * 60_000;
+
+/** When a FIDE ID search started at `startedAt` expires, in epoch ms. */
+export const fideSearchExpiresAt = (startedAt: Date): number =>
+  startedAt.getTime() + FIDE_SEARCH_LIFETIME_MS;
+
+/** Whether a search expiring at `expiresAt` (epoch ms) has expired at `now`. */
+export const fideSearchExpired = (expiresAt: number, now: Date): boolean =>
+  expiresAt <= now.getTime();
+
 /** The most games one FIDE ID search gives (#316, security L1). */
 export const FOUND_GAMES_LIMIT = 1000;
 

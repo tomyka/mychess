@@ -3,11 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
-import {
-  AssignmentStatusLine,
-  DeadlineLine,
-  liveStatus,
-} from './assignment-status-line';
+import { AssignmentStatusLine, DeadlineLine } from './assignment-status-line';
 import type { LiveStatus } from '@mychess/domain';
 
 const TODAY = '2026-11-27';
@@ -176,22 +172,6 @@ describe('AssignmentStatusLine with only its pills', () => {
       />,
     );
     expect(container.innerHTML).toBe('');
-  });
-});
-
-describe('liveStatus: what of a row the status line shows (#401)', () => {
-  const ROW = { ...LIVE, deadline: '2026-11-30', paused: true };
-
-  it("gives a live assignment's facts", () => {
-    expect(liveStatus({ ...ROW, forked: false })).toStrictEqual(ROW);
-  });
-
-  it('gives none for a fork, which has no deadline or done of its own (R-155)', () => {
-    expect(liveStatus({ ...ROW, forked: true })).toBeNull();
-  });
-
-  it('gives none for a row with no status, as a shared repertoire', () => {
-    expect(liveStatus(null)).toBeNull();
   });
 });
 

@@ -1,8 +1,8 @@
 import type { ProgressCounts as Counts } from '@mychess/chess';
+import { coachStatusWord } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { Fragment, type JSX } from 'react';
 import { MasteredBadge } from '../mastered-badge';
-import { standingHeadline } from './standing-headline';
 
 /** The counts said after the share learned, the due one in its tone. */
 const PARTS = [
@@ -51,7 +51,7 @@ export function ProgressCounts({
   readonly mastered: boolean;
 }): JSX.Element | null {
   const t = useTranslations('coach.progress');
-  const headline = standingHeadline(counts, null);
+  const headline = coachStatusWord(counts, null);
   if (headline.kind !== 'notStarted' && headline.kind !== 'counts') return null;
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">

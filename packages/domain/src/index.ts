@@ -67,10 +67,13 @@ export {
 export {
   BROADCAST_RESULTS,
   BROADCAST_TEXT_MAX,
+  FIDE_SEARCH_LIFETIME_MS,
   FOUND_GAMES_LIMIT,
   LICHESS_GAME_URL,
   broadcastGameSchema,
   capFoundGames,
+  fideSearchExpired,
+  fideSearchExpiresAt,
   gameForPlayer,
   groupByColourAndFamily,
   preferOfficialCopies,
@@ -142,22 +145,7 @@ export {
   vilniusDay,
 } from './calendar';
 export { byName, byNameAndId } from './name-order';
-export {
-  attentionOf,
-  byAttention,
-  deadlineNearness,
-  nearestAssignment,
-  playerSummary,
-  type Attention,
-  type PlayerSummary,
-} from './coach-attention';
-export { playerPageCards, type RepertoireCard } from './coach-player-page';
-export {
-  coachViewOf,
-  coachViewTag,
-  columnTally,
-  type CoachView,
-} from './coach-view';
+export * from './coach-reads';
 export {
   FORK_OFFER_DAYS,
   FORK_OFFER_REASONS,
@@ -176,23 +164,6 @@ export {
   type DrillRepertoire,
   type OwnCoachNote,
 } from './drill-coach-notes';
-export {
-  ACCESS_REFUSALS,
-  canCoachSee,
-  type AccessRefusal,
-  type CoachAccessFacts,
-  type CoachSubject,
-} from './coach-access';
-export {
-  isCoachLinked,
-  progressRepertoireIds,
-  progressRepertoires,
-  progressRepertoire,
-  type CoachProgressFacts,
-  type ProgressRepertoire,
-  type ProgressSource,
-  type SharedFork,
-} from './coach-progress';
 export {
   COACH_REFUSALS,
   GROUP_NAME_ISSUES,
@@ -239,7 +210,9 @@ export {
   GAME_PLAYS,
   GAME_SOURCES,
   GAME_TEXT_MAX,
+  GAMES_PAGES_MAX,
   GAMES_PER_PLAYER_MAX,
+  gamesShown,
   ownGameNames,
   roomLeft,
   type GamePlayed,
@@ -327,6 +300,7 @@ export {
   COACH_NOTE_ISSUES,
   COACH_NOTE_MAX,
   COACH_NOTE_REFUSALS,
+  SHARE_COACHES_MAX,
   SHARE_REFUSALS,
   canChangeShares,
   canShare,
@@ -361,17 +335,17 @@ export {
   type SignInRefusalReason,
 } from './sign-in';
 export { isTeachingMaterial } from './teaching';
-export { repertoireCardOrder } from './card-order';
+export { repertoireCardOrder, trainsToday } from './card-order';
 export { openingGroups, type OpeningGroup } from './opening-groups';
 export {
   DEFAULT_TRAINING_SETTINGS,
   paceOfSettings,
   RESULT_KINDS,
-  SECONDS_PER_REVIEW,
   TRAINING_REFUSALS,
   acceptResult,
   canRecord,
   clampAnsweredAt,
+  estimatedMinutes,
   learnOrder,
   parseTrainingSettings,
   trainingSettingsSchema,

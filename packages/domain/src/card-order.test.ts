@@ -1,6 +1,6 @@
 import type { Standing, TodayRow } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
-import { repertoireCardOrder } from './card-order';
+import { repertoireCardOrder, trainsToday } from './card-order';
 
 const STANDING: Standing = {
   counts: { learned: 0, due: 0, skipped: 0, notStarted: 3 },
@@ -57,5 +57,15 @@ describe('repertoireCardOrder (R-242, R-247)', () => {
     expect(() =>
       repertoireCardOrder([named('a', 'Alpha')], [row('gone')]),
     ).toThrow('repertoireCardOrder');
+  });
+});
+
+describe('trainsToday (R-221, R-230)', () => {
+  it('lists a card with a Today row: the account trains it', () => {
+    expect(trainsToday({ training: row('a') })).toBe(true);
+  });
+
+  it('leaves out teaching material, which has none', () => {
+    expect(trainsToday({ training: null })).toBe(false);
   });
 });

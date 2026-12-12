@@ -1,13 +1,12 @@
 import { totalMoves, type Standing } from '@mychess/chess';
 import type { GroupProgressCell } from '@mychess/db';
-import type { DatedAssignmentStatus } from '@mychess/domain';
+import { coachStatusWord, type DatedAssignmentStatus } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX } from 'react';
 import { MasteredBadge } from '../../../mastered-badge';
 import { Pill, type PillTone } from '../../../pill';
 import { useStatusPill } from '../../assignment-status-line';
-import { standingHeadline } from '../../standing-headline';
 import { StateBar } from '../../state-bar';
 
 /** Which member and repertoire a cell is about, to name its link. */
@@ -30,7 +29,7 @@ type CellWords =
   | { readonly kind: 'counts'; readonly percent: string; readonly due: number };
 
 /**
- * The cell's words (spec, A group): the standing's headline, a status in
+ * The cell's words (spec, A group): the coach status word, a status in
  * its pill, "Not started" as a neutral pill, or % learned and due.
  */
 function useCellWords(
@@ -39,7 +38,7 @@ function useCellWords(
 ): CellWords {
   const t = useTranslations('coach.progress');
   const pill = useStatusPill();
-  const headline = standingHeadline(standing.counts, status);
+  const headline = coachStatusWord(standing.counts, status);
   switch (headline.kind) {
     case 'status': {
       const { word, tone } = pill(headline.flag);

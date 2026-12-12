@@ -217,6 +217,10 @@ export function parseTrainingSettings(
 /** Estimated time per Due Move on home (spec "Today" block); tunable. */
 export const SECONDS_PER_REVIEW = 8;
 
+/** The estimated minutes `due` Due Moves take, rounded up. */
+export const estimatedMinutes = (due: number): number =>
+  Math.ceil((due * SECONDS_PER_REVIEW) / 60);
+
 /** A learned move, or a graded answer (the chess core's Outcome). */
 export type ResultKind = 'learned' | Outcome;
 
