@@ -19,7 +19,7 @@ import {
   search,
 } from './support/fide-page';
 import { en, newOnboardedAccount, test } from './support/journey';
-import { openOpponents } from './support/nav';
+import { openTab } from './support/nav';
 
 // Opponent's games (#316, R-171, R-183 to R-187): the app reads the
 // committed fixture dumps (e2e/support/broadcast-fixture.ts), never
@@ -53,18 +53,18 @@ test('the committed fixture dumps are the ones broadcast-fixture.ts makes', () =
   }
 });
 
-test("a player opens Opponent's games from the Games tab, searches a FIDE ID and sees its months become ready, then the games by colour and opening family", async ({
+test('a player opens the Players tab, searches a FIDE ID and sees its months become ready, then the games by colour and opening family', async ({
   page,
   request,
 }) => {
   await newOnboardedAccount(page, request, 'Gintare');
   await resetFixtureMonths();
 
-  await openOpponents(page, en);
-  await expect(page).toHaveURL(/\/games\/opponents$/);
-  // The title is Games, with Opponents its current tab (#434, #484).
+  await openTab(page, en, 'players');
+  await expect(page).toHaveURL(/\/players$/);
+  // Its own title, a tab of its own (R-309).
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    en.games.title,
+    en.fide.title,
   );
   // The page's own document, served with no referrer at all (security
   // requirements, task 4), not the site-wide same-origin.
@@ -81,7 +81,7 @@ test("a player opens Opponent's games from the Games tab, searches a FIDE ID and
   ).toBeVisible({ timeout: MONTHS_READY_MS });
   await expect(result.getByText(en.fide.monthsWaiting)).toBeHidden();
   // The ID went in a POST body, never into the address.
-  await expect(page).toHaveURL(/\/games\/opponents$/);
+  await expect(page).toHaveURL(/\/players$/);
 
   const games = expectedGames();
   await expect(result.getByRole('listitem')).toHaveCount(games.length);
@@ -112,9 +112,9 @@ test('a FIDE ID that is not one is refused on the page', async ({
   request,
 }) => {
   await newOnboardedAccount(page, request, 'Mantas');
-  await page.goto('/games/opponents');
+  await page.goto('/players');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    en.games.title,
+    en.fide.title,
   );
   const field = page.getByLabel(en.fide.idLabel);
 

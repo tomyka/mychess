@@ -89,8 +89,8 @@ export const ROUTES = {
   games: '/games',
   /** Add games to My games from a PGN file or text (#434). */
   gamesImport: '/games/import',
-  /** The FIDE ID search, the Opponents part of Games (#316, #434); the ID is posted, never in the URL. */
-  opponents: '/games/opponents',
+  /** The Players tab, the FIDE ID search (#316, R-309); the ID is posted, never in the URL. */
+  players: '/players',
   /** Settings' My coaches screen (plan decision 12, #485). */
   myCoaches: SETTINGS_SCREENS.coaches,
   /** Settings' Training screen: the pace, the limits and the arrows (R-205, #485). */
@@ -151,12 +151,18 @@ export const inviteTokenOf = (path: string | null): string | null => {
  * The main navigation's tabs by id. Which tabs an account has, their pages
  * and their order are shell/nav-tabs.ts's (#400).
  */
-export type TabId = 'today' | 'repertoires' | 'games' | 'coach';
+export type TabId = 'today' | 'repertoires' | 'games' | 'players' | 'coach';
 
 /** Settings' query parameters: the tab it came from, a provider's error. */
 const SETTINGS_PARAMS = { from: 'from', error: 'error' } as const;
 
-const TAB_IDS: readonly TabId[] = ['today', 'repertoires', 'games', 'coach'];
+const TAB_IDS: readonly TabId[] = [
+  'today',
+  'repertoires',
+  'games',
+  'players',
+  'coach',
+];
 
 /** `from` if it names a tab, else null: what Settings' links may carry on. */
 export const tabIdOf = (from: string | null | undefined): TabId | null =>

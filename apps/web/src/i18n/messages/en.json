@@ -12,6 +12,7 @@
     "todayDue": "Today, {count} due",
     "repertoires": "Repertoires",
     "games": "Games",
+    "players": "Players",
     "coach": "Coach",
     "back": "Back to {parent}",
     "account": {
@@ -997,9 +998,7 @@
   },
   "games": {
     "title": "Games",
-    "switchLabel": "Games",
     "mine": "My games",
-    "opponents": { "title": "Opponents" },
     "empty": "No games yet. Use Add games to bring in a PGN file, pasted games or your Lichess games.",
     "add": "Add games",
     "filters": {
@@ -1165,6 +1164,7 @@
     "notLinked": "Connect your Lichess account in Settings first."
   },
   "fide": {
+    "title": "Players",
     "intro": "Enter a player's FIDE ID, or their name and surname, to list their over-the-board games broadcast on Lichess in the last 12 months.",
     "emptyState": "A search shows the player's games grouped by the colour they played and by opening, with their score in each, and a link to every game on Lichess.",
     "idLabel": "FIDE ID or name",

@@ -7,7 +7,7 @@ import { GamesHeader } from './games-header';
 export default function GamesLoading(): JSX.Element {
   return (
     <main aria-busy="true" className={`${CONTENT} gap-6`}>
-      <GamesHeader current="mine" />
+      <GamesHeader />
       <CardSkeletons sizes={['h-11', 'h-64']} />
     </main>
   );

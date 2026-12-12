@@ -7,6 +7,8 @@ import type { JSX } from 'react';
 import { NavIcon } from './nav-icons';
 import { activeTab, dueBadge, navTabs, type NavTab } from './nav-tabs';
 
+// A coach's five tabs fit a 360px phone (R-309): a tab is the icon's pill
+// or its label, whichever is wider, plus a 4px side padding on a phone.
 // One <nav> for both placements (lead decision 2), rendered once inside the
 // top bar's header: fixed to the bottom of a phone, over the home indicator's
 // inset; from md centred in the (relative) top bar. The phone bar's top
@@ -16,7 +18,7 @@ const NAV =
   'fixed inset-x-0 bottom-0 z-20 bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--color-border)] md:absolute md:inset-y-0 md:left-1/2 md:w-fit md:-translate-x-1/2 md:bg-transparent md:pb-0 md:shadow-none';
 const LIST = 'flex md:h-full md:gap-2';
 const LINK =
-  'relative flex min-h-tabbar min-w-touch flex-1 flex-col items-center justify-center gap-0.5 px-2 text-xs font-medium text-fg-muted md:flex-row md:gap-2 md:text-base aria-[current=page]:text-accent aria-[current=page]:shadow-[inset_0_2px_0_var(--color-accent)] md:aria-[current=page]:shadow-[inset_0_-2px_0_var(--color-accent)]';
+  'relative flex min-h-tabbar min-w-touch flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium text-fg-muted md:flex-row md:px-2 md:gap-2 md:text-base aria-[current=page]:text-accent aria-[current=page]:shadow-[inset_0_2px_0_var(--color-accent)] md:aria-[current=page]:shadow-[inset_0_-2px_0_var(--color-accent)]';
 // On a phone the current tab has an accent bar along its top edge (3:1, a
 // shape and not colour alone) and its icon in a pill; from md an underline.
 const ICON = 'flex rounded-pill px-4 py-0.5 md:px-0 md:py-0';

@@ -18,13 +18,14 @@ const show = (props: { isCoach: boolean; due: number }, at: string) => {
 };
 
 describe('TabNav', () => {
-  it('lists a player three tabs, the current one marked', () => {
+  it('lists a player four tabs, the current one marked', () => {
     const nav = show({ isCoach: false, due: 0 }, '/repertoires/import');
     const links = within(nav).getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual([
       'Today',
       'Repertoires',
       'Games',
+      'Players',
     ]);
     const current = (name: string) =>
       within(nav).getByRole('link', { name }).getAttribute('aria-current');
@@ -32,8 +33,20 @@ describe('TabNav', () => {
     expect(current('Today')).toBeNull();
   });
 
-  it('adds Coach for a coach', () => {
+  it('marks Players current on its page (R-309)', () => {
+    const nav = show({ isCoach: false, due: 0 }, '/players');
+    const players = within(nav).getByRole('link', { name: 'Players' });
+    expect(players.getAttribute('href')).toBe('/players');
+    expect(players.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('adds Coach last for a coach', () => {
     const nav = show({ isCoach: true, due: 0 }, '/coach/groups/g1');
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['Today', 'Repertoires', 'Games', 'Players', 'Coach']);
     const coach = within(nav).getByRole('link', { name: 'Coach' });
     expect(coach.getAttribute('href')).toBe('/coach');
     expect(coach.getAttribute('aria-current')).toBe('page');

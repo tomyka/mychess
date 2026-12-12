@@ -23,11 +23,12 @@ import {
   summary,
 } from './support/games-page';
 import { en, format, newOnboardedAccount, test } from './support/journey';
-import { openTab } from './support/nav';
+import { mainNav, openTab } from './support/nav';
 
 // My games (#434, docs/personas/u1400.md): Rokas adds games from a PGN file
 // and by pasting, finds them listed newest first, filters, steps through one,
-// turns its side, deletes, and meets Opponents as the other part of Games.
+// turns its side and deletes; Players, once Opponents under Games, is a tab
+// of its own (R-309).
 
 const t = en.games;
 
@@ -214,7 +215,7 @@ async function deleteAll(page: Page, stored: number): Promise<void> {
 }
 
 test(
-  'U1: Rokas adds, lists, filters, plays through, turns and deletes his games, and finds Opponents under Games',
+  'U1: Rokas adds, lists, filters, plays through, turns and deletes his games, and finds Players as its own tab',
   { tag: '@mobile' },
   async ({ page, request }) => {
     test.setTimeout(240_000);
@@ -228,16 +229,21 @@ test(
     await deleteGame(page);
     await expect(rows(page)).toHaveCount(2);
 
-    // The tab under the title leads to Opponents; the old address too.
-    const opponentsTab = page
-      .getByRole('navigation', { name: t.switchLabel })
-      .getByRole('link', { name: t.opponents.title, exact: true });
-    await opponentsTab.click();
-    await expect(page).toHaveURL(/\/games\/opponents$/);
-    await page.goto('/fide');
-    await expect(page).toHaveURL(/\/games\/opponents$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.title);
-    await expect(opponentsTab).toHaveAttribute('aria-current', 'true');
+    // Games has no switch any more: Players is a tab (R-309), and the old
+    // addresses of the FIDE ID search lead there.
+    await expect(page.getByRole('link', { name: t.mine })).toHaveCount(0);
+    await openTab(page, en, 'players');
+    await expect(page).toHaveURL(/\/players$/);
+    for (const old of ['/fide', '/games/opponents']) {
+      await page.goto(old);
+      await expect(page).toHaveURL(/\/players$/);
+    }
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      en.fide.title,
+    );
+    await expect(
+      mainNav(page, en).getByRole('link', { name: en.nav.players }),
+    ).toHaveAttribute('aria-current', 'page');
 
     await openTab(page, en, 'games');
     await deleteAll(page, 2);

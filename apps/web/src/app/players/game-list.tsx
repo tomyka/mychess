@@ -6,12 +6,12 @@ import {
 } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { useId, type JSX, type ReactNode } from 'react';
-import type { SearchSnapshot } from '../../../server/fide-search';
-import { CARD } from '../../surfaces';
-import { useGameDate } from '../game-date';
-import { Opening } from '../opening';
-import { OutcomeBadge } from '../outcome-badge';
-import { SIDE_SWATCH } from '../side-swatch';
+import type { SearchSnapshot } from '../../server/fide-search';
+import { CARD } from '../surfaces';
+import { useGameDate } from '../games/game-date';
+import { Opening } from '../games/opening';
+import { OutcomeBadge } from '../games/outcome-badge';
+import { SIDE_SWATCH } from '../games/side-swatch';
 import { familyKey, useFamilyDisclosures } from './use-family-disclosures';
 
 type FoundGame = SearchSnapshot['games'][number];

@@ -123,6 +123,8 @@ describe('settings from a tab', () => {
   it('reads a tab id, and nothing else, from a query value', () => {
     expect(tabIdOf('coach')).toBe('coach');
     expect(tabIdOf('today')).toBe('today');
+    expect(tabIdOf('players')).toBe('players');
+    expect(tabIdOf('opponents')).toBeNull();
     expect(tabIdOf('settings')).toBeNull();
     expect(tabIdOf(undefined)).toBeNull();
     expect(tabIdOf(null)).toBeNull();
@@ -247,10 +249,13 @@ describe('repertoiresListPath', () => {
 });
 
 describe('games routes (#434)', () => {
-  it('names the Games tab, its import page and Opponents', () => {
+  it('names the Games tab and its import page', () => {
     expect(ROUTES.games).toBe('/games');
     expect(ROUTES.gamesImport).toBe('/games/import');
-    expect(ROUTES.opponents).toBe('/games/opponents');
+  });
+
+  it('names the Players tab, its own top-level page (R-309)', () => {
+    expect(ROUTES.players).toBe('/players');
   });
 
   it('gamePath is /games/ followed by the id as one path segment', () => {

@@ -602,8 +602,8 @@ There is no staging (R-166); persona testing and E2E run on the local stack
 
 ## Opponent's games (broadcast index)
 
-`/games/opponents` ("Opponent's games", #316; it was `/fide` before #434, which
-redirects there) lists a FIDE ID's over-the-board games
+`/players` (the Players tab, #316, R-309; it was `/fide`, then
+`/games/opponents`, both of which redirect there) lists a FIDE ID's over-the-board games
 from the Lichess broadcast dumps of the 12 newest months in
 `https://database.lichess.org/broadcast/list.txt` (R-183). It answers from
 an index in three tables:

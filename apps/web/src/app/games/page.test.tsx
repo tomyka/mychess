@@ -101,14 +101,13 @@ describe('the My games page (#434, #484)', () => {
     expect(server.syncedAt).toHaveBeenCalledWith(ACCOUNT);
   });
 
-  it('shows the Games title, My games as the current tab, the search, the count and the rows', async () => {
+  it('shows the Games title, no switch to another part (R-309), the search, the count and the rows', async () => {
     await open({});
     expect(
       screen.getByRole('heading', { level: 1, name: g.title }),
     ).toBeDefined();
-    expect(
-      screen.getByRole('link', { name: g.mine }).getAttribute('aria-current'),
-    ).toBe('true');
+    expect(screen.queryByRole('link', { name: g.mine })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Opponents' })).toBeNull();
     expect(screen.getByRole('search', { name: g.search.label })).toBeDefined();
     expect(screen.getByRole('status').textContent).toBe('1 of 1 games');
     expect(screen.getByRole('link', { name: /vs Jonas/ })).toBeDefined();

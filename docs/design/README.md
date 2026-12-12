@@ -49,8 +49,9 @@ Every signed-in page but training sits in one frame (R-218, #381; spec
 `docs/superpowers/specs/2026-11-25-app-shell-and-visual-refresh-design.md`).
 The code is in `apps/web/src/app/shell/`.
 
-- **Tabs:** Today (`/`), Repertoires, Games (`/games`, with My games and
-  Opponents at `/games/opponents`; `/fide` redirects there, #434), and Coach for an
+- **Tabs:** Today (`/`), Repertoires, Games (`/games`, My games), Players
+  (`/players`, the FIDE ID search; `/games/opponents` and `/fide` redirect
+  there, R-309), and Coach for an
   account with the coach capability. One `<nav aria-label="Main">`: fixed to
   the bottom of a phone over the home indicator's inset, centred in the
   sticky top bar from `md` (768px). The current tab has `aria-current`.

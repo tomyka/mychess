@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../i18n/catalogue';
 import { CardSkeletons } from './card-skeletons';
-import FideLoading from './games/opponents/loading';
+import PlayersLoading from './players/loading';
 import InviteLoading from './invite/[token]/loading';
 import RepertoiresLoading from './repertoires/(list)/loading';
 import SettingsLoading from './settings/loading';
@@ -83,21 +83,16 @@ describe('the loading pages (#381 part 6)', () => {
     expectSlowLoading();
   });
 
-  it('Opponents is busy under the Games header, its tab current, and its intro (#484)', () => {
-    renderIn(<FideLoading />);
+  it('Players is busy under its own header and its intro (R-309)', () => {
+    renderIn(<PlayersLoading />);
     const main = screen.getByRole('main');
     expect(main.getAttribute('aria-busy')).toBe('true');
     expect(
       within(main).getByRole('heading', {
         level: 1,
-        name: MESSAGES.games.title,
+        name: MESSAGES.fide.title,
       }),
     ).toBeDefined();
-    expect(
-      within(main)
-        .getByRole('link', { name: MESSAGES.games.opponents.title })
-        .getAttribute('aria-current'),
-    ).toBe('true');
     expect(within(main).getByText(MESSAGES.fide.intro)).toBeDefined();
     expectSlowLoading();
   });

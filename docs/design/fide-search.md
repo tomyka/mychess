@@ -1,8 +1,8 @@
-# Opponent's games (`/games/opponents`)
+# Players (`/players`)
 
-Since #434 this screen is the Opponents part of the Games tab, at
-`/games/opponents` (it was the Opponents tab at `/fide`, which now
-redirects here); My games sits beside it under the same switch.
+Since R-309 (#490) this screen is the Players tab, at `/players`. It was
+the Opponents tab at `/fide`, then the Opponents part of Games at
+`/games/opponents` (#434); both old addresses redirect here.
 
 Written after the fact (#347), for the screen built in #316, grouped in
 #348 and compacted in #347. A signed-in account (R-186) enters a FIDE ID

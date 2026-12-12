@@ -1,5 +1,5 @@
 /**
- * The main navigation (R-218): which tabs an account has, which one a page
+ * The main navigation (R-218, R-309): which tabs an account has, which one a page
  * belongs to, where Settings goes back to, which bar carries the phone
  * account menu, and the Today tab's due badge. The tab components only
  * render what these decide. This is the app's one tab map (#400).
@@ -19,6 +19,7 @@ const TABS: readonly NavTab[] = [
   TODAY,
   { id: 'repertoires', href: ROUTES.repertoires },
   { id: 'games', href: ROUTES.games },
+  { id: 'players', href: ROUTES.players },
   { id: 'coach', href: ROUTES.coach },
 ];
 

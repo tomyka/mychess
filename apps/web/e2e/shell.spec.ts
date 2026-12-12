@@ -3,6 +3,8 @@
 import { expect } from '@playwright/test';
 import { en, format, newOnboardedAccount, test } from './support/journey';
 import { fromAccountMenu, mainNav, openTab } from './support/nav';
+import { switchOnCoachMode } from './support/coaching';
+import { boxOf } from './support/page-layout';
 import { createRepertoire } from './support/repertoires';
 import { expectSheetShape } from './support/sheet';
 
@@ -88,5 +90,46 @@ test(
       })
       .click();
     await expect(page).toHaveURL(/\/repertoires$/u);
+  },
+);
+
+test(
+  'R-309: a coach’s five tabs fit a 360px phone, each label whole',
+  { tag: '@mobile' },
+  async ({ page, request, isMobile }) => {
+    test.skip(!isMobile, 'the bottom bar is the phone layout');
+    await page.setViewportSize({ width: 360, height: 740 });
+    await newOnboardedAccount(page, request, 'Daiva Kazlauskienė');
+    await switchOnCoachMode(page, en);
+    await page.goto('/');
+    const nav = mainNav(page, en);
+    const links = nav.getByRole('link');
+    await expect(links).toHaveText([
+      /^Today/u,
+      en.nav.repertoires,
+      en.nav.games,
+      en.nav.players,
+      en.nav.coach,
+    ]);
+    const bar = await boxOf(nav);
+    expect(bar.left).toBeGreaterThanOrEqual(0);
+    expect(bar.right).toBeLessThanOrEqual(360);
+    let previous = bar.left;
+    for (const link of await links.all()) {
+      const box = await boxOf(link);
+      expect(box.left).toBeGreaterThanOrEqual(previous);
+      expect(box.right).toBeLessThanOrEqual(bar.right);
+      previous = box.right;
+      // The label is not cut: its text is no wider than its box.
+      const clipped = await link.evaluate(
+        (el) => el.scrollWidth > el.clientWidth,
+      );
+      expect(clipped).toBe(false);
+    }
+    const sizes = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(sizes.scrollWidth).toBe(sizes.clientWidth);
   },
 );

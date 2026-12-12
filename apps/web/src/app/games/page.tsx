@@ -43,10 +43,7 @@ export default async function MyGamesPage({
   const none = total === 0 && !hasQuery(query);
   return (
     <main className={`${CONTENT} gap-4`}>
-      <GamesHeader
-        current="mine"
-        action={<AddGamesSheet lichess={lichess} />}
-      />
+      <GamesHeader action={<AddGamesSheet lichess={lichess} />} />
       {none ? null : (
         <>
           <GamesControls query={query} families={families} />

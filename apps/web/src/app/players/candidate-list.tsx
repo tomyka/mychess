@@ -3,9 +3,9 @@
 import type { FidePlayerHit } from '@mychess/integrations';
 import { useTranslations } from 'next-intl';
 import { useId, type JSX } from 'react';
-import { TONAL_BUTTON } from '../../buttons';
-import { CARD } from '../../surfaces';
-import { submitByHand } from '../../submit-by-hand';
+import { TONAL_BUTTON } from '../buttons';
+import { CARD } from '../surfaces';
+import { submitByHand } from '../submit-by-hand';
 
 /** One candidate: who they are, and a button that searches their FIDE ID. */
 function Candidate({
