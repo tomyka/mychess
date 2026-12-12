@@ -63,7 +63,7 @@ describe('NeedsAttention (R-229)', () => {
     show(FOUR);
     expect(
       screen.getByRole('link', { name: 'Rokas' }).getAttribute('href'),
-    ).toBe('/coach/players/p-1');
+    ).toBe('/coach/students/p-1');
   });
 
   it('gives the number of repertoires when several are overdue', () => {

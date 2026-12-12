@@ -105,7 +105,7 @@ async function needsAttention(coach: Page): Promise<void> {
     }),
   ).toBeVisible();
   await cards.first().getByRole('link', { name: ROKAS, exact: true }).click();
-  await expect(coach).toHaveURL(/\/coach\/players\/[^/]+$/);
+  await expect(coach).toHaveURL(/\/coach\/students\/[^/]+$/);
   await expect(coach.getByRole('heading', { level: 1 })).toHaveText(ROKAS);
 }
 

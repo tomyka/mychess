@@ -11,8 +11,8 @@ One signed-in person. Every account is a Player; there is no separate coach acco
 _Avoid_: User (in domain talk), profile (for the Account itself), coach account, student account
 
 **Player**:
-An Account in its role as someone who trains. Every Account is a Player, including every Coach.
-_Avoid_: Student, learner, trainee
+An Account in its role as someone who trains. Every Account is a Player, including every Coach. The Coach's screens call the Players linked to that Coach "Students" (owner, 2026-12-12, #492, R-310); the domain term stays Player.
+_Avoid_: learner, trainee
 
 **Coach**:
 A capability an Account switches on that lets it link Players, assign Repertoires and see their progress. A Coach is still a Player and may have Coaches of their own.

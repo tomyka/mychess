@@ -198,9 +198,12 @@ export const readSettingsQuery = (
   error: firstValue.parse(params[SETTINGS_PARAMS.error]),
 });
 
-/** One linked player's page in the coach dashboard. */
+/**
+ * One linked player's page in the coach dashboard. The Coach section calls
+ * its players Students (R-310); `/coach/players/...` redirects here.
+ */
 export const coachPlayerPath = (playerId: string): string =>
-  `${ROUTES.coach}/players/${encodeURIComponent(playerId)}`;
+  `${ROUTES.coach}/students/${encodeURIComponent(playerId)}`;
 
 /** A player's repertoire shared with the coach, in the coach dashboard. */
 export const coachSharedRepertoirePath = (

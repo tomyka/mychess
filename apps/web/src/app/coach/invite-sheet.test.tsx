@@ -155,7 +155,7 @@ describe('InviteSheet: creating a link (R-98, R-99)', () => {
     // The date in Vilnius, the year left out as it is this year's.
     expect(
       within(sheet).getByText(
-        'This link is shown once and works for one player until Dec 4.',
+        'This link is shown once and works for one student until Dec 4.',
       ),
     ).toBeDefined();
     expect(within(sheet).queryByText(i.linkOnce)).toBeNull();

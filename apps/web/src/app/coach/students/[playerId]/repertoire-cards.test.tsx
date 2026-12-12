@@ -96,7 +96,7 @@ describe('RepertoireCards (R-231)', () => {
     expect(najdorf.getByText('Due Nov 30 · in 10 days')).toBeDefined();
     expect(najdorf.getByText(COUNTS_LINE)).toBeDefined();
     expect(hrefOf(najdorf, c.progress.title)).toBe(
-      '/coach/players/p-1/progress/r-1',
+      '/coach/students/p-1/progress/r-1',
     );
     expect(hrefOf(najdorf, c.progress.openRepertoire)).toBe('/repertoires/r-1');
   });
@@ -107,10 +107,10 @@ describe('RepertoireCards (R-231)', () => {
     expect(taimanov.getByText(c.progress.tag.shared)).toBeDefined();
     expect(taimanov.queryByText(/^Due |No deadline/u)).toBeNull();
     expect(hrefOf(taimanov, c.progress.title)).toBe(
-      '/coach/players/p-1/progress/r-2',
+      '/coach/students/p-1/progress/r-2',
     );
     expect(hrefOf(taimanov, c.progress.openShared)).toBe(
-      '/coach/players/p-1/repertoires/r-2',
+      '/coach/students/p-1/repertoires/r-2',
     );
   });
 
@@ -122,10 +122,10 @@ describe('RepertoireCards (R-231)', () => {
     expect(italian.queryByText(/^Due /u)).toBeNull();
     expect(italian.getByText(COUNTS_LINE)).toBeDefined();
     expect(hrefOf(italian, c.progress.title)).toBe(
-      '/coach/players/p-1/progress/f-3',
+      '/coach/students/p-1/progress/f-3',
     );
     expect(hrefOf(italian, c.progress.openShared)).toBe(
-      '/coach/players/p-1/repertoires/f-3',
+      '/coach/students/p-1/repertoires/f-3',
     );
   });
 

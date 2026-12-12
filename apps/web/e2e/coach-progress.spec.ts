@@ -254,7 +254,7 @@ async function rokasProgress(coach: Page, cast: Cast): Promise<void> {
       name: format(cast.messages.nav.back, { parent: ROKAS }),
     })
     .click();
-  await expect(coach).toHaveURL(/\/coach\/players\/[^/]+$/);
+  await expect(coach).toHaveURL(/\/coach\/students\/[^/]+$/);
 }
 
 /**

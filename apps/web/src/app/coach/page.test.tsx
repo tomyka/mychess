@@ -88,7 +88,7 @@ describe('the coach dashboard (R-229)', () => {
       screen
         .getAllByRole('heading', { level: 2 })
         .map((heading) => heading.textContent),
-    ).toEqual(['Needs attention · 1', 'Players · 1', 'Groups · 1']);
+    ).toEqual(['Needs attention · 1', 'Students · 1', 'Groups · 1']);
     const attention = screen.getByRole('region', { name: /^Needs attention/u });
     expect(
       within(attention).getByText('Has not trained for 12 days'),
@@ -116,12 +116,12 @@ describe('the coach dashboard (R-229)', () => {
         .getAllByRole('region')
         .map((region) => region.getAttribute('aria-labelledby'))
         .map((id) => document.getElementById(id ?? '')?.textContent),
-    ).toEqual(['Needs attention · 1', 'Players · 1', 'Groups · 1']);
+    ).toEqual(['Needs attention · 1', 'Students · 1', 'Groups · 1']);
   });
 
   it('says no player is linked yet, with Invite a player there too, and no Needs attention', async () => {
     await renderPage({ ...DATA, attention: [], players: [] });
-    const players = screen.getByRole('region', { name: /^Players/u });
+    const players = screen.getByRole('region', { name: /^Students/u });
     expect(within(players).getByText(c.players.empty)).toBeDefined();
     fireEvent.click(
       within(players).getByRole('button', { name: c.inviteSheet.title }),
@@ -144,7 +144,7 @@ describe('the coach dashboard (R-229)', () => {
     });
     expect(others).toEqual([]);
     expect(invite?.parentElement).toBe(header);
-    if (invite === undefined) throw new Error('no Invite a player');
+    if (invite === undefined) throw new Error('no Invite a student');
     fireEvent.click(invite);
     const sheet = screen.getByRole('dialog', { name: c.inviteSheet.title });
     expect(

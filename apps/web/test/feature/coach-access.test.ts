@@ -222,11 +222,11 @@ async function setUp(): Promise<Ids> {
 // when a page is added without one (plan decision 14).
 const COACH_PAGES: Readonly<Record<string, (ids: Ids) => Promise<unknown>>> = {
   coach: () => coachDashboardData(),
-  'coach/players/[playerId]': (ids) => coachPlayerData(ids.rokas.id),
+  'coach/students/[playerId]': (ids) => coachPlayerData(ids.rokas.id),
   'coach/groups/[groupId]': (ids) => coachGroupData(ids.group),
-  'coach/players/[playerId]/repertoires/[repertoireId]': (ids) =>
+  'coach/students/[playerId]/repertoires/[repertoireId]': (ids) =>
     sharedRepertoireData(ids.rokas.id, ids.london),
-  'coach/players/[playerId]/progress/[repertoireId]': (ids) =>
+  'coach/students/[playerId]/progress/[repertoireId]': (ids) =>
     coachProgressData(ids.rokas.id, ids.london),
 };
 

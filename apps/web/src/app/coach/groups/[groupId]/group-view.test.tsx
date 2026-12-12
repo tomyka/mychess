@@ -129,7 +129,7 @@ const title = () => screen.queryByRole('heading', { level: 1 });
 const rename = () => screen.getByRole('button', { name: g.rename });
 const nameField = () => screen.getByLabelText<HTMLInputElement>(c.groups.name);
 const players = () =>
-  within(screen.getByRole('region', { name: /^Players · / }));
+  within(screen.getByRole('region', { name: /^Students · / }));
 const assigned = () =>
   within(screen.getByRole('region', { name: g.assignedTitle }));
 
@@ -179,7 +179,7 @@ describe('GroupView: the header', () => {
       ],
     });
     expect(
-      screen.getByText('2 players · Karo-Kan gynyba due Nov 30 · +1 more'),
+      screen.getByText('2 students · Karo-Kan gynyba due Nov 30 · +1 more'),
     ).toBeDefined();
   });
 
@@ -196,7 +196,7 @@ describe('GroupView: the header', () => {
       ],
     });
     expect(
-      screen.getByText('2 players · Karo-Kan gynyba · +1 more'),
+      screen.getByText('2 students · Karo-Kan gynyba · +1 more'),
     ).toBeDefined();
   });
 
@@ -259,7 +259,7 @@ describe('GroupView: the sections', () => {
       c.progress.gridTitle,
       g.assignedTitle,
       g.inviteTitle,
-      'Players · 2',
+      'Students · 2',
     ]);
   });
 
@@ -440,7 +440,7 @@ describe('GroupView: deleting', () => {
     expect(main.lastElementChild?.contains(remove)).toBe(true);
     expect(
       screen
-        .getByRole('region', { name: /^Players · / })
+        .getByRole('region', { name: /^Students · / })
         .compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });

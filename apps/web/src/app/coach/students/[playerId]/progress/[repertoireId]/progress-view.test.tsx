@@ -122,7 +122,7 @@ describe('the progress page (R-152)', () => {
       within(header())
         .getByRole('link', { name: 'Back to Rokas' })
         .getAttribute('href'),
-    ).toBe('/coach/players/p-1');
+    ).toBe('/coach/students/p-1');
     expect(within(header()).getByText('Rokas')).toBeTruthy();
     expect(within(header()).getByText('Assigned')).toBeTruthy();
     expect(within(header()).getByText('Due Nov 30 · in 3 days')).toBeTruthy();
@@ -170,7 +170,7 @@ describe('the progress page (R-152)', () => {
       within(header())
         .getByRole('link', { name: 'Open & add notes' })
         .getAttribute('href'),
-    ).toBe('/coach/players/p-1/repertoires/r-1');
+    ).toBe('/coach/students/p-1/repertoires/r-1');
     expect(
       within(header()).queryByRole('link', { name: 'Open repertoire' }),
     ).toBeNull();
@@ -210,7 +210,7 @@ describe('the progress page (R-152)', () => {
       within(header())
         .getByRole('link', { name: 'Open & add notes' })
         .getAttribute('href'),
-    ).toBe('/coach/players/p-1/repertoires/r-1');
+    ).toBe('/coach/students/p-1/repertoires/r-1');
   });
 
   it('lists the variations under their heading, each closed at first', () => {

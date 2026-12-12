@@ -402,7 +402,7 @@ describe('AssigneeRows: Change (R-51, R-130)', () => {
     fireEvent.click(within(group).getByRole('button', { name: p.unassign }));
     expect(
       within(group).getByText(
-        'Unassign it from Šeštadienio grupė? The repertoire leaves the players’ lists, and their progress on it pauses until it comes back. They have 30 days to keep their own copy. Anyone who has it another way keeps it.',
+        'Unassign it from Šeštadienio grupė? The repertoire leaves the students’ lists, and their progress on it pauses until it comes back. They have 30 days to keep their own copy. Anyone who has it another way keeps it.',
       ),
     ).toBeDefined();
     expect(server.unassign).not.toHaveBeenCalled();

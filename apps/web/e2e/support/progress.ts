@@ -39,7 +39,7 @@ export function idIn(url: string): string {
 
 /** The coach's progress page of a player on a repertoire (src/lib/routes.ts). */
 export const progressPath = (playerId: string, repertoireId: string): string =>
-  `/coach/players/${playerId}/progress/${repertoireId}`;
+  `/coach/students/${playerId}/progress/${repertoireId}`;
 
 /** The four states of R-151, counted. */
 export interface Counts {

@@ -115,12 +115,12 @@ describe('the group’s progress (R-153, spec A group)', () => {
     const gabija = cardOf('Gabija');
     expect(
       gabija.getByRole('link', { name: 'Gabija' }).getAttribute('href'),
-    ).toBe('/coach/players/p-1');
+    ).toBe('/coach/students/p-1');
     expect(gabija.getByText(p.trained.today)).toBeDefined();
     expect(gabija.getByText('Karo-Kan gynyba')).toBeDefined();
     expect(gabija.getByText('Italų partija')).toBeDefined();
     const line = gabija.getByRole('link', { name: /Karo-Kan gynyba/ });
-    expect(line.getAttribute('href')).toBe('/coach/players/p-1/progress/r-1');
+    expect(line.getAttribute('href')).toBe('/coach/students/p-1/progress/r-1');
     expect(within(line).getByText('25% learned')).toBeDefined();
     expect(within(line).getByText('5 due').dataset['tone']).toBe('due');
     expect(cardOf('Rokas').getByText(p.trained.never)).toBeDefined();
@@ -141,7 +141,7 @@ describe('the group’s progress (R-153, spec A group)', () => {
     const gabija = rowOf('Gabija');
     expect(
       gabija.getByRole('link', { name: 'Gabija' }).getAttribute('href'),
-    ).toBe('/coach/players/p-1');
+    ).toBe('/coach/students/p-1');
     expect(gabija.getAllByRole('cell').at(-1)?.textContent).toBe(
       p.trained.today,
     );
@@ -150,7 +150,7 @@ describe('the group’s progress (R-153, spec A group)', () => {
   it('links each cell to the member’s progress, named by player and repertoire (WCAG 2.5.3)', () => {
     show();
     const cell = cellOf('Gabija', /Karo-Kan/);
-    expect(cell.getAttribute('href')).toBe('/coach/players/p-1/progress/r-1');
+    expect(cell.getAttribute('href')).toBe('/coach/students/p-1/progress/r-1');
     expect(cell.getAttribute('aria-label')).toBe(
       'Gabija, Karo-Kan gynyba: 25% learned, 5 due',
     );

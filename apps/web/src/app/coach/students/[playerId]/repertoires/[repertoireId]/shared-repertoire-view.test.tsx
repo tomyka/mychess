@@ -146,12 +146,12 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     const backLink = bar.getByRole('link', {
       name: t('nav.back', { parent: 'Rokas' }),
     });
-    expect(backLink.getAttribute('href')).toBe('/coach/players/p-1');
+    expect(backLink.getAttribute('href')).toBe('/coach/students/p-1');
     const progress = bar.getByRole('link', {
       name: MESSAGES.coach.progress.title,
     });
     expect(progress.getAttribute('href')).toBe(
-      `/coach/players/p-1/progress/${ID}`,
+      `/coach/students/p-1/progress/${ID}`,
     );
     // Both in the header.
     expect(backLink.parentElement).toBe(banner);

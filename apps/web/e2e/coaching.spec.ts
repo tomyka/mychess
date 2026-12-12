@@ -145,7 +145,7 @@ async function unlinkEndsAccess(coach: Page, rokas: Page): Promise<void> {
   await coach
     .getByRole('link', { name: 'Rokas Petrauskas', exact: true })
     .click();
-  await expect(coach).toHaveURL(/\/coach\/players\//);
+  await expect(coach).toHaveURL(/\/coach\/students\//);
   await expect(coach.getByText('Rokas Petrauskas').first()).toBeVisible();
   const t = en.settings.myCoaches;
   await rokas.getByRole('button', { name: t.unlink }).click();
@@ -249,7 +249,11 @@ test('R-44: the coach unlinks a player from the player page, after confirming; t
     await coach.goto('/coach');
     const players = countedRegion(coach, en.coach.players.title);
     await players.getByRole('link', { name: ROKAS, exact: true }).click();
-    await expect(coach).toHaveURL(/\/coach\/players\/[^/]+$/);
+    await expect(coach).toHaveURL(/\/coach\/students\/[^/]+$/);
+    // The old address of a student's page leads to the same page (#492).
+    const studentUrl = coach.url();
+    await coach.goto(studentUrl.replace('/coach/students/', '/coach/players/'));
+    await expect(coach).toHaveURL(studentUrl);
     const t = en.coach.players;
     const unlink = coach.getByRole('button', {
       name: format(en.coach.player.unlink, { name: ROKAS }),

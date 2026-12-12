@@ -40,7 +40,7 @@ describe('activeTab', () => {
     ['/games/0b9f1c7e-4d5a-4e3b-8a61-2f7c9d1e5a30', 'games'],
     ['/players', 'players'],
     ['/coach', 'coach'],
-    ['/coach/players/p1/progress/r1', 'coach'],
+    ['/coach/students/p1/progress/r1', 'coach'],
   ] as const)('%s is %s', (path, tab) => {
     expect(activeTab(path)).toBe(tab);
   });

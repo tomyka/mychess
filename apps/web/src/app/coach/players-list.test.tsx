@@ -72,7 +72,7 @@ describe('PlayersList (R-231)', () => {
   it('says how to get a first player', () => {
     renderList([]);
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Players · 0' }),
+      screen.getByRole('heading', { level: 2, name: 'Students · 0' }),
     ).toBeDefined();
     expect(screen.getByText(p.empty)).toBeDefined();
     expect(screen.queryByRole('table')).toBeNull();
@@ -81,15 +81,15 @@ describe('PlayersList (R-231)', () => {
   it('heads the list with its count and links each row to the player', () => {
     renderList([ROKAS, GABIJA]);
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Players · 2' }),
+      screen.getByRole('heading', { level: 2, name: 'Students · 2' }),
     ).toBeDefined();
     expect(
       phoneList()
         .getAllByRole('link')
         .map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
-      ['Rokas', '/coach/players/p-1'],
-      ['Gabija', '/coach/players/p-2'],
+      ['Rokas', '/coach/students/p-1'],
+      ['Gabija', '/coach/students/p-2'],
     ]);
   });
 
@@ -160,7 +160,7 @@ describe('PlayersList (R-231)', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['Player', 'Progress', 'Due', 'Next deadline', 'Last trained']);
+    ).toEqual(['Student', 'Progress', 'Due', 'Next deadline', 'Last trained']);
     expect(
       within(table)
         .getAllByRole('link')

@@ -135,7 +135,7 @@ async function setShared(
 async function openPlayer(coach: Page): Promise<string> {
   await coach.goto('/coach');
   await coach.getByRole('link', { name: PLAYER, exact: true }).click();
-  await expect(coach).toHaveURL(/\/coach\/players\/[^/]+$/);
+  await expect(coach).toHaveURL(/\/coach\/students\/[^/]+$/);
   return coach.url();
 }
 

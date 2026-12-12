@@ -55,10 +55,17 @@ const config: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: '3mb' } },
   // The FIDE ID search was the Opponents tab at /fide before Games (#434),
   // then the Opponents part of Games; it is the Players tab now (R-309).
+  // The Coach section's player pages were /coach/players/... before the
+  // Coach section called its players Students (#492, R-310).
   redirects: () =>
     Promise.resolve([
       { source: '/fide', destination: '/players', permanent: true },
       { source: '/games/opponents', destination: '/players', permanent: true },
+      {
+        source: '/coach/players/:path*',
+        destination: '/coach/students/:path*',
+        permanent: true,
+      },
     ]),
   headers: () =>
     Promise.resolve([

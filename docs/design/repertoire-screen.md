@@ -3,7 +3,7 @@
 The repertoire screens: **My repertoires** (`/repertoires`), the repertoire
 page (`/repertoires/[id]`, browse and builder on one page; the assigned one
 at `/repertoires/assigned/[id]`; the coach's read-only view of a shared one
-at `/coach/players/[playerId]/repertoires/[repertoireId]`), the
+at `/coach/students/[playerId]/repertoires/[repertoireId]`), the
 **Repertoire screen** (`.../manage`, R-226) and the PGN import
 (`/repertoires/import`). First built in S3 (#253); sections 1 to 4 restyled
 to Ocean in #381 part 4 (spec

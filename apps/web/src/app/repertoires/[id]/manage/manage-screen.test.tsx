@@ -206,7 +206,7 @@ describe('the Repertoire screen (R-226)', () => {
     // The player who has it by assignment is told about (R-131).
     expect(
       within(danger).getByText(
-        '1 player has this repertoire and has 30 days to keep their own copy.',
+        '1 student has this repertoire and has 30 days to keep their own copy.',
       ),
     ).toBeDefined();
     expect(server.remove).not.toHaveBeenCalled();

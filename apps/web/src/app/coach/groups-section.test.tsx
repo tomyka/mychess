@@ -99,12 +99,12 @@ describe('GroupsSection', () => {
           item.textContent,
         ]),
     ).toEqual([
-      ['/coach/groups/g-1', 'Sekmadienio grupė1 player'],
+      ['/coach/groups/g-1', 'Sekmadienio grupė1 student'],
       [
         '/coach/groups/g-2',
-        'Šeštadienio grupė6 players · Slav Defence due Nov 30 · +2 more',
+        'Šeštadienio grupė6 students · Slav Defence due Nov 30 · +2 more',
       ],
-      ['/coach/groups/g-3', 'Vakarinė grupė12 players · London'],
+      ['/coach/groups/g-3', 'Vakarinė grupė12 students · London'],
     ]);
     expect(
       screen.getByRole('link', { name: 'Šeštadienio grupė' }),

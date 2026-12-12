@@ -154,10 +154,10 @@ describe('SettingsList Coach mode switch (R-11, R-100, #485)', () => {
     expect(screen.getByText(s.coachMode.unlinkFirst)).toBeDefined();
     expect(
       screen.getByRole('link', { name: 'Gabija' }).getAttribute('href'),
-    ).toBe('/coach/players/p-1');
+    ).toBe('/coach/students/p-1');
     expect(
       screen.getByRole('link', { name: 'Rokas' }).getAttribute('href'),
-    ).toBe('/coach/players/p%2F2');
+    ).toBe('/coach/students/p%2F2');
   });
 });
 

@@ -45,11 +45,16 @@ describe('the security headers on every page', () => {
   });
 });
 
-describe('the old FIDE search addresses (#434, R-309)', () => {
-  it('redirect permanently to the Players tab', async () => {
+describe('the old addresses', () => {
+  it('redirect permanently: the FIDE search to the Players tab (#434, R-309), and the Coach section’s player pages to Students (#492, R-310)', async () => {
     expect(await config.redirects?.()).toEqual([
       { source: '/fide', destination: '/players', permanent: true },
       { source: '/games/opponents', destination: '/players', permanent: true },
+      {
+        source: '/coach/players/:path*',
+        destination: '/coach/students/:path*',
+        permanent: true,
+      },
     ]);
   });
 });

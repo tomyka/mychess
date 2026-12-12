@@ -66,7 +66,7 @@ describe('the coach dashboard’s player page', () => {
       screen
         .getByRole('link', { name: c.progress.openShared })
         .getAttribute('href'),
-    ).toBe('/coach/players/p-1/repertoires/r-1');
+    ).toBe('/coach/students/p-1/repertoires/r-1');
     expect(screen.getByText(c.player.neverTrained)).toBeDefined();
   });
 

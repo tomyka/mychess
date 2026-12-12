@@ -93,7 +93,7 @@ describe('the server/client boundary', () => {
   it('walks from a page into the components it renders', () => {
     const progress = join(
       APP,
-      'coach/players/[playerId]/progress/[repertoireId]/progress-view.tsx',
+      'coach/students/[playerId]/progress/[repertoireId]/progress-view.tsx',
     );
     const page = join(dirname(progress), 'page.tsx');
     expect(importsOf(page, readFileSync(page, 'utf8'))).toContainEqual({

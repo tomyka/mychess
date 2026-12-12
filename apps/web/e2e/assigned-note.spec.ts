@@ -78,7 +78,7 @@ async function coachNeverSeesNote(coach: Page, cast: Cast): Promise<void> {
   expect(await coach.content()).not.toContain(ROKAS_NOTE);
   await coach.goto('/coach');
   await coach.getByRole('link', { name: ROKAS, exact: true }).click();
-  await expect(coach).toHaveURL(/\/coach\/players\//);
+  await expect(coach).toHaveURL(/\/coach\/students\//);
   await expect(coach.getByText(ITALIAN).first()).toBeVisible();
   expect(await coach.content()).not.toContain(ROKAS_NOTE);
 }
