@@ -1,0 +1,13 @@
+[Event "6.h3"]
+[White "?"]
+[Black "Dovydas Jankauskas"]
+[Result "*"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. h3 e5 7. Nde2 h5 8. g3 Be6 9. Bg2 Nbd7 10. a4 Be7 11. Be3 O-O 12. O-O Rc8 13. Nd5 Bxd5 14. exd5 Nb6 15. b3 Nbd7 16. a5 Qc7 *
+
+[Event "6.Bc4"]
+[White "?"]
+[Black "Dovydas Jankauskas"]
+[Result "*"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Bc4 e6 7. Bb3 b5 8. O-O Be7 9. Qf3 Qc7 10. Qg3 O-O 11. Bh6 Ne8 12. Rad1 Bd7 13. Nf3 Nc6 14. Bf4 Qb7 *

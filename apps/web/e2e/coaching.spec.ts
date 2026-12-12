@@ -1,4 +1,4 @@
-// S4 journeys (plan Task A18): C-M1-1, U1-M1-1, G-M1-1 and D-M1-1's
+// S4 journeys (plan Task A18): C-M1-1, C-M1-2, U1-M1-1, G-M1-1 and D-M1-1's
 // accept part, a revoked invite, unlink ending access (checklist 3), and
 // Coach mode refusing to switch off while players are linked (R-100).
 // #381 part 5 (plan Task 17): the coach unlinks from the player page
@@ -77,11 +77,38 @@ async function coachInvitesGroup(
   return newGroupLink(page, en, GROUP);
 }
 
-/** U1-M1-1, G-M1-1, D-M1-1: three players accept; returns Rokas's page. */
+/**
+ * C-M1-2: on the group's page (where `coach` is), a player who has opened
+ * the invite is not listed until they accept it; then they are.
+ */
+async function acceptSeenByCoach(
+  player: Page,
+  coach: Page,
+  name: string,
+): Promise<void> {
+  await expectInviteFrom(player, en, { coach: COACH, group: GROUP });
+  await coach.reload();
+  await expect(coach.getByText(name, { exact: true })).toHaveCount(0);
+  await acceptInvite(player, en);
+  await coach.reload();
+  await expect(coach.getByText(name, { exact: true })).toBeVisible();
+}
+
+/**
+ * U1-M1-1, G-M1-1, D-M1-1: three players accept, each listed in the group
+ * only then (C-M1-2); returns Rokas's page.
+ */
 async function threePlayersAccept(
-  browser: Browser,
-  devices: BrowserContext[],
-  request: APIRequestContext,
+  coach: Page,
+  {
+    browser,
+    devices,
+    request,
+  }: {
+    browser: Browser;
+    devices: BrowserContext[];
+    request: APIRequestContext;
+  },
   link: string,
 ): Promise<Page> {
   // Rokas, signed out, through sign-in and onboarding.
@@ -90,8 +117,7 @@ async function threePlayersAccept(
     link,
     name: 'Rokas Petrauskas',
   });
-  await expectInviteFrom(rokas, en, { coach: COACH, group: GROUP });
-  await acceptInvite(rokas, en);
+  await acceptSeenByCoach(rokas, coach, ROKAS);
   // My coaches lists the coach (R-234 moved the "linked with" line to Today).
   await rokas.goto('/settings/coaches');
   await expect(
@@ -101,15 +127,13 @@ async function threePlayersAccept(
   const gabija = await onDevice(browser, devices);
   await newOnboardedAccount(gabija, request, 'Gabija Navickaitė');
   await gabija.goto(link);
-  await expectInviteFrom(gabija, en, { coach: COACH, group: GROUP });
-  await acceptInvite(gabija, en);
+  await acceptSeenByCoach(gabija, coach, GABIJA);
   // Dovydas, signed in and onboarded before he opens the invite.
   const dovydas = await onDevice(browser, devices);
   await signIn(dovydas, request, en, freshEmail());
   await onboard(dovydas, { name: 'Dovydas Kazlauskas' });
   await dovydas.goto(link);
-  await expectInviteFrom(dovydas, en, { coach: COACH, group: GROUP });
-  await acceptInvite(dovydas, en);
+  await acceptSeenByCoach(dovydas, coach, DOVYDAS);
   return rokas;
 }
 
@@ -133,14 +157,18 @@ async function unlinkEndsAccess(coach: Page, rokas: Page): Promise<void> {
 }
 
 test(
-  'C-M1-1, U1-M1-1, G-M1-1: one group invite brings three players into the group; unlink ends access',
+  'C-M1-1, C-M1-2, U1-M1-1, G-M1-1: one group invite brings three players into the group, each only once accepted; unlink ends access',
   { tag: '@mobile' },
   async ({ page, request, browser }) => {
     test.setTimeout(240_000);
     const devices: BrowserContext[] = [];
     try {
       const link = await coachInvitesGroup(page, request);
-      const rokas = await threePlayersAccept(browser, devices, request, link);
+      const rokas = await threePlayersAccept(
+        page,
+        { browser, devices, request },
+        link,
+      );
 
       await page.goto('/coach');
       await page.getByRole('link', { name: GROUP, exact: true }).click();

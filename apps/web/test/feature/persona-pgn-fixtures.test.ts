@@ -50,6 +50,7 @@ const introsOf = ({ graph }: ImportedRepertoire): string[] =>
 describe.each([
   {
     file: 'persona-taimanov.pgn',
+    journey: 'G-M1-2',
     side: 'black' as const,
     games: 6,
     comments: 9,
@@ -57,12 +58,13 @@ describe.each([
   },
   {
     file: 'persona-katalonu.pgn',
+    journey: 'D-M1-2',
     side: 'white' as const,
     games: 5,
     comments: 7,
     intros: 2,
   },
-])('$file', ({ file, side, games, comments, intros }) => {
+])('$journey: $file', ({ file, side, games, comments, intros }) => {
   const text = fixture(file);
 
   it('stays well inside the upload limits', () => {
