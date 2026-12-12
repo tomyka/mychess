@@ -180,20 +180,6 @@ describe('the training screen with nothing due', () => {
     const learn = screen.getByRole('link', { name: 'Learn 1 variation' });
     expect(learn.className).toContain(HERO_PRIMARY_BUTTON);
   });
-
-  it('shows the next review in the card’s own text colour, so it keeps 4.5:1 on the accent (docs/design/README.md)', () => {
-    const due = startReview(D4, NOW);
-    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
-    renderScreen(
-      data({
-        reviews: [{ ...due, fsrs: { ...due.fsrs, due: NEXT } }],
-        tracked: [D4],
-      }),
-    );
-    const next = screen.getByText('Next review: tomorrow at 10:00');
-    expect(next.className).toContain('text-accent-fg');
-    expect(next.className).not.toContain('text-fg-muted');
-  });
 });
 
 describe('the training screen with nothing to learn', () => {

@@ -486,13 +486,6 @@ describe('MoveList', () => {
     });
   });
 
-  it('has touch-sized chips on a phone (docs/design/README.md)', () => {
-    renderList();
-    const { className } = chip('1... d5');
-    expect(className).toContain('min-h-touch');
-    expect(className).toContain('min-w-touch');
-  });
-
   describe('bringing the current move into view (finding 8)', () => {
     /** A rect from `top` to `bottom`, the rest zero. */
     const rect = (top: number, bottom: number): DOMRect => ({

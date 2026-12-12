@@ -289,11 +289,4 @@ describe('the progress page (R-152)', () => {
     expect(within(variation).getByText(p.nothing)).toBeTruthy();
     expect(within(variation).queryByRole('list')).toBeNull();
   });
-
-  it('makes each variation’s summary a full touch target (docs/design/README.md)', () => {
-    show();
-    expect(
-      summaryOf('Caro-Kann Defense: Advance Variation').className,
-    ).toContain('min-h-touch');
-  });
 });

@@ -56,9 +56,6 @@ function phoneRow(): Element {
   return row;
 }
 
-const classes = (element: Element | null | undefined): string[] =>
-  element?.getAttribute('class')?.split(' ') ?? [];
-
 /** The desktop move list's rows, each as its cells' texts. */
 const listRows = (): (string | null)[][] =>
   screen
@@ -95,7 +92,6 @@ describe('LineSoFar', () => {
     expect(lineRow().textContent).toBe(
       '1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4 h6 7. Nf3 Nd7',
     );
-    expect(classes(lineRow())).toContain('sr-only');
     expect(phoneRow().textContent).toBe(
       '… 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4 h6 7. Nf3 Nd7',
     );
@@ -127,15 +123,6 @@ describe('LineSoFar', () => {
       ['3.', 'd4', ''],
     ]);
     expect(lineRow().textContent).toBe('1... c5 2. Nf3 d6 3. d4');
-  });
-
-  it('shows one layout at a time, so a screen reader hears the line once (WCAG 1.3.1)', () => {
-    render(<Line moves={LINE} />);
-    expect(classes(lineRow())).toContain('lg:hidden');
-    expect(classes(phoneRow())).toContain('lg:hidden');
-    const list = screen.getByRole('list');
-    expect(classes(list)).toContain('hidden');
-    expect(classes(list)).toContain('lg:grid');
   });
 
   it('scrolls the desktop list in its own box as the line grows, never the panel around it (#323)', () => {

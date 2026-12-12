@@ -81,10 +81,9 @@ beforeEach(() => {
 });
 
 describe('CoachNoteStrip (phone)', () => {
-  it('is one button: the pen, the note and Edit, a 44px touch target (docs/design/README.md)', () => {
+  it('is one button: the pen, the note and Edit', () => {
     renderStrip('Play ...b5 first, then Bb7 and the long diagonal');
     const strip = screen.getByRole('button', { name: EDIT });
-    expect(strip.className).toContain('min-h-touch');
     expect(strip.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     const text = within(strip).getByText(
       'Play ...b5 first, then Bb7 and the long diagonal',

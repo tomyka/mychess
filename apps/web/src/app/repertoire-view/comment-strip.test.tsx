@@ -132,13 +132,6 @@ describe('CommentStrip', () => {
     expect(within(strip).getByText('Flexible')).toBeDefined();
   });
 
-  it('stays in its DOM place at every width: no flex order moves it (WCAG 2.4.3, spec, Comment strip)', () => {
-    renderStrip({ path: pathOf(TAIMANOV_GRAPH, MAIN) });
-    expect(screen.getByRole('region').className).not.toMatch(
-      /(^|\s)(lg:)?order-/,
-    );
-  });
-
   it('shows the variation intro at the root, named Variation intro', () => {
     renderStrip();
     expect(

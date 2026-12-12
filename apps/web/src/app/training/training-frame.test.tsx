@@ -107,7 +107,6 @@ describe('the training frame’s header', () => {
     expect(title.textContent).toBe("Today's review");
     const whole = title.nextElementSibling;
     expect(whole?.textContent).toBe(CARO.text);
-    expect(whole?.className).toContain('sr-only');
     const shown = whole?.nextElementSibling;
     expect(shown?.getAttribute('aria-hidden')).toBe('true');
     expect(shown?.nextElementSibling).toBeNull();

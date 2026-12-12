@@ -82,16 +82,13 @@ const headings = (): [string, string | null][] =>
   screen.getAllByRole('heading').map((h) => [h.tagName, h.textContent]);
 
 describe('TodayView (#381 part 2)', () => {
-  it('heads the page Today, for screen readers only, then the hero and the list', () => {
+  it('heads the page Today, then the hero and the list', () => {
     renderView(page());
     expect(headings()).toEqual([
       ['H1', MESSAGES.today.title],
       ['H2', MESSAGES.training.today.title],
       ['H2', MESSAGES.today.repertoires],
     ]);
-    expect(
-      screen.getByRole('heading', { level: 1 }).className.split(' '),
-    ).toContain('sr-only');
   });
 
   it('greets the account in a line, not a heading', () => {

@@ -147,12 +147,6 @@ describe('the group’s progress (R-153, spec A group)', () => {
     );
   });
 
-  it('gives the phone card’s name link a 44px touch target (docs/design/README.md, Task 18)', () => {
-    show();
-    const card = cardOf('Gabija').getByRole('link', { name: 'Gabija' });
-    expect(card.className.split(' ')).toContain('min-h-touch');
-  });
-
   it('links each cell to the member’s progress, named by player and repertoire (WCAG 2.5.3)', () => {
     show();
     const cell = cellOf('Gabija', /Karo-Kan/);

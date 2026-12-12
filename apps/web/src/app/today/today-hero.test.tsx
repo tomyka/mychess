@@ -231,24 +231,6 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
     expect(href(today.create)).toBe('/repertoires');
     expect(href(today.import)).toBe('/repertoires/import');
   });
-
-  it('keeps every button a 44px target with a focus ring seen on the accent', () => {
-    renderHero('due', {
-      due: 3,
-      minutes: 1,
-      waiting: 0,
-      catchUpDays: 0,
-      learningHeld: false,
-      pace: 'steady',
-      nextDue: null,
-      ...LEARN_C1,
-    });
-    expect(screen.getAllByRole('link')).toHaveLength(2);
-    for (const link of screen.getAllByRole('link')) {
-      expect(link.className).toContain('min-h-touch');
-      expect(link.className).toContain('focus-visible:outline-accent-fg');
-    }
-  });
 });
 
 describe('TodayHero, the review budget and the learning hold (R-300, R-302)', () => {

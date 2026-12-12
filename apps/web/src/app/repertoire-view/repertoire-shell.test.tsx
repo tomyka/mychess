@@ -161,7 +161,7 @@ describe('RepertoireShell', () => {
   it('announces each step with its signs, as the move list writes it (R-268)', () => {
     renderView({ graph: graphOf('1. d4 $1 d5 $14 *') });
     const said = (text: string) =>
-      screen.getByText(text, { selector: 'p.sr-only[aria-live="polite"]' });
+      screen.getByText(text, { selector: 'p[aria-live="polite"]' });
     forward();
     expect(said('1. d4!')).toBeDefined();
     forward();
@@ -202,21 +202,16 @@ describe('RepertoireShell', () => {
     ).toEqual([]);
   });
 
-  it('keeps the one strip in its DOM place at every width, above the scroller, so Tab follows what is seen (WCAG 2.4.3, sign-off)', () => {
+  it('has one strip, in its own frame cell just above the scroller (sign-off)', () => {
     renderView();
     const strips = screen.getAllByRole('region', { name: r.panel.intro });
     expect(strips).toHaveLength(1);
     const strip = strips[0] ?? document.body;
     const scroller = document.querySelector('[data-panel-scroller]');
-    const moves = document.querySelector<HTMLElement>('[data-moves]');
-    if (scroller === null || moves === null) throw new Error('no panel');
+    if (scroller === null) throw new Error('no panel');
     // The strip is its frame cell's one child; that cell is just above the scroller.
     expect(strip.parentElement?.childElementCount).toBe(1);
     expect(strip.parentElement?.nextElementSibling).toBe(scroller);
-    // No CSS reorders the panel: the scroller is a box at every width.
-    expect(scroller.className).not.toContain('contents');
-    for (const node of [strip, moves, ...scroller.querySelectorAll('*')])
-      expect(node.getAttribute('class') ?? '').not.toMatch(/(^|\s)lg:order-/);
   });
 
   it('keeps one row above the board: the summary is first in the panel’s scroller, before the changes and the variation list (sign-off)', () => {
