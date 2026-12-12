@@ -8,6 +8,7 @@ import {
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
+import { SECONDARY_BUTTON } from '../buttons';
 import type { ProfileState } from './actions';
 import { ProfileForm } from './profile-form';
 
@@ -67,8 +68,7 @@ describe('ProfileForm', () => {
 
   it('saves with a secondary button, the only kind on the page (#381 part 6)', () => {
     renderForm();
-    expect(saveButton().className).toContain('border-border-strong');
-    expect(saveButton().className).not.toContain('bg-accent');
+    expect(saveButton().className).toBe(SECONDARY_BUTTON);
   });
 
   it('sends the changed name, then says Saved beside Save', async () => {

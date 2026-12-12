@@ -84,10 +84,9 @@ describe('AssigneeRow: a player’s row (R-231)', () => {
   it('shows the name, the bar, % learned and the due count in the due tone', () => {
     const container = renderRow(HALF);
     expect(within(row()).getByText('Rokas')).toBeDefined();
-    const bar = container.querySelector('.bg-learned')?.parentElement;
-    expect(bar?.classList.contains('h-1.5')).toBe(true);
+    expect(container.querySelector('[data-state="learned"]')).not.toBeNull();
     expect(within(row()).getByText('50% learned')).toBeDefined();
-    expect(within(row()).getByText('1 due').className).toBe('text-due');
+    expect(within(row()).getByText('1 due').dataset['tone']).toBe('due');
   });
 
   it('says the deadline as "deadline Dec 20", never "due Dec 20"', () => {
@@ -100,8 +99,8 @@ describe('AssigneeRow: a player’s row (R-231)', () => {
 
   it('draws a near deadline in the due tone', () => {
     renderRow(withStatus({ deadline: '2026-11-19' }));
-    expect(within(row()).getByText('deadline Nov 19').className).toBe(
-      'text-due',
+    expect(within(row()).getByText('deadline Nov 19').dataset['tone']).toBe(
+      'due',
     );
   });
 
@@ -146,7 +145,7 @@ describe('AssigneeRow: a player’s row (R-231)', () => {
     expect(
       within(row()).getByText(MESSAGES.coach.progress.tag.fork),
     ).toBeDefined();
-    expect(container.querySelector('.bg-learned')).toBeNull();
+    expect(container.querySelector('[data-state]')).toBeNull();
     expect(within(row()).queryByText(/learned/)).toBeNull();
     expect(within(row()).queryByText(/deadline/)).toBeNull();
   });

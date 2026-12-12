@@ -9,6 +9,7 @@ import {
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../../i18n/catalogue';
+import { PRIMARY_BUTTON, QUIET_ACTION, SECONDARY_BUTTON } from '../../buttons';
 import type { AcceptState } from './actions';
 import { InviteView, type InvitePreviewResult } from './invite-view';
 
@@ -120,10 +121,8 @@ describe('InviteView, an invite open to accept', () => {
         { repertoireName: 'Caro-Kann basics', deadline: '2026-12-20' },
       ]),
     );
-    expect(screen.getByText('deadline Nov 30').className).toContain('text-due');
-    expect(screen.getByText('deadline Dec 20').className).not.toContain(
-      'text-due',
-    );
+    expect(screen.getByText('deadline Nov 30').dataset['tone']).toBe('due');
+    expect(screen.getByText('deadline Dec 20').dataset['tone']).toBe('neutral');
   });
 
   // Lead decisions, the R-236 reading: any invite that joins a group on
@@ -148,12 +147,12 @@ describe('InviteView, an invite open to accept', () => {
 
   it('makes Accept the primary action and Not now a quiet link', () => {
     renderView(active(null));
-    expect(
-      screen.getByRole('button', { name: i.accept }).className.split(' '),
-    ).toContain('bg-accent');
-    const notNow = screen.getByRole('link', { name: i.notNow });
-    expect(notNow.className.split(' ')).toContain('text-fg-muted');
-    expect(notNow.className.split(' ')).not.toContain('bg-accent');
+    expect(screen.getByRole('button', { name: i.accept }).className).toBe(
+      PRIMARY_BUTTON,
+    );
+    expect(screen.getByRole('link', { name: i.notNow }).className).toBe(
+      QUIET_ACTION,
+    );
   });
 
   it('says nothing of what a group comes with when it has nothing assigned', () => {
@@ -186,7 +185,7 @@ describe('InviteView, an invite open to accept', () => {
     renderView(active('Juniors 2026'));
     fireEvent.click(screen.getByRole('button', { name: i.accept }));
     const status = await screen.findByText(i.coachFull);
-    expect(status.className).toContain('text-error');
+    expect(status.dataset['tone']).toBe('error');
     expect(h1().textContent).toBe(
       'This coach cannot take more players right now',
     );
@@ -209,10 +208,8 @@ describe('InviteView, an invite this account already accepted (#329)', () => {
     expect(h1().textContent).toBe('You are linked with Rimantas V.');
     expect(link(MESSAGES.nav.goToday)).toBe('/');
     expect(
-      screen
-        .getByRole('link', { name: MESSAGES.nav.goToday })
-        .className.split(' '),
-    ).toContain('bg-accent');
+      screen.getByRole('link', { name: MESSAGES.nav.goToday }).className,
+    ).toContain(PRIMARY_BUTTON);
     expect(screen.queryByRole('button', { name: i.accept })).toBeNull();
     expect(screen.queryByRole('list')).toBeNull();
   });
@@ -225,7 +222,7 @@ describe('InviteView, an invite that cannot be accepted', () => {
     expect(i.invalidTitle).toBe('This invite link is not valid');
     const status = screen.getByRole('status');
     expect(status.textContent).toBe('Ask your coach for a new link.');
-    expect(status.className).toContain('text-error');
+    expect(status.dataset['tone']).toBe('error');
     expect(link(MESSAGES.nav.goToday)).toBe('/');
   });
 
@@ -234,8 +231,7 @@ describe('InviteView, an invite that cannot be accepted', () => {
     expect(h1().textContent).toBe('This is your own invite');
     const status = screen.getByRole('status');
     expect(status.textContent).toBe(i.ownInvite);
-    expect(status.className).not.toContain('text-error');
-    expect(status.className.split(' ')).toContain('bg-sunken');
+    expect(status.dataset['tone']).toBe('info');
     expect(link(i.backToCoach)).toBe('/coach');
   });
 
@@ -243,16 +239,12 @@ describe('InviteView, an invite that cannot be accepted', () => {
     'offers its way on as a secondary button, never the primary, for %s',
     (reason) => {
       renderView(refused(reason));
-      const classes = screen
-        .getByRole('link', {
-          name:
-            reason === 'invite.ownInvite'
-              ? i.backToCoach
-              : MESSAGES.nav.goToday,
-        })
-        .className.split(' ');
-      expect(classes).toContain('border-border-strong');
-      expect(classes).not.toContain('bg-accent');
+      const classes = screen.getByRole('link', {
+        name:
+          reason === 'invite.ownInvite' ? i.backToCoach : MESSAGES.nav.goToday,
+      }).className;
+      expect(classes).toContain(SECONDARY_BUTTON);
+      expect(classes).not.toContain(PRIMARY_BUTTON);
     },
   );
 
@@ -265,7 +257,7 @@ describe('InviteView, an invite that cannot be accepted', () => {
     expect(status.textContent).toBe(
       'This coach cannot link any more players. Let your coach know.',
     );
-    expect(status.className).toContain('text-error');
+    expect(status.dataset['tone']).toBe('error');
     expect(link(MESSAGES.nav.goToday)).toBe('/');
   });
 

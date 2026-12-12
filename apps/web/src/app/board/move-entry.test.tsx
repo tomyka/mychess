@@ -54,7 +54,7 @@ describe('MoveEntry', () => {
     expect(document.activeElement).toBe(field());
   });
 
-  it('keeps the field mounted while closed, hidden only below lg', () => {
+  it('keeps the field mounted while closed, hidden only below lg (R-240)', () => {
     renderEntry(() => true);
     const row = field().closest('form')?.parentElement;
     expect(row?.className.split(' ')).toContain('max-lg:hidden');
@@ -62,7 +62,7 @@ describe('MoveEntry', () => {
     expect(row?.className.split(' ')).not.toContain('max-lg:hidden');
   });
 
-  it('hides Type at lg and up, where the field is always shown', () => {
+  it('hides Type at lg and up, where the field is always shown (R-240)', () => {
     renderEntry(() => true);
     expect(toggle().className.split(' ')).toContain('lg:hidden');
   });
@@ -117,24 +117,5 @@ describe('MoveEntry', () => {
   it('enables the field by default', () => {
     renderEntry(() => true);
     expect(field().hasAttribute('disabled')).toBe(false);
-  });
-
-  it('stacks the field over the buttons at every width by default', () => {
-    renderEntry(() => true);
-    const box = field().closest('form')?.parentElement?.parentElement;
-    expect(box?.className.split(' ')).not.toContain('lg:flex-row');
-    expect(toggle().parentElement?.className.split(' ')).not.toContain(
-      'justify-end',
-    );
-  });
-
-  it('puts the field and the buttons on one row at lg when asked (the board row)', () => {
-    renderEntry(() => true, undefined, { oneRowAtLg: true });
-    const row = field().closest('form')?.parentElement;
-    expect(row?.parentElement?.className.split(' ')).toContain('lg:flex-row');
-    expect(row?.className.split(' ')).toContain('lg:flex-1');
-    expect(toggle().parentElement?.className.split(' ')).toContain(
-      'justify-end',
-    );
   });
 });

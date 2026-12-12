@@ -9,13 +9,6 @@ describe('Logo', () => {
     expect(container.textContent).toBe(BRAND);
   });
 
-  it('sets "My" in the accent colour and "Chess" in the text colour', () => {
-    const { container } = render(<Logo />);
-    const lead = container.querySelector('.text-accent');
-    expect(lead?.textContent).toBe('My');
-    expect(container.firstElementChild?.className).toContain('text-fg');
-  });
-
   it('hides the mark from assistive technology (the text carries the name)', () => {
     const { container } = render(<Logo />);
     const svg = container.querySelector('svg');

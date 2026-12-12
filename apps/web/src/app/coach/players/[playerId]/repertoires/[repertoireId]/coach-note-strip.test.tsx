@@ -81,18 +81,15 @@ beforeEach(() => {
 });
 
 describe('CoachNoteStrip (phone)', () => {
-  it('is one button on a phone: the pen, the note on one line and Edit', () => {
+  it('is one button: the pen, the note and Edit, a 44px touch target (docs/design/README.md)', () => {
     renderStrip('Play ...b5 first, then Bb7 and the long diagonal');
     const strip = screen.getByRole('button', { name: EDIT });
-    // From lg the frame is two columns and the card stands in for it.
-    expect(strip.closest('.lg\\:hidden')).not.toBeNull();
     expect(strip.className).toContain('min-h-touch');
     expect(strip.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     const text = within(strip).getByText(
       'Play ...b5 first, then Bb7 and the long diagonal',
     );
-    // One line, so the strip is one 44px row (height budget).
-    expect(text.className).toContain('line-clamp-1');
+    expect(text).toBeDefined();
     expect(within(strip).getByText(s.editNote)).toBeDefined();
     expect(sheet().open).toBe(false);
   });

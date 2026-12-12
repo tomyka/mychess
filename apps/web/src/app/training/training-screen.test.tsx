@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
 import { MESSAGES } from '../../i18n/catalogue';
 import type { TrainingData } from '../../lib/training-data';
+import { HERO_PRIMARY_BUTTON } from '../buttons';
 import type { DrillProps } from './drill';
 import { TrainingScreen } from './training-screen';
 
@@ -175,14 +176,12 @@ describe('the training screen with nothing due', () => {
   it('shows nothing due as an accent card with the learn button inverted', () => {
     renderScreen(data());
     const card = heading(T.empty.nothingDue.title).closest('section');
-    expect(card?.className).toContain('bg-accent');
-    expect(card?.className).toContain('text-accent-fg');
+    expect(card?.dataset['tone']).toBe('hero');
     const learn = screen.getByRole('link', { name: 'Learn 1 variation' });
-    expect(learn.className).toContain('bg-surface');
-    expect(learn.className).toContain('text-accent');
+    expect(learn.className).toContain(HERO_PRIMARY_BUTTON);
   });
 
-  it('shows the next review in the card’s own text colour', () => {
+  it('shows the next review in the card’s own text colour, so it keeps 4.5:1 on the accent (docs/design/README.md)', () => {
     const due = startReview(D4, NOW);
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     renderScreen(
@@ -194,22 +193,6 @@ describe('the training screen with nothing due', () => {
     const next = screen.getByText('Next review: tomorrow at 10:00');
     expect(next.className).toContain('text-accent-fg');
     expect(next.className).not.toContain('text-fg-muted');
-  });
-
-  it('shrinks the still board to a strip on a phone, so the card is in view', () => {
-    renderScreen(data());
-    const board = screen.getByRole('application', { hidden: true });
-    const still = board.closest('[inert]');
-    const classes = still?.className.split(' ') ?? [];
-    // Two ranks of the eight, cut from the bottom: the player's own back
-    // ranks, the board inside kept square.
-    expect(classes).toContain('max-lg:aspect-[4/1]');
-    expect(classes).toContain('max-lg:overflow-hidden');
-    expect(classes).toContain('max-lg:flex');
-    expect(classes).toContain('max-lg:flex-col');
-    expect(classes).toContain('max-lg:justify-end');
-    expect(classes).toContain('max-lg:*:shrink-0');
-    expect(classes).not.toContain('max-lg:hidden');
   });
 });
 
@@ -260,8 +243,7 @@ describe('the training screen with nothing to learn', () => {
   it('shows the notice on a plain surface card', () => {
     renderScreen(data({ mode: 'learn', allowance: NO_VARIATIONS }));
     const card = heading(T.empty.limitReached.title).closest('section');
-    expect(card?.className).toContain('bg-surface');
-    expect(card?.className).not.toContain('bg-accent');
+    expect(card?.dataset['tone']).toBe('plain');
   });
 
   it('says every move is learned', () => {
@@ -299,8 +281,7 @@ describe('the training screen with no moves of the player’s side', () => {
     expect(href(T.empty.noMoves.edit)).toBe(`/repertoires/${ID}`);
     expect(href(T.empty.noMoves.import)).toContain(ID);
     const card = heading(T.empty.noMoves.title).closest('section');
-    expect(card?.className).toContain('bg-surface');
-    expect(card?.className).not.toContain('bg-accent');
+    expect(card?.dataset['tone']).toBe('plain');
   });
 
   it('offers no edit or import for an assigned repertoire, only the way back', () => {

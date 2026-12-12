@@ -39,7 +39,7 @@ describe('TabNav', () => {
     expect(coach.getAttribute('aria-current')).toBe('page');
   });
 
-  it('marks the current tab with a shape, not colour alone', () => {
+  it('marks the current tab with a shape, not colour alone (WCAG 1.4.1, docs/design/README.md)', () => {
     const nav = show({ isCoach: false, due: 0 }, '/repertoires');
     const icon = (name: string) =>
       within(nav).getByRole('link', { name }).querySelector('svg')

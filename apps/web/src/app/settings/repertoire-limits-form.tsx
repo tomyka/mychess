@@ -54,7 +54,7 @@ function RepertoireLimitRow({
           {repertoire.paused ? (
             <>
               {/* Keeps "White Paused" apart in the field's name. */}{' '}
-              <span className={pillClass('neutral')}>
+              <span className={pillClass('neutral')} data-tone="neutral">
                 {t('assignment.badge.paused')}
               </span>
             </>

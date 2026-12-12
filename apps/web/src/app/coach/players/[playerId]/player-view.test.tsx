@@ -130,7 +130,7 @@ describe('PlayerView', () => {
     expect(buttons).toHaveLength(1);
     const [unlink] = buttons;
     if (unlink === undefined) throw new Error('no Unlink');
-    expect(unlink.className).toContain('text-error');
+    expect(unlink.dataset['variant']).toBe('danger');
     const lastCard = screen.getAllByRole('listitem').at(-1);
     const note = screen.getByText(c.progress.lastTrainedNote);
     for (const before of [lastCard, note]) {

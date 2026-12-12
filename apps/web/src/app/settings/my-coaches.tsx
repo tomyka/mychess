@@ -24,6 +24,7 @@ function GroupRow({ group }: { readonly group: GroupRef }): JSX.Element {
         <input type="hidden" name="groupId" value={group.id} />
         <PendingButton
           className={DANGER_ROW_FITTED}
+          variant="dangerRow"
           label={t('leaveGroupNamed', { group: group.name })}
         >
           {t('leaveGroup')}

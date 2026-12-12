@@ -107,6 +107,7 @@ function GameItem({ game }: { readonly game: GameRow }): JSX.Element {
       <Link
         href={gamePath(game.id)}
         className={`${STRIPE[game.outcome]} flex min-h-touch flex-col gap-1 py-3 pr-4 pl-3`}
+        data-outcome={game.outcome}
       >
         <span className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 font-semibold break-words">
@@ -185,7 +186,10 @@ function GameTableRow({ game }: { readonly game: GameRow }): JSX.Element {
   const text = useRowText(game);
   return (
     <tr className="relative hover:bg-sunken">
-      <td className={`${STRIPE[game.outcome]} ${CELL} text-sm`}>
+      <td
+        className={`${STRIPE[game.outcome]} ${CELL} text-sm`}
+        data-outcome={game.outcome}
+      >
         <span className={RESULT_WORD[game.outcome]}>{text.result}</span>
       </td>
       <td className={`${CELL} text-sm whitespace-nowrap`}>{text.date}</td>

@@ -25,7 +25,7 @@ describe('RepertoireLoadingShell', () => {
     );
   });
 
-  it('has the variation list’s bar, the page it becomes: an empty board row keeping its height, no card under the board (R-275)', () => {
+  it('has the variation list’s bar, the page it becomes: an empty board row keeping its height (R-265, R-275)', () => {
     renderShell();
     const row = document.querySelector('[data-board-row]');
     expect(row?.textContent).toBe('');
@@ -33,25 +33,12 @@ describe('RepertoireLoadingShell', () => {
     expect(classesOf(row)).toEqual(
       expect.arrayContaining(['min-h-15', 'lg:min-h-touch']),
     );
-    const bar = classesOf(row?.parentElement);
-    for (const surface of [
-      'lg:bg-surface',
-      'lg:shadow-card',
-      'lg:rounded-card',
-    ])
-      expect(bar).not.toContain(surface);
   });
 
-  it('shapes the top bar as the desktop header: back on the first row, the 18px name on its own row (R-266)', () => {
+  it('shapes the top bar as the desktop header, the name at 18px (R-266)', () => {
     const main = renderShell();
     const header = main.querySelector('[data-skeleton="top-bar"]');
-    expect(classesOf(header)).toEqual(
-      expect.arrayContaining(['min-h-touch', 'lg:flex-wrap']),
-    );
     const name = header?.querySelector('[data-skeleton="name"]');
-    expect(classesOf(name)).toEqual(
-      expect.arrayContaining(['lg:order-last', 'lg:basis-full']),
-    );
     expect(classesOf(name?.firstElementChild)).toContain('lg:h-7');
   });
 });

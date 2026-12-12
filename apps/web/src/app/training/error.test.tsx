@@ -9,6 +9,7 @@ import {
   type MockInstance,
 } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
+import { CARD } from '../surfaces';
 import TrainingError from './error';
 
 const T = MESSAGES.training;
@@ -72,9 +73,8 @@ describe('the training page when the session could not load', () => {
 
   it('shows the line and both actions on one plain card', () => {
     renderError();
-    const card = screen.getByText(T.loadFailed).closest('.bg-surface');
-    expect(card).not.toBeNull();
-    expect(card?.className).toContain('rounded-card');
+    const card = screen.getByText(T.loadFailed).parentElement?.parentElement;
+    expect(card?.className).toContain(CARD);
     expect(
       card?.contains(screen.getByRole('button', { name: T.tryAgain })),
     ).toBe(true);

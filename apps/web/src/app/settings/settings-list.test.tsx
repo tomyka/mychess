@@ -92,8 +92,9 @@ describe('SettingsList values (#485)', () => {
     const last = links.at(-1);
     expect(last?.textContent).toBe(s.list.delete);
     expect(
-      within(last ?? document.body).getByText(s.list.delete).className,
-    ).toContain('text-error');
+      within(last ?? document.body).getByText(s.list.delete).dataset['tone'],
+    ).toBe('error');
+    expect(screen.getByText(s.list.profile).dataset['tone']).toBeUndefined();
   });
 
   it('offers Install the app only where the browser offers an install', () => {

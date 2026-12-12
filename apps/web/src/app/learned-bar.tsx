@@ -16,6 +16,7 @@ export function LearnedBar({
     >
       <span
         className="block h-full rounded-pill bg-learned"
+        data-state="learned"
         style={{ width: `${String(percent)}%` }}
       />
     </span>

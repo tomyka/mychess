@@ -6,10 +6,13 @@ import { MasteredBadge } from '../mastered-badge';
 
 /** The counts said after the share learned, the due one in its tone. */
 const PARTS = [
-  ['due', 'text-due'],
-  ['skipped', ''],
-  ['notStarted', ''],
+  ['due', 'due'],
+  ['skipped', 'neutral'],
+  ['notStarted', 'neutral'],
 ] as const;
+
+/** Each part tone's colour; neutral keeps the line's muted text. */
+const TONES = { due: 'text-due', neutral: '' } as const;
 
 /** The share learned, then the non-zero counts in words, joined by " · ". */
 function Parts({
@@ -27,7 +30,7 @@ function Parts({
       {shown.map(([part, tone]) => (
         <Fragment key={part}>
           {t('separator')}
-          <span className={tone}>
+          <span className={TONES[tone]} data-tone={tone}>
             {t(`part.${part}`, { count: counts[part] })}
           </span>
         </Fragment>

@@ -371,6 +371,7 @@ export function VariationRow(props: VariationRowProps): JSX.Element {
   return (
     <div
       className={`flex flex-col rounded-control ${current ? 'bg-sunken' : ''}`}
+      data-state={current ? 'current' : undefined}
     >
       <ChooseButton
         current={current}

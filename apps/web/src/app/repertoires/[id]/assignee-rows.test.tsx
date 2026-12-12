@@ -10,7 +10,7 @@ import {
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../../i18n/catalogue';
-import { DANGER_OUTLINE_BUTTON, PRIMARY_BUTTON } from '../../buttons';
+import { PRIMARY_BUTTON, QUIET_BUTTON } from '../../buttons';
 import type { AssignmentActionState } from './assign-actions';
 import { AssigneeRows } from './assignee-rows';
 
@@ -300,8 +300,7 @@ describe('AssigneeRows: Change (R-51, R-130)', () => {
     const save = within(group).getByRole('button', { name: p.saveDeadline });
     expect(save.className).toBe(PRIMARY_BUTTON);
     const clear = within(group).getByRole('button', { name: p.clearDeadline });
-    expect(clear.className).not.toContain('border');
-    expect(clear.className).not.toContain('bg-');
+    expect(clear.className).toBe(QUIET_BUTTON);
   });
 
   it('sets Unassign apart in the error tone, after the deadline', () => {
@@ -309,7 +308,7 @@ describe('AssigneeRows: Change (R-51, R-130)', () => {
     const rokas = row('Rokas');
     open(rokas);
     const unassign = within(rokas).getByRole('button', { name: p.unassign });
-    expect(unassign.className).toContain(DANGER_OUTLINE_BUTTON);
+    expect(unassign.dataset['variant']).toBe('danger');
     expect(
       follows(
         within(rokas).getByRole('button', { name: p.saveDeadline }),

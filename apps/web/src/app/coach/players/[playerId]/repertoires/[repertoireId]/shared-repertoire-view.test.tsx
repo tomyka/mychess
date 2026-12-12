@@ -153,11 +153,9 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     expect(progress.getAttribute('href')).toBe(
       `/coach/players/p-1/progress/${ID}`,
     );
-    // One row: both in the header's one flex row, never a column.
+    // Both in the header.
     expect(backLink.parentElement).toBe(banner);
     expect(progress.closest('header')).toBe(banner);
-    expect(banner.className).toMatch(/(^|\s)flex(\s|$)/u);
-    expect(banner.className).not.toMatch(/(^|\s)flex-col(\s|$)/u);
     // The old sentence and the summary row are gone: nothing else says it.
     expect(screen.queryByText(/^Read-only:/)).toBeNull();
     expect(
@@ -211,15 +209,12 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     expect(document.querySelector('[data-moves]')).toBeNull();
   });
 
-  it('gives the panel the note strip’s room on a phone: 18.5rem under the board (height budget)', () => {
+  it('gives the panel the note strip’s room on a phone (height budget)', () => {
     renderView();
-    const panel = document.querySelector(
-      '[data-panel-scroller]',
-    )?.parentElement;
-    // Less the rows in the bar's cell (R-253).
-    expect(panel?.className).toContain(
-      'flex-[1_1_calc(18.5rem-var(--rows-out))]',
-    );
+    expect(
+      document.querySelector<HTMLElement>('[data-panel-scroller]')
+        ?.parentElement?.dataset['panelBasis'],
+    ).toBe('noteStrip');
   });
 
   it('has none of the owner’s controls', () => {

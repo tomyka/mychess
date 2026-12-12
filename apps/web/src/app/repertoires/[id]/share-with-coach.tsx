@@ -22,9 +22,12 @@ function useShareStatus(state: ShareState, before: number): string {
     : t('share.sharedWith', { count: shared });
 }
 
-/** The status as plain text: muted, or the error colour for a refusal. */
-const statusClass = (state: ShareState): string =>
-  state.refusal === undefined ? 'text-fg-muted' : 'text-error';
+/** Each status tone's colour. */
+const STATUS_TONES = { neutral: 'text-fg-muted', error: 'text-error' } as const;
+
+/** The status as plain text: muted, or the error tone for a refusal. */
+const statusTone = (state: ShareState): keyof typeof STATUS_TONES =>
+  state.refusal === undefined ? 'neutral' : 'error';
 
 /** The linked coaches as checkboxes, ticked where it is shared, and Save. */
 function ShareForm({
@@ -68,7 +71,11 @@ function ShareForm({
       >
         {t('save')}
       </button>
-      <p role="status" className={statusClass(state)}>
+      <p
+        role="status"
+        className={STATUS_TONES[statusTone(state)]}
+        data-tone={statusTone(state)}
+      >
         {said}
       </p>
     </form>

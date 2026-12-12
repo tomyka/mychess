@@ -111,13 +111,12 @@ describe('CommentStrip', () => {
     ).toBeDefined();
   });
 
-  it('shows the view’s label as a muted lead-in, not counted toward the clamp', () => {
+  it('shows the view’s label as a lead-in, not counted toward the clamp', () => {
     const label = 'Coach note by Rimantas V.';
     const path = pathOf(TAIMANOV_GRAPH, MAIN);
     renderStrip({ path, label });
     const lead = screen.getByText(label);
-    expect(lead.className).toContain('text-fg-muted');
-    expect(lead.className).toContain('text-xs');
+    expect(lead.closest('[data-state]')).toBeNull();
     expect(
       lead.compareDocumentPosition(screen.getByText('6... a6')) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -133,19 +132,11 @@ describe('CommentStrip', () => {
     expect(within(strip).getByText('Flexible')).toBeDefined();
   });
 
-  it('stays in its DOM place at every width: no flex order moves it (spec, Comment strip)', () => {
+  it('stays in its DOM place at every width: no flex order moves it (WCAG 2.4.3, spec, Comment strip)', () => {
     renderStrip({ path: pathOf(TAIMANOV_GRAPH, MAIN) });
     expect(screen.getByRole('region').className).not.toMatch(
       /(^|\s)(lg:)?order-/,
     );
-  });
-
-  it('has a 2px accent left edge in the dark theme only, where accent-subtle is close to the page (sign-off)', () => {
-    renderStrip({ path: pathOf(TAIMANOV_GRAPH, MAIN) });
-    const { className } = screen.getByRole('region');
-    expect(className).toContain('border-l-2');
-    // comment-edge: transparent in light, accent in dark (tokens.css).
-    expect(className).toContain('border-l-comment-edge');
   });
 
   it('shows the variation intro at the root, named Variation intro', () => {
@@ -183,8 +174,8 @@ describe('CommentStrip', () => {
     const last = path.at(-1);
     if (last === undefined) throw new Error('no move');
     renderStrip({ path: [...path.slice(0, -1), commented(last, LONG)] });
-    expect(screen.getByText(LONG).closest('p')?.className).toContain(
-      'line-clamp-2',
+    expect(screen.getByText(LONG).closest('p')?.dataset['state']).toBe(
+      'clamped',
     );
     expect(screen.queryByRole('button')).toBeNull();
   });
@@ -226,15 +217,15 @@ describe('CommentStrip', () => {
     if (last === undefined) throw new Error('no move');
     renderStrip({ path: [...path.slice(0, -1), commented(last, LONG)] });
     const text = () => screen.getByText(LONG).closest('p');
-    expect(text()?.className).toContain('line-clamp-2');
+    expect(text()?.dataset['state']).toBe('clamped');
     const more = screen.getByRole('button', { name: p.more });
     expect(more.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(more);
-    expect(text()?.className).not.toContain('line-clamp-2');
+    expect(text()?.dataset['state']).toBe('expanded');
     const less = screen.getByRole('button', { name: p.less });
     expect(less.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(less);
-    expect(text()?.className).toContain('line-clamp-2');
+    expect(text()?.dataset['state']).toBe('clamped');
   });
 
   it('clamps again on a new move', () => {
@@ -250,8 +241,8 @@ describe('CommentStrip', () => {
       path: [...path.slice(0, 11), commented(a6, `${LONG} Again.`)],
     });
     expect(
-      screen.getByText(`${LONG} Again.`).closest('p')?.className,
-    ).toContain('line-clamp-2');
+      screen.getByText(`${LONG} Again.`).closest('p')?.dataset['state'],
+    ).toBe('clamped');
     expect(
       screen
         .getByRole('button', { name: p.more })

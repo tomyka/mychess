@@ -81,10 +81,10 @@ describe('ShareWithCoach (R-42)', () => {
       refusal: 'share.notLinked',
     });
     renderShare(TWO_COACHES);
-    expect(screen.getByRole('status').className).toBe('text-fg-muted');
+    expect(screen.getByRole('status').dataset['tone']).toBe('neutral');
     fireEvent.click(screen.getByRole('button', { name: s.save }));
     await waitFor(() => {
-      expect(screen.getByRole('status').className).toBe('text-error');
+      expect(screen.getByRole('status').dataset['tone']).toBe('error');
     });
   });
 

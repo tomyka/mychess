@@ -16,6 +16,9 @@ const LOOKS: Record<DeleteAccountVariant, string> = {
   link: QUIET_BUTTON,
 };
 
+/** Each variant's button weight, as its `data-variant`. */
+const WEIGHTS = { row: 'dangerRow', link: 'quiet' } as const;
+
 /**
  * "Delete account…" (#381 part 6): a button that opens the delete form in
  * a sheet, a bottom sheet on a phone and a dialog from md, so the form
@@ -47,6 +50,7 @@ export function DeleteAccountControl({
         ref={button}
         type="button"
         className={LOOKS[variant]}
+        data-variant={WEIGHTS[variant]}
         onClick={() => {
           setOpen(true);
         }}

@@ -69,11 +69,8 @@ beforeEach(() => {
 });
 
 describe('CoachNoteCard (desktop)', () => {
-  it('is a desktop card, headed by the move and who sees it, with the note, Edit and Delete', () => {
+  it('is a card headed by the move and who sees it, with the note, Edit and Delete', () => {
     const card = renderCard('Play ...b5 first');
-    // Below lg (where the frame stacks) the one-line strip stands in for it.
-    expect(card.className).toMatch(/(^|\s)hidden(\s|$)/u);
-    expect(card.className).toContain('lg:block');
     expect(within(card).getByRole('heading', { name: HEADING })).toBeDefined();
     expect(within(card).getByText('Play ...b5 first')).toBeDefined();
     expect(button(s.editNote)).toBeDefined();

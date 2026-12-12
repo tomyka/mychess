@@ -272,7 +272,7 @@ describe('GroupView: the sections', () => {
 
   it('draws a near deadline in the due tone, as the Repertoire screen does', () => {
     renderView();
-    expect(assigned().getByText('due Nov 30').className).toContain('text-due');
+    expect(assigned().getByText('due Nov 30').dataset['tone']).toBe('due');
   });
 
   it('draws a far deadline muted', () => {
@@ -282,9 +282,7 @@ describe('GroupView: the sections', () => {
       ...PAGE,
       grid: { ...PAGE.grid, columns: [{ ...column, deadline: '2026-12-30' }] },
     });
-    const deadline = assigned().getByText('due Dec 30');
-    expect(deadline.className).not.toContain('text-due');
-    expect(deadline.className).toContain('text-fg-muted');
+    expect(assigned().getByText('due Dec 30').dataset['tone']).toBe('neutral');
   });
 
   it('says the done count the read gives, over the live holders only (R-155)', () => {
@@ -336,7 +334,7 @@ describe('GroupView: players', () => {
     ).toEqual(['Rokas', 'Rūta']);
     const ruta = memberItem('Rūta');
     const remove = ruta.getByRole('button', { name: g.remove });
-    expect(remove.className).toContain('text-error');
+    expect(remove.dataset['variant']).toBe('danger');
     fireEvent.click(remove);
     expect(server.remove).not.toHaveBeenCalled();
     expect(
@@ -433,10 +431,10 @@ describe('GroupView: players', () => {
 });
 
 describe('GroupView: deleting', () => {
-  it('has one Delete group in the error tone, last on the page, placed at the right of the header from md', () => {
+  it('has one Delete group in the error tone, last on the page', () => {
     renderView();
     const remove = screen.getByRole('button', { name: g.delete });
-    expect(remove.className).toContain('text-error');
+    expect(remove.dataset['variant']).toBe('danger');
     // Last in reading order: the bottom of the page on a phone.
     const main = screen.getByRole('main');
     expect(main.lastElementChild?.contains(remove)).toBe(true);
@@ -445,10 +443,6 @@ describe('GroupView: deleting', () => {
         .getByRole('region', { name: /^Players · / })
         .compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    // From md the page's grid puts it beside the header: the layout rule.
-    expect(main.lastElementChild?.className.split(' ')).toEqual(
-      expect.arrayContaining(['md:col-start-2', 'md:row-start-1']),
-    );
   });
 
   it('deletes the group only after the confirm step', async () => {

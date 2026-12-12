@@ -159,15 +159,10 @@ describe('DeleteAccountControl (#381 part 6)', () => {
   // The look is the variant's behaviour: an error-tone row in Settings, a
   // quiet link under welcome's card.
   it('is an error-tone full row in Settings', () => {
-    const row = renderControl('row').className.split(' ');
-    expect(row).toEqual(expect.arrayContaining(['-mx-3', 'text-error']));
+    expect(renderControl('row').dataset['variant']).toBe('dangerRow');
   });
 
   it('is a quiet underlined link under welcome', () => {
-    const link = renderControl('link').className.split(' ');
-    expect(link).toEqual(
-      expect.arrayContaining(['underline', 'text-fg-muted']),
-    );
-    expect(link).not.toContain('text-error');
+    expect(renderControl('link').dataset['variant']).toBe('quiet');
   });
 });

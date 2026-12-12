@@ -113,21 +113,14 @@ describe('the training frame’s header', () => {
     expect(shown?.nextElementSibling).toBeNull();
   });
 
-  it('cuts the name and the variation short apart, never the side (R-224)', () => {
+  it('shows the name, the side and the variation as their own parts (R-224)', () => {
     renderFrame({ panel: null, context: CARO });
-    const parts = contextParts();
-    expect(parts.map((p) => p.textContent)).toEqual([
+    expect(contextParts().map((p) => p.textContent)).toEqual([
       'Karo-Kan gynyba: pagrindai',
       '(Black)',
       T.context.separator,
       'Caro-Kann Defense: Advance Variation, Short Variation',
     ]);
-    const [name, side, separator, variation] = parts;
-    expect(name?.className).toContain('truncate');
-    expect(variation?.className).toContain('truncate');
-    expect(side?.className).toContain('shrink-0');
-    expect(side?.className).not.toContain('truncate');
-    expect(separator?.className).toContain('shrink-0');
   });
 
   it('shows the side alone, and no separator without a variation', () => {

@@ -82,13 +82,7 @@ describe('StandingLine (R-225, R-177)', () => {
 
   it('shows Mastered as Today’s success pill, not as muted text', () => {
     renderLine(standing(5, 0, 0, true), 0);
-    expect([...screen.getByText('Mastered').classList]).toEqual(
-      expect.arrayContaining([
-        'rounded-pill',
-        'bg-success-subtle',
-        'text-success',
-      ]),
-    );
+    expect(screen.getByText('Mastered').dataset['tone']).toBe('mastered');
   });
 
   it('shows nothing without own moves', () => {
@@ -97,7 +91,7 @@ describe('StandingLine (R-225, R-177)', () => {
 
   it('draws the learned bar by default', () => {
     expect(
-      renderLine(standing(6, 0, 4), 0).querySelector('.bg-learned'),
+      renderLine(standing(6, 0, 4), 0).querySelector('[data-state="learned"]'),
     ).not.toBeNull();
   });
 });
@@ -115,7 +109,7 @@ describe('StandingLine without the bar (the summary row)', () => {
   it('says the same words, with no bar', () => {
     const line = renderWords(standing(6, 3, 1));
     expect(line.textContent).toBe('60% learned');
-    expect(line.querySelector('.bg-learned')).toBeNull();
+    expect(line.querySelector('[data-state]')).toBeNull();
     expect(line.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
@@ -126,7 +120,7 @@ describe('StandingLine without the bar (the summary row)', () => {
   it('shows Mastered as the pill alone', () => {
     const line = renderWords(standing(5, 0, 0, true));
     expect(line.textContent).toBe('Mastered');
-    expect(line.querySelector('.bg-learned')).toBeNull();
+    expect(line.querySelector('[data-state]')).toBeNull();
   });
 
   it('shows nothing without own moves', () => {
@@ -142,7 +136,7 @@ describe('StandingLine with the bar from `lg` (the summary row, R-256)', () => {
       </NextIntlClientProvider>,
     );
     expect(container.textContent).toBe('60% learned');
-    const bar = container.querySelector('.bg-learned');
+    const bar = container.querySelector('[data-state="learned"]');
     const shown = bar?.closest('.lg\\:block');
     expect(shown?.className.split(/\s+/u)).toContain('hidden');
     // The words are not hidden with it.
@@ -160,7 +154,7 @@ describe('StandingLine with the bar from `lg` (the summary row, R-256)', () => {
       expect.arrayContaining(['flex-col', 'lg:flex-row', 'lg:items-center']),
     );
     const shown = container
-      .querySelector('.bg-learned')
+      .querySelector('[data-state="learned"]')
       ?.closest('.lg\\:block');
     expect(shown?.className.split(/\s+/u)).toContain('lg:flex-1');
     expect(shown?.nextElementSibling?.textContent).toBe('60% learned');

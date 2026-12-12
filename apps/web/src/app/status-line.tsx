@@ -25,6 +25,7 @@ export function StatusLine({ id, text, tone }: StatusLineProps): JSX.Element {
     <p
       id={id}
       role="status"
+      data-tone={tone}
       className={
         text === null ? 'sr-only' : `rounded-control px-4 py-3 ${TONES[tone]}`
       }

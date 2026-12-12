@@ -20,7 +20,7 @@ describe('SlowStatus', () => {
     expect(status.textContent).toBe('Įkeliama');
   });
 
-  it('renders the visible line from the start for CSS to reveal late', () => {
+  it('renders the visible line from the start for CSS to reveal late (the reveal is CSS only)', () => {
     const { container } = render(<SlowStatus text="Įkeliama" />);
     const line = container.querySelector('[aria-hidden="true"]');
     expect(line?.textContent).toBe('Įkeliama');

@@ -142,12 +142,14 @@ describe('MyCoaches ("My coaches")', () => {
     renderCoaches([JONAS]);
     const jonas = coachItem('Jonas');
     // The error tone is the behaviour: they take something away.
-    expect(jonas.getByRole('button', { name: m.unlink }).className).toContain(
-      'text-error',
-    );
     expect(
-      jonas.getByRole('button', { name: leave('Sekmadienio grupė') }).className,
-    ).toContain('text-error');
+      jonas.getByRole('button', { name: m.unlink }).dataset['variant'],
+    ).toBe('dangerRow');
+    expect(
+      jonas.getByRole('button', { name: leave('Sekmadienio grupė') }).dataset[
+        'variant'
+      ],
+    ).toBe('dangerRow');
   });
 
   it('lists each coach with the groups the player is in', () => {

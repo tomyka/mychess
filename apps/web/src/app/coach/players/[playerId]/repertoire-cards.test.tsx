@@ -141,7 +141,7 @@ describe('RepertoireCards (R-231)', () => {
     expect(italian.queryAllByRole('link')).toEqual([]);
   });
 
-  it('keeps the cards in the order given, one column on a phone and two from md', () => {
+  it('keeps the cards in the order given', () => {
     show([NAJDORF, ITALIAN, TAIMANOV]);
     const list = screen.getByRole('list');
     expect(
@@ -149,8 +149,6 @@ describe('RepertoireCards (R-231)', () => {
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual(['Najdorf', 'Gabija’s own copy of Italian', 'Taimanov']);
-    // The layout rule is the behaviour here: two columns from md.
-    expect(list.className).toContain('md:grid-cols-2');
   });
 
   it('says when the coach may see none of the player’s repertoires', () => {

@@ -28,7 +28,7 @@ describe('AdvantageBar', () => {
     expect(el.textContent).toBe('');
   });
 
-  it("fills White's share from the bottom and writes the number at White's end when White is ahead", () => {
+  it("fills White's share from the bottom and writes the number at White's end when White is ahead (R-298)", () => {
     const el = bar({ kind: 'cp', cp: 140 });
     expect(Number.parseFloat(fillOf().style.height)).toBeGreaterThan(55);
     expect(fillOf().className).toContain('bottom-0');
@@ -38,13 +38,13 @@ describe('AdvantageBar', () => {
     expect(el.getAttribute('aria-busy')).toBe('false');
   });
 
-  it("writes the number at Black's end (the top) when Black is ahead", () => {
+  it("writes the number at Black's end (the top) when Black is ahead (R-298)", () => {
     const el = bar({ kind: 'cp', cp: -300 });
     expect(Number.parseFloat(fillOf().style.height)).toBeLessThan(40);
     expect(el.querySelector('span')?.className).toContain('top-0');
   });
 
-  it('turns over with the board: White fills from the top, the number follows', () => {
+  it('turns over with the board: White fills from the top, the number follows (R-298)', () => {
     const el = bar({ kind: 'cp', cp: 140 }, 'black');
     expect(fillOf().className).toContain('top-0');
     expect(el.querySelector('span')?.className).toContain('top-0');

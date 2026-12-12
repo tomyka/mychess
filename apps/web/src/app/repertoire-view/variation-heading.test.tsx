@@ -70,7 +70,6 @@ describe('VariationHeading (R-275)', () => {
     expect(chevron?.tagName.toLowerCase()).toBe('svg');
     expect(chevron?.getAttribute('aria-hidden')).toBe('true');
     expect(chevron?.querySelector('path')?.getAttribute('d')).toBe(BACK_ICON);
-    expect(all.className.split(/\s+/u)).toContain('gap-1');
   });
 
   it('returns to the list on All variations', () => {

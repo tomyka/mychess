@@ -41,7 +41,7 @@ describe('SideFilter (R-242, R-248)', () => {
     ).toEqual([null, null, 'true']);
   });
 
-  it('keeps the chosen segment visible in forced-colors mode', () => {
+  it('keeps the chosen segment visible in forced-colors mode (docs/design/README.md)', () => {
     for (const link of show('white')) {
       expect([...link.classList]).toEqual(
         expect.arrayContaining([

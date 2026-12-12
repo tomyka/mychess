@@ -66,7 +66,7 @@ export function StatusLine({
 }): JSX.Element {
   const path = ICON[tone];
   return (
-    <p className={STATUS_CLASS[tone]}>
+    <p className={STATUS_CLASS[tone]} data-tone={tone}>
       {path === null ? null : <Icon path={path} strokeWidth={2.5} />}
       {text}
     </p>

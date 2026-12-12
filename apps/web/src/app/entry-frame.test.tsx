@@ -49,15 +49,14 @@ describe('EntryFrame (#381 part 6)', () => {
 });
 
 describe('EntryTitle (#381 part 6)', () => {
-  it('is the screen’s one level-1 heading, at the entry screens’ size', () => {
+  it('is the screen’s one level-1 heading', () => {
     render(
       <EntryFrame>
         <EntryTitle>Sign in</EntryTitle>
       </EntryFrame>,
     );
-    const title = screen.getByRole('heading', { level: 1, name: 'Sign in' });
-    expect(title.className.split(' ')).toEqual(
-      expect.arrayContaining(['text-2xl', 'font-bold', 'sm:text-3xl']),
-    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Sign in' }),
+    ).toBeDefined();
   });
 });

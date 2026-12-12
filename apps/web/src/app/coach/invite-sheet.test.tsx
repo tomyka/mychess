@@ -170,16 +170,12 @@ describe('InviteSheet: creating a link (R-98, R-99)', () => {
     renderSheet();
     const { sheet } = openSheet();
     const create = within(sheet).getByRole('button', { name: s.create });
-    expect(create.className.split(' ')).toContain('bg-accent');
+    expect(create.dataset['variant']).toBe('primary');
     fireEvent.click(create);
     await within(sheet).findByRole('textbox', { name: i.link });
-    const after = within(sheet)
-      .getByRole('button', { name: s.create })
-      .className.split(' ');
-    expect(after).not.toContain('bg-accent');
-    expect(after).toEqual(
-      expect.arrayContaining(['border', 'border-border-strong']),
-    );
+    expect(
+      within(sheet).getByRole('button', { name: s.create }).dataset['variant'],
+    ).toBe('secondary');
   });
 
   it('forgets the link once closed: it is shown once', async () => {
@@ -323,7 +319,7 @@ describe('InviteSheet: open personal invites', () => {
     const [first] = within(sheet).getAllByRole('button', { name: i.revoke });
     if (first === undefined) throw new Error('no Revoke');
     // The error tone: Revoke takes the link away.
-    expect(first.className).toContain('text-error');
+    expect(first.dataset['variant']).toBe('danger');
     fireEvent.click(first);
     expect(server.revoke).not.toHaveBeenCalled();
     expect(within(sheet).getByText(s.revokeConfirm)).toBeDefined();

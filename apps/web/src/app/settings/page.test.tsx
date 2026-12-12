@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import type { JSX } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
+import { PRIMARY_BUTTON } from '../buttons';
 import SettingsLayout from './layout';
 import SettingsPage from './page';
 
@@ -297,12 +298,11 @@ describe('the Settings list (#485)', () => {
     ).toBe('/');
   });
 
-  it("shows the session account's Training beside the list, from lg", async () => {
+  it("shows the session account's Training beside the list", async () => {
     await home();
     const t = MESSAGES.training.settings;
     expect(server.trainingOf).toContain('a1');
     const training = screen.getByRole('region', { name: s.list.training });
-    expect(training.className).toContain('hidden lg:flex');
     expect(
       within(training).getByLabelText<HTMLInputElement>(t.reviewBudgetLabel)
         .value,
@@ -317,7 +317,7 @@ describe('the Settings list (#485)', () => {
   it('has no primary button: every Save is secondary', async () => {
     await home();
     for (const button of screen.getAllByRole('button'))
-      expect(button.className.split(' ')).not.toContain('bg-accent');
+      expect(button.className).not.toContain(PRIMARY_BUTTON);
   });
 });
 
@@ -326,12 +326,11 @@ describe('the Settings layout (#485)', () => {
     show(await SettingsLayout({ children: <p>the screen</p> }));
   };
 
-  it('puts the list beside the open screen, the list only from lg', async () => {
+  it('puts the list beside the open screen', async () => {
     server.path = '/settings/profile';
     await layout();
     expect(screen.getByText('the screen')).toBeDefined();
-    const nav = screen.getByRole('navigation', { name: s.title });
-    expect(nav.parentElement?.className).toBe('hidden lg:block');
+    expect(screen.getByRole('navigation', { name: s.title })).toBeDefined();
     expect(row(s.list.profile).getAttribute('aria-current')).toBe('page');
     expect(row(s.list.training).getAttribute('aria-current')).toBeNull();
   });
@@ -340,7 +339,8 @@ describe('the Settings layout (#485)', () => {
     await layout();
     const training = row(s.list.training);
     expect(training.getAttribute('aria-current')).toBeNull();
-    expect(training.className).toContain('lg:bg-accent-soft');
+    expect(training.dataset['state']).toBe('beside');
+    expect(row(s.list.profile).dataset['state']).toBeUndefined();
   });
 
   it('says why Lichess is gone when proving the email ended its link (R-90)', async () => {

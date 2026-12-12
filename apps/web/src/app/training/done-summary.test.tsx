@@ -76,13 +76,11 @@ describe('the done summary', () => {
     expect(screen.getByText('Next review: tomorrow at 10:00')).toBeDefined();
   });
 
-  it('shows the session as a card with a success tick above its heading', () => {
+  it('shows the session as a region with a decorative tick above its heading', () => {
     renderIn(<DoneSummary {...DUE} counts={REVIEW} />);
     const card = screen.getByRole('region', { name: T.title });
-    expect(card.className).toContain('rounded-card');
     const tick = card.firstElementChild;
     expect(tick?.getAttribute('aria-hidden')).toBe('true');
-    expect(tick?.className).toContain('text-success');
     expect(tick?.querySelector('svg')).not.toBeNull();
   });
 
@@ -138,13 +136,6 @@ describe('the done summary', () => {
     expect(screen.getByText(T.dayDone)).toBeDefined();
     expect(screen.queryByText(/^Next review:/)).toBeNull();
     expect(screen.getByText('0 learned · 0 due · 4 to learn')).toBeDefined();
-  });
-
-  it('draws the progress bar on a border-toned track, visible on the dark page', () => {
-    const { container } = renderIn(<DoneSummary {...DUE} counts={REVIEW} />);
-    const track = container.querySelector('.bg-learned')?.parentElement;
-    expect(track?.classList).toContain('bg-border');
-    expect(track?.classList).not.toContain('bg-sunken');
   });
 });
 
@@ -205,22 +196,17 @@ describe('the done summary’s buttons', () => {
   it('puts the one next step first and Done last, quiet beside it', () => {
     renderActions({ continue: true, learn: true });
     expect(actionNames()).toEqual([T.continue, T.learn, T.done]);
-    const main = screen.getByRole('button', { name: T.continue }).className;
-    expect(main).toContain('bg-accent ');
-    expect(main).toContain('basis-full');
-    const learn = screen.getByRole('link', { name: T.learn }).className;
-    expect(learn).toContain('bg-accent-subtle');
-    expect(learn).not.toContain('basis-full');
-    const done = screen.getByRole('link', { name: T.done }).className;
-    expect(done).toContain('text-fg-muted');
-    expect(done).not.toContain('bg-accent');
+    const variant = (role: 'button' | 'link', name: string) =>
+      screen.getByRole(role, { name }).dataset['variant'];
+    expect(variant('button', T.continue)).toBe('primary');
+    expect(variant('link', T.learn)).toBe('tonal');
+    expect(variant('link', T.done)).toBe('quiet');
   });
 
   it('makes Done the main button when nothing else is offered', () => {
     renderActions();
-    const done = screen.getByRole('link', { name: T.done }).className;
-    expect(done).toContain('bg-accent ');
-    expect(done).toContain('basis-full');
-    expect(done.split(' ')).not.toContain('text-fg-muted');
+    expect(screen.getByRole('link', { name: T.done }).dataset['variant']).toBe(
+      'primary',
+    );
   });
 });

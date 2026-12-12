@@ -95,7 +95,7 @@ describe('SummaryLine (spec, Summary row)', () => {
     const review = screen.getByRole('link', { name: 'Review 4' });
     expect(review.parentElement?.parentElement).toBe(row);
     // The share learned draws its bar on a desktop only (R-256).
-    const bar = learned.parentElement?.querySelector('.bg-learned');
+    const bar = learned.parentElement?.querySelector('[data-state="learned"]');
     expect(bar?.closest('.lg\\:block')?.className).toContain('hidden');
     // Side and variations are not repeated (the board and "Ch 1/6" say them).
     expect(screen.queryByText(/variation|White|Black/u)).toBeNull();
@@ -107,13 +107,7 @@ describe('SummaryLine (spec, Summary row)', () => {
       .getByRole('link', { name: 'Review 4' })
       .className.split(/\s+/u);
     expect(review).toEqual(
-      expect.arrayContaining([
-        'bg-accent',
-        'text-accent-fg',
-        'px-3',
-        'text-sm',
-        'min-h-touch',
-      ]),
+      expect.arrayContaining(['bg-accent', 'text-accent-fg', 'min-h-touch']),
     );
     expect(review).not.toContain('bg-accent-subtle');
   });
@@ -243,10 +237,9 @@ describe('SummaryLine (spec, Summary row)', () => {
 describe('SummaryLine: the assigned status strip', () => {
   it('names the coach, a separator, then the deadline with the days left, on the second line', () => {
     renderLine({ training: trained(4), assignment: assignment() });
-    // One inline run: no flex gap widens the first separator (sign-off).
+    // One inline run.
     const run = screen.getByText('Rimantas V.').parentElement;
     expect(run?.textContent).toBe('Rimantas V. · due Nov 30 · in 4 days');
-    expect(run?.className ?? '').not.toMatch(/flex|gap/u);
     expect(screen.getByText('due Nov 30 · in 4 days')).toBeDefined();
     expect(screen.queryByText(a.badge.overdue)).toBeNull();
     const strip = run?.parentElement;

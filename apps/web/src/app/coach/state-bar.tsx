@@ -34,13 +34,19 @@ export function StateBar({
     >
       <div
         className="bg-learned"
+        data-state="learned"
         style={{ width: segment(counts.learned, whole) }}
       />
       <div
         className="bg-skipped"
+        data-state="skipped"
         style={{ width: segment(counts.skipped, whole) }}
       />
-      <div className="bg-due" style={{ width: segment(counts.due, whole) }} />
+      <div
+        className="bg-due"
+        data-state="due"
+        style={{ width: segment(counts.due, whole) }}
+      />
     </div>
   );
 }

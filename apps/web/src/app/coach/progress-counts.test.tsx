@@ -38,8 +38,9 @@ describe('ProgressCounts (R-231)', () => {
 
   it('writes the due part in the due tone', () => {
     show({ learned: 1, due: 43, skipped: 0, notStarted: 28 });
-    expect(screen.getByText('43 due').className).toContain('text-due');
-    expect(screen.getByText('1% learned').className).not.toContain('text-due');
+    expect(screen.getByText('43 due').dataset['tone']).toBe('due');
+    expect(screen.getByText('28 to learn').dataset['tone']).toBe('neutral');
+    expect(screen.getByText('1% learned').dataset['tone']).toBeUndefined();
   });
 
   it('says "Not started" when nothing is started', () => {
@@ -54,7 +55,7 @@ describe('ProgressCounts (R-231)', () => {
 
   it('shows the Mastered pill when mastered', () => {
     show({ learned: 4, due: 0, skipped: 0, notStarted: 0 }, true);
-    expect(screen.getByText(p.mastered).className).toContain('rounded-pill');
+    expect(screen.getByText(p.mastered).dataset['tone']).toBe('mastered');
     expect(screen.getByText('100% learned')).toBeTruthy();
   });
 

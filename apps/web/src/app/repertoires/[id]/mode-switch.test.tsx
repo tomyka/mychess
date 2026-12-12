@@ -15,7 +15,7 @@ function renderSwitch(building: boolean) {
 }
 
 describe('ModeSwitch (finding 9)', () => {
-  it('is one switch labelled Edit, the word visible at every width', () => {
+  it('is one switch labelled Edit, the word inside it', () => {
     renderSwitch(false);
     const edit = screen.getByRole('switch', {
       name: MESSAGES.repertoires.mode.build,
@@ -23,7 +23,6 @@ describe('ModeSwitch (finding 9)', () => {
     expect(edit.getAttribute('aria-checked')).toBe('false');
     const word = screen.getByText(MESSAGES.repertoires.mode.build);
     expect(edit.contains(word)).toBe(true);
-    expect(word.className).not.toContain('sr-only');
   });
 
   it('turns building on and off', () => {

@@ -39,9 +39,21 @@ const SECTION_TITLE: Record<FoundGame['colour'], 'asWhite' | 'asBlack'> = {
 
 /** A group's score at a glance: its numbers in the results' colours. */
 const SCORE_TAGS = {
-  w: (chunks: ReactNode) => <span className="text-success">{chunks}</span>,
-  d: (chunks: ReactNode) => <span className="text-fg">{chunks}</span>,
-  l: (chunks: ReactNode) => <span className="text-error">{chunks}</span>,
+  w: (chunks: ReactNode) => (
+    <span className="text-success" data-outcome="win">
+      {chunks}
+    </span>
+  ),
+  d: (chunks: ReactNode) => (
+    <span className="text-fg" data-outcome="draw">
+      {chunks}
+    </span>
+  ),
+  l: (chunks: ReactNode) => (
+    <span className="text-error" data-outcome="loss">
+      {chunks}
+    </span>
+  ),
 };
 
 /**

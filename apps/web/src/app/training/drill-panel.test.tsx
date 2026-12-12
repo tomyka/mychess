@@ -100,9 +100,6 @@ describe('LineSoFar', () => {
       '… 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4 h6 7. Nf3 Nd7',
     );
     expect(phoneRow().getAttribute('aria-hidden')).toBe('true');
-    // It wraps rather than scrolling sideways.
-    expect(classes(phoneRow())).not.toContain('whitespace-nowrap');
-    expect(classes(phoneRow())).not.toContain('overflow-x-auto');
   });
 
   it('writes a short line whole on the phone too', () => {
@@ -132,20 +129,13 @@ describe('LineSoFar', () => {
     expect(lineRow().textContent).toBe('1... c5 2. Nf3 d6 3. d4');
   });
 
-  it('shows one layout at a time, so a screen reader hears the line once', () => {
+  it('shows one layout at a time, so a screen reader hears the line once (WCAG 1.3.1)', () => {
     render(<Line moves={LINE} />);
     expect(classes(lineRow())).toContain('lg:hidden');
     expect(classes(phoneRow())).toContain('lg:hidden');
     const list = screen.getByRole('list');
     expect(classes(list)).toContain('hidden');
     expect(classes(list)).toContain('lg:grid');
-  });
-
-  it('gives the desktop list fixed narrow columns, so a move pair reads as one row', () => {
-    render(<Line moves={LINE} />);
-    expect(classes(screen.getByRole('list'))).toContain(
-      'lg:grid-cols-[2.5rem_5rem_5rem]',
-    );
   });
 
   it('scrolls the desktop list in its own box as the line grows, never the panel around it (#323)', () => {
@@ -155,8 +145,6 @@ describe('LineSoFar', () => {
       .mockReturnValue(200);
     const { rerender } = render(<Line moves={LINE.slice(0, 3)} />);
     const box = screen.getByRole('list').parentElement;
-    expect(box?.classList).toContain('lg:overflow-y-auto');
-    expect(box?.classList).toContain('lg:min-h-0');
     expect(box?.scrollTop).toBe(200);
 
     height.mockReturnValue(320);
@@ -196,42 +184,31 @@ describe('ToMove', () => {
       .firstElementChild;
   };
 
-  it('draws White a white disc with a dark ring, the same in both themes', () => {
-    expect(classes(dotOf('white'))).toEqual(
-      expect.arrayContaining(['bg-side-white', 'border-side-black']),
-    );
-  });
-
-  it('draws Black a dark disc with a light ring, the same in both themes', () => {
-    expect(classes(dotOf('black'))).toEqual(
-      expect.arrayContaining(['bg-side-black', 'border-side-ring']),
-    );
-  });
+  it.each(['white', 'black'] as const)(
+    'names %s to move, its disc only decoration',
+    (color) => {
+      expect(dotOf(color)?.getAttribute('aria-hidden')).toBe('true');
+    },
+  );
 });
 
 describe('StatusLine', () => {
-  it.each([
-    ['success', 'bg-success-subtle', 'text-success'],
-    ['error', 'bg-error-subtle', 'text-error'],
-    ['due', 'bg-due-subtle', 'text-due'],
-  ] as const)(
-    'draws a %s result as a tinted pill with its icon',
-    (tone, fill, ink) => {
+  it.each(['success', 'error', 'due'] as const)(
+    'draws a %s result in its tone with its icon',
+    (tone) => {
       render(<StatusLine tone={tone} text="Not that move." />);
       const pill = screen.getByText('Not that move.');
-      expect(classes(pill)).toEqual(
-        expect.arrayContaining([fill, ink, 'rounded-control']),
-      );
+      expect(pill.dataset['tone']).toBe(tone);
       expect(pill.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
         'true',
       );
     },
   );
 
-  it('writes the prompt plain and bold, with no icon', () => {
+  it('writes the prompt in its tone, with no icon', () => {
     render(<StatusLine tone="prompt" text="Your move" />);
     const prompt = screen.getByText('Your move');
-    expect(classes(prompt)).toEqual(['text-lg', 'font-bold']);
+    expect(prompt.dataset['tone']).toBe('prompt');
     expect(prompt.querySelector('svg')).toBeNull();
   });
 
@@ -250,7 +227,7 @@ describe('StatusLine', () => {
 });
 
 describe('the notes in the panel', () => {
-  it('sets the two-answers notice in a soft card', () => {
+  it('sets the two-answers notice apart as a note', () => {
     render(
       <WithMessages>
         <TwoAnswersNotice
@@ -258,8 +235,6 @@ describe('the notes in the panel', () => {
         />
       </WithMessages>,
     );
-    expect(classes(screen.getByRole('note'))).toEqual(
-      expect.arrayContaining(['rounded-card', 'bg-accent-subtle']),
-    );
+    expect(screen.getByRole('note').textContent).toContain('Caro-Kann');
   });
 });

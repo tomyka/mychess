@@ -304,11 +304,9 @@ describe('AssignPanel: whom it is assigned to (R-225)', () => {
 
   it('gives the assign form a subheading on the Repertoire screen', () => {
     renderPanel({ ...PEOPLE, assignments: [] });
-    const form = screen.getByRole('heading', { level: 3, name: p.title });
-    expect([...form.classList]).toEqual(
-      expect.arrayContaining(['text-base', 'font-semibold']),
-    );
-    expect(form.classList.contains('text-fg-muted')).toBe(false);
+    expect(
+      screen.getByRole('heading', { level: 3, name: p.title }),
+    ).toBeDefined();
   });
 
   it('says when it is assigned to no one', () => {

@@ -40,7 +40,7 @@ const chip = (name: string) => screen.getByRole('button', { name });
 /** The move numbers and SANs in reading order, separated by spaces. */
 const text = (element: Element | null) =>
   Array.from(
-    element?.querySelectorAll('span.tabular-nums, button') ?? [],
+    element?.querySelectorAll('[data-move-number], button') ?? [],
     (part) => part.textContent,
   ).join(' ');
 
@@ -115,16 +115,18 @@ describe('MoveList', () => {
     expect(main).toContain('text-fg');
     const sideline = chip('3... c5').closest('[data-sideline]');
     expect(sideline?.classList).toContain('text-sm');
-    // The opponent's move muted, the player's semibold in a stronger tone.
+    // Both sides' moves smaller in the sideline, the opponent's muted.
     const theirs = chip('3... c5').classList;
     expect(theirs).toContain('text-sm');
     expect(theirs).toContain('text-fg-muted');
     expect(theirs).not.toContain('text-base');
-    expect(theirs).not.toContain('font-semibold');
-    const mine = chip('4. c3').classList;
-    expect(mine).toContain('font-semibold');
-    expect(mine).toContain('text-fg/80');
-    expect(mine).not.toContain('text-base');
+    expect(chip('4. c3').classList).not.toContain('text-base');
+  });
+
+  it('marks which moves are the side’s own and which the opponent’s', () => {
+    renderList();
+    expect(chip('3... c5').dataset['side']).toBe('theirs');
+    expect(chip('4. c3').dataset['side']).toBe('own');
   });
 
   it('marks a move that transposes into a position the list already shows (#331)', () => {
@@ -232,10 +234,8 @@ describe('MoveList', () => {
   it('names a move with a comment or a note, and weighs the side’s own moves', () => {
     const d5 = LONDON_GRAPH.moves.find((m) => m.san === 'd5');
     renderList({ notedMoves: { [moveKey(d5?.from ?? '', 'd5')]: 'Mine' } });
-    expect(chip('1. d4, has a comment').className).toContain('font-semibold');
-    expect(chip('1... d5, has my note').className).not.toContain(
-      'font-semibold',
-    );
+    expect(chip('1. d4, has a comment').dataset['side']).toBe('own');
+    expect(chip('1... d5, has my note').dataset['side']).toBe('theirs');
   });
 
   it('marks a Personal note with a lock, and a coach’s own note with a pen', () => {
@@ -486,13 +486,11 @@ describe('MoveList', () => {
     });
   });
 
-  it('has touch-sized chips on a phone and compact ones on a desktop', () => {
+  it('has touch-sized chips on a phone (docs/design/README.md)', () => {
     renderList();
     const { className } = chip('1... d5');
     expect(className).toContain('min-h-touch');
     expect(className).toContain('min-w-touch');
-    expect(className).toContain('lg:min-h-7');
-    expect(className).toContain('lg:min-w-0');
   });
 
   describe('bringing the current move into view (finding 8)', () => {

@@ -20,10 +20,7 @@ describe('GoToday (#381 part 6)', () => {
 
   // The weight is the variant's behaviour: the 404's one way on, or the
   // way out beside the error page's Try again.
-  it.each([
-    ['primary', 'bg-accent'],
-    ['secondary', 'border-border-strong'],
-  ] as const)('is a %s button', (look, mark) => {
-    expect(renderLink(look).className.split(' ')).toContain(mark);
+  it.each(['primary', 'secondary'] as const)('is a %s button', (look) => {
+    expect(renderLink(look).dataset['variant']).toBe(look);
   });
 });

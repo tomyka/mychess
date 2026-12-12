@@ -128,9 +128,9 @@ describe('the progress page (R-152)', () => {
     expect(within(header()).getByText('Due Nov 30 · in 3 days')).toBeTruthy();
   });
 
-  it('heads with the whole bar at header size and the counts in words', () => {
+  it('heads with the whole bar and the counts in words', () => {
     show();
-    expect(header().querySelector('[aria-hidden="true"].h-2')).not.toBeNull();
+    expect(header().querySelector('[data-state="learned"]')).not.toBeNull();
     expect(
       reads(header(), '30% learned · 4 due · 1 marked as known · 2 to learn'),
     ).toBe(true);
@@ -201,8 +201,8 @@ describe('the progress page (R-152)', () => {
       }),
     ).toBeTruthy();
     // The title names the player; the tag need not again.
-    expect(within(header()).getByText('Own copy').className).toContain(
-      'rounded-pill',
+    expect(within(header()).getByText('Own copy').dataset['tone']).toBe(
+      'neutral',
     );
     expect(within(header()).queryByText('Rokas’s own copy')).toBeNull();
     expect(within(header()).queryByText('Shared with you')).toBeNull();
@@ -290,7 +290,7 @@ describe('the progress page (R-152)', () => {
     expect(within(variation).queryByRole('list')).toBeNull();
   });
 
-  it('makes each variation’s summary a full touch target', () => {
+  it('makes each variation’s summary a full touch target (docs/design/README.md)', () => {
     show();
     expect(
       summaryOf('Caro-Kann Defense: Advance Variation').className,

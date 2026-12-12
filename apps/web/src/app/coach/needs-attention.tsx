@@ -8,13 +8,20 @@ import { SECTION_TITLE } from '../settings/styles';
 import { CARD } from '../surfaces';
 import { ROW_LINK } from './row-link';
 
-/** Each reason's 3px left edge (spec, The dashboard). */
-const EDGE = {
-  overdue: 'border-l-error',
-  deadlineNear: 'border-l-due',
-  duePile: 'border-l-due',
-  idle: 'border-l-border-strong',
+/** Each reason's tone (spec, The dashboard). */
+const TONE = {
+  overdue: 'error',
+  deadlineNear: 'due',
+  duePile: 'due',
+  idle: 'neutral',
 } as const satisfies Record<Attention['kind'], string>;
+
+/** Each tone's 3px left edge. */
+const EDGE = {
+  error: 'border-l-error',
+  due: 'border-l-due',
+  neutral: 'border-l-border-strong',
+} as const;
 
 type Messages = ReturnType<typeof useTranslations<'coach.attention'>>;
 
@@ -44,9 +51,11 @@ function reasonText(t: Messages, reason: Attention): string {
 
 function Card({ card }: { readonly card: AttentionCard }): JSX.Element {
   const t = useTranslations('coach.attention');
+  const tone = TONE[card.reason.kind];
   return (
     <li
-      className={`${CARD} relative flex flex-col gap-1 border-l-3 p-4 ${EDGE[card.reason.kind]}`}
+      className={`${CARD} relative flex flex-col gap-1 border-l-3 p-4 ${EDGE[tone]}`}
+      data-tone={tone}
     >
       <Link href={coachPlayerPath(card.player.id)} className={ROW_LINK}>
         {card.player.displayName}

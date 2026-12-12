@@ -133,7 +133,7 @@ describe('GroupInviteLink: Revoke (R-233)', () => {
 
   it('revokes the open link in the error tone, only after the confirm step', async () => {
     show({ invite: OPEN });
-    expect(revoke().className).toContain('text-error');
+    expect(revoke().dataset['variant']).toBe('danger');
     fireEvent.click(revoke());
     expect(server.revoke).not.toHaveBeenCalled();
     expect(section().getByText(g.revokeConfirm)).toBeDefined();

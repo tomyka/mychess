@@ -69,10 +69,12 @@ function ScreenRow({
         href={href}
         aria-current={open === 'current' ? 'page' : undefined}
         className={`${LINK_ROW} ${open === 'beside' ? 'lg:bg-accent-soft' : ''}`}
+        data-state={open ?? undefined}
       >
         <span className="flex min-w-0 flex-1 flex-col">
           <span
             className={danger ? 'font-semibold text-error' : 'font-semibold'}
+            data-tone={danger ? 'error' : undefined}
           >
             {label}
           </span>

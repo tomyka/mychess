@@ -283,7 +283,10 @@ export function RepertoireFrame({
         builderRow={builderRow}
         building={building}
       />
-      <div className={`${PANEL_CELL} ${PANEL_BASIS[panelBasis]}`}>
+      <div
+        className={`${PANEL_CELL} ${PANEL_BASIS[panelBasis]}`}
+        data-panel-basis={panelBasis}
+      >
         <div className={STATUS_ROW}>{status}</div>
         <div className={COMMENT_ROW}>{comment}</div>
         <div data-panel-scroller="" className={SCROLLER}>

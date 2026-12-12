@@ -61,7 +61,11 @@ function Empty({
   readonly children: ReactNode;
 }): JSX.Element {
   return (
-    <section aria-labelledby="training-empty" className={EMPTY_CLASS[tone]}>
+    <section
+      aria-labelledby="training-empty"
+      className={EMPTY_CLASS[tone]}
+      data-tone={tone}
+    >
       <h2 id="training-empty" className="text-xl font-semibold">
         {title}
       </h2>

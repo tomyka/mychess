@@ -42,6 +42,9 @@ function NewLink({
   );
 }
 
+/** Create link's weight: primary until a link is shown. */
+const CREATE = { primary: PRIMARY_BUTTON, secondary: SECONDARY_BUTTON };
+
 /**
  * Create link: a personal invite (R-98), its link shown once below the
  * button, or the refusal (R-114, Coach mode off) in the status line. Once
@@ -55,15 +58,14 @@ function CreateLink({ today }: { readonly today: string }): JSX.Element {
     state.link === undefined || state.expiresAt === undefined
       ? null
       : { link: state.link, expiresAt: state.expiresAt };
+  const create = shown === null ? 'primary' : 'secondary';
   return (
     <div className="flex flex-col gap-4">
       <p>{t('intro')}</p>
       <InviteRefusalLine refusal={state.refusal} />
       <form action={action} className="flex flex-col">
         <input type="hidden" name="kind" value="personal" />
-        <PendingButton
-          className={shown === null ? PRIMARY_BUTTON : SECONDARY_BUTTON}
-        >
+        <PendingButton className={CREATE[create]} variant={create}>
           {t('create')}
         </PendingButton>
       </form>

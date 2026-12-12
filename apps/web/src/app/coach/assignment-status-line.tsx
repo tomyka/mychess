@@ -134,10 +134,14 @@ export function AssignmentStatusLine({
   );
 }
 
-/** The deadline's words, in the due tone when near. */
+/** Each deadline tone's colour: due when near, else muted. */
+const DEADLINE_TONES = { due: 'text-due', neutral: 'text-fg-muted' } as const;
+
+/** The deadline's words, in the due tone when near (its `data-tone`). */
 function DeadlineSpan({ text }: { readonly text: DeadlineText }): JSX.Element {
+  const tone = text.near ? 'due' : 'neutral';
   return (
-    <span className={text.near ? 'text-due' : 'text-fg-muted'}>
+    <span className={DEADLINE_TONES[tone]} data-tone={tone}>
       {text.text}
     </span>
   );

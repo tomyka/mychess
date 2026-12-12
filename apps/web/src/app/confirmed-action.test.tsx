@@ -81,7 +81,7 @@ describe('ConfirmedAction', () => {
     const action = vi.fn(() => Promise.resolve());
     renderStep(action);
     fireEvent.click(button(LABELS.label));
-    expect(button(LABELS.confirm).className).toContain('bg-error');
+    expect(button(LABELS.confirm).dataset['variant']).toBe('danger');
     cleanup();
     render(
       <ConfirmedAction
@@ -92,8 +92,7 @@ describe('ConfirmedAction', () => {
       />,
     );
     fireEvent.click(button(LABELS.label));
-    expect(button(LABELS.confirm).className).toContain('bg-accent');
-    expect(button(LABELS.confirm).className).not.toContain('bg-error');
+    expect(button(LABELS.confirm).dataset['variant']).toBe('primary');
   });
 
   it('can ask in the error tone, for an action that takes away (Revoke)', () => {
@@ -105,13 +104,13 @@ describe('ConfirmedAction', () => {
         {...LABELS}
       />,
     );
-    expect(button(LABELS.label).className).toContain('text-error');
+    expect(button(LABELS.label).dataset['variant']).toBe('danger');
     cleanup();
     renderStep(vi.fn(() => Promise.resolve()));
-    expect(button(LABELS.label).className).not.toContain('text-error');
+    expect(button(LABELS.label).dataset['variant']).toBe('secondary');
   });
 
-  it('can ask from an error-tone row, full on a phone and fitted from sm (Unlink)', () => {
+  it('can ask from an error-tone row (Unlink)', () => {
     render(
       <ConfirmedAction
         action={vi.fn(() => Promise.resolve())}
@@ -120,9 +119,7 @@ describe('ConfirmedAction', () => {
         {...LABELS}
       />,
     );
-    expect(button(LABELS.label).className.split(' ')).toEqual(
-      expect.arrayContaining(['text-error', '-mx-3', 'sm:w-auto']),
-    );
+    expect(button(LABELS.label).dataset['variant']).toBe('dangerRow');
   });
 
   it('asks when the page opens it, and tells the page when cancelled', () => {

@@ -36,24 +36,26 @@ function show(
   return container;
 }
 
-/** The pill reading `name`. */
+/** The pill reading `name`: a status word with a pill tone. */
 const pill = (name: string): HTMLElement => {
   const found = screen.getByText(name);
-  expect(found.className).toContain('rounded-pill');
+  expect(found.dataset['tone']).toBeDefined();
   return found;
 };
+
+/** The tone `text` is drawn in. */
+const tone = (text: string): string | undefined =>
+  screen.getByText(text).dataset['tone'];
 
 describe('AssignmentStatusLine (R-231)', () => {
   it('says the deadline and the days to it, in the due tone when near', () => {
     show({ deadline: '2026-11-30' });
-    expect(screen.getByText('Due Nov 30 · in 3 days').className).toContain(
-      'text-due',
-    );
+    expect(tone('Due Nov 30 · in 3 days')).toBe('due');
   });
 
   it('says "Due today" on the day, in the due tone', () => {
     show({ deadline: TODAY });
-    expect(screen.getByText('Due today').className).toContain('text-due');
+    expect(tone('Due today')).toBe('due');
   });
 
   it('says one day in the singular', () => {
@@ -63,23 +65,18 @@ describe('AssignmentStatusLine (R-231)', () => {
 
   it('is not amber more than three days away', () => {
     show({ deadline: '2026-12-01' });
-    const text = screen.getByText('Due Dec 1 · in 4 days');
-    expect(text.className).not.toContain('text-due');
-    expect(text.className).toContain('text-fg-muted');
+    expect(tone('Due Dec 1 · in 4 days')).toBe('neutral');
   });
 
   it('is not amber once done, and shows the Done pill', () => {
     show({ deadline: '2026-11-30', done: true });
-    const text = screen.getByText('Due Nov 30');
-    expect(text.className).not.toContain('text-due');
-    const done = pill('Done');
-    expect(done.className).toContain('border-success');
-    expect(done.className).not.toContain('bg-success-subtle');
+    expect(tone('Due Nov 30')).toBe('neutral');
+    expect(pill('Done').dataset['tone']).toBe('done');
   });
 
   it('says the passed deadline, then the Overdue pill, when overdue', () => {
     const { textContent } = show({ deadline: '2026-11-01', overdue: true });
-    expect(pill('Overdue').className).toContain('text-error');
+    expect(pill('Overdue').dataset['tone']).toBe('overdue');
     expect(textContent).toBe('Due Nov 1Overdue');
     expect(screen.queryByText(/in -/u)).toBeNull();
   });
@@ -94,7 +91,7 @@ describe('AssignmentStatusLine (R-231)', () => {
 
   it('shows the Paused pill when paused', () => {
     show({ deadline: '2026-12-20', paused: true });
-    pill('Paused');
+    expect(pill('Paused').dataset['tone']).toBe('neutral');
     expect(screen.getByText('Due Dec 20 · in 23 days')).toBeTruthy();
   });
 
@@ -106,27 +103,24 @@ describe('AssignmentStatusLine (R-231)', () => {
 
   it('says "deadline Nov 30" where "due" would read as training', () => {
     show({ deadline: '2026-12-20' }, 'deadline');
-    const text = screen.getByText('deadline Dec 20');
-    expect(text.className).not.toContain('text-due');
+    expect(tone('deadline Dec 20')).toBe('neutral');
     expect(screen.queryByText(/Due/u)).toBeNull();
   });
 
   it('keeps the due tone in "deadline" wording when near', () => {
     show({ deadline: '2026-11-30' }, 'deadline');
-    expect(screen.getByText('deadline Nov 30').className).toContain('text-due');
+    expect(tone('deadline Nov 30')).toBe('due');
   });
 
   it('drops the due tone in "deadline" wording once done', () => {
     show({ deadline: '2026-11-30', done: true }, 'deadline');
-    expect(screen.getByText('deadline Nov 30').className).not.toContain(
-      'text-due',
-    );
+    expect(tone('deadline Nov 30')).toBe('neutral');
   });
 
   it('shows only the Done pill when done without a deadline', () => {
     const container = show({ done: true });
     expect(container.textContent).toBe('Done');
-    pill('Done');
+    expect(pill('Done').dataset['tone']).toBe('done');
   });
 
   it('writes the year of a deadline in another year', () => {
@@ -159,7 +153,7 @@ describe('AssignmentStatusLine with only its pills', () => {
       />,
     );
     expect(container.textContent).toBe('Paused');
-    pill('Paused');
+    expect(pill('Paused').dataset['tone']).toBe('neutral');
   });
 
   it('shows nothing with no pill on', () => {
@@ -178,7 +172,7 @@ describe('AssignmentStatusLine with only its pills', () => {
 describe('DeadlineLine: a deadline with no player’s status, as a group’s', () => {
   it('says "deadline Nov 30", in the due tone when near', () => {
     renderIn(<DeadlineLine deadline="2026-11-30" today={TODAY} />);
-    expect(screen.getByText('deadline Nov 30').className).toContain('text-due');
+    expect(tone('deadline Nov 30')).toBe('due');
   });
 
   it('says when there is none', () => {

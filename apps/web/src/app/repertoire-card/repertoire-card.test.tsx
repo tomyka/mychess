@@ -263,10 +263,9 @@ describe('RepertoireCard', () => {
         facts: assignedFacts({ badges: { ...NO_BADGES, paused: true } }),
       }),
     );
-    const paused = within(cardItem()).getByText(badge.paused);
-    const forked = 'border-border-strong text-fg-muted'.split(' ');
-    expect([...paused.classList]).toEqual(expect.arrayContaining(forked));
-    expect(paused.classList.contains('bg-sunken')).toBe(false);
+    expect(within(cardItem()).getByText(badge.paused).dataset['tone']).toBe(
+      'neutral',
+    );
   });
 
   it('tags the player’s own copy of an assignment and names its coach after its size and change (#328, R-135)', () => {
@@ -287,7 +286,7 @@ describe('RepertoireCard', () => {
     );
   });
 
-  it('keeps each meta fact on one line, but lets the fork line wrap', () => {
+  it('says each meta fact apart, the fork line too', () => {
     show(
       card({
         facts: {
@@ -299,13 +298,14 @@ describe('RepertoireCard', () => {
       }),
     );
     const meta = within(cardItem());
-    const nowrap = (text: string): boolean =>
-      meta.getByText(text).classList.contains('whitespace-nowrap');
-    expect(nowrap(l.black)).toBe(true);
-    expect(nowrap('6 variations · 125 moves')).toBe(true);
-    expect(nowrap('changed 11:00')).toBe(true);
-    expect(nowrap('Assigned to 1')).toBe(true);
-    expect(nowrap(l.forkOf.replace('{coach}', 'Jonas'))).toBe(false);
+    for (const text of [
+      l.black,
+      '6 variations · 125 moves',
+      'changed 11:00',
+      'Assigned to 1',
+      l.forkOf.replace('{coach}', 'Jonas'),
+    ])
+      expect(meta.getByText(text)).toBeDefined();
   });
 
   it('keeps the separator’s dot off a line start (no-break space before it)', () => {

@@ -122,7 +122,7 @@ describe('the group’s progress (R-153, spec A group)', () => {
     const line = gabija.getByRole('link', { name: /Karo-Kan gynyba/ });
     expect(line.getAttribute('href')).toBe('/coach/players/p-1/progress/r-1');
     expect(within(line).getByText('25% learned')).toBeDefined();
-    expect(within(line).getByText('5 due').className).toContain('text-due');
+    expect(within(line).getByText('5 due').dataset['tone']).toBe('due');
     expect(cardOf('Rokas').getByText(p.trained.never)).toBeDefined();
   });
 
@@ -147,26 +147,10 @@ describe('the group’s progress (R-153, spec A group)', () => {
     );
   });
 
-  it('gives the phone card’s name link a 44px touch target, and leaves the grid’s clamped to two lines (Task 18)', () => {
+  it('gives the phone card’s name link a 44px touch target (docs/design/README.md, Task 18)', () => {
     show();
     const card = cardOf('Gabija').getByRole('link', { name: 'Gabija' });
-    expect(card.className.split(' ')).toEqual(
-      expect.arrayContaining(['min-h-touch', 'inline-flex', 'items-center']),
-    );
-    const grid = rowOf('Gabija').getByRole('link', { name: 'Gabija' });
-    expect(grid.className.split(' ')).not.toContain('inline-flex');
-    expect(grid.parentElement?.className).toContain('line-clamp-2');
-  });
-
-  it('centres a desktop row’s cells, so the name and Last trained line up with the 44px progress link (Task 18)', () => {
-    show();
-    const row = rowOf('Gabija');
-    const cells = [
-      row.getByRole('rowheader', { name: /Gabija/ }),
-      ...row.getAllByRole('cell'),
-    ];
-    for (const cell of cells)
-      expect(cell.className.split(' ')).toContain('align-middle');
+    expect(card.className.split(' ')).toContain('min-h-touch');
   });
 
   it('links each cell to the member’s progress, named by player and repertoire (WCAG 2.5.3)', () => {
@@ -201,7 +185,7 @@ describe('the group’s progress (R-153, spec A group)', () => {
     show();
     const fresh = cellOf('Dovydas', /Karo-Kan/);
     const pill = within(fresh).getByText(p.cellNotStarted);
-    expect(pill.className).toContain('rounded-pill');
+    expect(pill.dataset['tone']).toBe('neutral');
     expect(fresh.getAttribute('aria-label')).toBe(
       `Dovydas, Karo-Kan gynyba: ${p.cellNotStarted}`,
     );

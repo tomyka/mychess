@@ -17,7 +17,11 @@ export function GoToday({
 }): JSX.Element {
   const t = useTranslations('nav');
   return (
-    <Link href={ROUTES.home} className={`${LOOKS[look]} self-start`}>
+    <Link
+      href={ROUTES.home}
+      className={`${LOOKS[look]} self-start`}
+      data-variant={look}
+    >
       {t('goToday')}
     </Link>
   );

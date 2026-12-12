@@ -20,7 +20,7 @@ describe('ScreenStatus', () => {
     renderStatus({ key: 'repertoires.board.notInRepertoire', tone: 'info' });
     const line = screen.getByRole('status');
     expect(line.textContent).toBe(MESSAGES.repertoires.board.notInRepertoire);
-    expect(line.className).toContain('bg-sunken');
+    expect(line.dataset['tone']).toBe('info');
   });
 
   it('fills in a message’s values', () => {

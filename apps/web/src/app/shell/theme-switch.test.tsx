@@ -34,21 +34,17 @@ describe('ThemeSwitch', () => {
     ).toBe(true);
   });
 
-  it('rings the chosen theme in the accent, and only that one (#381)', () => {
+  it('marks the chosen theme, and only that one, as it changes', () => {
     show('dark');
-    const ringed = (name: string): boolean =>
-      screen
-        .getByRole('radio', { name })
-        .closest('label')
-        ?.className.split(' ')
-        .includes('ring-accent') ?? false;
-    expect([ringed('System'), ringed('Light'), ringed('Dark')]).toEqual([
+    const chosen = (name: string): boolean =>
+      screen.getByRole<HTMLInputElement>('radio', { name }).checked;
+    expect([chosen('System'), chosen('Light'), chosen('Dark')]).toEqual([
       false,
       false,
       true,
     ]);
     fireEvent.click(screen.getByRole('radio', { name: 'Light' }));
-    expect([ringed('System'), ringed('Light'), ringed('Dark')]).toEqual([
+    expect([chosen('System'), chosen('Light'), chosen('Dark')]).toEqual([
       false,
       true,
       false,

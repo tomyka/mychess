@@ -331,10 +331,8 @@ describe('a search result', () => {
     const [drawn, unfinished, lost] = screen
       .getAllByRole('listitem')
       .map((li) => within(li));
-    // A draw is a neutral pill, filled as Won and Lost are tinted (#381).
-    expect(drawn?.getByText(en.draw).className.split(' ')).toEqual(
-      expect.arrayContaining(['rounded-pill', 'bg-sunken', 'text-fg-muted']),
-    );
+    // A draw is the draw pill (#381).
+    expect(drawn?.getByText(en.draw).dataset['outcome']).toBe('draw');
     expect(
       drawn?.getByText(`${en.dateUnknown} · Synthetic Open 2026`),
     ).toBeDefined();
@@ -547,9 +545,9 @@ describe('the games grouped for preparation (#348, R-189, R-190)', () => {
     const glance = within(
       document.querySelector('summary [aria-hidden]') ?? document.body,
     );
-    expect(glance.getByText('+1').classList).toContain('text-success');
-    expect(glance.getByText('=1').classList).toContain('text-fg');
-    expect(glance.getByText('−1').classList).toContain('text-error');
+    expect(glance.getByText('+1').dataset['outcome']).toBe('win');
+    expect(glance.getByText('=1').dataset['outcome']).toBe('draw');
+    expect(glance.getByText('−1').dataset['outcome']).toBe('loss');
   });
 
   it('lists a group newest first', async () => {

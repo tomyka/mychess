@@ -63,11 +63,8 @@ function MoveChip({
     const chip = ref.current;
     if (isCurrent && chip !== null) revealInScroller(chip);
   }, [isCurrent]);
-  const look = chipLook(
-    isPlayerMove(context.graph, move),
-    isCurrent,
-    context.inSidelineBlock,
-  );
+  const playerMove = isPlayerMove(context.graph, move);
+  const look = chipLook(playerMove, isCurrent, context.inSidelineBlock);
   return (
     <button
       ref={ref}
@@ -75,6 +72,7 @@ function MoveChip({
       aria-label={label}
       title={hint}
       aria-current={isCurrent ? 'true' : undefined}
+      data-side={playerMove ? 'own' : 'theirs'}
       onClick={() => {
         context.onGoto(token.path);
       }}
@@ -107,7 +105,11 @@ export function InlineMove({
   return (
     <span className="inline-flex items-center gap-x-1 whitespace-nowrap lg:gap-x-0.5">
       {showNumber ? (
-        <span aria-hidden="true" className="text-fg-muted tabular-nums">
+        <span
+          aria-hidden="true"
+          className="text-fg-muted tabular-nums"
+          data-move-number=""
+        >
           {numbering.number(token.ply)}
         </span>
       ) : null}

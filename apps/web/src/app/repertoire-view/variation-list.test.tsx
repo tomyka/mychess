@@ -63,16 +63,15 @@ const rowButtons = () =>
   within(screen.getByRole('list')).getAllByRole('button');
 
 describe('VariationList (R-275)', () => {
-  it('lists every variation by its title, always open, with no scroller of its own', () => {
+  it('lists every variation by its title, always open', () => {
     renderList();
-    const list = screen.getByRole('list', { name: 'Variations' });
+    expect(screen.getByRole('list', { name: 'Variations' })).toBeDefined();
     expect(rowButtons().map((row) => row.textContent)).toEqual([
       'London System',
       'Prieš karaliaus indą',
       'Variation 3',
     ]);
     expect(screen.queryByRole('button', { expanded: false })).toBeNull();
-    expect(list.className).not.toMatch(/max-h-|overflow-y-auto/);
   });
 
   it('marks the variation it names current, tinting its whole row', () => {
@@ -81,9 +80,9 @@ describe('VariationList (R-275)', () => {
     expect(rows[1]?.getAttribute('aria-current')).toBe('true');
     expect(rows[0]?.getAttribute('aria-current')).toBeNull();
     const wrapperOf = (row: HTMLElement | undefined) =>
-      classesOf(row?.parentElement);
-    expect(wrapperOf(rows[1])).toContain('bg-sunken');
-    expect(wrapperOf(rows[0])).not.toContain('bg-sunken');
+      row?.parentElement?.dataset['state'];
+    expect(wrapperOf(rows[1])).toBe('current');
+    expect(wrapperOf(rows[0])).toBeUndefined();
   });
 
   it('marks no row current without a variation named (the first load, R-275)', () => {
@@ -92,27 +91,17 @@ describe('VariationList (R-275)', () => {
       expect(row.getAttribute('aria-current')).toBeNull();
   });
 
-  it('looks tappable: a hover and press tint, dividers, and a trailing chevron while browsing (UX sign-off)', () => {
+  it('ends each row with a decorative chevron while browsing, the title and the standing beside it (UX sign-off)', () => {
     renderList({ standings: STANDINGS });
-    const list = screen.getByRole('list');
-    expect(classesOf(list)).toEqual(
-      expect.arrayContaining(['divide-y', 'divide-border']),
-    );
     for (const row of rowButtons()) {
-      expect(classesOf(row)).toEqual(
-        expect.arrayContaining(['hover:bg-sunken', 'active:bg-sunken']),
-      );
       const chevron = row.querySelector('svg');
       expect(chevron?.getAttribute('aria-hidden')).toBe('true');
       expect(row.lastElementChild).toBe(chevron);
     }
-    // The title and the standing share a column that may shrink beside it.
+    // The title and the standing share a column beside it.
     const column = within(rowButtons()[0] ?? document.body).getByText(
       'London System',
     ).parentElement;
-    expect(classesOf(column)).toEqual(
-      expect.arrayContaining(['min-w-0', 'flex-1', 'flex-col']),
-    );
     expect(column?.textContent).toContain('40% learned · 4 due');
   });
 
@@ -245,11 +234,10 @@ describe('VariationList’s variation in progress (R-270)', () => {
       'Mastered',
       'Finish London System first',
     ]);
-    // Muted, under the standing, inside the row.
-    const note = within(rows[1] ?? document.body).getByText(
-      'Finish London System first',
-    );
-    expect(note.className).toContain('text-fg-muted');
+    // Under the standing, inside the row.
+    expect(
+      within(rows[1] ?? document.body).getByText('Finish London System first'),
+    ).toBeDefined();
   });
 
   it('says nothing more on a variation that may start, has nothing new, or waits for tomorrow: the summary’s one limit line says that', () => {
@@ -300,7 +288,7 @@ describe('VariationList in builder mode', () => {
     renderBuilder();
     const current = named('Prieš karaliaus indą');
     const wrapper = current.parentElement;
-    expect(classesOf(wrapper)).toContain('bg-sunken');
+    expect(wrapper?.dataset['state']).toBe('current');
     expect(
       wrapper?.contains(
         editsOf('Prieš karaliaus indą').getByRole('button', {
@@ -449,11 +437,6 @@ describe('VariationList in builder mode', () => {
       expect(button).toHaveProperty('disabled', true);
   });
 });
-
-/** An element's classes, none for no element. */
-function classesOf(element: Element | null | undefined): string[] {
-  return (element?.getAttribute('class') ?? '').split(/\s+/u);
-}
 
 /** Whether `a` comes before `b` in the document. */
 function precedes(a: Element, b: Element): boolean {

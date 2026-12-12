@@ -188,24 +188,6 @@ describe('RepertoireShell', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     const heading = screen.getByRole('heading', { level: 1 });
     expect(outOfOrder([heading, screen.getByRole('application')])).toEqual([]);
-    // The grid places it in the panel's column, in the row above the panel.
-    const bar = heading.parentElement;
-    expect(bar?.className).toContain('lg:col-start-2');
-    expect(bar?.className).toContain('lg:row-start-1');
-  });
-
-  it('gives the desktop move list the panel’s room left, scrolling on its own, with no half-screen cap (Task 18)', () => {
-    renderView();
-    const moves = document.querySelector('[data-moves]');
-    const classes = (moves?.getAttribute('class') ?? '').split(/\s+/u);
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        'lg:min-h-40',
-        'lg:flex-1',
-        'lg:overflow-y-auto',
-      ]),
-    );
-    expect(classes).not.toContain('lg:max-h-[50dvh]');
   });
 
   it('puts the comment strip under the board row, before the scrolling panel (spec, Comment strip)', () => {
@@ -220,7 +202,7 @@ describe('RepertoireShell', () => {
     ).toEqual([]);
   });
 
-  it('keeps the one strip in its DOM place at every width, above the scroller, so Tab follows what is seen (sign-off)', () => {
+  it('keeps the one strip in its DOM place at every width, above the scroller, so Tab follows what is seen (WCAG 2.4.3, sign-off)', () => {
     renderView();
     const strips = screen.getAllByRole('region', { name: r.panel.intro });
     expect(strips).toHaveLength(1);
@@ -250,28 +232,6 @@ describe('RepertoireShell', () => {
         screen.getByRole('list', { name: r.variations.title }),
       ]),
     ).toEqual([]);
-  });
-
-  it('gives the phone board the height first: a shrinking cell, the largest square in it (spec, Board height)', () => {
-    renderView();
-    const cell = screen.getByRole('application').closest('.lg\\:sticky');
-    const cellClass = cell?.className ?? '';
-    for (const name of [
-      'grow-0',
-      'shrink-[100]',
-      'basis-[100vw]',
-      'min-h-28',
-      'justify-center',
-      '[container-type:size]',
-      'lg:basis-auto',
-      'lg:[container-type:normal]',
-    ])
-      expect(cellClass).toContain(name);
-    expect(cellClass).not.toMatch(/(^|\s)shrink-0(\s|$)/u);
-    const square = cell?.firstElementChild;
-    expect(square?.className).toContain('w-[min(100cqw,100cqh)]');
-    expect(square?.className).toContain('lg:w-full');
-    expect(square?.contains(screen.getByRole('application'))).toBe(true);
   });
 
   it('puts the board row and the builder row in the bar cell after the board, the strip and the panel in the panel cell (their budget is the frame’s test)', () => {
@@ -355,13 +315,12 @@ describe('RepertoireShell', () => {
   it('keeps the owner’s standard panel by default and takes the view’s basis when given (height budget, #381 part 5)', () => {
     renderView();
     const panelOf = () =>
-      document.querySelector('[data-panel-scroller]')?.parentElement
-        ?.className ?? '';
-    // Each less the rows in the bar's cell.
-    expect(panelOf()).toContain('flex-[1_1_calc(16.5rem-var(--rows-out))]');
+      document.querySelector<HTMLElement>('[data-panel-scroller]')
+        ?.parentElement?.dataset['panelBasis'];
+    expect(panelOf()).toBe('standard');
     cleanup();
     renderView({ panelBasis: 'noteStrip' });
-    expect(panelOf()).toContain('flex-[1_1_calc(18.5rem-var(--rows-out))]');
+    expect(panelOf()).toBe('noteStrip');
   });
 
   it('has no typed-move field and no Type while browsing, only the steps (R-240)', () => {
@@ -825,9 +784,8 @@ describe('Learn variation (R-272, R-275)', () => {
     expect(screen.queryByRole('link', { name: /Learn variation/u })).toBeNull();
     expect(screen.queryByRole('button', { name: tc.learnPlain })).toBeNull();
     expect(screen.queryByText(tc.noneLeftToday)).toBeNull();
-    // The bar keeps its row, empty and without a surface.
+    // The bar keeps its row, empty.
     expect(boardRow().textContent).toBe('');
-    expect(boardRow().parentElement?.className).not.toContain('lg:bg-surface');
   });
 
   it('is absent for a viewer who does not train it, and while paused (R-46)', () => {

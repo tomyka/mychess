@@ -110,6 +110,7 @@ export function ConfirmedAction({
           setAsking(true);
         }}
         className={`${FIRST_BUTTON[look]} self-start`}
+        data-variant={look}
       >
         {label}
       </button>
@@ -121,7 +122,7 @@ export function ConfirmedAction({
       ))}
       <p className="font-medium">{question}</p>
       <div className="flex flex-wrap gap-3">
-        <PendingButton className={CONFIRM_BUTTON[tone]}>
+        <PendingButton className={CONFIRM_BUTTON[tone]} variant={tone}>
           {confirm}
         </PendingButton>
         <button

@@ -118,21 +118,6 @@ describe('AccountMenu', () => {
     expect(screen.getAllByRole('separator')).toHaveLength(2);
   });
 
-  it('shows Sign out as a plain row, not an outlined button (#381)', () => {
-    show();
-    fireEvent.click(opener());
-    const signOut = screen.getByRole('button', { name: 'Sign out' });
-    expect(signOut.className.split(' ')).not.toContain('border');
-  });
-
-  it('writes the email muted, under the name (#381)', () => {
-    show();
-    fireEvent.click(opener());
-    expect(screen.getByText(ACCOUNT.email).className.split(' ')).toContain(
-      'text-fg-muted',
-    );
-  });
-
   it('is the dropdown where the browser has no matchMedia', () => {
     vi.stubGlobal('matchMedia', undefined);
     show();

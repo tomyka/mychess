@@ -48,6 +48,9 @@ function Learned({
   );
 }
 
+/** Each due count tone's colour: due above zero, else muted. */
+const DUE_TONES = { due: 'text-due', neutral: 'text-fg-muted' } as const;
+
 /**
  * The due count in the due tone above zero (R-231): "43 due" in a row,
  * where a zero is left out; the number alone in its table column.
@@ -61,8 +64,9 @@ function Due({
 }): JSX.Element | null {
   const t = useTranslations('coach.progress.part');
   if (counts === null || (form === 'row' && counts.due === 0)) return null;
+  const tone = counts.due > 0 ? 'due' : 'neutral';
   return (
-    <span className={counts.due > 0 ? 'text-due' : 'text-fg-muted'}>
+    <span className={DUE_TONES[tone]} data-tone={tone}>
       {form === 'row' ? t('due', { count: counts.due }) : counts.due}
     </span>
   );

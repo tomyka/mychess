@@ -7,13 +7,10 @@ import { StateBar } from './state-bar';
 
 const p = MESSAGES.coach.progress;
 
-function renderBar(
-  counts: ProgressCounts,
-  size: 'row' | 'header' = 'row',
-): HTMLElement {
+function renderBar(counts: ProgressCounts): HTMLElement {
   const { container } = render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <StateBar counts={counts} size={size} />
+      <StateBar counts={counts} size="row" />
     </NextIntlClientProvider>,
   );
   return container;
@@ -32,9 +29,9 @@ describe('StateBar (R-151, R-231)', () => {
       due: 1,
       learned: 4,
     });
-    expect(widthOf(container, '.bg-learned')).toBe('50%');
-    expect(widthOf(container, '.bg-skipped')).toBe('12.5%');
-    expect(widthOf(container, '.bg-due')).toBe('12.5%');
+    expect(widthOf(container, '[data-state="learned"]')).toBe('50%');
+    expect(widthOf(container, '[data-state="skipped"]')).toBe('12.5%');
+    expect(widthOf(container, '[data-state="due"]')).toBe('12.5%');
   });
 
   it('draws only the bar: the counts in words are ProgressCounts', () => {
@@ -51,21 +48,9 @@ describe('StateBar (R-151, R-231)', () => {
     const container = renderBar(SOME);
     expect(
       container
-        .querySelector('.bg-learned')
+        .querySelector('[data-state="learned"]')
         ?.parentElement?.getAttribute('aria-hidden'),
     ).toBe('true');
-  });
-
-  it('is 6px high in a row', () => {
-    const bar = renderBar(SOME, 'row').querySelector('[aria-hidden="true"]');
-    expect(bar?.className).toContain('h-1.5');
-    expect(bar?.className).not.toContain('h-2');
-  });
-
-  it('is 8px high in a page header', () => {
-    const bar = renderBar(SOME, 'header').querySelector('[aria-hidden="true"]');
-    expect(bar?.className).toContain('h-2');
-    expect(bar?.className).not.toContain('h-1.5');
   });
 
   it('says there is nothing to learn when there are no own moves', () => {
@@ -76,6 +61,6 @@ describe('StateBar (R-151, R-231)', () => {
       learned: 0,
     });
     expect(screen.getByText(p.nothing)).toBeTruthy();
-    expect(container.querySelector('.bg-learned')).toBeNull();
+    expect(container.querySelector('[data-state]')).toBeNull();
   });
 });

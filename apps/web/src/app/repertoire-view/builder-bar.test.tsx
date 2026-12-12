@@ -76,7 +76,6 @@ describe('BuilderBar: removing a move', () => {
     // and Draw stays focusable with its reason.
     expect(draw.getAttribute('aria-disabled')).toBe('true');
     expect(draw).toHaveProperty('disabled', false);
-    expect(draw.className).toContain('aria-disabled:opacity-50');
     draw.focus();
     expect(document.activeElement).toBe(draw);
     expect(

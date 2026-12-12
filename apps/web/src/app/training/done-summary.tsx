@@ -173,13 +173,31 @@ function Forecast({ days }: { readonly days: readonly number[] }): JSX.Element {
 }
 
 /**
- * A step's look: the main one full width on a phone (the rest wrap under
- * it), any other next step tonal, Done quiet beside them.
+ * Each step weight's look: the main one full width on a phone (the rest
+ * wrap under it), any other next step tonal, Done quiet beside them.
  */
-function stepClass(step: DoneStep, primary: DoneStep | undefined): string {
-  if (step === primary)
-    return `${PRIMARY_BUTTON} grow basis-full lg:basis-auto`;
-  return step === 'finish' ? QUIET_ACTION : `${TONAL_BUTTON} grow`;
+const STEP_LOOK = {
+  primary: `${PRIMARY_BUTTON} grow basis-full lg:basis-auto`,
+  tonal: `${TONAL_BUTTON} grow`,
+  quiet: QUIET_ACTION,
+} as const;
+
+/** A step's weight: the main one primary, Done quiet, any other tonal. */
+function stepVariant(
+  step: DoneStep,
+  primary: DoneStep | undefined,
+): keyof typeof STEP_LOOK {
+  if (step === primary) return 'primary';
+  return step === 'finish' ? 'quiet' : 'tonal';
+}
+
+/** A step's class and its weight (`data-variant`). */
+function stepProps(
+  step: DoneStep,
+  primary: DoneStep | undefined,
+): { readonly className: string; readonly 'data-variant': string } {
+  const variant = stepVariant(step, primary);
+  return { className: STEP_LOOK[variant], 'data-variant': variant };
 }
 
 /** Where each linked step leads. */
@@ -217,7 +235,7 @@ export function DoneActions({
             key={step}
             type="button"
             onClick={onContinue}
-            className={stepClass(step, primary)}
+            {...stepProps(step, primary)}
           >
             {t(LABEL[step])}
           </button>
@@ -225,7 +243,7 @@ export function DoneActions({
           <Link
             key={step}
             href={links[HREF[step]]}
-            className={stepClass(step, primary)}
+            {...stepProps(step, primary)}
           >
             {t(LABEL[step])}
           </Link>

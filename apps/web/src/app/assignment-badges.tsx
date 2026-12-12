@@ -25,7 +25,7 @@ export function AssignmentBadges({
   return (
     <ul className="flex flex-wrap gap-1">
       {on.map(([flag, tone]) => (
-        <li key={flag} className={pillClass(tone)}>
+        <li key={flag} className={pillClass(tone)} data-tone={tone}>
           {t(flag)}
         </li>
       ))}

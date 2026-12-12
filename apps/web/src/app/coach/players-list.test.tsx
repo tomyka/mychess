@@ -98,10 +98,12 @@ describe('PlayersList (R-231)', () => {
     const row = phoneRow('Rokas');
     expect(row.getByText('5 days ago')).toBeDefined();
     expect(row.getByText('10% learned')).toBeDefined();
-    expect(row.getByText('43 due').className).toContain('text-due');
+    expect(row.getByText('43 due').dataset['tone']).toBe('due');
     expect(row.getByText('by Nov 30')).toBeDefined();
     expect(
-      row.getByText('10% learned').parentElement?.querySelector('.h-1\\.5'),
+      row
+        .getByText('10% learned')
+        .parentElement?.querySelector('[data-state="learned"]'),
     ).not.toBeNull();
   });
 
@@ -110,8 +112,8 @@ describe('PlayersList (R-231)', () => {
     const row = phoneRow('Eglė');
     expect(row.getByText('today')).toBeDefined();
     expect(row.queryByText(/due/u)).toBeNull();
-    expect(row.getByText(MESSAGES.coach.status.done).className).toContain(
-      'rounded-pill',
+    expect(row.getByText(MESSAGES.coach.status.done).dataset['tone']).toBe(
+      'done',
     );
   });
 
@@ -146,14 +148,14 @@ describe('PlayersList (R-231)', () => {
     ).toHaveLength(1);
   });
 
-  it('is a list on a phone and a table from md, with the same players', () => {
+  it('is a list and a table, with the same players', () => {
     renderList([ROKAS, GABIJA]);
-    const list = screen.getByRole('list');
     const table = screen.getByRole('table');
-    expect(list.className).toContain('md:hidden');
-    expect(table.className.split(' ')).toEqual(
-      expect.arrayContaining(['hidden', 'md:table']),
-    );
+    expect(
+      within(screen.getByRole('list'))
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Rokas', 'Gabija']);
     expect(
       within(table)
         .getAllByRole('columnheader')

@@ -112,10 +112,10 @@ describe('NeedsAttention (R-229)', () => {
 
   it('edges each card in its reason’s tone', () => {
     show(FOUR);
-    expect(cardOf('Rokas').className).toContain('border-l-error');
-    expect(cardOf('Gabija').className).toContain('border-l-due');
-    expect(cardOf('Dovydas').className).toContain('border-l-due');
-    expect(cardOf('Eglė').className).toContain('border-l-border-strong');
+    expect(cardOf('Rokas').dataset['tone']).toBe('error');
+    expect(cardOf('Gabija').dataset['tone']).toBe('due');
+    expect(cardOf('Dovydas').dataset['tone']).toBe('due');
+    expect(cardOf('Eglė').dataset['tone']).toBe('neutral');
   });
 
   it('renders nothing when nobody needs attention', () => {

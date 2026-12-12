@@ -78,7 +78,7 @@ describe('GamesList phone rows (#434, #484)', () => {
     );
   });
 
-  it('draws the result as a stripe in its colour, dashed when unfinished', () => {
+  it('marks each row with its result, for the stripe in its colour', () => {
     show(
       [
         game({}),
@@ -88,11 +88,11 @@ describe('GamesList phone rows (#434, #484)', () => {
       ],
       4,
     );
-    expect(phoneRows().map((row) => stripeOf(row))).toEqual([
-      'border-l-success',
-      'border-l-error',
-      'border-l-border-strong',
-      'border-dashed border-l-border-strong',
+    expect(phoneRows().map((row) => row.dataset['outcome'])).toEqual([
+      'win',
+      'loss',
+      'draw',
+      'unknown',
     ]);
   });
 
@@ -113,15 +113,6 @@ describe('GamesList phone rows (#434, #484)', () => {
     ).toBeDefined();
   });
 });
-
-/** The stripe classes of a row: its left border's colour and style. */
-function stripeOf(row: HTMLElement): string {
-  return row.className
-    .split(' ')
-    .filter((name) => name.startsWith('border-l-') || name === 'border-dashed')
-    .filter((name) => name !== 'border-l-4')
-    .join(' ');
-}
 
 describe('GamesList table (#484)', () => {
   it('heads the columns: result, date, played, opponent, opening, side, event', () => {
@@ -181,7 +172,7 @@ describe('GamesList table (#484)', () => {
     const cell = within(tableRows()[0] ?? document.body).getAllByRole(
       'cell',
     )[0];
-    expect(stripeOf(cell ?? document.body)).toBe('border-l-error');
+    expect(cell?.dataset['outcome']).toBe('loss');
   });
 });
 

@@ -23,7 +23,11 @@ export type PillTone = keyof typeof TONES;
 export const pillClass = (tone: PillTone): string =>
   `w-fit rounded-pill border px-2 py-0.5 text-sm font-semibold ${TONES[tone]}`;
 
-/** A short status word in a pill: Overdue, Paused, Done, Mastered, Updated. */
+/**
+ * A short status word in a pill: Overdue, Paused, Done, Mastered, Updated.
+ * Its tone is also its `data-tone`, so a test reads the state, not the
+ * colours.
+ */
 export function Pill({
   tone,
   children,
@@ -31,5 +35,9 @@ export function Pill({
   readonly tone: PillTone;
   readonly children: ReactNode;
 }): JSX.Element {
-  return <span className={pillClass(tone)}>{children}</span>;
+  return (
+    <span className={pillClass(tone)} data-tone={tone}>
+      {children}
+    </span>
+  );
 }

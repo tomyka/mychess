@@ -45,7 +45,7 @@ describe('TopBar', () => {
   it("shows the wordmark and the avatar on a tab's own page", () => {
     const { wordmark, avatar } = show('/repertoires');
     expect(wordmark.getAttribute('href')).toBe('/');
-    expect(wordmark.parentElement?.className).not.toContain('hidden');
+    expect(wordmark.closest('header')?.dataset['page']).toBe('tab');
     expect(avatar).toBeTruthy();
   });
 
@@ -57,7 +57,7 @@ describe('TopBar', () => {
 
   it('hides the wordmark on a phone inner page but keeps the tabs', () => {
     const { wordmark, nav } = show('/repertoires/import');
-    expect(wordmark.parentElement?.className).toContain('hidden');
-    expect(nav.closest('.hidden')).toBeNull();
+    expect(wordmark.closest('header')?.dataset['page']).toBe('inner');
+    expect(nav).toBeDefined();
   });
 });

@@ -82,13 +82,10 @@ describe('the coach’s page of a shared repertoire while it loads', () => {
 
   it('keeps the page’s panel basis, so the board does not jump when the page arrives (height budget, #381 part 5)', () => {
     renderLoading();
-    const panel = document.querySelector(
-      '[data-panel-scroller]',
-    )?.parentElement;
-    // The note strip's 18.5rem, less the rows in the bar's cell (R-253).
-    expect(panel?.className).toContain(
-      'flex-[1_1_calc(18.5rem-var(--rows-out))]',
-    );
+    expect(
+      document.querySelector<HTMLElement>('[data-panel-scroller]')
+        ?.parentElement?.dataset['panelBasis'],
+    ).toBe('noteStrip');
   });
 
   it('says it is loading only after about a second', () => {

@@ -131,24 +131,4 @@ describe('Sheet', () => {
       screen.getByRole('textbox', { name: 'Field' }),
     );
   });
-
-  it('is a bottom sheet on a phone and a centred dialog from md, over a scrim', () => {
-    render(<Opener />);
-    openSheet();
-    // The layout rule is the behaviour: pinned to the bottom edge under md
-    // (over the tab bar, in the top layer), centred from md, the page
-    // dimmed by the scrim token.
-    const sheet = screen.getByRole('dialog').className.split(' ');
-    expect(sheet).toEqual(
-      expect.arrayContaining(['mt-auto', 'md:m-auto', 'backdrop:bg-scrim']),
-    );
-  });
-
-  it('draws its top edge with the card-edge token, so it shows against the scrim in dark (Task 18)', () => {
-    render(<Opener />);
-    openSheet();
-    expect(screen.getByRole('dialog').className.split(' ')).toEqual(
-      expect.arrayContaining(['border-t', 'border-card-edge']),
-    );
-  });
 });

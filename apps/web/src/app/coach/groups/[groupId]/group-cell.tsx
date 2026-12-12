@@ -78,7 +78,9 @@ function Words({ words }: { readonly words: CellWords }): JSX.Element {
       <>
         <span>{words.percent}</span>
         {words.due > 0 ? (
-          <span className="text-due">{t('cellDue', { due: words.due })}</span>
+          <span className="text-due" data-tone="due">
+            {t('cellDue', { due: words.due })}
+          </span>
         ) : null}
       </>
     );

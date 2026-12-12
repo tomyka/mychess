@@ -97,7 +97,11 @@ function Strip({
       className={`${STRIP_EDGE} flex flex-col items-start gap-1 bg-accent-subtle px-gutter py-2 text-sm lg:rounded-control lg:px-3`}
     >
       {lead === null ? null : <p className="text-xs text-fg-muted">{lead}</p>}
-      <p ref={ref} className={`break-words ${open ? '' : 'line-clamp-2'}`}>
+      <p
+        ref={ref}
+        className={`break-words ${open ? '' : 'line-clamp-2'}`}
+        data-state={open ? 'expanded' : 'clamped'}
+      >
         {move === null ? null : (
           <>
             <strong className="font-semibold">{move}</strong>{' '}

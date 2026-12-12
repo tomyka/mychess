@@ -25,5 +25,9 @@ export function OutcomeBadge({
   readonly outcome: PlayerOutcome;
   readonly label: string;
 }): JSX.Element {
-  return <span className={OUTCOME_BADGE[outcome]}>{label}</span>;
+  return (
+    <span className={OUTCOME_BADGE[outcome]} data-outcome={outcome}>
+      {label}
+    </span>
+  );
 }

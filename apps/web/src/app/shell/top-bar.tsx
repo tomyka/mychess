@@ -15,7 +15,7 @@ import { TabNav } from './tab-nav';
  * the tabs sit fixed at the bottom and the wordmark and avatar show only on
  * a tab's own page (lead decision 3): elsewhere the row collapses but stays
  * rendered, so the tabs in it stay. From md it is one sticky bar with the
- * tabs centred in it.
+ * tabs centred in it. `data-page` says which (a tab's own page or inner).
  */
 export function TopBar({
   isCoach,
@@ -28,7 +28,10 @@ export function TopBar({
   const row = root ? 'h-tabbar' : 'h-0 md:h-tabbar';
   const end = root ? 'flex' : 'hidden md:flex';
   return (
-    <header className="relative z-20 bg-surface md:sticky md:top-0 md:shadow-card">
+    <header
+      className="relative z-20 bg-surface md:sticky md:top-0 md:shadow-card"
+      data-page={root ? 'tab' : 'inner'}
+    >
       <div
         className={`${row} mx-auto flex max-w-content items-center justify-between gap-4 px-gutter sm:px-gutter-wide`}
       >

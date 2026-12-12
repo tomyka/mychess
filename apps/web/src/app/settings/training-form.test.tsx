@@ -8,6 +8,7 @@ import {
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
+import { SECONDARY_BUTTON } from '../buttons';
 import type { SettingsRepertoire } from '@mychess/db';
 import type { TrainingSettingsState } from './actions';
 import { TrainingForm } from './training-form';
@@ -135,8 +136,7 @@ describe('TrainingForm (R-62, R-269)', () => {
       expect(saved().textContent).toBe('Saved');
     });
     expect(status().textContent).toBe('');
-    expect(saveButton().className).toContain('border-border-strong');
-    expect(saveButton().className).not.toContain('bg-accent');
+    expect(saveButton().className).toBe(SECONDARY_BUTTON);
     expect(submitted()).toEqual({
       reviewBudget: '40',
       breakEvery: '10',

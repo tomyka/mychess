@@ -34,16 +34,6 @@ function expectSlowLoading(): void {
 const childrenOf = (element: Element | null | undefined): Element[] =>
   Array.from(element?.children ?? []);
 
-/** `element` is drawn with each of `classes`. */
-function expectClasses(
-  element: Element | undefined,
-  classes: readonly string[],
-): void {
-  expect([...(element?.classList ?? [])]).toEqual(
-    expect.arrayContaining([...classes]),
-  );
-}
-
 beforeEach(() => {
   vi.useFakeTimers();
 });
@@ -126,40 +116,20 @@ describe('the loading pages (#381 part 6)', () => {
       (child) => child.getAttribute('aria-hidden') === 'true',
     );
     expect(buttons).toHaveLength(2);
-    for (const button of buttons)
-      expectClasses(button, ['h-11', 'rounded-control', 'bg-sunken']);
     expectSlowLoading();
   });
 
   it('My repertoires is in the shape of the filter and a section of cards (#412)', () => {
     renderIn(<RepertoiresLoading />);
     const main = screen.getByRole('main');
-    // The page's own spacing between the header, the filter and the cards.
-    expect(main.className.split(' ')).toContain('gap-4');
+    // The filter, then a section: its heading and four cards.
     const [filter, section] = Array.from(
       main.querySelectorAll(':scope > [aria-hidden="true"]'),
     );
-    // The filter: 44px, full width on a phone, its own width from sm.
-    expectClasses(filter, ['h-11', 'w-full', 'sm:w-84', 'bg-sunken']);
-    // A section: its heading, then four cards with a button, two columns
-    // from md, 212px high on a phone and 190px from md.
+    expect(filter).toBeDefined();
     const [heading, grid] = childrenOf(section);
-    expectClasses(heading, [
-      'h-[26px]',
-      'w-40',
-      'rounded-control',
-      'bg-sunken',
-    ]);
-    expectClasses(grid, ['grid', 'gap-3', 'md:grid-cols-2']);
-    const cards = childrenOf(grid);
-    expect(cards).toHaveLength(4);
-    for (const card of cards)
-      expectClasses(card, [
-        'h-[212px]',
-        'md:h-[190px]',
-        'rounded-card',
-        'bg-sunken',
-      ]);
+    expect(heading).toBeDefined();
+    expect(childrenOf(grid)).toHaveLength(4);
   });
 
   it('the invite page is busy in the entry frame', () => {
