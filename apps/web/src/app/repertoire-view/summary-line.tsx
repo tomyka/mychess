@@ -140,8 +140,8 @@ function useDueText(assignment: SummaryAssignment): string | null {
   // urgency colour, so `near` is not used.
   const { days } = deadlineNearness(deadline, today);
   return days === 0
-    ? t('dueToday')
-    : t('dueIn', { date: date(deadline), days });
+    ? t('deadlineToday')
+    : t('deadlineIn', { date: date(deadline), days });
 }
 
 /**

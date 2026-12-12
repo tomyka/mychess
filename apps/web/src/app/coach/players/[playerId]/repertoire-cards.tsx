@@ -124,7 +124,11 @@ function Card({
         <Pill tone="neutral">{tags(card.tag)}</Pill>
       </div>
       {status === null ? null : (
-        <AssignmentStatusLine status={status} today={today} wording="due" />
+        <AssignmentStatusLine
+          status={status}
+          today={today}
+          wording="deadlineIn"
+        />
       )}
       <CardProgress player={player} card={card} titleId={titleId} />
     </li>

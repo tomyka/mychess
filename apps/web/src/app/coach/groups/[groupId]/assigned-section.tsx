@@ -25,7 +25,11 @@ function AssignedRow({
       <Link href={repertoireManageRoute(column.id)} className={ROW_LINK}>
         {column.name}
       </Link>
-      <DeadlineLine deadline={column.deadline} today={today} wording="dueShort">
+      <DeadlineLine
+        deadline={column.deadline}
+        today={today}
+        wording="deadlineShort"
+      >
         <span className="text-fg-muted">
           {t('progress.separator')}
           {t('group.doneOf', { done: column.done, count: column.count })}

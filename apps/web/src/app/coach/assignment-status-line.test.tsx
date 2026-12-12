@@ -18,7 +18,7 @@ const LIVE: LiveStatus = {
 
 function show(
   status: Partial<LiveStatus>,
-  wording: 'due' | 'deadline' = 'due',
+  wording: 'deadlineIn' | 'deadline' = 'deadlineIn',
 ): HTMLElement {
   const { container } = render(
     <NextIntlClientProvider

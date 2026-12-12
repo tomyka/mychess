@@ -27,7 +27,7 @@ export function GroupMeta({
     parts.push(
       first.deadline === null
         ? first.repertoireName
-        : t('groups.assignmentDue', {
+        : t('groups.assignmentDeadline', {
             name: first.repertoireName,
             date: date(first.deadline),
           }),

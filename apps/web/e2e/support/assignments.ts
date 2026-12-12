@@ -39,7 +39,7 @@ export function shortDay(day: string): string {
 
 /** An assignment card's deadline part of its meta line ("due Dec 6"). */
 export const deadlineText = (messages: Messages, day: string): string =>
-  format(messages.repertoires.list.due, { date: shortDay(day) });
+  format(messages.repertoires.list.deadline, { date: shortDay(day) });
 
 /** Imports `file` as a new repertoire `name`; returns its page URL. */
 export async function importRepertoire(

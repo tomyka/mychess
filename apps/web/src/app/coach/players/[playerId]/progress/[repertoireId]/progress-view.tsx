@@ -185,7 +185,7 @@ function HeaderFacts({ page }: { readonly page: ProgressPage }): JSX.Element {
         <AssignmentStatusLine
           status={status}
           today={page.today}
-          wording="due"
+          wording="deadlineIn"
         />
       )}
       <StateBar counts={page.standing.counts} size="header" />

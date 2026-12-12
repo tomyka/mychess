@@ -63,7 +63,7 @@ const assignedParts = (
   fact(
     facts.deadline === null
       ? t('noDeadline')
-      : t('due', { date: date(facts.deadline) }),
+      : t('deadline', { date: date(facts.deadline) }),
   ),
 ];
 

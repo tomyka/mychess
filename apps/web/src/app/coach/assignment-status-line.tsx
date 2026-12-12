@@ -11,11 +11,12 @@ import { Pill, type PillTone } from '../pill';
 import { useShortDeadline } from '../use-deadline';
 
 /**
- * "Due …" with the days to it in a list; "deadline …" where "due" would
- * read as training; "due …" alone before other parts, as a group's
+ * How a Deadline is worded: `deadlineIn` "Due …" with the days to it in a
+ * list; `deadline` "deadline …" where "due" would read as training;
+ * `deadlineShort` "due …" alone before other parts, as a group's
  * assignment before its done count.
  */
-type Wording = 'due' | 'deadline' | 'dueShort';
+type Wording = 'deadlineIn' | 'deadline' | 'deadlineShort';
 
 /** Each status pill's tone. */
 const TONES = {
@@ -32,8 +33,9 @@ interface DeadlineText {
 
 /**
  * The deadline in words, as the domain's deadlineStatus says it: nothing,
- * "No deadline", or the date, in "deadline" or short "due" wording alone,
- * in "due" wording with the days to it ("Due today" on the day), the date
+ * "No deadline", or the date, in `deadline` or `deadlineShort` wording
+ * alone, in `deadlineIn` wording with the days to it ("Due today" on the
+ * day), the date
  * alone once settled (the Overdue pill follows it). The domain decides
  * the due tone.
  */
@@ -50,11 +52,11 @@ function useDeadlineText(
     return { text: t('noDeadline'), near: false };
   const { days, near } = shown;
   const on = date(shown.deadline);
-  if (wording !== 'due') return { text: t(wording, { date: on }), near };
-  if (shown.settled) return { text: t('dueOn', { date: on }), near };
+  if (wording !== 'deadlineIn') return { text: t(wording, { date: on }), near };
+  if (shown.settled) return { text: t('deadlineOn', { date: on }), near };
   return days === 0
-    ? { text: t('dueToday'), near }
-    : { text: t('due', { date: on, days }), near };
+    ? { text: t('deadlineToday'), near }
+    : { text: t('deadlineIn', { date: on, days }), near };
 }
 
 /** A status pill: its word and its tone. */
@@ -119,7 +121,7 @@ export function AssignmentStatusLine({
 }: {
   readonly status: LiveStatus;
   readonly today: string;
-  readonly wording: Exclude<Wording, 'dueShort'>;
+  readonly wording: Exclude<Wording, 'deadlineShort'>;
   readonly parts?: 'all' | 'pills';
 }): JSX.Element | null {
   const deadline = useDeadlineText(status, today, wording);
@@ -161,7 +163,7 @@ export function DeadlineLine({
 }: {
   readonly deadline: string | null;
   readonly today: string;
-  readonly wording?: Exclude<Wording, 'due'>;
+  readonly wording?: Exclude<Wording, 'deadlineIn'>;
   readonly children?: ReactNode;
 }): JSX.Element {
   const text = useDeadlineText(
