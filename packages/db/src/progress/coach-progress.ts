@@ -279,7 +279,7 @@ export interface GroupColumn extends RepertoireRef {
   readonly count: number;
 }
 
-export interface GroupProgressRow {
+export interface GroupMemberProgress {
   readonly player: AccountRef;
   readonly lastTrained: Date | null;
   /** One per column, in column order. */
@@ -288,7 +288,7 @@ export interface GroupProgressRow {
 
 export interface GroupProgress {
   readonly columns: readonly GroupColumn[];
-  readonly rows: readonly GroupProgressRow[];
+  readonly rows: readonly GroupMemberProgress[];
 }
 
 const groupAssignmentRowsSchema = z.array(
@@ -352,7 +352,7 @@ function memberRow(
   reads: GroupReads,
   member: GroupMember,
   now: Date,
-): GroupProgressRow {
+): GroupMemberProgress {
   const facts = reads.facts.get(member.id);
   // coachProgressFacts has an entry for every id it was asked about.
   if (facts === undefined) throw new Error('groupGrid: a member has no facts');

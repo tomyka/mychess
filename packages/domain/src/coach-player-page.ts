@@ -7,7 +7,7 @@
 import type { Standing } from '@mychess/chess';
 import {
   coachViewTag,
-  type CoachRowStatus,
+  type CoachViewStatus,
   type CoachView,
   type CoachViewRepertoire,
   type CoachViewTag,
@@ -21,7 +21,7 @@ export interface RepertoireCard {
   readonly repertoire: CoachViewRepertoire;
   readonly tag: CoachViewTag;
   /** The assignment's deadline and status; null for a shared repertoire. */
-  readonly status: CoachRowStatus | null;
+  readonly status: CoachViewStatus | null;
   /**
    * The standing the domain grants, and the repertoire it is of, where
    * Progress and Open go: for a forked assignment, its shared fork's; null
@@ -37,14 +37,14 @@ export interface RepertoireCard {
 type Urgent = Pick<CoachView, 'repertoire' | 'status'>;
 
 /** The deadline that orders a repertoire: none for a share or a forked one (R-155). */
-const orderingDeadline = (status: CoachRowStatus | null): string | null =>
+const orderingDeadline = (status: CoachViewStatus | null): string | null =>
   status === null || status.forked ? null : status.deadline;
 
 /**
  * Overdue, then unfinished dated, then done dated, then undated
  * assignments (a forked one too), then shares.
  */
-const urgencyRank = (status: CoachRowStatus | null): number => {
+const urgencyRank = (status: CoachViewStatus | null): number => {
   if (status === null) return 4;
   if (orderingDeadline(status) === null) return 3;
   if (status.overdue) return 0;

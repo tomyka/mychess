@@ -76,7 +76,7 @@ const readPlayer = (player: DashboardPlayer, now: Date): ReadPlayer => {
       lastTrainedDays: daysSince(lastTrained, now),
       summary: playerSummary(rows),
     },
-    reason: attentionOf({ rows, lastTrained, linkedAt }, now),
+    reason: attentionOf({ views: rows, lastTrained, linkedAt }, now),
   };
 };
 

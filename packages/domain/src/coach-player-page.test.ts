@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { playerPageCards } from './coach-player-page';
-import type { CoachRowStatus, CoachView } from './coach-view';
+import type { CoachViewStatus, CoachView } from './coach-view';
 
-const status = (s: Partial<CoachRowStatus>): CoachRowStatus => ({
+const status = (s: Partial<CoachViewStatus>): CoachViewStatus => ({
   deadline: null,
   overdue: false,
   paused: false,
@@ -21,7 +21,7 @@ const repertoire = (name: string, id = name) =>
 /** A live assignment's view, or a forked one's when its status says so. */
 const assigned = (
   name: string,
-  s: Partial<CoachRowStatus>,
+  s: Partial<CoachViewStatus>,
   id = name,
 ): CoachView => ({
   repertoire: repertoire(name, id),

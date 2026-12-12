@@ -19,7 +19,7 @@ import { assignmentStatusOf, type AssignmentStatus } from './assignment';
 import type { ProgressRepertoire, ProgressSource } from './coach-progress';
 
 /** An assignment's status with its effective deadline (`YYYY-MM-DD`). */
-export type CoachRowStatus = AssignmentStatus & {
+export type CoachViewStatus = AssignmentStatus & {
   readonly deadline: string | null;
 };
 
@@ -50,7 +50,7 @@ export interface CoachView {
    */
   readonly forkOf: string | null;
   /** The assignment's deadline and status (R-129); null for a shared one. */
-  readonly status: CoachRowStatus | null;
+  readonly status: CoachViewStatus | null;
   readonly view: CoachViewShows;
 }
 

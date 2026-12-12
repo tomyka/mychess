@@ -197,7 +197,7 @@ export {
   type GroupProgress,
   type GroupColumn,
   type GroupProgressCell,
-  type GroupProgressRow,
+  type GroupMemberProgress,
   type PlayerProgress,
   type RepertoireProgressRequest,
   type RepertoireProgressView,

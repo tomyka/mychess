@@ -6,7 +6,7 @@
  */
 import { percentLearned, type ProgressCounts } from '@mychess/chess';
 import { daysBetween, noonOf, vilniusDay } from './calendar';
-import type { CoachRowStatus, CoachView } from './coach-view';
+import type { CoachViewStatus, CoachView } from './coach-view';
 import { byDeadline } from './deadline';
 import { byNameAndId, type NameAndId } from './name-order';
 
@@ -20,15 +20,15 @@ export const DUE_PILE = 30;
 export const IDLE_DAYS = 7;
 
 /** What the rules read of a Coach view. */
-interface CoachRowFacts {
+interface CoachViewFacts {
   readonly name: string;
   /** An assignment's status; null for a share. */
-  readonly status: CoachRowStatus | null;
+  readonly status: CoachViewStatus | null;
   /** Its counts where granted; null for a forked assignment (R-155). */
   readonly counts: ProgressCounts | null;
 }
 
-const factsOf = ({ repertoire, status, view }: CoachView): CoachRowFacts => ({
+const factsOf = ({ repertoire, status, view }: CoachView): CoachViewFacts => ({
   name: repertoire.name,
   status,
   counts: view.kind === 'granted' ? view.standing.counts : null,
@@ -36,7 +36,7 @@ const factsOf = ({ repertoire, status, view }: CoachView): CoachRowFacts => ({
 
 export interface AttentionInput {
   /** The Coach views of the player, as the player page reads them. */
-  readonly rows: readonly CoachView[];
+  readonly views: readonly CoachView[];
   /** The last training on what the coach may see (R-154), or never. */
   readonly lastTrained: Date | null;
   /** When the coach and the player were linked: idle counts from here. */
@@ -63,13 +63,13 @@ export type Attention =
       readonly since: 'training' | 'link';
     };
 
-/** A live (not forked) assignment's row. */
-interface LiveRow extends CoachRowFacts {
-  readonly status: CoachRowStatus;
+/** A live (not forked) assignment's view. */
+interface LiveView extends CoachViewFacts {
+  readonly status: CoachViewStatus;
 }
 
 /** One repertoire's distance to its deadline, for the near and overdue reasons. */
-interface DatedRow {
+interface DatedView {
   readonly name: string;
   readonly days: number;
 }
@@ -87,53 +87,56 @@ export function deadlineNearness(
   return { days, near: days >= 0 && days <= NEAR_DEADLINE_DAYS };
 }
 
-const live = (rows: readonly CoachRowFacts[]): LiveRow[] =>
-  rows.flatMap((row) =>
-    row.status !== null && !row.status.forked
-      ? [{ ...row, status: row.status }]
+const live = (views: readonly CoachViewFacts[]): LiveView[] =>
+  views.flatMap((view) =>
+    view.status !== null && !view.status.forked
+      ? [{ ...view, status: view.status }]
       : [],
   );
 
-/** Rows whose counts may be summed: shares and live assignments (R-155). */
-const visible = (rows: readonly CoachRowFacts[]): CoachRowFacts[] =>
-  rows.filter((row) => !row.status?.forked);
+/** Views whose counts may be summed: shares and live assignments (R-155). */
+const visible = (views: readonly CoachViewFacts[]): CoachViewFacts[] =>
+  views.filter((view) => !view.status?.forked);
 
-function overdueRow(row: LiveRow, now: Date): DatedRow[] {
-  const { overdue, deadline } = row.status;
+function overdueOf(view: LiveView, now: Date): DatedView[] {
+  const { overdue, deadline } = view.status;
   return overdue && deadline !== null
-    ? [{ name: row.name, days: daysBetween(noonOf(deadline), now) }]
+    ? [{ name: view.name, days: daysBetween(noonOf(deadline), now) }]
     : [];
 }
 
-function overdue(rows: readonly CoachRowFacts[], now: Date): Attention | null {
-  const late = live(rows).flatMap((row) => overdueRow(row, now));
+function overdue(
+  views: readonly CoachViewFacts[],
+  now: Date,
+): Attention | null {
+  const late = live(views).flatMap((view) => overdueOf(view, now));
   if (late.length === 0) return null;
   return {
     kind: 'overdue',
-    repertoires: late.map((row) => row.name),
-    days: Math.max(...late.map((row) => row.days)),
+    repertoires: late.map((view) => view.name),
+    days: Math.max(...late.map((view) => view.days)),
   };
 }
 
-function nearRow(
-  row: LiveRow,
+function nearOf(
+  view: LiveView,
   now: Date,
-): (DatedRow & { readonly percent: number })[] {
-  const { done, deadline } = row.status;
-  if (done || deadline === null || row.counts === null) return [];
-  const percent = percentLearned(row.counts);
+): (DatedView & { readonly percent: number })[] {
+  const { done, deadline } = view.status;
+  if (done || deadline === null || view.counts === null) return [];
+  const percent = percentLearned(view.counts);
   const { days, near } = deadlineNearness(deadline, vilniusDay(now));
   return percent !== null && near && percent < NEAR_DEADLINE_PERCENT
-    ? [{ name: row.name, days, percent }]
+    ? [{ name: view.name, days, percent }]
     : [];
 }
 
 function deadlineNear(
-  rows: readonly CoachRowFacts[],
+  views: readonly CoachViewFacts[],
   now: Date,
 ): Attention | null {
-  const [nearest] = live(rows)
-    .flatMap((row) => nearRow(row, now))
+  const [nearest] = live(views)
+    .flatMap((view) => nearOf(view, now))
     .toSorted((a, b) => a.days - b.days);
   return nearest === undefined
     ? null
@@ -145,21 +148,21 @@ function deadlineNear(
       };
 }
 
-function duePile(rows: readonly CoachRowFacts[]): Attention | null {
-  const due = visible(rows).reduce(
-    (sum, row) => sum + (row.counts?.due ?? 0),
+function duePile(views: readonly CoachViewFacts[]): Attention | null {
+  const due = visible(views).reduce(
+    (sum, view) => sum + (view.counts?.due ?? 0),
     0,
   );
   return due >= DUE_PILE ? { kind: 'duePile', due } : null;
 }
 
 function idle(
-  rows: readonly CoachRowFacts[],
+  views: readonly CoachViewFacts[],
   { lastTrained, linkedAt }: AttentionInput,
   now: Date,
 ): Attention | null {
-  const unfinished = live(rows).some(
-    (row) => !row.status.done && !row.status.paused,
+  const unfinished = live(views).some(
+    (view) => !view.status.done && !view.status.paused,
   );
   if (!unfinished) return null;
   const days = daysBetween(lastTrained ?? linkedAt, now);
@@ -172,12 +175,12 @@ export function attentionOf(
   input: AttentionInput,
   now: Date,
 ): Attention | null {
-  const rows = input.rows.map(factsOf);
+  const views = input.views.map(factsOf);
   return (
-    overdue(rows, now) ??
-    deadlineNear(rows, now) ??
-    duePile(rows) ??
-    idle(rows, input, now)
+    overdue(views, now) ??
+    deadlineNear(views, now) ??
+    duePile(views) ??
+    idle(views, input, now)
   );
 }
 
@@ -232,7 +235,7 @@ export function nearestAssignment<T extends DatedAssignment>(
 
 /** A player's line on the dashboard (R-231). */
 export interface PlayerSummary {
-  /** Summed over every row with counts; null when none has any. */
+  /** Summed over every view with counts; null when none has any. */
   readonly counts: ProgressCounts | null;
   /** The earliest deadline of a live assignment not done. */
   readonly nextDeadline: string | null;
@@ -249,22 +252,24 @@ const add = (a: ProgressCounts, b: ProgressCounts): ProgressCounts => ({
   learned: a.learned + b.learned,
 });
 
-const openDeadline = (row: LiveRow): string[] =>
-  row.status.done || row.status.deadline === null ? [] : [row.status.deadline];
+const openDeadline = (view: LiveView): string[] =>
+  view.status.done || view.status.deadline === null
+    ? []
+    : [view.status.deadline];
 
 /** The player's line (R-231) over their Coach views. */
 export function playerSummary(views: readonly CoachView[]): PlayerSummary {
-  const rows = views.map(factsOf);
-  const [first, ...rest] = visible(rows).flatMap((row) =>
-    row.counts === null ? [] : [row.counts],
+  const facts = views.map(factsOf);
+  const [first, ...rest] = visible(facts).flatMap((view) =>
+    view.counts === null ? [] : [view.counts],
   );
-  const assignments = live(rows);
+  const assignments = live(facts);
   const [nextDeadline] = assignments.flatMap(openDeadline).toSorted();
   return {
     counts: first === undefined ? null : rest.reduce(add, first),
     nextDeadline: nextDeadline ?? null,
     allDone:
-      assignments.length > 0 && assignments.every((row) => row.status.done),
-    overdue: assignments.some((row) => row.status.overdue),
+      assignments.length > 0 && assignments.every((view) => view.status.done),
+    overdue: assignments.some((view) => view.status.overdue),
   };
 }
