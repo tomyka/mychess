@@ -53,7 +53,7 @@ export function learningOn(
 ): RepertoireLearning {
   return repertoireLearning(
     {
-      repertoires: [{ id: REPERTOIRE, graph, active: true }],
+      repertoires: [{ id: REPERTOIRE, graph, paused: false }],
       tracked: new Set(day.tracked),
       allowance: allowanceOf({
         variationsPerDay: day.variationsPerDay ?? 1,

@@ -64,10 +64,10 @@ const ALL_KEYS = [
   ...new Set(Object.values(GRAPHS).flatMap((g) => playerKeys(g))),
 ];
 
-const repertoire = (id: string, active = true): TrainingRepertoire => ({
+const repertoire = (id: string, paused = false): TrainingRepertoire => ({
   id,
   graph: GRAPHS[id] ?? queens,
-  active,
+  paused,
 });
 
 /** `a` then `b`, nothing learned, one variation a day, nothing open. */
@@ -188,7 +188,7 @@ describe('the next repertoire to learn (R-145, R-273)', () => {
   it('skips a paused repertoire and one set to 0', () => {
     const paused: LearnDay = {
       ...BASE,
-      repertoires: [repertoire('a', false), repertoire('b')],
+      repertoires: [repertoire('a', true), repertoire('b')],
     };
     expect(nextRepertoire(paused)).toBe('b');
     const zero: LearnDay = {
@@ -228,7 +228,7 @@ describe('repertoireLearning: each variation’s Learn variation (R-270, R-275)'
   });
 
   it('is empty for a paused repertoire and one the day does not hold', () => {
-    const d = italianDay({ repertoires: [repertoire('a', false)] });
+    const d = italianDay({ repertoires: [repertoire('a', true)] });
     expect(statesIn(d, 'a')).toEqual({});
     expect(statesIn(BASE, 'nope')).toEqual({});
   });
@@ -236,7 +236,7 @@ describe('repertoireLearning: each variation’s Learn variation (R-270, R-275)'
 
 /** One repertoire's part of a day: paused or not, its own number, its starts, its open variation. */
 const part = fc.record({
-  active: fc.boolean(),
+  paused: fc.boolean(),
   own: fc.option(fc.nat(2)),
   started: fc.nat(2),
   open: fc.option(fc.constantFrom('first', 'second', 'gone')),
@@ -269,7 +269,7 @@ const unfocusedDay = fc
     });
     return {
       ...BASE,
-      repertoires: parts.map((p, i) => repertoire(IDS[i] ?? '', p.active)),
+      repertoires: parts.map((p, i) => repertoire(IDS[i] ?? '', p.paused)),
       tracked: new Set(tracked),
       allowance: allowanceOf({ variationsPerDay, own, started }),
       openVariations: open,
@@ -318,11 +318,11 @@ describe('learnOutlook: each repertoire alone', () => {
       fc.property(anyDay, (d) => {
         for (const r of d.repertoires) {
           const states = statesIn(d, r.id);
-          const expected = r.active
-            ? Object.fromEntries(variationsOf(d, r).states)
-            : {};
+          const expected = r.paused
+            ? {}
+            : Object.fromEntries(variationsOf(d, r).states);
           expect(states).toEqual(expected);
-          const variationId = r.active ? expectedVariation(d, r) : null;
+          const variationId = r.paused ? null : expectedVariation(d, r);
           expect(variationIn(d, r.id)).toBe(variationId);
         }
       }),

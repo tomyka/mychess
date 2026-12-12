@@ -137,20 +137,20 @@ describe('trainingEntries (R-145)', () => {
         deadline: '2026-11-01',
         name: 'Su terminu',
         side: 'white',
-        repertoire: { id: due, active: true },
+        repertoire: { id: due, paused: false },
       },
       {
         kind: 'assigned',
         deadline: null,
         name: 'Be termino',
-        repertoire: { id: open, active: true },
+        repertoire: { id: open, paused: false },
       },
       {
         kind: 'own',
         deadline: null,
         name: 'Mano',
         side: 'white',
-        repertoire: { id: own, active: true },
+        repertoire: { id: own, paused: false },
       },
     ]);
   });
@@ -227,7 +227,7 @@ describe('trainingEntries (R-145)', () => {
     expect(twoCoaches).toBe(oneCoach);
   });
 
-  it('keeps a paused assignment, inactive (R-46)', async () => {
+  it('keeps a paused assignment, as paused (R-46)', async () => {
     const paused = await repertoireOf('c', 'Pristabdytas');
     await assignToP(paused, null);
     const done = await pauseAssignment(
@@ -237,7 +237,7 @@ describe('trainingEntries (R-145)', () => {
     );
     expect(done.ok).toBe(true);
     expect(await trainingEntries(db, 'p')).toMatchObject([
-      { kind: 'assigned', repertoire: { id: paused, active: false } },
+      { kind: 'assigned', repertoire: { id: paused, paused: true } },
     ]);
   });
 

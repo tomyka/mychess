@@ -108,7 +108,7 @@ const SNAPSHOT: TrainingSnapshot = {
       kind: 'assigned',
       deadline: '2026-10-30',
       position: 1,
-      repertoire: { id: OTHER, graph: TAIMANOV_GRAPH, active: false },
+      repertoire: { id: OTHER, graph: TAIMANOV_GRAPH, paused: true },
       name: 'Taimanovas',
       side: 'black',
       coachName: 'Name',
@@ -117,7 +117,7 @@ const SNAPSHOT: TrainingSnapshot = {
       kind: 'own',
       deadline: null,
       position: 0,
-      repertoire: { id: ID, graph: LONDON_GRAPH, active: true },
+      repertoire: { id: ID, graph: LONDON_GRAPH, paused: false },
       name: 'Londono sistema',
       side: 'white',
       coachName: null,
@@ -180,7 +180,7 @@ describe('loadTraining', () => {
           kind: 'assigned',
           // The assigning coach's name, for its notes (R-174).
           coachName: 'Name',
-          active: false,
+          paused: true,
           graph: TAIMANOV_GRAPH,
           variationTitles: variationTitlesOf(TAIMANOV_GRAPH),
         },
@@ -189,7 +189,7 @@ describe('loadTraining', () => {
           name: 'Londono sistema',
           side: 'white',
           kind: 'own',
-          active: true,
+          paused: false,
           graph: LONDON_GRAPH,
           variationTitles: variationTitlesOf(LONDON_GRAPH),
         },
@@ -375,7 +375,7 @@ describe('todaySummary (U1-M1-3)', () => {
   });
 
   it('names the next repertoire and its variation for the hero’s Learn (R-239, R-273)', async () => {
-    // Both trained and active, nothing tracked; the Taimanovas comes first.
+    // Both trained and not paused, nothing tracked; the Taimanovas comes first.
     // The London started its first variation today and it is open.
     const [taimanov, london] = SNAPSHOT.entries;
     const untouched: TrainingSnapshot = {
@@ -383,7 +383,7 @@ describe('todaySummary (U1-M1-3)', () => {
       entries: [taimanov, london].flatMap((e) =>
         e === undefined
           ? []
-          : [{ ...e, repertoire: { ...e.repertoire, active: true } }],
+          : [{ ...e, repertoire: { ...e.repertoire, paused: false } }],
       ),
       reviews: new Map(),
       tracked: new Set<string>(),
@@ -499,7 +499,7 @@ describe('trainedRows (R-221)', () => {
       ...london,
       entries: [...SNAPSHOT.entries]
         .reverse()
-        .map((e) => ({ ...e, repertoire: { ...e.repertoire, active: true } })),
+        .map((e) => ({ ...e, repertoire: { ...e.repertoire, paused: false } })),
       reviews: new Map([
         ...london.reviews,
         [taimanovKey, { ...early, fsrs: { ...early.fsrs, due: NOW } }],
@@ -667,16 +667,16 @@ describe('repertoireTraining', () => {
     );
   });
 
-  /** `snapshot` with its one entry paused: the domain's isTrainingActive said no. */
+  /** `snapshot` with its one entry paused, as the domain's isTrainingPaused says. */
   const pausedIn = (snapshot: TrainingSnapshot): TrainingSnapshot => ({
     ...snapshot,
     entries: snapshot.entries.map((e) => ({
       ...e,
-      repertoire: { ...e.repertoire, active: false },
+      repertoire: { ...e.repertoire, paused: true },
     })),
   });
 
-  it('trains an active repertoire now: Review and Learn (R-142)', async () => {
+  it('trains a repertoire not paused now: Review and Learn (R-142)', async () => {
     server.snapshot.mockResolvedValue(londonDue(LONDON_KEYS.slice(0, 2)));
     const training = await repertoireTraining(ROKAS, ID);
     expect(training?.trainable).toMatchObject({

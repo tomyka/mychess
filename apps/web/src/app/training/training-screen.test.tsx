@@ -81,7 +81,7 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
         name: 'Londono sistema',
         side: 'white',
         kind: 'own',
-        active: true,
+        paused: false,
         variationTitles: { main: 'Main line' },
         graph: graphOf(LONDON),
       },
@@ -268,7 +268,7 @@ describe('the training screen with no moves of the player’s side', () => {
         name: 'Tuščias',
         side: 'black',
         kind: 'own',
-        active: true,
+        paused: false,
         variationTitles: {},
         graph: graphOf('1. e4 *', 'black'),
       },
@@ -383,15 +383,15 @@ describe('the training screen with something to drill', () => {
 describe('the header: the session named, the item under it (R-224)', () => {
   const OTHER = '0b6c2a4e-1f3d-4e5a-8b7c-9d0e1f2a3b4c';
   const london = data().entries[0];
-  const two = (active: boolean): TrainingData['entries'] =>
+  const two = (paused: boolean): TrainingData['entries'] =>
     london === undefined
       ? []
-      : [london, { ...london, id: OTHER, name: 'Kita', active }];
+      : [london, { ...london, id: OTHER, name: 'Kita', paused }];
   const due = data({ reviews: [startReview(D4, new Date(0))], tracked: [D4] });
   const title = () => screen.getByRole('heading', { level: 1 });
 
   it('titles a session over every repertoire by its name, the item’s repertoire, side and variation under it', () => {
-    renderScreen({ ...due, entries: two(true) }, null);
+    renderScreen({ ...due, entries: two(false) }, null);
     expect(title().textContent).toBe(T.title.review);
     expect(title().nextElementSibling?.textContent).toBe(
       'Londono sistema (White) · Main line',
@@ -399,13 +399,13 @@ describe('the header: the session named, the item under it (R-224)', () => {
   });
 
   it('names the variation a scoped learn session teaches under its repertoire (R-273)', () => {
-    renderScreen({ ...due, mode: 'learn', entries: two(true) }, ID);
+    renderScreen({ ...due, mode: 'learn', entries: two(false) }, ID);
     expect(title().textContent).toBe('Londono sistema');
     expect(title().nextElementSibling?.textContent).toBe('White · Main line');
   });
 
   it('keeps the session’s name, with no context line, when there is nothing to drill', () => {
-    renderScreen(data({ entries: two(true) }), null);
+    renderScreen(data({ entries: two(false) }), null);
     expect(title().textContent).toBe(T.title.review);
     expect(title().nextElementSibling).toBeNull();
   });
@@ -418,7 +418,7 @@ describe('the training screen and the results still queued (#330 decision 2)', (
       name: 'd4',
       side: 'white',
       kind: 'own',
-      active: true,
+      paused: false,
       variationTitles: {},
       graph: graphOf('1. d4 *'),
     },

@@ -572,7 +572,7 @@ describe('pauseAssignment', () => {
       { player_id: 'p', paused_at: NOW, seen_version: null, forked_at: null },
     ]);
     expect(await trainingRepertoires(db, 'p')).toMatchObject([
-      { id: rep, active: false },
+      { id: rep, paused: true },
     ]);
     expect(
       await pauseAssignment(
@@ -585,7 +585,7 @@ describe('pauseAssignment', () => {
       { player_id: 'p', paused_at: null, seen_version: null, forked_at: null },
     ]);
     expect(await trainingRepertoires(db, 'p')).toMatchObject([
-      { id: rep, active: true },
+      { id: rep, paused: false },
     ]);
   });
 
@@ -890,9 +890,9 @@ describe('trainingRepertoires', () => {
       {
         id: own,
         graph: must(await loadRepertoire(db, own, 'p')).graph,
-        active: true,
+        paused: false,
       },
-      { id: rep, graph: (await coachRepertoire()).graph, active: true },
+      { id: rep, graph: (await coachRepertoire()).graph, paused: false },
     ]);
   });
 

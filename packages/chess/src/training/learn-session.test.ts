@@ -26,7 +26,7 @@ const italian = graph(
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 *',
 );
 const now = new Date('2026-10-25T10:00:00Z');
-const italianRepertoire = { id: 'r', graph: italian, active: true };
+const italianRepertoire = { id: 'r', graph: italian, paused: false };
 const [variationOne = '', variationTwo = ''] = italian.variations.map(
   (c) => c.id,
 );

@@ -89,14 +89,14 @@ interface Due {
 }
 
 /**
- * The moves training holds: every player move a variation walk of the active
- * repertoires reaches, each key once, named by the first repertoire that
- * holds it. Paused repertoires (R-46) hold none. The one definition of a held
- * move that the queue and the training day read.
+ * The moves training holds: every player move a variation walk of the
+ * repertoires not paused reaches, each key once, named by the first
+ * repertoire that holds it. Paused repertoires (R-46) hold none. The one
+ * definition of a held move that the queue and the training day read.
  */
 export const heldMoves = (
   repertoires: readonly TrainingRepertoire[],
-): QueueItem[] => walkedMoves(repertoires.filter((r) => r.active));
+): QueueItem[] => walkedMoves(repertoires.filter((r) => !r.paused));
 
 /** Every player move the repertoires' variation walks reach, each key once. */
 export function walkedMoves(

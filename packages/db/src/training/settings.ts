@@ -109,11 +109,11 @@ export function trainingSettings(
     );
     return {
       settings: await accountSettings(tx, playerId),
-      repertoires: trained.map(({ id, name, side, active }) => ({
+      repertoires: trained.map(({ id, name, side, paused }) => ({
         id,
         name,
         side,
-        paused: !active,
+        paused,
         variationsPerDay: own.get(id) ?? null,
       })),
     };

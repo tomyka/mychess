@@ -13,8 +13,8 @@ function graph(pgn: string, side: Side = 'white'): RepertoireGraph {
 const rep = (
   id: string,
   g: RepertoireGraph,
-  active = true,
-): TrainingRepertoire => ({ id, graph: g, active });
+  paused = false,
+): TrainingRepertoire => ({ id, graph: g, paused });
 
 describe('twoAnswers (R-54)', () => {
   const e4 = rep('e4', graph('1. e4 e5 *'));
@@ -40,7 +40,7 @@ describe('twoAnswers (R-54)', () => {
     ]);
   });
   it('names a paused repertoire too', () => {
-    const paused = rep('paused', graph('1. c4 *'), false);
+    const paused = rep('paused', graph('1. c4 *'), true);
     expect(twoAnswers(START_KEY, 'e4', 'e4', [e4, paused, d4])).toEqual([
       { repertoireId: 'paused', san: 'c4' },
       { repertoireId: 'd4', san: 'd4' },

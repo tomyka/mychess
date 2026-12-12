@@ -32,7 +32,7 @@ const NOW = new Date('2026-10-25T08:00:00Z');
 function drill(): LearnDrillState {
   const lines = learnLines({
     repertoires: [
-      { id: 'london', graph: graphOf('1. d4 d5 2. Bf4 *'), active: true },
+      { id: 'london', graph: graphOf('1. d4 d5 2. Bf4 *'), paused: false },
     ],
     tracked: new Set(),
     allowance: allowanceOf({ variationsPerDay: 1 }),
@@ -95,7 +95,7 @@ function drillOver(
     }),
   );
   const lines = learnLines({
-    repertoires: [{ id: 'r', graph, active: true }],
+    repertoires: [{ id: 'r', graph, paused: false }],
     tracked,
     allowance: allowanceOf({ variationsPerDay: 1 }),
     openVariations: new Map(),

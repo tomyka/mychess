@@ -105,7 +105,7 @@ export function learnPlan(
   const variation = repertoire.graph.variations.find(
     (c) => c.id === variationId,
   );
-  if (!repertoire.active || variation === undefined) return [];
+  if (repertoire.paused || variation === undefined) return [];
   const planned = new Set(tracked);
   const branchPoints = branchPointsOf(repertoire, variationId);
   const plan: LearnLine[] = [];

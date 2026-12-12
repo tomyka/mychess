@@ -44,7 +44,7 @@ export {
   canUseAssignment,
   deadlineSchema,
   deadlineSources,
-  isTrainingActive,
+  isTrainingPaused,
   isUpdated,
   newsOf,
   seenVersionAfter,

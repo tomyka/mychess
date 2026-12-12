@@ -87,7 +87,7 @@ describe('queue limits (R-62)', () => {
   const keys = playerKeys(wide);
   const allDue = new Map(keys.map((k, i) => [k, dueReview(k, i + 1)]));
   const wideInput = (): QueueInput =>
-    input([{ id: 'r1', graph: wide, active: true }], allDue);
+    input([{ id: 'r1', graph: wide, paused: false }], allDue);
 
   it('defaults to 20 reviews a session', () => {
     expect(QUEUE_LIMITS).toEqual({ reviews: 20 });
@@ -142,7 +142,7 @@ describe('queue limits (R-62)', () => {
     const seen = new Set(first.reviews.map((i) => i.key));
     const next = queueOf(
       input(
-        [{ id: 'r1', graph: wide, active: true }],
+        [{ id: 'r1', graph: wide, paused: false }],
         graded(first.reviews, () => 'pass', now),
       ),
       now,
@@ -163,7 +163,7 @@ describe('queue limits (R-62)', () => {
     const dueAgain = must(reviews.get(lapsed)).fsrs.due;
     expect(dueAgain.getTime() - now.getTime()).toBeLessThan(3_600_000);
     const next = queueOf(
-      input([{ id: 'r1', graph: wide, active: true }], reviews),
+      input([{ id: 'r1', graph: wide, paused: false }], reviews),
       dueAgain,
     );
     expect(next.reviews.map((i) => i.key)).toContain(lapsed);
@@ -172,7 +172,7 @@ describe('queue limits (R-62)', () => {
 
 describe('buildQueue', () => {
   it('offers no move without a Review', () => {
-    const q = queueOf(input([{ id: 'r1', graph: white, active: true }]), now);
+    const q = queueOf(input([{ id: 'r1', graph: white, paused: false }]), now);
     expect(q.reviews).toEqual([]);
   });
 
@@ -181,7 +181,7 @@ describe('buildQueue', () => {
     const key = moveKey(first.from, 'e4');
     const q = queueOf(
       input(
-        [{ id: 'r1', graph: white, active: true }],
+        [{ id: 'r1', graph: white, paused: false }],
         new Map([[key, dueReview(key, 1)]]),
       ),
       now,
@@ -199,7 +199,7 @@ describe('buildQueue', () => {
       [must(bc4), startReview(must(bc4), new Date(now.getTime() + DAY_MS))],
     ]);
     const q = queueOf(
-      input([{ id: 'r1', graph: white, active: true }], reviews),
+      input([{ id: 'r1', graph: white, paused: false }], reviews),
       now,
     );
     expect(q.reviews.map((i) => i.san)).toEqual(['e4']);
@@ -211,7 +211,7 @@ describe('buildQueue', () => {
     // The later a move comes in the graph, the longer it has been due.
     const reviews = new Map(keys.map((k, i) => [k, dueReview(k, i + 1)]));
     const q = queueOf(
-      input([{ id: 'r1', graph: wide, active: true }], reviews),
+      input([{ id: 'r1', graph: wide, paused: false }], reviews),
       now,
     );
     expect(q.reviews.map((i) => i.key)).toEqual(
@@ -223,8 +223,8 @@ describe('buildQueue', () => {
     const q = queueOf(
       input(
         [
-          { id: 'r1', graph: white, active: false },
-          { id: 'r2', graph: black, active: true },
+          { id: 'r1', graph: white, paused: true },
+          { id: 'r2', graph: black, paused: false },
         ],
         allDueIn(white, black),
       ),
@@ -237,8 +237,8 @@ describe('buildQueue', () => {
     const q = queueOf(
       input(
         [
-          { id: 'a', graph: white, active: true },
-          { id: 'b', graph: white, active: true },
+          { id: 'a', graph: white, paused: false },
+          { id: 'b', graph: white, paused: false },
         ],
         allDueIn(white),
       ),
@@ -254,7 +254,7 @@ describe('buildQueue', () => {
     );
     const q = queueOf(
       input(
-        [{ id: 'r1', graph: twoVariations, active: true }],
+        [{ id: 'r1', graph: twoVariations, paused: false }],
         allDueIn(twoVariations),
       ),
       now,
@@ -266,7 +266,7 @@ describe('buildQueue', () => {
   it('offers a player move that returns to an earlier position', () => {
     const back = graph('1. Nf3 Nf6 2. Ng1 Ng8 *', 'black');
     const q = queueOf(
-      input([{ id: 'r1', graph: back, active: true }], allDueIn(back)),
+      input([{ id: 'r1', graph: back, paused: false }], allDueIn(back)),
       now,
     );
     expect(q.reviews.map((i) => i.san)).toEqual(['Nf6', 'Ng8']);
@@ -276,8 +276,8 @@ describe('buildQueue', () => {
     const q = queueOf(
       input(
         [
-          { id: 'w', graph: white, active: true },
-          { id: 'b', graph: black, active: true },
+          { id: 'w', graph: white, paused: false },
+          { id: 'b', graph: black, paused: false },
         ],
         allDueIn(white, black),
       ),
@@ -333,7 +333,7 @@ describe('buildQueue', () => {
       ),
     );
     const q = queueOf(
-      input([{ id: 'r1', graph: diamond, active: true }], reviews),
+      input([{ id: 'r1', graph: diamond, paused: false }], reviews),
       now,
     );
     expect(q.reviews.map((i) => i.san)).toEqual(['b38']);
@@ -352,7 +352,7 @@ describe('buildQueue', () => {
                 .map((k) => [k, dueReview(k, daysAgo)]),
             );
             const q = queueOf(
-              input([{ id: 'r1', graph: wide, active: true }], reviews),
+              input([{ id: 'r1', graph: wide, paused: false }], reviews),
               now,
               { reviews: sessionSize },
             );

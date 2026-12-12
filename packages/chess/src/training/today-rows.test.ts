@@ -36,8 +36,8 @@ const startedToday = (...started: [string, number][]) => ({
 const repertoire = (
   g: RepertoireGraph,
   id: string,
-  active = true,
-): TrainingRepertoire => ({ id, graph: g, active });
+  paused = false,
+): TrainingRepertoire => ({ id, graph: g, paused });
 
 /** A Review of `key` started at NOW: learned, due a day later. */
 const fresh = (key: string): ReviewState => startReview(key, NOW);
@@ -189,7 +189,7 @@ describe('todayRows', () => {
   });
 
   it('gives a paused repertoire no due moves and nothing to learn', () => {
-    const paused = repertoire(white, 'p', false);
+    const paused = repertoire(white, 'p', true);
     const rows = todayRows(day([paused], [dueNow(E4)]), NOW);
     expect(rows).toEqual([
       {

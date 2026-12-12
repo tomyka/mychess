@@ -156,7 +156,7 @@ describe('trainingSnapshot', () => {
     expect(paused.ok).toBe(true);
     const snapshot = await trainingSnapshot(db, 'p', ALL, NOW);
     expect(snapshot?.entries).toMatchObject([
-      { repertoire: { id: kings, active: false } },
+      { repertoire: { id: kings, paused: true } },
     ]);
     expect([...(snapshot?.reviews.keys() ?? [])]).toEqual([E4]);
   });

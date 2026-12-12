@@ -214,13 +214,13 @@ describe('canRecord', () => {
 
   it('refuses a repertoire that does not hold the move', () => {
     expect(
-      canRecord('pass', { repertoire: { active: true, holds: false } }),
+      canRecord('pass', { repertoire: { paused: false, holds: false } }),
     ).toEqual({ ok: false, refusal: { reason: 'training.notHeld' } });
   });
 
   it('refuses learning a move of a paused repertoire', () => {
     expect(
-      canRecord('learned', { repertoire: { active: false, holds: true } }),
+      canRecord('learned', { repertoire: { paused: true, holds: true } }),
     ).toEqual({ ok: false, refusal: { reason: 'training.paused' } });
   });
 
@@ -228,14 +228,14 @@ describe('canRecord', () => {
     'records a %s on a paused repertoire: the answer was given',
     (kind) => {
       expect(
-        canRecord(kind, { repertoire: { active: false, holds: true } }),
+        canRecord(kind, { repertoire: { paused: true, holds: true } }),
       ).toEqual({ ok: true, value: undefined });
     },
   );
 
-  it('records learning a move of an active repertoire', () => {
+  it('records learning a move of a repertoire not paused', () => {
     expect(
-      canRecord('learned', { repertoire: { active: true, holds: true } }),
+      canRecord('learned', { repertoire: { paused: false, holds: true } }),
     ).toEqual({ ok: true, value: undefined });
   });
 });

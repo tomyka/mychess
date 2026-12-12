@@ -4,7 +4,7 @@
  * the shared player-live reads.
  */
 import type { TrainingRepertoire } from '@mychess/chess';
-import { isTrainingActive, type Repertoire } from '@mychess/domain';
+import { isTrainingPaused, type Repertoire } from '@mychess/domain';
 import { REPEATABLE_READ, type Executor } from '../client';
 import {
   graphRows,
@@ -92,12 +92,12 @@ export function trainingRepertoires(
       ...own.map(({ repertoire, graph }) => ({
         id: repertoire.id,
         graph,
-        active: true,
+        paused: false,
       })),
       ...assigned.map(({ assignment, loaded }) => ({
         id: assignment.repertoireId,
         graph: loaded.graph,
-        active: isTrainingActive(assignment.pausedAt),
+        paused: isTrainingPaused(assignment.pausedAt),
       })),
     ];
   }, REPEATABLE_READ);

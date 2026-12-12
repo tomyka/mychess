@@ -124,7 +124,7 @@ function repertoireOutlook(
   day: LearnDay,
   repertoire: TrainingRepertoire,
 ): RepertoireOutlook {
-  if (!repertoire.active) return pausedOutlook(repertoire.id);
+  if (repertoire.paused) return pausedOutlook(repertoire.id);
   const { states, toLearn } = variationStates({
     graph: repertoire.graph,
     repertoireId: repertoire.id,

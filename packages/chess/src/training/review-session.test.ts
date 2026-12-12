@@ -27,7 +27,7 @@ function graph(pgn: string): RepertoireGraph {
 const italian = graph(
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 *',
 );
-const reps: TrainingRepertoire[] = [{ id: 'r', graph: italian, active: true }];
+const reps: TrainingRepertoire[] = [{ id: 'r', graph: italian, paused: false }];
 
 // No Reviews to grade, so no move comes back: review-repeats.test.ts has those.
 const NOW = new Date('2026-11-16T08:00:00Z');
@@ -124,7 +124,7 @@ describe('reviewSession', () => {
   });
   it('tries each opponent reply in insertion order', () => {
     const g = graph('1. e4 e5 (1... c5 2. c3) 2. Nf3 *');
-    const r = [{ id: 'x', graph: g, active: true }];
+    const r = [{ id: 'x', graph: g, paused: false }];
     const items = ['e4', 'c3', 'Nf3'].map((san) => itemIn(g, san, 'x'));
     const s = pass(
       startReviewSession(
@@ -145,8 +145,8 @@ describe('reviewSession', () => {
     const a = graph('1. e4 e5 2. Nf3 *');
     const b = graph('1. e4 e5 2. Nf3 Nc6 3. Bc4 *');
     const r = [
-      { id: 'a', graph: a, active: true },
-      { id: 'b', graph: b, active: true },
+      { id: 'a', graph: a, paused: false },
+      { id: 'b', graph: b, paused: false },
     ];
     const items = [itemIn(a, 'e4', 'a'), itemIn(b, 'Nf3', 'b')];
     const s = pass(startReviewSession(items, r, BOUNDS), r);
@@ -156,7 +156,7 @@ describe('reviewSession', () => {
   });
   it('passes over a reply the variation does not answer', () => {
     const g = graph('1. e4 c5 (1... e5 2. Nf3) *');
-    const r = [{ id: 'x', graph: g, active: true }];
+    const r = [{ id: 'x', graph: g, paused: false }];
     const items = ['e4', 'Nf3'].map((san) => itemIn(g, san, 'x'));
     const s = pass(startReviewSession(items, r, BOUNDS), r);
     expect(currentSan(s)).toBe('Nf3');
@@ -305,7 +305,7 @@ describe('reviewSession', () => {
   it('skips an item a coach edit removed while drilling', () => {
     const s = startReviewSession([item('e4'), item('c3')], reps, BOUNDS);
     const edited = [
-      { id: 'r', graph: graph('1. e4 e5 2. Nf3 *'), active: true },
+      { id: 'r', graph: graph('1. e4 e5 2. Nf3 *'), paused: false },
     ];
     const after = pass(s, edited);
     expect(after.current).toBeNull();

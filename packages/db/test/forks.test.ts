@@ -212,8 +212,8 @@ describe('forkAssignment', () => {
     expect(await forkedAt('p')).toEqual([{ forked_at: LATER }]);
     expect(await playerAssignments(db, 'p', NOW)).toEqual([]);
     expect(
-      (await trainingRepertoires(db, 'p')).map((r) => [r.id, r.active]),
-    ).toEqual([[forkId, true]]);
+      (await trainingRepertoires(db, 'p')).map((r) => [r.id, r.paused]),
+    ).toEqual([[forkId, false]]);
     expect(await playerAssignments(db, 'q', NOW)).toMatchObject([
       { repertoireId: rep },
     ]);

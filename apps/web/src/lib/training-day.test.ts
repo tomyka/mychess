@@ -22,7 +22,7 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
         name: 'London',
         side: 'white',
         kind: 'own',
-        active: true,
+        paused: false,
         variationTitles: {},
         graph: london,
       },
@@ -32,7 +32,7 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
         side: 'black',
         kind: 'assigned',
         coachName: 'Ona',
-        active: true,
+        paused: false,
         variationTitles: {},
         graph: taimanov,
       },
@@ -61,11 +61,11 @@ describe('a training snapshot as a training day', () => {
   it('keeps the entries in learn order, each with its id, graph and pause', () => {
     const paused = data().entries.map((e) => ({
       ...e,
-      active: e.id === 'r2' ? false : e.active,
+      paused: e.id === 'r2' ? true : e.paused,
     }));
     expect(dayOf(data({ entries: paused })).repertoires).toEqual([
-      { id: 'r1', graph: london, active: true },
-      { id: 'r2', graph: taimanov, active: false },
+      { id: 'r1', graph: london, paused: false },
+      { id: 'r2', graph: taimanov, paused: true },
     ]);
   });
 });

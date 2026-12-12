@@ -40,9 +40,9 @@ import { serialiseTraining } from './serialise';
 /** What recording made of one result; a duplicate never gets this far. */
 type Status = Exclude<ResultStatus, 'duplicate'>;
 
-/** A training repertoire as recording needs it: active, and the keys it holds. */
+/** A training repertoire as recording needs it: paused, and the keys it holds. */
 interface Trained {
-  readonly active: boolean;
+  readonly paused: boolean;
   readonly keys: ReadonlySet<string>;
   /** Its graph, which variation learning reads (R-270). */
   readonly graph: RepertoireGraph;
@@ -76,7 +76,7 @@ const factsOf = (
   moveKey: string,
 ): RecordFacts => ({
   repertoire: trained && {
-    active: trained.active,
+    paused: trained.paused,
     holds: trained.keys.has(moveKey),
   },
 });
@@ -236,7 +236,7 @@ async function loggedIds(
   return new Set(rows.map((r) => r.resultId));
 }
 
-/** The player's training repertoires, by id: active, and the keys each holds. */
+/** The player's training repertoires, by id: paused, and the keys each holds. */
 async function trainedBy(
   tx: Tx,
   playerId: string,
@@ -246,7 +246,7 @@ async function trainedBy(
     entries.map(({ repertoire }) => [
       repertoire.id,
       {
-        active: repertoire.active,
+        paused: repertoire.paused,
         keys: new Set(playerKeys(repertoire.graph)),
         graph: repertoire.graph,
       },

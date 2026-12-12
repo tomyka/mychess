@@ -32,7 +32,7 @@ function graph(pgn: string): RepertoireGraph {
 const italian = graph(
   '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 *',
 );
-const reps: TrainingRepertoire[] = [{ id: 'r', graph: italian, active: true }];
+const reps: TrainingRepertoire[] = [{ id: 'r', graph: italian, paused: false }];
 
 function item(san: string): QueueItem {
   const m = italian.moves.find(
@@ -340,7 +340,7 @@ describe('repeats within a review session (R-78)', () => {
   });
   it('drops a repeat a coach edit removed while drilling', () => {
     const lapsed = answer(start([item('e4'), item('c3')]), at(0), true);
-    const edited = [{ id: 'r', graph: graph('1. Nf3 *'), active: true }];
+    const edited = [{ id: 'r', graph: graph('1. Nf3 *'), paused: false }];
     const right = answerReview(lapsed.s, 'c3', clockOf(lapsed, at(0))).state;
     const d = nextReview(right, edited, at(30));
     expect(d.current).toBeNull();

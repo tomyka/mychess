@@ -19,7 +19,7 @@ function oneMove(
         id: 'r1',
         name: 'R',
         side: 'white',
-        active: true,
+        paused: false,
         graph,
         variationTitles: {},
         ...entry,

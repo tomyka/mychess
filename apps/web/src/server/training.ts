@@ -110,7 +110,7 @@ const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
   repertoires: snapshot.entries.map(({ repertoire }) => ({
     id: repertoire.id,
     graph: repertoire.graph,
-    active: repertoire.active,
+    paused: repertoire.paused,
   })),
   reviews: snapshot.reviews,
   tracked: snapshot.tracked,
@@ -133,7 +133,7 @@ function dataEntry(entry: SnapshotEntry): TrainingData['entries'][number] {
     id: repertoire.id,
     name,
     side,
-    active: repertoire.active,
+    paused: repertoire.paused,
     graph: repertoire.graph,
     variationTitles: variationTitlesOf(repertoire.graph),
   };
@@ -308,8 +308,8 @@ function standingsOf(
 /**
  * The session account's training of one repertoire, for its page; null
  * when they do not train it. Whether they may train it now is the
- * snapshot's `active`, which the domain decides (isTrainingActive: a
- * paused assignment is not, R-46).
+ * snapshot's `paused`, which the domain decides (isTrainingPaused: a
+ * paused assignment does not train, R-46).
  */
 export async function repertoireTraining(
   account: Account,
@@ -329,6 +329,6 @@ export async function repertoireTraining(
   );
   return {
     ...standingsOf(progress),
-    trainable: entry.repertoire.active ? trainNow(entry, day, read.now) : null,
+    trainable: entry.repertoire.paused ? null : trainNow(entry, day, read.now),
   };
 }

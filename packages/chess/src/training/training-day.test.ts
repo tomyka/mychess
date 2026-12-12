@@ -65,8 +65,8 @@ const BLACK_KEYS = playerKeys(black);
 const repertoire = (
   g: RepertoireGraph,
   id = 'r1',
-  active = true,
-): TrainingRepertoire => ({ id, graph: g, active });
+  paused = false,
+): TrainingRepertoire => ({ id, graph: g, paused });
 
 /**
  * A day's parts to override, its Allowance given by its parts: the
@@ -294,7 +294,7 @@ describe('an unscoped learn session (R-239, R-273)', () => {
     const learnedA = twoDay({ tracked: new Set(playerKeys(GRAPH_A)) });
     expect(nextRepertoire(learnedA)).toBe('b');
     const pausedA = twoDay({
-      repertoires: [repertoire(GRAPH_A, 'a', false), repertoire(GRAPH_B, 'b')],
+      repertoires: [repertoire(GRAPH_A, 'a', true), repertoire(GRAPH_B, 'b')],
     });
     expect(nextRepertoire(pausedA)).toBe('b');
   });
@@ -549,7 +549,7 @@ describe('dueCount', () => {
   it('ignores paused repertoires and Reviews no active repertoire holds', () => {
     const d = day({
       repertoires: [
-        repertoire(white, 'r1', false),
+        repertoire(white, 'r1', true),
         repertoire(transposing, 'r2'),
       ],
       ...reviewed(reviewIn(E4, -1), reviewIn(BLACK_KEYS[0] ?? '', -1)),
@@ -580,9 +580,9 @@ describe('dueCount', () => {
             minLength: allKeys.length,
             maxLength: allKeys.length,
           }),
-          (active, offsets) => {
+          (paused, offsets) => {
             const repertoires = graphs.map((g, i) =>
-              repertoire(g, `r${String(i)}`, active[i] ?? false),
+              repertoire(g, `r${String(i)}`, paused[i] ?? true),
             );
             const reviews = new Map<string, ReviewState>();
             allKeys.forEach((k, i) => {
@@ -667,7 +667,7 @@ describe('nextDue', () => {
 
   it('leaves out paused repertoires and Reviews no repertoire holds', () => {
     const d = day({
-      repertoires: [repertoire(white), repertoire(black, 'b', false)],
+      repertoires: [repertoire(white), repertoire(black, 'b', true)],
       ...reviewed(reviewIn(BLACK_KEYS[0] ?? '', 1), reviewIn('x b - - e5', 2)),
     });
     expect(nextDue(d, NOW)).toBeNull();
@@ -693,7 +693,7 @@ describe('trainingProgress', () => {
       repertoires: [
         repertoire(transposing, 'a'),
         repertoire(transposed, 'b'),
-        repertoire(white, 'w', false),
+        repertoire(white, 'w', true),
       ],
       ...reviewed(reviewIn(NC3, -1), reviewIn(E4, -1)),
     });
@@ -719,7 +719,7 @@ describe('learnLines and newKeys', () => {
 
   it('plans only the active repertoires', () => {
     const d = day({
-      repertoires: [repertoire(white, 'w', false), repertoire(black, 'b')],
+      repertoires: [repertoire(white, 'w', true), repertoire(black, 'b')],
     });
     expect(newKeys(learnLines(d))).toEqual(BLACK_KEYS);
   });
@@ -919,7 +919,7 @@ describe('repertoireLearning: where a session of one repertoire starts', () => {
     expect(startIn(tracked, 'w')).toEqual({ kind: 'drill' });
   });
   it('has nothing left for a paused repertoire', () => {
-    const paused = day({ repertoires: [repertoire(white, 'w', false)] });
+    const paused = day({ repertoires: [repertoire(white, 'w', true)] });
     expect(startIn(paused, 'w')).toEqual({ kind: 'nothingLeft' });
   });
   it('has nothing left for an id the day does not hold', () => {
@@ -983,7 +983,7 @@ describe('dueByRepertoire (R-207)', () => {
   });
   it('leaves out paused repertoires and those with nothing due', () => {
     const d = day({
-      repertoires: [repertoire(white, 'w', false), repertoire(black, 'b')],
+      repertoires: [repertoire(white, 'w', true), repertoire(black, 'b')],
       reviews: new Map([
         [E4, learnedAgo(E4, 2)],
         [C6, learnedAgo(C6, 0)],
@@ -1028,7 +1028,7 @@ describe('startState', () => {
   });
 
   it('counts a paused repertoire as holding moves', () => {
-    const d = day({ repertoires: [repertoire(white, 'r1', false)] });
+    const d = day({ repertoires: [repertoire(white, 'r1', true)] });
     expect(startState(d, 'review', NOW)).toEqual({
       kind: 'nothingDue',
       toLearn: 0,
@@ -1148,12 +1148,12 @@ describe('held moves: one definition, the variation walks', () => {
       repertoire(withOrphan, 'w'),
       repertoire(transposing, 't'),
       repertoire(transposed, 'u'),
-      repertoire(black, 'b', false),
+      repertoire(black, 'b', true),
     ];
     const all = [...new Set(repertoires.flatMap((r) => playerKeys(r.graph)))];
     const held = new Set(
       repertoires
-        .filter((r) => r.active)
+        .filter((r) => !r.paused)
         .flatMap((r) => playerKeys(r.graph))
         .filter((k) => k !== orphanKey),
     );

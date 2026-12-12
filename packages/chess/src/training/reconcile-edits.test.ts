@@ -117,7 +117,7 @@ const versions = (base: RepertoireGraph, steps: readonly Step[]) =>
 
 const heldBy = (graph: RepertoireGraph): ReadonlySet<string> =>
   repertoireKeys([
-    { id: 'r', graph, active: true } satisfies TrainingRepertoire,
+    { id: 'r', graph, paused: false } satisfies TrainingRepertoire,
   ]);
 
 const minus = (a: ReadonlySet<string>, b: ReadonlySet<string>): string[] =>

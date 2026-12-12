@@ -211,7 +211,7 @@ describe('same-day relearning (R-78)', () => {
     const queueAt = (at: Date) =>
       buildQueue(
         {
-          repertoires: [{ id: 'r', graph: one, active: true }],
+          repertoires: [{ id: 'r', graph: one, paused: false }],
           reviews: new Map([[e4, lapsed]]),
         },
         at,

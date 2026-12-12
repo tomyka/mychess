@@ -19,8 +19,8 @@ interface EntryBase {
   readonly id: string;
   readonly name: string;
   readonly side: Side;
-  /** False while its assignment is paused: no new Moves from it. */
-  readonly active: boolean;
+  /** True while its assignment is paused: no new Moves from it. */
+  readonly paused: boolean;
   readonly graph: RepertoireGraph;
   /** Each variation's title by id, for the header's context line (R-224). */
   readonly variationTitles: Readonly<Record<string, string>>;

@@ -19,10 +19,10 @@ export function dayOf(
     keyof PlainDay | 'entries' | 'now' | 'queued' | 'focus'
   >,
 ): TrainingDay {
-  const repertoires = data.entries.map(({ id, graph, active }) => ({
+  const repertoires = data.entries.map(({ id, graph, paused }) => ({
     id,
     graph,
-    active,
+    paused,
   }));
   const day: TrainingDay = {
     ...dayFromPlain(data, repertoires),

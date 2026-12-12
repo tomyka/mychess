@@ -22,7 +22,7 @@ import {
   deadlineSchema,
   deadlineSources,
   effectiveDeadline,
-  isTrainingActive,
+  isTrainingPaused,
   isUpdated,
   newsOf,
   seenVersionAfter,
@@ -571,10 +571,10 @@ describe('seenVersionAfter (R-133): the version stored when the player sees a pa
   });
 });
 
-describe('isTrainingActive (R-46)', () => {
-  it('is active unless paused', () => {
-    expect(isTrainingActive(null)).toBe(true);
-    expect(isTrainingActive(new Date('2026-10-20T09:00:00Z'))).toBe(false);
+describe('isTrainingPaused (R-46)', () => {
+  it('is paused only with a pause time', () => {
+    expect(isTrainingPaused(null)).toBe(false);
+    expect(isTrainingPaused(new Date('2026-10-20T09:00:00Z'))).toBe(true);
   });
 });
 

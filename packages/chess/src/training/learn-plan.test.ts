@@ -15,8 +15,8 @@ function graph(pgn: string, side: Side = 'white'): RepertoireGraph {
 const rep = (
   id: string,
   g: RepertoireGraph,
-  active = true,
-): TrainingRepertoire => ({ id, graph: g, active });
+  paused = false,
+): TrainingRepertoire => ({ id, graph: g, paused });
 const steps = (line: LearnLine | undefined) =>
   line?.steps.map((s) => `${s.kind}:${s.move.san}`);
 const keyOf = (g: RepertoireGraph, san: string) => {
@@ -122,7 +122,7 @@ describe('learnPlan: one variation, whole (R-269)', () => {
   });
 
   it('plans nothing in a paused repertoire (R-46), nor for a variation it does not hold', () => {
-    expect(learnPlan(rep('r', italian, false), none, one)).toEqual([]);
+    expect(learnPlan(rep('r', italian, true), none, one)).toEqual([]);
     expect(learnPlan(rep('r', italian), none, 'gone')).toEqual([]);
   });
 

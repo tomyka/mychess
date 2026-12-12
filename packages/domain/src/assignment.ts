@@ -407,8 +407,8 @@ export const seenVersionAfter = ({
 }: SeenUpdate): number => Math.max(stored ?? 0, Math.min(shown, current));
 
 /** A paused assignment leaves training (R-46); anything else trains. */
-export const isTrainingActive = (pausedAt: Date | null): boolean =>
-  pausedAt === null;
+export const isTrainingPaused = (pausedAt: Date | null): boolean =>
+  pausedAt !== null;
 
 /**
  * One assignment row through which a player has a repertoire. `joinedAt`
@@ -502,7 +502,7 @@ export function assignmentStatusOf(
       {
         deadline,
         done: allTracked(graph, tracked),
-        paused: !isTrainingActive(facts.pausedAt),
+        paused: isTrainingPaused(facts.pausedAt),
         forked: facts.forkedAt !== null,
       },
       now,

@@ -6,7 +6,7 @@
 import type { Side, TrainingRepertoire } from '@mychess/chess';
 import {
   assignmentDeadline,
-  isTrainingActive,
+  isTrainingPaused,
   learnOrder,
   type AssignmentFacts,
   type TrainingEntry,
@@ -87,8 +87,8 @@ export interface TrainedRepertoireRow extends TrainingEntry {
   readonly id: string;
   readonly name: string;
   readonly side: Side;
-  /** False for a paused assignment (R-46), which is listed all the same. */
-  readonly active: boolean;
+  /** True for a paused assignment (R-46), which is listed all the same. */
+  readonly paused: boolean;
 }
 
 /**
@@ -107,7 +107,7 @@ export function trainedRepertoireRows(
       id: repertoire.id,
       name: repertoire.name,
       side: repertoire.side,
-      active: true,
+      paused: false,
     }));
     const assignedRows = assigned.map(
       ({ assignment, repertoire }, index): TrainedRepertoireRow => ({
@@ -115,7 +115,7 @@ export function trainedRepertoireRows(
         id: repertoire.id,
         name: repertoire.name,
         side: repertoire.side,
-        active: isTrainingActive(assignment.pausedAt),
+        paused: isTrainingPaused(assignment.pausedAt),
       }),
     );
     return learnOrder([...ownRows, ...assignedRows]);
@@ -153,7 +153,7 @@ export async function entriesOf(
   const ownEntries = own.map(
     ({ repertoire, graph }, position): TrainingRepertoireEntry => ({
       ...ownPlace(position),
-      repertoire: { id: repertoire.id, graph, active: true },
+      repertoire: { id: repertoire.id, graph, paused: false },
       name: repertoire.name,
       side: repertoire.side,
       coachName: null,
@@ -165,7 +165,7 @@ export async function entriesOf(
       repertoire: {
         id: assignment.repertoireId,
         graph: loaded.graph,
-        active: isTrainingActive(assignment.pausedAt),
+        paused: isTrainingPaused(assignment.pausedAt),
       },
       name: loaded.repertoire.name,
       side: loaded.repertoire.side,

@@ -278,7 +278,7 @@ export interface TrainingRefusal {
 export interface RecordFacts {
   /** Undefined when the player does not train that repertoire now. */
   readonly repertoire:
-    { readonly active: boolean; readonly holds: boolean } | undefined;
+    { readonly paused: boolean; readonly holds: boolean } | undefined;
 }
 
 /**
@@ -294,7 +294,7 @@ export function canRecord(
   if (!repertoire?.holds) {
     return refuse(TRAINING_REFUSALS.notHeld);
   }
-  if (kind === 'learned' && !repertoire.active) {
+  if (kind === 'learned' && repertoire.paused) {
     return refuse(TRAINING_REFUSALS.paused);
   }
   return ok();

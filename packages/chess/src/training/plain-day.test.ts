@@ -30,9 +30,9 @@ const REPERTOIRES: readonly TrainingRepertoire[] = [
       '1. d4 d5 2. Bf4 Nf6 3. e3 *\n\n1. d4 Nf6 2. Bf4 g6 *',
       'white',
     ),
-    active: true,
+    paused: false,
   },
-  { id: 'r2', graph: graph('1. e4 c5 2. Nf3 e6 *', 'black'), active: false },
+  { id: 'r2', graph: graph('1. e4 c5 2. Nf3 e6 *', 'black'), paused: true },
 ];
 const IDS = [...REPERTOIRES.map((r) => r.id), 'gone'];
 const KEYS = [...new Set(REPERTOIRES.flatMap((r) => playerKeys(r.graph)))];

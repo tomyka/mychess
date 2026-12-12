@@ -18,12 +18,12 @@ export interface TrainingRepertoire {
   readonly id: string;
   readonly graph: RepertoireGraph;
   /**
-   * False when the repertoire is excluded from training: the player paused
+   * True when the repertoire is excluded from training: the player paused
    * their Assignment of it (R-46). It stays assigned but adds no Reviews and
    * no new moves; its moves still count as held, so their Reviews do not go
    * dormant.
    */
-  readonly active: boolean;
+  readonly paused: boolean;
 }
 
 /**

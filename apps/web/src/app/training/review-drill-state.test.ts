@@ -43,7 +43,7 @@ let at = NOW;
 const WIDE: TrainingRepertoire = {
   id: 'wide',
   graph: graphOf(pgnWithMoves(41)),
-  active: true,
+  paused: false,
 };
 const REPERTOIRES = [WIDE];
 

@@ -101,7 +101,7 @@ function data(overrides: Partial<TrainingData> = {}): TrainingData {
         name: 'Londono sistema',
         side: 'white',
         kind: 'own',
-        active: true,
+        paused: false,
         variationTitles: {},
         graph: london,
       },
