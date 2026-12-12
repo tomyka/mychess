@@ -305,11 +305,7 @@ async function pauseAndResume(
  * is a read-only note under his name; on Today the row is his copy, and the
  * coach sees "Own copy".
  */
-async function makeOwnCopy(
-  rokas: Page,
-  coach: Page,
-  cast: Cast,
-): Promise<void> {
+async function makeFork(rokas: Page, coach: Page, cast: Cast): Promise<void> {
   const { messages } = cast;
   const t = messages.assignment.fork;
   const r = messages.repertoires;
@@ -432,7 +428,7 @@ test(`a coach edit shows as Updated once; pause, resume, then make my own copy`,
     await coachAddsMove(coach, cast);
     await updatedOnce(rokas, cast);
     await pauseAndResume(rokas, coach, cast);
-    await makeOwnCopy(rokas, coach, cast);
+    await makeFork(rokas, coach, cast);
   } finally {
     for (const device of devices) await device.close();
   }

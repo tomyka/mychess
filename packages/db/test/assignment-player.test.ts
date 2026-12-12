@@ -92,7 +92,7 @@ async function assignTo(
   expect(done).toEqual(OK);
 }
 
-const coachCopy = async (): Promise<LoadedRepertoire> =>
+const coachRepertoire = async (): Promise<LoadedRepertoire> =>
   must(await loadRepertoire(db, rep, 'c'));
 
 /** A builder edit of R, built from its stored graph. */
@@ -100,7 +100,7 @@ type Edit = (graph: RepertoireGraph) => EditOp;
 
 /** The coach saves `edit` of R on top of the stored version, at `now`. */
 async function coachEdit(edit: Edit, now = LATER): Promise<void> {
-  const { repertoire, graph } = await coachCopy();
+  const { repertoire, graph } = await coachRepertoire();
   const saved = await editRepertoire(db, {
     id: rep,
     viewer: { id: 'c', entitlement: 'free' },
@@ -292,7 +292,7 @@ describe('playerAssignments', () => {
   it('is done once every player move is learned or skipped, until the coach adds one (R-129)', async () => {
     await assignTo(toPlayer('p'), '2026-10-01', rep, BEFORE_DEADLINES);
     await assignTo(toPlayer('q'), '2026-10-01', rep, BEFORE_DEADLINES);
-    const playerMoves = keysOf((await coachCopy()).graph);
+    const playerMoves = keysOf((await coachRepertoire()).graph);
     expect(playerMoves).toHaveLength(2);
     // Skipped before "I know this" was removed (R-274): still counts as done.
     for (const key of playerMoves) {
@@ -373,7 +373,7 @@ describe('a player who joins a group after its assignment (R-136)', () => {
     expect(await playerAssignments(db, 'n', NOW)).toMatchObject([
       { badges: { updated: true } },
     ]);
-    const { graph } = await coachCopy();
+    const { graph } = await coachRepertoire();
     expect(await changesOfN()).toEqual({
       changes: {
         added: [
@@ -403,7 +403,7 @@ describe('assignedRepertoireForPlayer', () => {
 
   it("gives the player the repertoire with the coach's comments and only their own notes (R-21, R-102)", async () => {
     await assignTo(toGroup(g));
-    const { repertoire, graph } = await coachCopy();
+    const { repertoire, graph } = await coachRepertoire();
     const got = await assignedRepertoireForPlayer(db, 'p', rep, NOW);
     expect(got).toEqual({
       repertoire,
@@ -727,7 +727,7 @@ describe('changesSince', () => {
     await coachEdit(removeBf4);
     await coachEdit(addC4);
     await coachEdit(commentD4);
-    const { graph } = await coachCopy();
+    const { graph } = await coachRepertoire();
     const variation = must(graph.variations[0]);
     const before = graphOf(PGN);
     expect(
@@ -791,7 +791,7 @@ describe('changesSince', () => {
     await assignTo(toGroup(g));
     await coachEdit(addE3);
     await coachEdit(commentD4);
-    const { graph } = await coachCopy();
+    const { graph } = await coachRepertoire();
     expect(
       await changesSince(db, {
         playerId: 'p',
@@ -892,7 +892,7 @@ describe('trainingRepertoires', () => {
         graph: must(await loadRepertoire(db, own, 'p')).graph,
         active: true,
       },
-      { id: rep, graph: (await coachCopy()).graph, active: true },
+      { id: rep, graph: (await coachRepertoire()).graph, active: true },
     ]);
   });
 

@@ -17,7 +17,7 @@ import {
   type PanelContent,
   type RepertoireView,
 } from '../../../../../repertoire-view';
-import { useOwnCopyTitle } from '../../../../own-copy-title';
+import { useForkTitle } from '../../../../fork-title';
 import { CoachNoteCard } from './coach-note-card';
 import { CoachNoteStrip } from './coach-note-strip';
 
@@ -33,7 +33,7 @@ function SharedTopBar({
   readonly data: SharedRepertoirePage;
 }): JSX.Element {
   const t = useTranslations('coach');
-  const title = useOwnCopyTitle({
+  const title = useForkTitle({
     isFork: data.isFork,
     playerName: data.player.displayName,
     repertoireName: data.repertoire.name,

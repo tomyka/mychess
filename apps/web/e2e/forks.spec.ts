@@ -30,7 +30,7 @@ import {
 import { openMoveField } from './support/board';
 import { createInvite } from './support/coaching';
 import { en, format, test } from './support/journey';
-import { idIn, makeOwnCopy } from './support/progress';
+import { idIn, makeFork } from './support/progress';
 import { seedHistory } from './support/progress-db';
 import {
   chip,
@@ -81,7 +81,7 @@ function learnedText(learned: number, total: number): string {
 }
 
 /** His Today card of the fork: Own copy, of the coach's, not Assigned. */
-async function expectOwnCopyOnToday(dovydas: Page): Promise<void> {
+async function expectForkOnToday(dovydas: Page): Promise<void> {
   const t = en.repertoires.list;
   await dovydas.goto('/');
   const card = todayRow(dovydas, en, NAJDORF);
@@ -98,8 +98,8 @@ async function expectOwnCopyOnToday(dovydas: Page): Promise<void> {
  * before the fork (R-178); he ends on its page.
  */
 async function forkWithProgress(dovydas: Page, coach: Page): Promise<void> {
-  await makeOwnCopy(dovydas, en, NAJDORF);
-  await expectOwnCopyOnToday(dovydas);
+  await makeFork(dovydas, en, NAJDORF);
+  await expectForkOnToday(dovydas);
   await coach.reload();
   await expect(
     assignmentRow(coach, en, DOVYDAS).getByText(en.coach.progress.tag.fork, {

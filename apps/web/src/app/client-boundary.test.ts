@@ -4,7 +4,7 @@
 // render ("Attempted to call useX() from the server"), so the page shows
 // Next's error page. jsdom ignores the directive, so a component test never
 // sees it; this walks the imports from every page and layout instead (#381:
-// the coach progress page called useOwnCopyTitle from a 'use client' module).
+// the coach progress page called useForkTitle from a 'use client' module).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';

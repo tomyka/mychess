@@ -8,7 +8,7 @@ import { PageHeader } from '../../../../shell/page-header';
 import { CONTENT } from '../../../../surfaces';
 import type { Repertoire } from '../../../[id]/repertoire-types';
 import { DownloadLink } from '../../../download-link';
-import { ForkCopy, type ForkAction } from '../fork-copy';
+import { MakeFork, type ForkAction } from '../make-fork';
 import { PauseControl, usePause } from '../pause-control';
 
 /** One card: its title, the one muted line saying what it does, the control. */
@@ -83,7 +83,7 @@ export function AssignedManageScreen({
         title={t('assignment.fork.label')}
         intro={t('assignment.manage.forkIntro')}
       >
-        <ForkCopy
+        <MakeFork
           repertoireId={id}
           name={name}
           action={forkAction}

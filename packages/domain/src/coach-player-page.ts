@@ -73,7 +73,7 @@ interface Entry {
  * one entry, the fork has none of its own; every other view is its own
  * (spec, A player; R-155).
  */
-function ownCopyEntries(views: readonly CoachView[]): Entry[] {
+function forkEntries(views: readonly CoachView[]): Entry[] {
   const shared = new Map(
     views
       .filter((one) => one.source === 'shared')
@@ -104,7 +104,7 @@ const grantedOf = (shows: CoachView | null): RepertoireCard['granted'] =>
 export const playerPageCards = (
   views: readonly CoachView[],
 ): RepertoireCard[] =>
-  ownCopyEntries(views)
+  forkEntries(views)
     .map(({ named, shows }): RepertoireCard => ({
       repertoire: named.repertoire,
       tag: coachViewTag(named),

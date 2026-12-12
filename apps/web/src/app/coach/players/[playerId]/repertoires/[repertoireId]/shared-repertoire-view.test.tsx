@@ -169,7 +169,7 @@ describe('SharedRepertoireView (R-42, read-only)', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: t('coach.progress.ownCopyTitle', {
+        name: t('coach.progress.forkTitle', {
           name: 'Rokas',
           repertoire: 'Londono sistema',
         }),

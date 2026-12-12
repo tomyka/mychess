@@ -16,7 +16,7 @@ import { Pill } from '../../../pill';
 import { SECTION_TITLE, TEXT_LINK } from '../../../settings/styles';
 import { CARD } from '../../../surfaces';
 import { AssignmentStatusLine } from '../../assignment-status-line';
-import { useOwnCopyTitle } from '../../own-copy-title';
+import { useForkTitle } from '../../fork-title';
 import { ProgressCounts } from '../../progress-counts';
 import { StateBar } from '../../state-bar';
 
@@ -109,7 +109,7 @@ function Card({
 }): JSX.Element {
   const tags = useTranslations('coach.progress.tag');
   const titleId = useId();
-  const title = useOwnCopyTitle({
+  const title = useForkTitle({
     isFork: card.tag === 'fork',
     playerName: player.displayName,
     repertoireName: card.repertoire.name,

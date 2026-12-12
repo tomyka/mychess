@@ -17,7 +17,7 @@ import { MasteredBadge } from '../../../../../mastered-badge';
 import { Pill } from '../../../../../pill';
 import { SECTION, SECTION_TITLE } from '../../../../../settings/styles';
 import { AssignmentStatusLine } from '../../../../assignment-status-line';
-import { useOwnCopyTitle } from '../../../../own-copy-title';
+import { useForkTitle } from '../../../../fork-title';
 import { ProgressCounts } from '../../../../progress-counts';
 import { StateBar } from '../../../../state-bar';
 import { COACH_PAGE, SubpageHeader } from '../../../../subpage-header';
@@ -139,7 +139,7 @@ function Variation({
 
 /** The page's title: the repertoire, or whose own copy of it (R-155). */
 function useTitle(page: ProgressPage): string {
-  return useOwnCopyTitle({
+  return useForkTitle({
     isFork: page.tag === 'fork',
     playerName: page.player.displayName,
     repertoireName: page.repertoire.name,

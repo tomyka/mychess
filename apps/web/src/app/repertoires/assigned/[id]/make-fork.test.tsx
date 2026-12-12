@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../../../i18n/catalogue';
 import type { ForkState } from './actions';
-import { ForkCopy } from './fork-copy';
+import { MakeFork } from './make-fork';
 
 const ID = '7d1f8f3e-5b8a-4c3e-9a51-2f0e6b7c9d10';
 const f = MESSAGES.assignment.fork;
@@ -14,7 +14,7 @@ const action =
 function renderFork(): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <ForkCopy repertoireId={ID} name="Londono sistema" action={action} />
+      <MakeFork repertoireId={ID} name="Londono sistema" action={action} />
     </NextIntlClientProvider>,
   );
 }
@@ -23,7 +23,7 @@ beforeEach(() => {
   action.mockReset().mockResolvedValue({});
 });
 
-describe('ForkCopy (R-20, R-128)', () => {
+describe('MakeFork (R-20, R-128)', () => {
   it('asks first, saying coach edits will no longer reach the copy', () => {
     renderFork();
     fireEvent.click(screen.getByRole('button', { name: f.label }));

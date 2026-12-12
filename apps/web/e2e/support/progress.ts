@@ -109,7 +109,7 @@ export async function shareWithCoach(
 }
 
 /** From Today, the player makes their own copy of `name`; returns its id. */
-export async function makeOwnCopy(
+export async function makeFork(
   page: Page,
   messages: Messages,
   name: string,

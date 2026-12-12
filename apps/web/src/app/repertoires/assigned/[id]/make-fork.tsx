@@ -19,7 +19,7 @@ const INITIAL: ForkState = {};
  * the copy is the player's, and the coach's edits no longer reach it
  * (R-128). A fork made goes to the copy's page; a refusal shows here.
  */
-export function ForkCopy({
+export function MakeFork({
   repertoireId,
   name,
   action,

@@ -30,7 +30,7 @@ import { en, format, test } from './support/journey';
 import {
   countsText,
   idIn,
-  makeOwnCopy,
+  makeFork,
   notStarted,
   ownKeysOf,
   percentText,
@@ -338,7 +338,7 @@ async function dovydasPage(
   const card = repertoireCard(
     coach,
     cast,
-    format(t.ownCopyTitle, { name: DOVYDAS, repertoire: ITALIAN }),
+    format(t.forkTitle, { name: DOVYDAS, repertoire: ITALIAN }),
   );
   await expect(card.getByText(t.tag.fork, { exact: true })).toBeVisible();
   await expect(
@@ -419,7 +419,7 @@ async function repertoires(
   await assignTo(coach, messages, { target: GROUP });
   const italianId = await imported(coach, ITALIAN_PGN, 'white', ITALIAN);
   await assignTo(coach, messages, { target: DOVYDAS });
-  const forkId = await makeOwnCopy(dovydas.page, messages, ITALIAN);
+  const forkId = await makeFork(dovydas.page, messages, ITALIAN);
   const londonId = await imported(rokas.page, LONDON_PGN, 'white', LONDON);
   await imported(gabija.page, TAIMANOV_PGN, 'black', TAIMANOV);
   await shareWithCoach(gabija.page, messages);

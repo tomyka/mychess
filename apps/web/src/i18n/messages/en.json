@@ -298,7 +298,7 @@
       "variations": "Variations",
       "lines": "Lines",
       "lineNotStarted": "Not started",
-      "ownCopyTitle": "{name}’s own copy of {repertoire}",
+      "forkTitle": "{name}’s own copy of {repertoire}",
       "tag": {
         "assigned": "Assigned",
         "shared": "Shared with you",

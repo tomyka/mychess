@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
  * 'use client': the progress page calls it on the server, where a client
  * module's hook is a reference that throws when called.
  */
-export function useOwnCopyTitle({
+export function useForkTitle({
   isFork,
   playerName,
   repertoireName,
@@ -18,6 +18,6 @@ export function useOwnCopyTitle({
 }): string {
   const t = useTranslations('coach.progress');
   return isFork
-    ? t('ownCopyTitle', { name: playerName, repertoire: repertoireName })
+    ? t('forkTitle', { name: playerName, repertoire: repertoireName })
     : repertoireName;
 }
