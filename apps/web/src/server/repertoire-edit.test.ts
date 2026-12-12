@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { moveKey, START_KEY, type EditOp } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import { editRequestSchema } from './repertoire-edit';

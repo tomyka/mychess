@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { importPgn, type RepertoireGraph } from '@mychess/chess';
 import type { Account } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

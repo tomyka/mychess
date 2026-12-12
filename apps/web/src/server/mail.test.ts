@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../i18n/catalogue';
 import { createMailer, deletedMail, magicLinkMail } from './mail';

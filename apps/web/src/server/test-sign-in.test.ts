@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { webEnvSchema } from './env';
 import { testSignIn, type TestSignInDeps } from './test-sign-in';

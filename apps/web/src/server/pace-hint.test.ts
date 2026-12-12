@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { PaceHint, PaceChoice, WeekDay } from '@mychess/chess';
 import type { PaceWeek } from '@mychess/db';
 import type { Account } from '@mychess/domain';

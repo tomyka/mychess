@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { LoadedRepertoire } from '@mychess/db';
 import { describe, expect, it } from 'vitest';
 import { graphOf, LONDON } from '../../test/fixtures/repertoires';

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { LichessBroadcastTour } from '@mychess/integrations';
 import { describe, expect, it } from 'vitest';
 import { tourCandidate, tourLastRoundAt } from './broadcast-candidate';

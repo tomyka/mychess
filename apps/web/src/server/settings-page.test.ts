@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { LinkedAccount, PlayerAssignment } from '@mychess/db';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { coachRows, myCoachesData } from './settings-page';

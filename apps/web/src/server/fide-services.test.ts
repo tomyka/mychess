@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { BROADCAST_LIST_URL, broadcastDumpUrl } from '@mychess/integrations';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

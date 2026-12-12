@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {
   BROADCAST_LIST_URL,
   broadcastDumpUrl,

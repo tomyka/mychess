@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { FoundGames } from '@mychess/db';
 import {
   broadcastMonthSchema,

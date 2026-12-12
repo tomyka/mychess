@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { PGN_LIMITS } from '@mychess/chess';
 import type { Account, GameToStore } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

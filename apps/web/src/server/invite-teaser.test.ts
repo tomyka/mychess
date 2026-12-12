@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { InviteTeaser } from '@mychess/db';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { teaserOf } from './invite-teaser';

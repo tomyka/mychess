@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { LichessGame } from '@mychess/integrations';
 import {
   LICHESS_IMPORTED_PERFS,

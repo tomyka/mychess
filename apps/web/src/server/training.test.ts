@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {
   allowanceOf,
   VARIATION_REFUSALS,

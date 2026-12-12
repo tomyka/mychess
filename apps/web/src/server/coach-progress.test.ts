@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {
   importPgn,
   type Variation,

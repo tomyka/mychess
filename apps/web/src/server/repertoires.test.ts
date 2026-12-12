@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { LoadedRepertoire, RepertoireListItem } from '@mychess/db';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { graphOf, LONDON as LONDON_PGN } from '../../test/fixtures/repertoires';

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { LichessUserIdError } from '@mychess/integrations';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { suggestedPace } from './pace-suggestion';

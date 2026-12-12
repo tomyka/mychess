@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { contentDisposition, pgnFileName } from './pgn-download';
 

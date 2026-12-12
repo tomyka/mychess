@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { BroadcastTourClaim, BroadcastTourWrite } from '@mychess/db';
 import {
   broadcastTourIdSchema,

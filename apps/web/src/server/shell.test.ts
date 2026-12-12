@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { Account } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Theme } from '../lib/theme';

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { BROADCAST_LIST_URL } from '@mychess/integrations';
 import { describe, expect, it, vi } from 'vitest';
 import {

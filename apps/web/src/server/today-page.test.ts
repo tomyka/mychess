@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { START_KEY } from '@mychess/chess';
 import type { LinkedAccount } from '@mychess/db';
 import type { Account } from '@mychess/domain';

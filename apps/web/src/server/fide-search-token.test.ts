@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {
   FIDE_SEARCH_LIFETIME_MS,
   broadcastMonthSchema,

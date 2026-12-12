@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {
   ENGINE_NODES_PER_POSITION,
   ENGINE_PARTS,
