@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { MIGRATIONS_FOLDER } from '../src/migrations';
 import { useTestDatabase } from '../src/testing';
 import { graphOf, newRepertoire } from './support/repertoires';
@@ -109,6 +110,52 @@ describe('the training tables', () => {
     await client.query(`delete from accounts where id = 'p'`);
     expect(await count('reviews')).toBe(0);
     expect(await count('review_results')).toBe(0);
+  });
+});
+
+describe("migration 0035 renames the result kind 'learned' to 'tracked' (#454)", () => {
+  const migration = readFileSync(
+    join(MIGRATIONS_FOLDER, '0035_result_kind_tracked.sql'),
+    'utf8',
+  );
+  const kindsSchema = z.array(
+    z.object({ move_key: z.string(), kind: z.string() }),
+  );
+
+  it("rewrites every stored 'learned' as 'tracked', keeps the other kinds, and then refuses 'learned'", async () => {
+    await insertAccount('p');
+    const tx = await client.connect();
+    try {
+      await tx.query('begin');
+      // The table as it was before the migration: its old check, old rows.
+      await tx.query(`alter table review_results
+        drop constraint review_results_kind_check,
+        add constraint review_results_kind_check
+          check (kind in ('learned', 'pass', 'lapse', 'hint'))`);
+      await tx.query(`insert into review_results (result_id, player_id,
+          move_key, repertoire_id, kind, answered_at, applied, received_at)
+        select gen_random_uuid(), 'p', k, gen_random_uuid(), k, now(), true, now()
+        from unnest(array['learned', 'pass', 'lapse', 'hint']) as k`);
+      await tx.query(migration);
+      const { rows } = await tx.query(
+        'select move_key, kind from review_results order by move_key',
+      );
+      expect(kindsSchema.parse(rows)).toEqual([
+        { move_key: 'hint', kind: 'hint' },
+        { move_key: 'lapse', kind: 'lapse' },
+        { move_key: 'learned', kind: 'tracked' },
+        { move_key: 'pass', kind: 'pass' },
+      ]);
+      await expect(
+        tx.query(`insert into review_results (result_id, player_id, move_key,
+            repertoire_id, kind, answered_at, applied, received_at)
+          values (gen_random_uuid(), 'p', 'k', gen_random_uuid(), 'learned',
+            now(), true, now())`),
+      ).rejects.toThrow(/review_results_kind_check/);
+    } finally {
+      await tx.query('rollback');
+      tx.release();
+    }
   });
 });
 

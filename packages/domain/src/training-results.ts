@@ -16,15 +16,28 @@ import { TRAINING_RATE_LIMIT, TRAINING_RESULTS_RATE_LIMIT } from './rate-limit';
 /** Every issue of a batch: the batch can never be recorded as sent. */
 const error = TRAINING_REFUSALS.badBatch;
 
+/**
+ * The name the kind `'tracked'` had before #454. Browsers may still hold
+ * queued results of this kind and stale clients may still post it, so it
+ * is read as `'tracked'`; it is never written.
+ */
+const LEGACY_TRACKED_KIND = 'learned';
+
+/** A result kind, the legacy name read as the current one. */
+const resultKindSchema = z.preprocess(
+  (kind) => (kind === LEGACY_TRACKED_KIND ? 'tracked' : kind),
+  z.enum(RESULT_KINDS, { error }),
+);
+
 /** One answer the browser queued (S6 decision 1). */
 export const trainingResultSchema = z.object(
   {
     resultId: z.uuid({ error }),
-    kind: z.enum(RESULT_KINDS, { error }),
+    kind: resultKindSchema,
     moveKey: z.string({ error }).min(3, { error }).max(200, { error }),
     repertoireId: z.uuid({ error }),
     answeredAt: z.coerce.date({ error }),
-    /** The variation whose learn pass taught a learned move (R-270); absent on graded results. */
+    /** The variation whose learn pass made a move Tracked (R-270); absent on graded results. */
     variationId: z
       .custom<string>((id) => variationIdSchema.safeParse(id).success, {
         error,

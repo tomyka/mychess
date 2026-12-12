@@ -46,13 +46,13 @@ export function pending(store: QueueStore): TrainingResult[] {
 }
 
 /**
- * The learned results among `results`, as moves the training day takes
+ * The tracked results among `results`, as moves the training day takes
  * (#330 decision 2), each with the repertoire and the variation it was
  * learned in (R-270); graded results are left out.
  */
 export const trackedIn = (results: readonly TrainingResult[]): TrackedMove[] =>
   results
-    .filter((r) => r.kind === 'learned')
+    .filter((r) => r.kind === 'tracked')
     .map((r) => ({
       key: r.moveKey,
       repertoireId: r.repertoireId,

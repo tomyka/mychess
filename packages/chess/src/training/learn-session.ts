@@ -64,8 +64,9 @@ export interface LearnSessionState {
   readonly done: boolean;
 }
 
+/** A new move whose learn pass finished: it is now Tracked. */
 export interface LearnEmit {
-  readonly kind: 'learned';
+  readonly kind: 'tracked';
   readonly key: string;
 }
 
@@ -212,7 +213,7 @@ function blindNew(
   const after = learnStep(before, right ? 'correct' : 'wrong', now);
   const states = withState(s, after);
   if (!right) return wrong({ ...s, arrow: true, states });
-  return goOn({ ...s, states }, { kind: 'learned', key: step.key });
+  return goOn({ ...s, states }, { kind: 'tracked', key: step.key });
 }
 
 /** The player's move at a player step; anywhere else it changes nothing. */

@@ -13,7 +13,7 @@ describe('learn pass', () => {
     s = learnStep(s, 'correct', now);
     expect(s).toEqual({
       key: 'k',
-      step: 'learned',
+      step: 'tracked',
       review: startReview('k', now),
     });
   });
@@ -23,7 +23,7 @@ describe('learn pass', () => {
     expect(s).toEqual({ key: 'k', step: 'asked' });
     expect(learnStep(s, 'correct', now)).toEqual({
       key: 'k',
-      step: 'learned',
+      step: 'tracked',
       review: startReview('k', now),
     });
     expect(learnStep(s, 'wrong', now)).toEqual({ key: 'k', step: 'shown' });

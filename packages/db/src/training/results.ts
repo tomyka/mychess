@@ -100,8 +100,8 @@ function decide(rec: Recording, result: TrainingResult): Decision {
   const { verdict, at } = accepted.value;
   if (verdict === 'stale') return answered('stale');
   // acceptResult refuses a graded result without a Review, so a result
-  // that gets here without one is a learned move.
-  if (kind === 'learned' || review === undefined) return { kind: 'learn', at };
+  // that gets here without one is a newly tracked move.
+  if (kind === 'tracked' || review === undefined) return { kind: 'learn', at };
   return { kind: 'grade', at, review, outcome: kind };
 }
 
@@ -262,7 +262,7 @@ type LogRow = typeof reviewResults.$inferInsert;
  * writes the log.
  */
 async function finish(rec: Recording, log: readonly LogRow[]): Promise<void> {
-  if (log.some((entry) => entry.kind === 'learned' && entry.applied))
+  if (log.some((entry) => entry.kind === 'tracked' && entry.applied))
     await completeTrackedVariations(
       rec.tx,
       rec.playerId,

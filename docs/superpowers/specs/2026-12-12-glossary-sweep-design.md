@@ -125,10 +125,15 @@ concepts).
 
 ## Not renamed, for the owner
 
+Answered by the owner on 2026-12-12; each item says what was done.
+
 - **Persisted:** the training result kind `'learned'` (`TrainingResult.kind`,
   queued in localStorage under `mychess.results.*` and posted to the server)
   means "a Learn pass finished, the Move is now Tracked". Renaming it needs a
-  queue migration in the browser.
+  queue migration in the browser. **Done:** it is `'tracked'`, as are the
+  chess `LearnState` step and `LearnEmit` kind for the same event; migration
+  0035 rewrites stored `review_results.kind` and its check; the result schema
+  reads a queued or posted `'learned'` as `'tracked'`.
 - **Learn step kind `'known'`** (`LearnPlanStep.kind`, in memory only): a
   Move tracked before or planned earlier in the same plan. "known" is on
   Tracked's avoid list, but "tracked" would be wrong for a planned Move;

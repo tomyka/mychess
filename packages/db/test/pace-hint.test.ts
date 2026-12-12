@@ -12,7 +12,7 @@ const NOW = new Date('2026-12-10T10:00:00Z');
 const HOUR = 3_600_000;
 const REPERTOIRE = '3b241101-e2bb-4255-8caf-4136c566a962';
 
-type Kind = 'pass' | 'lapse' | 'hint' | 'learned';
+type Kind = 'pass' | 'lapse' | 'hint' | 'tracked';
 
 /** A result answered `daysAgo` days before NOW (at noon of that day). */
 async function answered(
@@ -63,7 +63,7 @@ describe('paceWeek (R-307)', () => {
   it('leaves out today, older days, learning and results that were not applied', async () => {
     await answered('p', 0);
     await answered('p', 8);
-    await answered('p', 3, 'learned');
+    await answered('p', 3, 'tracked');
     await answered('p', 3, 'pass', false);
     const { days } = await paceWeek(db, 'p', NOW);
     expect(days.every((d) => d.answers === 0)).toBe(true);

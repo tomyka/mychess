@@ -220,7 +220,7 @@ describe('canRecord', () => {
 
   it('refuses learning a move of a paused repertoire', () => {
     expect(
-      canRecord('learned', { repertoire: { paused: true, holds: true } }),
+      canRecord('tracked', { repertoire: { paused: true, holds: true } }),
     ).toEqual({ ok: false, refusal: { reason: 'training.paused' } });
   });
 
@@ -235,7 +235,7 @@ describe('canRecord', () => {
 
   it('records learning a move of a repertoire not paused', () => {
     expect(
-      canRecord('learned', { repertoire: { paused: false, holds: true } }),
+      canRecord('tracked', { repertoire: { paused: false, holds: true } }),
     ).toEqual({ ok: true, value: undefined });
   });
 });
@@ -256,20 +256,20 @@ describe('acceptResult', () => {
     expect(RESULT_MAX_AGE_MS).toBe(7 * 24 * 60 * 60 * 1000);
   });
 
-  it('applies a learned move that has no review yet', () => {
-    expect(acceptResult('learned', at, { exists: false }, now)).toEqual(
+  it('applies a tracked move that has no review yet', () => {
+    expect(acceptResult('tracked', at, { exists: false }, now)).toEqual(
       accepted('apply'),
     );
   });
 
-  it('keeps a learned move that already has a review as stale', () => {
+  it('keeps a tracked move that already has a review as stale', () => {
     expect(
-      acceptResult('learned', at, row('2026-10-01T00:00:00Z'), now),
+      acceptResult('tracked', at, row('2026-10-01T00:00:00Z'), now),
     ).toEqual(accepted('stale'));
   });
 
   it.each(['pass', 'lapse', 'hint'] as const)(
-    'refuses a %s for a move not learned',
+    'refuses a %s for a move not tracked',
     (kind) => {
       expect(acceptResult(kind, at, { exists: false }, now)).toEqual({
         ok: false,
@@ -302,7 +302,7 @@ describe('acceptResult', () => {
   it('clamps a time in the future to now', () => {
     expect(
       acceptResult(
-        'learned',
+        'tracked',
         new Date('2026-10-23T12:00:01Z'),
         {
           exists: false,
@@ -315,7 +315,7 @@ describe('acceptResult', () => {
   it('clamps a time thirty days back to seven days back', () => {
     expect(
       acceptResult(
-        'learned',
+        'tracked',
         new Date('2026-09-23T12:00:00Z'),
         {
           exists: false,
@@ -331,7 +331,7 @@ describe('acceptResult', () => {
     '2026-10-23T12:00:00Z',
   ])('keeps %s, inside the window', (when) => {
     expect(
-      acceptResult('learned', new Date(when), { exists: false }, now),
+      acceptResult('tracked', new Date(when), { exists: false }, now),
     ).toEqual(accepted('apply', new Date(when)));
   });
 

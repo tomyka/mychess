@@ -135,7 +135,7 @@ test(
     // R-59: the lapse is recorded once; every answer reached the server.
     await expect(async () => {
       const results = await loggedResults(email);
-      const reviews = results.filter((r) => r.kind !== 'learned');
+      const reviews = results.filter((r) => r.kind !== 'tracked');
       expect(reviews.filter((r) => r.kind === 'lapse')).toHaveLength(1);
       expect(reviews.every((r) => r.applied)).toBe(true);
       // The first answer, the lapse (its replay records nothing), the rest.

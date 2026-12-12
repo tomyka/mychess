@@ -329,20 +329,20 @@ describe('browserStore', () => {
 });
 
 describe('useQueuedTracked (#330 decision 2)', () => {
-  const learned = (n: number): TrainingResult => ({
+  const tracked = (n: number): TrainingResult => ({
     ...result(n),
-    kind: 'learned',
+    kind: 'tracked',
   });
 
-  it('reads the account’s queued learned moves', () => {
-    enqueue(storage, learned(1));
+  it('reads the account’s queued tracked moves', () => {
+    enqueue(storage, tracked(1));
     enqueue(storage, result(2));
     const { result: hook } = renderHook(() => useQueuedTracked('rokas'));
     expect(hook.current).toEqual([
       {
-        key: learned(1).moveKey,
-        repertoireId: learned(1).repertoireId,
-        at: learned(1).answeredAt,
+        key: tracked(1).moveKey,
+        repertoireId: tracked(1).repertoireId,
+        at: tracked(1).answeredAt,
       },
     ]);
   });
@@ -350,7 +350,7 @@ describe('useQueuedTracked (#330 decision 2)', () => {
   it('reads only its own account’s queue', () => {
     enqueue(
       browserStore(queueKey('ona'), () => window.localStorage),
-      learned(1),
+      tracked(1),
     );
     const { result: hook } = renderHook(() => useQueuedTracked('rokas'));
     expect(hook.current).toEqual([]);
@@ -360,13 +360,13 @@ describe('useQueuedTracked (#330 decision 2)', () => {
     const { result: hook, rerender } = renderHook(() =>
       useQueuedTracked('rokas'),
     );
-    enqueue(storage, learned(1));
+    enqueue(storage, tracked(1));
     rerender();
     expect(hook.current).toEqual([]);
   });
 
   it('gives null when rendered on the server, so hydration matches', () => {
-    enqueue(storage, learned(1));
+    enqueue(storage, tracked(1));
     let seen: unknown = 'unset';
     const Probe = () => {
       seen = useQueuedTracked('rokas');

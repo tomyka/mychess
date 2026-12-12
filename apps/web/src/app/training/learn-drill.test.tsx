@@ -442,7 +442,7 @@ describe('the learn drill, blind round', () => {
     expect(recorded).toEqual([
       {
         resultId: '00000000-0000-4000-8000-000000000001',
-        kind: 'learned',
+        kind: 'tracked',
         moveKey: D4,
         repertoireId: REP_ID,
         variationId: SHORT.variations[0]?.id,
@@ -739,7 +739,7 @@ describe('the learn drill with arrows off (R-205, #330 decision 1)', () => {
   it('records a move learned at its first right answer, and asks the next one blind', () => {
     renderDrill(noArrows());
     play('d4');
-    expect(recorded.map((r) => [r.kind, r.moveKey])).toEqual([['learned', D4]]);
+    expect(recorded.map((r) => [r.kind, r.moveKey])).toEqual([['tracked', D4]]);
     expect(arrows()).toEqual([]);
     expect(panel()).toContain(T.learn.recall);
     play('Bf4');

@@ -135,7 +135,7 @@ describe('recordResults', () => {
   });
 
   it('records a learned move:a review due a day after it, learned then, and a log row', async () => {
-    const learn = result('learned', D4, 2);
+    const learn = result('tracked', D4, 2);
     expect(await record([learn])).toEqual([answer(learn, 'applied')]);
     const stored = (await reviewsOf(db, 'p')).get(D4);
     expect(stored).toEqual({
@@ -151,7 +151,7 @@ describe('recordResults', () => {
         result_id: learn.resultId,
         player_id: 'p',
         move_key: D4,
-        kind: 'learned',
+        kind: 'tracked',
         answered_at: hoursAgo(2),
         applied: true,
         received_at: NOW,
@@ -202,9 +202,9 @@ describe('recordResults', () => {
       graph: QUEENS,
       now: NOW,
     });
-    const unheld = result('learned', E4);
-    const foreign = result('learned', D4, 1, theirs);
-    const unknown = result('learned', D4, 1, randomUUID());
+    const unheld = result('tracked', E4);
+    const foreign = result('tracked', D4, 1, theirs);
+    const unknown = result('tracked', D4, 1, randomUUID());
     expect(await record([unheld, foreign, unknown])).toEqual([
       refused(unheld, 'training.notHeld'),
       refused(foreign, 'training.notHeld'),
@@ -215,7 +215,7 @@ describe('recordResults', () => {
   });
 
   it('logs no row for a result that names nothing the player holds, so resending it is refused again', async () => {
-    const unheld = result('learned', E4);
+    const unheld = result('tracked', E4);
     expect(await record([unheld])).toEqual([
       refused(unheld, 'training.notHeld'),
     ]);
@@ -252,7 +252,7 @@ describe('recordResults', () => {
     expect(paused.ok).toBe(true);
     const [, nf3 = ''] = keysOf(KINGS);
     await learned(nf3);
-    const learn = result('learned', E4, 1, kings);
+    const learn = result('tracked', E4, 1, kings);
     const pass = result('pass', nf3, 1, kings);
     expect(await record([learn, pass])).toEqual([
       refused(learn, 'training.paused'),
@@ -294,7 +294,7 @@ describe('recordResults', () => {
 
   it('keeps a learned move learned again as stale', async () => {
     const start = await learned(D4);
-    const again = result('learned', D4);
+    const again = result('tracked', D4);
     expect(await record([again])).toEqual([answer(again, 'stale')]);
     expect(await reviewOf(D4)).toEqual(start);
   });
@@ -311,7 +311,7 @@ describe('recordResults', () => {
   });
 
   it('grades and logs an answer dated thirty days back at seven days back', async () => {
-    const learn = result('learned', D4, 30 * 24);
+    const learn = result('tracked', D4, 30 * 24);
     expect(await record([learn])).toEqual([answer(learn, 'applied')]);
     const weekAgo = hoursAgo(7 * 24);
     expect((await reviewOf(D4))?.fsrs.last_review).toEqual(weekAgo);
@@ -341,7 +341,7 @@ describe('recordResults', () => {
          learned_at, created_at, updated_at)
        values ('p', '${D4}', now(), 1, 5, 0, 1, 0, 1, 0, 2, now(), now(), now())`,
     ]);
-    const learn = result('learned', D4);
+    const learn = result('tracked', D4);
     const recorded = record([learn]);
     await someoneWaitsForALock(client);
     await other.finish();
@@ -358,7 +358,7 @@ describe('recordResults', () => {
       graph: QUEENS,
       now: NOW,
     });
-    const learn = result('learned', D4);
+    const learn = result('tracked', D4);
     expect(
       await recordResults(db, 'q', [{ ...learn, repertoireId: theirs }], NOW),
     ).toEqual([answer(learn, 'applied')]);
@@ -380,10 +380,10 @@ describe('recordResults', () => {
     const hold = await openTransaction(client, [
       'lock table reviews in share mode',
     ]);
-    const first = record([result('learned', D4, 2), result('learned', BF4, 1)]);
+    const first = record([result('tracked', D4, 2), result('tracked', BF4, 1)]);
     const second = record([
-      result('learned', BF4, 2),
-      result('learned', D4, 1),
+      result('tracked', BF4, 2),
+      result('tracked', D4, 1),
     ]);
     await someoneWaitsForALock(client, 2);
     await hold.finish();
@@ -403,7 +403,7 @@ describe('recordResults', () => {
       result('pass', D4),
       result('lapse', BF4),
       ...Array.from({ length: 48 }, (_, i) =>
-        result('learned', `k${String(i)}x`),
+        result('tracked', `k${String(i)}x`),
       ),
     ];
     let answers: ResultAnswer[] = [];
@@ -442,13 +442,13 @@ describe('recordResults', () => {
         graph: KINGS,
         now: NOW,
       });
-      await record([result('learned', D4), result('learned', E4, 1, kings)]);
+      await record([result('tracked', D4), result('tracked', E4, 1, kings)]);
       expect(await taughtBy(D4)).toBe(own);
       expect(await taughtBy(E4)).toBe(kings);
     });
 
     it('keeps the move, taught by none, once its repertoire is deleted', async () => {
-      await record([result('learned', D4)]);
+      await record([result('tracked', D4)]);
       const deleted = await deleteRepertoire(db, own, 'p', NOW);
       expect(deleted.ok).toBe(true);
       expect(await taughtBy(D4)).toBeNull();

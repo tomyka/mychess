@@ -9,13 +9,14 @@ export type LearnEvent = 'seen' | 'correct' | 'wrong';
 
 /**
  * A move in its learn pass: its arrow `shown`, then `asked` blind. Once
- * `learned` it carries its new Review, the first one due the next day.
+ * `tracked` (the pass finished) it carries its new Review, the first one
+ * due the next day.
  */
 export type LearnState =
   | { readonly key: string; readonly step: 'shown' | 'asked' }
   | {
       readonly key: string;
-      readonly step: 'learned';
+      readonly step: 'tracked';
       readonly review: ReviewState;
     };
 
@@ -42,6 +43,6 @@ export function learnStep(
   if (step === 'shown' && event === 'seen') return { key, step: 'asked' };
   if (step !== 'asked' || event === 'seen') return state;
   return event === 'correct'
-    ? { key, step: 'learned', review: startReview(key, now) }
+    ? { key, step: 'tracked', review: startReview(key, now) }
     : { key, step: 'shown' };
 }

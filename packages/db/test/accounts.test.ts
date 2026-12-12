@@ -580,7 +580,7 @@ describe('exportAccount', () => {
     await writeReview(db, 'a1', lapsed, { skippedAt: T0 });
     await writeReview(db, 'a2', startReview(d4, NOW), { learnedAt: NOW });
     const results = [
-      ['a1', d4, 'learned', T0, true],
+      ['a1', d4, 'tracked', T0, true],
       ['a1', e4, 'lapse', NOW, false],
       ['a2', d4, 'pass', NOW, true],
     ] as const;
@@ -620,7 +620,7 @@ describe('exportAccount', () => {
         {
           position: start,
           san: 'd4',
-          kind: 'learned',
+          kind: 'tracked',
           answeredAt: T0.toISOString(),
           applied: true,
         },

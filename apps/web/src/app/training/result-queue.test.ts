@@ -99,6 +99,22 @@ describe('pending', () => {
     enqueue(store, result(2));
     expect(pending(store)).toEqual([result(1), result(2)]);
   });
+
+  it('reads a result queued before #454 with the kind learned as tracked, and posts it so', async () => {
+    const tracked: TrainingResult = { ...result(1), kind: 'tracked' };
+    const store = memoryStore(
+      JSON.stringify([{ ...tracked, kind: 'learned' }, result(2)]),
+    );
+    expect(pending(store)).toEqual([tracked, result(2)]);
+    expect(trackedIn(pending(store)).map((m) => m.key)).toEqual([
+      tracked.moveKey,
+    ]);
+    const post = vi.fn((batch: TrainingResult[]) =>
+      Promise.resolve(answering(batch)),
+    );
+    await flush(store, post);
+    expect(post).toHaveBeenCalledExactlyOnceWith([tracked, result(2)]);
+  });
 });
 
 describe('flush', () => {
@@ -360,12 +376,12 @@ describe('flushThenClear', () => {
 });
 
 describe('trackedIn (#330 decision 2)', () => {
-  it('gives the learned results as moves, in queue order, graded ones left out', () => {
-    const learned = (n: number): TrainingResult => ({
+  it('gives the tracked results as moves, in queue order, graded ones left out', () => {
+    const tracked = (n: number): TrainingResult => ({
       ...result(n),
-      kind: 'learned',
+      kind: 'tracked',
     });
-    expect(trackedIn([learned(1), result(2), learned(3)])).toEqual([
+    expect(trackedIn([tracked(1), result(2), tracked(3)])).toEqual([
       {
         key: result(1).moveKey,
         repertoireId: REPERTOIRE,
@@ -383,7 +399,7 @@ describe('trackedIn (#330 decision 2)', () => {
     const other = '0b8e2c4d-1f3a-4e5b-8c7d-9a0b1c2d3e4f';
     const elsewhere: TrainingResult = {
       ...result(4),
-      kind: 'learned',
+      kind: 'tracked',
       repertoireId: other,
     };
     expect(trackedIn([elsewhere]).map((m) => m.repertoireId)).toEqual([other]);
@@ -392,10 +408,10 @@ describe('trackedIn (#330 decision 2)', () => {
   it('keeps the variation each move was learned in, none when it names none (R-270)', () => {
     const inVariation: TrainingResult = {
       ...result(5),
-      kind: 'learned',
+      kind: 'tracked',
       variationId: 'c2',
     };
-    const unnamed: TrainingResult = { ...result(6), kind: 'learned' };
+    const unnamed: TrainingResult = { ...result(6), kind: 'tracked' };
     expect(trackedIn([inVariation, unnamed]).map((m) => m.variationId)).toEqual(
       ['c2', undefined],
     );

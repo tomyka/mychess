@@ -246,6 +246,13 @@
       "when": 1796938078949,
       "tag": "0034_imported_games_played",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797116624435,
+      "tag": "0035_result_kind_tracked",
+      "breakpoints": true
     }
   ]
 }

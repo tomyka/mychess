@@ -58,7 +58,7 @@ const RULES: DrillRules<Fake> = {
     ),
   play: (s, move) => ({
     state: { ...s, ...answerMarks(s, START_KEY, move, move.san === 'd4') },
-    result: { kind: 'learned', moveKey: move.san, repertoireId: LONDON_ID },
+    result: { kind: 'tracked', moveKey: move.san, repertoireId: LONDON_ID },
   }),
   noticed: () => ({ move: undefined, holds: false }),
   answeredRight: () => false,
@@ -126,7 +126,7 @@ describe('the drill core', () => {
     play(drill, 'd2', 'd4');
     expect(record).toHaveBeenCalledExactlyOnceWith({
       resultId: 'id-1',
-      kind: 'learned',
+      kind: 'tracked',
       moveKey: 'd4',
       repertoireId: LONDON_ID,
       answeredAt: new Date(NOW.getTime() + 5),

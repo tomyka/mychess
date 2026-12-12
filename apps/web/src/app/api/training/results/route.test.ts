@@ -215,6 +215,17 @@ describe('POST /api/training/results', () => {
     );
   });
 
+  it('records a result a stale browser posts with the kind learned as tracked (#454)', async () => {
+    const legacy = { ...result(1), kind: 'learned' };
+    expect((await post(JSON.stringify([legacy]))).status).toBe(200);
+    expect(server.record).toHaveBeenCalledExactlyOnceWith(
+      DB,
+      'rokas',
+      [{ ...legacy, kind: 'tracked', answeredAt: new Date(legacy.answeredAt) }],
+      NOW,
+    );
+  });
+
   it('never takes the player from the body', async () => {
     await post(JSON.stringify([{ ...result(1), playerId: 'gabija' }]));
     expect(server.record).toHaveBeenCalledExactlyOnceWith(

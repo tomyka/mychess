@@ -181,12 +181,12 @@ describe('learnSession', () => {
         .map((x) => state.states.get(x.key)?.step),
     ).toEqual(['asked', 'asked', 'asked', 'asked']);
   });
-  it('a right blind move on a new step emits learned and goes on', () => {
+  it('a right blind move on a new step emits tracked and goes on', () => {
     const t = playLearn(blindStart(first), 'e4', now);
     expect(t.correct).toBe(true);
-    expect(t.emit).toEqual({ kind: 'learned', key: keyOf(first, 'e4') });
+    expect(t.emit).toEqual({ kind: 'tracked', key: keyOf(first, 'e4') });
     expect(t.state.index).toBe(1);
-    expect(stepOf(t.state, 'e4')).toBe('learned');
+    expect(stepOf(t.state, 'e4')).toBe('tracked');
   });
   it('a wrong blind move shows the arrow, then asks the same step blind again', () => {
     const atNf3 = advanceLearn(playLearn(blindStart(first), 'e4', now).state);
@@ -209,7 +209,7 @@ describe('learnSession', () => {
     expect(stepOf(seen.state, 'Nf3')).toBe('asked');
 
     const learned = playLearn(seen.state, 'Nf3', now);
-    expect(learned.emit).toEqual({ kind: 'learned', key: keyOf(first, 'Nf3') });
+    expect(learned.emit).toEqual({ kind: 'tracked', key: keyOf(first, 'Nf3') });
     expect(learned.state.index).toBe(3);
   });
   it('ends when the blind round ends, each new key learned once', () => {
@@ -220,7 +220,7 @@ describe('learnSession', () => {
     expect(emits.map((e) => e.key)).toEqual(
       first.steps.filter((x) => x.kind === 'new').map((x) => x.key),
     );
-    expect([...state.states.values()].every((x) => x.step === 'learned')).toBe(
+    expect([...state.states.values()].every((x) => x.step === 'tracked')).toBe(
       true,
     );
   });
@@ -324,7 +324,7 @@ describe('learnSession', () => {
   });
   it('emits only the new move of a line with known steps', () => {
     const { emits } = runRound(blindStart(second));
-    expect(emits).toEqual([{ kind: 'learned', key: keyOf(second, 'd3') }]);
+    expect(emits).toEqual([{ kind: 'tracked', key: keyOf(second, 'd3') }]);
   });
 });
 
@@ -430,7 +430,7 @@ describe('the lead-in (R-282)', () => {
     const arrows = runRound(startLearnSession(knownLine(5)));
     const blind = runRound(arrows.state);
     expect(blind.state.done).toBe(true);
-    expect(blind.emits).toEqual([{ kind: 'learned', key: 'new' }]);
+    expect(blind.emits).toEqual([{ kind: 'tracked', key: 'new' }]);
   });
 });
 
@@ -453,7 +453,7 @@ describe('learnSession without arrows (R-205)', () => {
   it('learns a new move at its first right answer', () => {
     const t = playLearn(startLearnSession(first, noArrows), 'e4', now);
     expect(t.correct).toBe(true);
-    expect(t.emit).toEqual({ kind: 'learned', key: keyOf(first, 'e4') });
+    expect(t.emit).toEqual({ kind: 'tracked', key: keyOf(first, 'e4') });
     expect(t.state.index).toBe(1);
   });
   it('shows the arrow after a wrong answer; the arrow move then asks it blind again (R-59)', () => {
@@ -467,7 +467,7 @@ describe('learnSession without arrows (R-205)', () => {
     expect(seen.state.arrow).toBe(false);
     expect(seen.state.index).toBe(0);
     const learned = playLearn(seen.state, 'e4', now);
-    expect(learned.emit).toEqual({ kind: 'learned', key: keyOf(first, 'e4') });
+    expect(learned.emit).toEqual({ kind: 'tracked', key: keyOf(first, 'e4') });
   });
   it('ends after its one round, each new move learned once', () => {
     const { state, emits } = runRound(startLearnSession(first, noArrows));
@@ -477,7 +477,7 @@ describe('learnSession without arrows (R-205)', () => {
   it('plays known moves for context and learns only the new one', () => {
     const { state, emits } = runRound(startLearnSession(second, noArrows));
     expect(state.done).toBe(true);
-    expect(emits).toEqual([{ kind: 'learned', key: keyOf(second, 'd3') }]);
+    expect(emits).toEqual([{ kind: 'tracked', key: keyOf(second, 'd3') }]);
   });
   it('keeps the arrows round by default (R-144)', () => {
     expect(startLearnSession(first)).toEqual(

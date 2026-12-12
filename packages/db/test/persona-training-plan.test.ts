@@ -53,8 +53,8 @@ describe('planTraining', () => {
       {
         at: new Date('2026-11-06T05:00:00Z'),
         results: [
-          { kind: 'learned', moveKey: 'a', repertoire: 'italian' },
-          { kind: 'learned', moveKey: 'b', repertoire: 'italian' },
+          { kind: 'tracked', moveKey: 'a', repertoire: 'italian' },
+          { kind: 'tracked', moveKey: 'b', repertoire: 'italian' },
         ],
       },
     ]);
@@ -72,10 +72,10 @@ describe('planTraining', () => {
     );
     const learned = days
       .flatMap((d) => d.results)
-      .filter((r) => r.kind === 'learned');
+      .filter((r) => r.kind === 'tracked');
     expect(learned).toEqual([
-      { kind: 'learned', moveKey: 'd4', repertoire: 'catalan' },
-      { kind: 'learned', moveKey: 'a4', repertoire: 'catalan-a4' },
+      { kind: 'tracked', moveKey: 'd4', repertoire: 'catalan' },
+      { kind: 'tracked', moveKey: 'a4', repertoire: 'catalan-a4' },
     ]);
   });
 
@@ -88,7 +88,7 @@ describe('planTraining', () => {
       NOW,
     );
     expect(summary(days)).toEqual([
-      ['2026-10-30', ['learned k']],
+      ['2026-10-30', ['tracked k']],
       ['2026-10-31', ['pass k']],
       ['2026-11-07', ['pass k']],
     ]);
@@ -103,7 +103,7 @@ describe('planTraining', () => {
       NOW,
     );
     expect(summary(days)).toEqual([
-      ['2026-11-01', ['learned k']],
+      ['2026-11-01', ['tracked k']],
       ['2026-11-04', ['pass k']],
     ]);
   });
@@ -120,7 +120,7 @@ describe('planTraining', () => {
     const ofK = days.flatMap((d) =>
       d.results.filter((r) => r.moveKey === 'k').map((r) => r.kind),
     );
-    expect(ofK.slice(0, 4)).toEqual(['learned', 'lapse', 'lapse', 'pass']);
+    expect(ofK.slice(0, 4)).toEqual(['tracked', 'lapse', 'lapse', 'pass']);
     const ofM = days.flatMap((d) =>
       d.results.filter((r) => r.moveKey === 'm').map((r) => r.kind),
     );
@@ -138,8 +138,8 @@ describe('planTraining', () => {
       NOW,
     );
     expect(summary(days)).toEqual([
-      ['2026-11-07', ['learned k']],
-      ['2026-11-08', ['pass k', 'learned m']],
+      ['2026-11-07', ['tracked k']],
+      ['2026-11-08', ['pass k', 'tracked m']],
     ]);
   });
 

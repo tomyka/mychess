@@ -221,8 +221,11 @@ export const SECONDS_PER_REVIEW = 8;
 export const estimatedMinutes = (due: number): number =>
   Math.ceil((due * SECONDS_PER_REVIEW) / 60);
 
-/** A learned move, or a graded answer (the chess core's Outcome). */
-export type ResultKind = 'learned' | Outcome;
+/**
+ * A Move that became Tracked (its learn pass finished), or a graded answer
+ * (the chess core's Outcome).
+ */
+export type ResultKind = 'tracked' | Outcome;
 
 /**
  * A tuple of every member of `T`: the compiler refuses one with a value
@@ -237,7 +240,7 @@ const everyOf =
 
 /** Every ResultKind, at run time, for zod and the database's check. */
 export const RESULT_KINDS = everyOf<ResultKind>()([
-  'learned',
+  'tracked',
   'pass',
   'lapse',
   'hint',
@@ -294,7 +297,7 @@ export function canRecord(
   if (!repertoire?.holds) {
     return refuse(TRAINING_REFUSALS.notHeld);
   }
-  if (kind === 'learned' && repertoire.paused) {
+  if (kind === 'tracked' && repertoire.paused) {
     return refuse(TRAINING_REFUSALS.paused);
   }
   return ok();
@@ -324,7 +327,7 @@ const gradedVerdict = (at: Date, lastReview: Date | null) =>
 /**
  * S6 decisions 2-3: apply, or keep only as a stale log entry. `answeredAt`
  * is first clamped to [now - 7 days, now]; the caller grades and logs at
- * the clamped instant returned. A move is learned once; a graded result
+ * the clamped instant returned. A move becomes Tracked once; a graded result
  * earlier than the last review is stale, as FSRS cannot replay out of order.
  */
 export function acceptResult(
@@ -334,7 +337,7 @@ export function acceptResult(
   now: Date,
 ): Result<ResultAcceptance, TrainingRefusal> {
   const at = clampAnsweredAt(answeredAt, now);
-  if (kind === 'learned') {
+  if (kind === 'tracked') {
     return ok({ verdict: stored.exists ? 'stale' : 'apply', at });
   }
   if (!stored.exists) return refuse(TRAINING_REFUSALS.notTracked);

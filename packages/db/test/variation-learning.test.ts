@@ -46,7 +46,7 @@ const learned = (
   hours = 1,
 ): TrainingResult => ({
   resultId: randomUUID(),
-  kind: 'learned',
+  kind: 'tracked',
   moveKey: key,
   repertoireId: rep,
   answeredAt: hoursAgo(hours),

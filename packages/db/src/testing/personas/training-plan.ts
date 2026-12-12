@@ -97,7 +97,7 @@ function learnNew(
         review: startReview(moveKey, at),
         repertoire,
       });
-      results.push({ kind: 'learned', moveKey, repertoire });
+      results.push({ kind: 'tracked', moveKey, repertoire });
     }
   }
   return results;

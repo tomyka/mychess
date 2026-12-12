@@ -43,7 +43,7 @@ function played(
       emit === null
         ? null
         : {
-            kind: 'learned',
+            kind: 'tracked',
             moveKey: emit.key,
             repertoireId: s.session.line.repertoireId,
             variationId: s.session.line.variationId,

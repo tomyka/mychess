@@ -54,7 +54,7 @@ function learned(keys: readonly string[], at: Date): Map<string, ReviewState> {
   for (const k of keys) {
     const asked = learnStep(startLearn(k), 'seen', at);
     const done = learnStep(asked, 'correct', at);
-    if (done.step !== 'learned') throw new Error('not learned');
+    if (done.step !== 'tracked') throw new Error('not tracked');
     reviews.set(k, done.review);
   }
   return reviews;
@@ -64,8 +64,8 @@ describe('learn pass (R-55)', () => {
   it('schedules the first review for the next day once the move is learned', () => {
     const asked = learnStep(startLearn('k'), 'seen', now);
     const done = learnStep(asked, 'correct', now);
-    expect(done.step).toBe('learned');
-    if (done.step !== 'learned') return;
+    expect(done.step).toBe('tracked');
+    if (done.step !== 'tracked') return;
     expect(done.key).toBe('k');
     expect(done.review.key).toBe('k');
     expect(done.review.lapses).toEqual([]);

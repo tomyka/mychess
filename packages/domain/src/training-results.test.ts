@@ -71,9 +71,20 @@ describe('resultBatchSchema', () => {
     expect(issuesOf(input)).toEqual([BAD_BATCH]);
   });
 
-  it('keeps the variation a learned result names (R-270)', () => {
-    const learned = { ...RESULT, kind: 'learned', variationId: 'c1' };
-    expect(resultBatchSchema.parse([learned])[0]?.variationId).toBe('c1');
+  it('keeps the variation a tracked result names (R-270)', () => {
+    const tracked = { ...RESULT, kind: 'tracked', variationId: 'c1' };
+    expect(resultBatchSchema.parse([tracked])[0]?.variationId).toBe('c1');
+  });
+
+  it('reads the kind learned, from a stale browser or queue, as tracked (#454)', () => {
+    const legacy = { ...RESULT, kind: 'learned', variationId: 'c1' };
+    expect(resultBatchSchema.parse([legacy])).toEqual([
+      { ...legacy, kind: 'tracked', answeredAt: new Date(RESULT.answeredAt) },
+    ]);
+  });
+
+  it('refuses a kind that never existed with the badBatch key', () => {
+    expect(issuesOf([{ ...RESULT, kind: 'known' }])).toEqual([BAD_BATCH]);
   });
 
   it.each([
@@ -83,12 +94,12 @@ describe('resultBatchSchema', () => {
     ['a variation id with text after its number', 'c1x'],
     ['a variation id that is no string', 7],
   ])('refuses %s with the badBatch key', (_, variationId) => {
-    expect(issuesOf([{ ...RESULT, kind: 'learned', variationId }])).toEqual([
+    expect(issuesOf([{ ...RESULT, kind: 'tracked', variationId }])).toEqual([
       BAD_BATCH,
     ]);
   });
 
-  it.each(['learned', 'pass', 'lapse', 'hint'])(
+  it.each(['tracked', 'pass', 'lapse', 'hint'])(
     'accepts the kind %s',
     (kind) => {
       expect(resultBatchSchema.safeParse([{ ...RESULT, kind }]).success).toBe(
