@@ -33,6 +33,9 @@ it, ask the owner.
   `docs/agent-team.md`.
 - After a slice: `mp-code-review` on its diff, `improve-codebase-architecture`
   on its files (owner picks follow-ups), `retro`.
+- Every visual shown to the owner (mockups, design directions, screenshots of
+  a change) comes in a mobile AND a desktop version, side by side (owner,
+  2026-12-13).
 
 ## Code rules
 
