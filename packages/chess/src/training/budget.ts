@@ -78,3 +78,36 @@ export function forecast(
   }
   return out;
 }
+
+/** Today's Review budget: what is left of it today, and the whole of it a day. */
+export interface AheadBudget {
+  readonly left: number;
+  readonly daily: number;
+}
+
+/**
+ * The Reviews of `today` and the `days - 1` days after it (Today's
+ * forecast, R-303, R-311): today at the budget it has left, the days after
+ * at the whole daily budget, with what today leaves carried over. The
+ * moves today asks are the earliest due, so they leave the count before
+ * the days after are forecast. A day after today is 24 hours, as in
+ * `forecast`.
+ */
+export function forecastAhead(
+  reviews: Iterable<ReviewState>,
+  budget: AheadBudget,
+  today: DayBounds,
+  days: number,
+): number[] {
+  if (days <= 0) return [];
+  const all = [...reviews];
+  const [asked = 0] = forecast(all, budget.left, today, 1);
+  const rest = all
+    .sort((a, b) => a.fsrs.due.getTime() - b.fsrs.due.getTime())
+    .slice(asked);
+  const tomorrow = {
+    start: today.end,
+    end: new Date(today.end.getTime() + DAY_MS),
+  };
+  return [asked, ...forecast(rest, budget.daily, tomorrow, days - 1)];
+}

@@ -7,7 +7,7 @@ import 'server-only';
 import {
   dayToPlain,
   catchUpDays,
-  forecast,
+  forecastAhead,
   learningHeld,
   type PaceChoice,
   reviewLimits,
@@ -245,22 +245,17 @@ export interface TodaySummary extends TrainingCounts {
 const FORECAST_DAYS = 7;
 
 /**
- * The Reviews of today and the next six days, by chess's forecast (the
- * done screen's, R-303): today at the budget left (the snapshot day's
- * limit), the days after at the whole `budget`, with what today leaves
- * carried over. The moves today asks are the earliest due, so they leave
- * the count before the days after are forecast.
+ * The Reviews of today and the next six days (chess's forecastAhead):
+ * today at the budget left (the snapshot day's limit), the days after at
+ * the whole `budget`.
  */
-function weekAhead(day: TrainingDay, budget: number, now: Date): number[] {
-  const today = { start: dayStart(now), end: dayEnd(now) };
-  const reviews = [...day.reviews.values()];
-  const [asked = 0] = forecast(reviews, day.limits.reviews, today, 1);
-  const left = reviews
-    .sort((a, b) => a.fsrs.due.getTime() - b.fsrs.due.getTime())
-    .slice(asked);
-  const tomorrow = { start: today.end, end: dayEnd(today.end) };
-  return [asked, ...forecast(left, budget, tomorrow, FORECAST_DAYS - 1)];
-}
+const weekAhead = (day: TrainingDay, budget: number, now: Date): number[] =>
+  forecastAhead(
+    day.reviews.values(),
+    { left: day.limits.reviews, daily: budget },
+    { start: dayStart(now), end: dayEnd(now) },
+    FORECAST_DAYS,
+  );
 
 /**
  * The session account's Today summary over every repertoire they train

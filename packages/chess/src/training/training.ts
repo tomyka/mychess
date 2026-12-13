@@ -89,7 +89,14 @@ export type {
 export { buildQueue, QUEUE_LIMITS, reviewLimits } from './queue';
 export type { QueueItem } from './queue';
 export { DAY_MS, grade, startReview } from './schedule';
-export { catchUpDays, forecast, learningHeld, reviewedToday } from './budget';
+export {
+  catchUpDays,
+  forecast,
+  forecastAhead,
+  learningHeld,
+  reviewedToday,
+} from './budget';
+export type { AheadBudget } from './budget';
 export {
   DEFAULT_PACE,
   isPaceId,

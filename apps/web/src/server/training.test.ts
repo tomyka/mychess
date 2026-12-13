@@ -366,13 +366,6 @@ describe('todaySummary (U1-M1-3)', () => {
     // Today's budget is spent but for 3: the other 5 wait for tomorrow.
     everySnapshot({ ...londonDue(LONDON_KEYS), reviewedToday: 17 });
     expect((await todaySummary(ROKAS)).forecast).toEqual([3, 5, 0, 0, 0, 0, 0]);
-    // Today asks the earliest due: two of the four due now; the other two
-    // carry to tomorrow, and the four due later stay on their day.
-    everySnapshot({
-      ...londonDue(LONDON_KEYS.slice(0, 4)),
-      reviewedToday: 18,
-    });
-    expect((await todaySummary(ROKAS)).forecast).toEqual([2, 2, 4, 0, 0, 0, 0]);
     // A budget of 3 a day carries the backlog over the following days.
     const small = londonDue(LONDON_KEYS);
     everySnapshot({
