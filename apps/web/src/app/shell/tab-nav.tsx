@@ -11,14 +11,16 @@ import { activeTab, dueBadge, navTabs, type NavTab } from './nav-tabs';
 // or its label, whichever is wider, plus a 4px side padding on a phone.
 // One <nav> for both placements (lead decision 2), rendered once inside the
 // top bar's header: fixed to the bottom of a phone, over the home indicator's
-// inset; from md centred in the (relative) top bar. The phone bar's top
+// inset; from md in the top bar's row between the wordmark and the avatar,
+// a little tighter so a coach's five tabs fit at 768px (#497); from lg
+// centred in the (relative) top bar. The phone bar's top
 // line is a shadow, not a border, so the bar is exactly --spacing-tabbar
 // tall (plus the inset), as --shell-chrome assumes.
 const NAV =
-  'fixed inset-x-0 bottom-0 z-20 bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--color-border)] md:absolute md:inset-y-0 md:left-1/2 md:w-fit md:-translate-x-1/2 md:bg-transparent md:pb-0 md:shadow-none';
-const LIST = 'flex md:h-full md:gap-2';
+  'fixed inset-x-0 bottom-0 z-20 bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--color-border)] md:static md:self-stretch md:bg-transparent md:pb-0 md:shadow-none lg:absolute lg:inset-y-0 lg:left-1/2 lg:w-fit lg:-translate-x-1/2';
+const LIST = 'flex md:h-full lg:gap-2';
 const LINK =
-  'relative flex min-h-tabbar min-w-touch flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium text-fg-muted md:flex-row md:px-2 md:gap-2 md:text-base aria-[current=page]:text-accent md:aria-[current=page]:shadow-[inset_0_-2px_0_var(--color-accent)]';
+  'relative flex min-h-tabbar min-w-touch flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium text-fg-muted md:flex-row md:gap-1.5 md:px-1.5 md:text-base lg:gap-2 lg:px-2 aria-[current=page]:text-accent md:aria-[current=page]:shadow-[inset_0_-2px_0_var(--color-accent)]';
 // On a phone the current tab has one indicator (R-311, finding 14): its
 // icon and label in accent, the icon in its pill; the top edge line is
 // gone. From md an accent underline.
