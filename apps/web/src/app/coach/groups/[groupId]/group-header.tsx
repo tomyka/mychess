@@ -101,7 +101,7 @@ function NameOrForm({
 }): JSX.Element {
   if (!renaming.editing)
     return (
-      <h1 className="order-2 min-w-0 flex-1 text-2xl font-bold break-words sm:text-3xl md:flex-initial">
+      <h1 className="order-2 min-w-0 flex-1 font-display text-2xl font-bold break-words sm:text-3xl md:flex-initial">
         {group.name}
       </h1>
     );

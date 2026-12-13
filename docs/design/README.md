@@ -142,15 +142,15 @@ inside Tailwind 4's `@theme`, so each one is also a utility class.
 
 | Group | Tokens (utility examples) | Use |
 | --- | --- | --- |
-| Surfaces | `bg`, `surface`, `sunken`, `border`, `border-strong`, `card-edge` (`bg-surface`, `border-border`) | Cool neutrals (R-219, R-220): page, cards, wells; `card-edge` is a card's hairline, transparent in light; `border` is also the progress-bar track; `border-strong` for inputs (3:1) |
+| Surfaces | `bg`, `surface`, `sunken`, `border`, `border-strong`, `card-edge` (`bg-surface`, `border-border`) | Cool neutrals (R-219, R-220; Calm focus values since R-311, 2026-12-13): page, cards, wells; `card-edge` is a card's hairline, transparent in light; `border` is also the progress-bar track; `border-strong` for inputs (3:1) |
 | Text | `fg`, `fg-muted` (`text-fg-muted`) | body, secondary |
 | Interactive | `accent`, `accent-fg`, `accent-subtle`, `focus`, `comment-edge` | primary buttons, links, focus ring; `accent-subtle` behind the avatar and a chosen option; `comment-edge` is the repertoire comment strip's 2px left edge, the accent in dark, transparent in light |
 | States | `success`, `error`, `due`, `learned`, each with `-subtle`, plus `on-state` and `skipped` (a bar segment only) | see below |
 | Board | `board-light`, `board-dark`, `board-last-move`, `board-selected`, `board-target`, `board-check`, `board-arrow`, `board-correct`, `board-wrong`, `board-badge-{correct,wrong,glyph}`, `board-focus`, `board-hint`, `board-hint-edge`, `board-mark-{green,red,yellow,blue}`, `board-coord-on-{light,dark}` | the board only; a separate `@theme static` block |
 | Piece glyphs | `piece-white`, `piece-black`, `piece-outline` (`fill-piece-white`, `stroke-piece-outline`) | a side's king off the board (Mano repertuarai headings): the fill is the side's colour in both themes, the outline follows the theme |
-| Type | `font-sans`, `font-mono`, `text-xs` ... `text-4xl` | Inter (self-hosted through next/font, R-219), then the system UI stack; 12-36px |
+| Type | `font-sans`, `font-display`, `font-mono`, `text-xs` ... `text-4xl`, `text-hero` | Self-hosted through next/font, each before the system stack: Inter for body text (R-219); Inter Tight 600/700 for page and section titles and the hero number, JetBrains Mono 500 for move lists, counters and percentages (R-311); 12-36px, `text-hero` 48px at line-height 1 for the one hero number |
 | Spacing, containers | 4px scale, plus `touch` (44px), `tabbar` (56px), `gutter` (16px), `gutter-wide` (32px), `panel` (360px); `container-content` (1040px) | `min-h-touch`, `px-gutter`, `w-panel` |
-| Radii | `control` (12px), `card` (14px), `board` (8px), `pill` | `rounded-control`, ... |
+| Radii | `control` (10px), `card` (12px), `board` (8px), `pill` | `rounded-control`, ... |
 | Elevation, motion | `shadow-card`, `shadow-sheet`, `ease-standard`, `duration-move`, `duration-feedback`, `animate-reveal-late` | `animate-reveal-late` shows a slow wait's line after about 1s by CSS alone, so it also works in a streamed loading page React never hydrates |
 
 ### Semantic states
@@ -204,52 +204,53 @@ The mark is the opening-tree M on a solid tile (`LogoMark` in
 White on the tile is 6.68:1; yellow on the tile is 3.86:1. The tile is
 green in both themes. The wordmark is "My" in `accent` and "Chess" in `fg`,
 bold, tight tracking (`Logo`). Yellow is the logo's colour only: on white it
-is 1.7:1, so it is never a state, link or indicator colour; the active tab is
-underlined in `accent`. Icons: `src/app/icon.svg` is tuned for small sizes
-(heavier stroke, no corner nodes); the 192 / 512 icons are the rounded tile;
+is 1.7:1, so it is never a state, link or indicator colour; the active tab's
+icon and label are in `accent` (its icon in an `accent-subtle` pill on a
+phone, with no top edge line since R-311; an `accent` underline from `md`).
+Icons: `src/app/icon.svg` is tuned for small sizes (heavier stroke, no corner nodes); the 192 / 512 icons are the rounded tile;
 the maskable 512 and the Apple icon are full-bleed with the M scaled to 90%
 (95% for Apple) so it stays inside the safe zone.
 
-### Contrast (checked 2026-10-16; green accent values 2026-12-01)
+### Contrast (checked 2026-10-16; green accent values 2026-12-01; Calm focus neutrals 2026-12-13, R-311)
 
 | Pair | Light | Dark |
 | --- | --- | --- |
-| `fg` on `bg` / `surface` | 16.0 / 17.4 | 15.4 / 13.9 |
-| `fg-muted` on `bg` / `surface` | 5.8 / 6.3 | 7.4 / 6.7 |
-| `accent` on `bg`; on `accent-subtle`; `accent-fg` on `accent` | 6.1; 5.7; 6.7 | 8.5; 6.2; 7.4 |
-| `success` / `error` / `due` / `learned` on `bg` | 5.8 / 6.0 / 5.4 / 6.4 | 11.1 / 8.2 / 9.4 / 8.6 |
+| `fg` on `bg` / `surface` | 16.9 / 18.1 | 15.7 / 14.5 |
+| `fg-muted` on `bg` / `surface` | 5.8 / 6.2 | 7.5 / 6.9 |
+| `accent` on `bg`; on `accent-subtle`; `accent-fg` on `accent` | 6.2; 5.7; 6.7 | 8.5; 7.0; 7.4 |
+| `success` / `error` / `due` / `learned` on `bg` | 5.9 / 6.1 / 5.5 / 6.2 | 11.2 / 8.3 / 9.5 / 8.5 |
 | each state on its `-subtle` | 5.2 - 5.9 | 6.9 - 8.6 |
 | `on-state` on each solid state | 5.9 - 6.9 | 8.2 - 11.1 |
-| A disabled primary button (2026-11-26, #381 part 4): `fg-muted` on `sunken` at full opacity, so a pending label ("Importing") keeps 4.5:1; the `sunken` fill against `bg` / `surface` is 1.1 / 1.2 (light) and 1.0 / 1.2 (dark), so the button reads as off, which a disabled control may (WCAG 1.4.11 exempts it) | 5.34 | 7.66 |
+| A disabled primary button (2026-11-26, #381 part 4): `fg-muted` on `sunken` at full opacity, so a pending label ("Importing") keeps 4.5:1; the `sunken` fill against `bg` / `surface` is 1.1 / 1.2 (light) and 1.0 / 1.2 (dark), so the button reads as off, which a disabled control may (WCAG 1.4.11 exempts it) | 5.36 | 7.71 |
 | A disabled (pending) danger button's label, the button at 85% over `bg` / `surface` (2026-11-16; the secondary and tonal buttons fade the same way) | 5.1 / 5.0 | 6.2 / 6.2 |
-| The builder's draw swatches (2026-11-26, #381 part 4): the inset 1px `border-strong` ring on the panel's `surface`; the swatch fill alone on dark `surface` is green 3.0, red 1.8, blue 1.4, yellow 6.7 (light: 5.6, 9.2, 11.8, 2.5), so the ring carries the edge; the chosen one has the 2px `fg` ring and a check | 3.70 | 3.55 |
-| Today's hero (2026-11-25): main button, `accent` text on its `surface` fill; the fill against the `accent` card | 6.7; 6.7 | 7.6; 7.6 |
+| The builder's draw swatches (2026-11-26, #381 part 4): the inset 1px `border-strong` ring on the panel's `surface`; the swatch fill alone on dark `surface` is green 3.0, red 1.8, blue 1.4, yellow 6.7 (light: 5.6, 9.2, 11.8, 2.5), so the ring carries the edge; the chosen one has the 2px `fg` ring and a check | 3.76 | 3.67 |
+| Today's hero (2026-11-25): main button, `accent` text on its `surface` fill; the fill against the `accent` card | 6.7; 6.7 | 7.9; 7.9 |
 | Today's hero: heading and text, the secondary button's `accent-fg` outline and text, and the `accent-fg` focus ring, all on `accent` | 6.7 | 7.4 |
-| Today's row button: `accent` on `accent-subtle` | 5.7 | 6.2 |
-| Today's learned bar: `learned` on its `border` track (decorative; "N% learned" carries the value) | 4.7 | 5.2 |
-| `border-strong` on `bg` / `surface` | 3.4 / 3.7 | 3.9 / 3.6 |
-| `border` (bar track) on `bg` / `surface` (2026-11-25) | 1.4 / 1.5 | 1.7 / 1.5 |
-| `skipped` on `border`; on `learned` (2026-10-27; bar segments, the counts carry the meaning) | 1.8; 2.5 | 2.1; 2.4 |
+| Today's row button: `accent` on `accent-subtle` | 5.7 | 7.0 |
+| Today's learned bar: `learned` on its `border` track (decorative; "N% learned" carries the value) | 4.8 | 5.8 |
+| `border-strong` on `bg` / `surface` | 3.5 / 3.8 | 4.0 / 3.7 |
+| `border` (bar track) on `bg` / `surface` (2026-11-25; re-measured 2026-12-13) | 1.3 / 1.4 | 1.5 / 1.4 |
+| `skipped` on `border`; on `learned` (2026-10-27, on `border` re-measured 2026-12-13; bar segments, the counts carry the meaning) | 1.9; 2.5 | 2.4; 2.4 |
 | `board-focus` on light / dark square (2026-11-25; static, both themes; dark-theme squares `#d7c2a0` / `#946f4f`) | 11.2 / 4.9 | 8.9 / 3.4 |
 | `board-mark-green` / `-red` / `-blue` on light square (dark theme re-measured 2026-11-25 on `#d7c2a0`; drawn at full opacity since 2026-11-26, board.css lifting chessground's 0.6 on the shapes layer, #381) | 4.1 / 6.7 / 8.6 | 3.2 / 5.3 / 6.8 |
 | `board-mark-yellow` on light square (dark theme re-measured 2026-11-25 on `#d7c2a0`) | 1.8 | 1.5 |
-| `piece-outline` on `bg` (king glyph, 2026-10-18) | 19.0 | 15.5 |
+| `piece-outline` on `bg` (king glyph, 2026-10-18) | 19.6 | 15.9 |
 | `board-badge-glyph` on `board-badge-correct` / `-wrong` (2026-11-26, owner choice D, #381; static, both themes; graphic, 3:1) | 3.9 / 3.9 | 3.9 / 3.9 |
 | `board-hint-edge` on light / dark square (2026-10-26, dark theme re-measured 2026-11-25 on `#d7c2a0` / `#946f4f`; static, both themes; the amber `board-hint` ring alone is 1.0 - 2.5, a hue cue only) | 10.7 / 4.7 | 8.5 / 3.3 |
 | `board-hint` on `board-hint-edge` | 8.2 | 8.2 |
 | Board coordinates (2026-11-26, #381 part 4; `board.css`, bold, 0.875rem, 1rem from `lg` since #419 (R-267, every board; 0.75rem / 0.875rem before), inside the corner squares; static, both themes): `board-coord-on-light` (`#7a5232`) on a light square / `board-coord-on-dark` (`#ffffff`) on a dark square | 4.97 / 3.15 | 3.93 / 4.52 |
 | The sheet over its `scrim` (2026-11-27, #381 part 5; `Sheet`'s `::backdrop`): the sheet's `surface` against the scrimmed `bg` / scrimmed `surface`. Not text and not a control state, so no AA minimum; the sheet reads by its place (bottom edge on a phone, centred from `md`), its rounded top, its heading and the dimmed page. In dark the scrim cannot lift it further (`surface` on pure black is 1.27), only an edge can | 2.70 / 2.52 | 1.19 / 1.16 |
-| The selected radio card (2026-11-27, #381 part 5, dark finding 15): the `accent` ring on `surface`; the `accent-subtle` fill against `surface` (a tint, not the signal: the ring and the checked radio carry the state) | 6.68; 1.18 | 7.63; 1.23 |
-| Coach screens (2026-11-27, #381 part 5): Needs attention's 3px edges on `surface`, `error` / `due` / idle `border-strong` (graphic, 3:1) | 6.54 / 5.86 / 3.70 | 7.40 / 8.49 / 3.55 |
-| Coach screens: the due count (`due`) on `surface`; the Done pill (`success` on `success-subtle`); the Overdue pill (`error` on `error-subtle`); `fg-muted` in the comment strip (`accent-subtle`) | 5.86; 5.61; 5.58; 5.36 | 8.49; 8.55; 6.98; 5.42 |
-| My repertoires' side filter (2026-11-30, #412): the chosen segment's inset 1px `border-strong` ring on the `sunken` track / on its own `surface` fill (graphic, 3:1; the ring carries the choice); the `surface` fill against `sunken` (a tint, not the signal); chosen `fg` on `surface`; the other segments' `fg-muted` on `sunken` | 3.13 / 3.70; 1.18; 17.4; 5.34 | 4.09 / 3.55; 1.15; 13.9; 7.66 |
-| The repertoire card (2026-11-30, #412): its tonal button, `accent` on `accent-subtle`; the button's fill against the card's `surface` (the label names it a button, WCAG 1.4.11 needs no edge); the Own copy tag, `fg-muted` on `sunken`; the card's focus ring (`focus`, 2px, offset 2px) on `bg` | 5.67; 1.18; 5.34; 6.12 | 6.21; 1.23; 7.66; 8.46 |
-| Loading skeletons: `sunken` blocks on `bg` (2026-11-30; decorative, no minimum) | 1.09 | 1.04 |
-| The repertoire move list (2026-11-30, #419, R-260, R-262, R-267): sideline moves `fg-muted` on `surface`; the player's moves in a sideline `fg` at 80% (`text-fg/80`, #434851 / #bdc0c8 over `surface`) on `surface`; `fg/80` against `fg-muted` (a tone step, with the semibold weight; not a meaning); the "+N" badge `fg-muted` on `sunken`; the evaluation glyphs `fg-muted` on `surface` | 6.31; 9.19; 1.46; 5.34; 6.31 | 6.66; 9.29; 1.39; 7.66; 6.66 |
-| Game analysis labels (2026-12-02, #469, R-286): `inaccuracy` / `mistake` / `blunder` on `bg` (the move list) | 5.01 / 5.28 / 6.97 | 9.83 / 11.17 / 7.68 |
-| Game analysis labels on `surface` | 5.46 / 5.75 / 7.60 | 8.86 / 10.07 / 6.92 |
+| The selected radio card (2026-11-27, #381 part 5, dark finding 15): the `accent` ring on `surface`; the `accent-subtle` fill against `surface` (a tint, not the signal: the ring and the checked radio carry the state) | 6.68; 1.16 | 7.88; 1.13 |
+| Coach screens (2026-11-27, #381 part 5): Needs attention's 3px edges on `surface`, `error` / `due` / idle `border-strong` (graphic, 3:1) | 6.54 / 5.86 / 3.76 | 7.64 / 8.76 / 3.67 |
+| Coach screens: the due count (`due`) on `surface`; the Done pill (`success` on `success-subtle`); the Overdue pill (`error` on `error-subtle`); `fg-muted` in the comment strip (`accent-subtle`) | 5.86; 5.61; 5.58; 5.35 | 8.76; 8.55; 6.98; 6.07 |
+| My repertoires' side filter (2026-11-30, #412): the chosen segment's inset 1px `border-strong` ring on the `sunken` track / on its own `surface` fill (graphic, 3:1; the ring carries the choice); the `surface` fill against `sunken` (a tint, not the signal); chosen `fg` on `surface`; the other segments' `fg-muted` on `sunken` | 3.24 / 3.76; 1.16; 18.1; 5.36 | 4.12 / 3.67; 1.12; 14.5; 7.71 |
+| The repertoire card (2026-11-30, #412): its tonal button, `accent` on `accent-subtle`; the button's fill against the card's `surface` (the label names it a button, WCAG 1.4.11 needs no edge); the Own copy tag, `fg-muted` on `sunken`; the card's focus ring (`focus`, 2px, offset 2px) on `bg` | 5.73; 1.16; 5.36; 6.23 | 6.96; 1.13; 7.71; 8.54 |
+| Loading skeletons: `sunken` blocks on `bg` (2026-11-30; decorative, no minimum) | 1.08 | 1.03 |
+| The repertoire move list (2026-11-30, #419, R-260, R-262, R-267): sideline moves `fg-muted` on `surface`; the player's moves in a sideline `fg` at 80% (`text-fg/80`, #41454c / #bec0c6 over `surface`) on `surface`; `fg/80` against `fg-muted` (a tone step, with the semibold weight; not a meaning); the "+N" badge `fg-muted` on `sunken`; the evaluation glyphs `fg-muted` on `surface` | 6.23; 9.63; 1.55; 5.36; 6.23 | 6.87; 9.59; 1.40; 7.71; 6.87 |
+| Game analysis labels (2026-12-02, #469, R-286): `inaccuracy` / `mistake` / `blunder` on `bg` (the move list) | 5.09 / 5.37 / 7.09 | 9.92 / 11.26 / 7.75 |
+| Game analysis labels on `surface` | 5.46 / 5.75 / 7.60 | 9.15 / 10.39 / 7.14 |
 | Game analysis labels, distinctness (CIELAB ΔE76, not a contrast ratio; 20+ reads as a different colour): inaccuracy-mistake / inaccuracy-blunder / mistake-blunder; `mistake` to `due`; `blunder` to `error`; `inaccuracy` to `accent` (links) | 85.1 / 76.0 / 71.5; 25.5; 33.0; 58.2 | 94.3 / 72.4 / 86.7; 21.1; 28.2; 59.8 |
-| The evaluation graph (2026-12-02, #469, #470): White's area (`eval-white`) against Black's well (`eval-black`), so the curve is the edge between them; the midline (`border-strong`) on `eval-white` / on `eval-black`; the ply marker (`eval-marker`) on `eval-white` / on `eval-black` (graphics, 3:1); the well against `bg` (decorative; in dark the white area carries the shape) | 12.99; 3.70 / 3.51; 3.84 / 3.38; 11.92 | 14.16; 3.46 / 4.09; 3.17 / 4.47; 1.04 |
+| The evaluation graph (2026-12-02, #469, #470): White's area (`eval-white`) against Black's well (`eval-black`), so the curve is the edge between them; the midline (`border-strong`) on `eval-white` / on `eval-black`; the ply marker (`eval-marker`) on `eval-white` / on `eval-black` (graphics, 3:1); the well against `bg` (decorative; in dark the white area carries the shape) | 12.99; 3.76 / 3.46; 3.84 / 3.38; 12.12 | 14.16; 3.46 / 4.09; 3.17 / 4.47; 1.03 |
 
 `apps/web/src/app/tokens.test.ts` enforces the text, control and focus
 pairs above (AA, both themes) on every run, so a token change that drops

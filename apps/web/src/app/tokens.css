@@ -13,16 +13,17 @@
  */
 
 @theme {
-  /* ---- Surfaces and text (cool neutrals, R-219, R-220) ---- */
-  --color-bg: light-dark(#f4f5f8, #0f1218); /* page */
-  --color-surface: light-dark(#ffffff, #181d26); /* cards, panels, sheets */
-  --color-sunken: light-dark(#e9ecf2, #0b0d12); /* wells, skeletons */
+  /* ---- Surfaces and text (cool neutrals, R-219, R-220; Calm focus values,
+     R-311) ---- */
+  --color-bg: light-dark(#f6f7f9, #0e1116); /* page */
+  --color-surface: light-dark(#ffffff, #161a21); /* cards, panels, sheets */
+  --color-sunken: light-dark(#eceef2, #0a0c10); /* wells, skeletons */
   /* dividers (decorative); the track of a progress bar, the to-learn part
      (sunken is about 1.1:1 on the page and would vanish) */
-  --color-border: light-dark(#cfd5df, #343b4a);
-  --color-border-strong: light-dark(#7d8597, #6b7385); /* inputs, 3:1 */
-  --color-fg: light-dark(#141a26, #e6e9f0); /* body text */
-  --color-fg-muted: light-dark(#566075, #9aa3b5); /* secondary text */
+  --color-border: light-dark(#d5dae2, #2c323d);
+  --color-border-strong: light-dark(#7c8494, #6b7385); /* inputs, 3:1 */
+  --color-fg: light-dark(#12161f, #e8eaef); /* body text */
+  --color-fg-muted: light-dark(#586173, #9ba3b2); /* secondary text */
   /* A card edge: none in light (the shadow lifts it), a hairline in dark
      where shadows do not read (R-219). */
   --color-card-edge: light-dark(transparent, #2c3240);
@@ -34,7 +35,7 @@
   /* ---- Brand / interactive (Lithuanian green, R-280) ---- */
   --color-accent: light-dark(#006a44, #4cc38a); /* primary buttons, links */
   --color-accent-fg: light-dark(#ffffff, #05241a); /* text on accent */
-  --color-accent-subtle: light-dark(#e1f0e9, #123326); /* avatar, active tint */
+  --color-accent-subtle: light-dark(#e3f1ea, #12291f); /* avatar, active tint */
   --color-focus: light-dark(#006a44, #4cc38a); /* focus ring off the board */
   /* The comment strip's left edge: none in light, accent in dark, where
      accent-subtle is close to the page (repertoire-screen.md). */
@@ -96,16 +97,23 @@
   --color-piece-outline: light-dark(#000000, #ecebe7);
 
   /* ---- Typography ----
-   * Inter (R-219, self-hosted by next/font, see layout.tsx) with the system
-   * UI stack behind it; full Latin Extended diacritics (ą č ę ė į š ų ū ž).
-   * Move lists use tabular-nums.
+   * Self-hosted by next/font (fonts.ts), each with the system stack behind
+   * it; full Latin Extended diacritics (ą č ę ė į š ų ū ž).
+   * sans:    Inter (R-219), body and controls.
+   * display: Inter Tight 600/700 (R-311), page and section titles and the
+   *          hero number.
+   * mono:    JetBrains Mono 500 (R-311), move lists, counters ("3 / 20")
+   *          and percentages. Move lists use tabular-nums.
    */
   --font-sans:
     var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto,
     'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-display:
+    var(--font-inter-tight), var(--font-inter), system-ui, -apple-system,
+    'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
   --font-mono:
-    ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas,
-    monospace;
+    var(--font-jetbrains-mono), ui-monospace, 'SF Mono', 'Cascadia Mono',
+    'Roboto Mono', Menlo, Consolas, monospace;
 
   --text-xs: 0.75rem; /* 12px: fine print */
   --text-xs--line-height: 1rem;
@@ -123,6 +131,8 @@
   --text-3xl--line-height: 2.25rem;
   --text-4xl: 2.25rem; /* 36px: big numbers (due count, done screen) */
   --text-4xl--line-height: 2.5rem;
+  --text-hero: 3rem; /* 48px: the one hero number (Today's due count) */
+  --text-hero--line-height: 1;
 
   /* ---- Spacing ----
    * Tailwind's 4px step (p-1 = 4px, p-4 = 16px) is the scale. Named sizes
@@ -139,8 +149,8 @@
   --container-content: 65rem; /* 1040px: list and form pages (max-w-content) */
 
   /* ---- Radii ---- */
-  --radius-control: 0.75rem; /* buttons, inputs, chips */
-  --radius-card: 0.875rem; /* cards, panels, sheets */
+  --radius-control: 0.625rem; /* 10px: buttons, inputs, chips */
+  --radius-card: 0.75rem; /* 12px: cards, panels, sheets */
   --radius-board: 0.5rem; /* the board's outer corners (lg and up, where the board has a frame) */
   --radius-pill: 9999px; /* badges, progress bars */
 

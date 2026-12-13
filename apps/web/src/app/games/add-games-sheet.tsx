@@ -55,7 +55,7 @@ export function AddGamesSheet({
         returnFocusRef={opener}
       >
         <div className="flex flex-col gap-4">
-          <h2 id={titleId} className="text-xl font-semibold">
+          <h2 id={titleId} className="font-display text-xl font-semibold">
             {t('addSheet.title')}
           </h2>
           <Link href={addGamesPath('file')} className={SOURCE}>

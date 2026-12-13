@@ -220,7 +220,7 @@ export function InviteSheet({
       >
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between gap-3">
-            <h2 id={titleId} className="text-xl font-bold">
+            <h2 id={titleId} className="font-display text-xl font-bold">
               {t('title')}
             </h2>
             <button type="button" onClick={close} className={QUIET_ACTION}>

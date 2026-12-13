@@ -10,7 +10,9 @@ export default function TrainingNotFound(): JSX.Element {
   const t = useTranslations('training');
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-gutter py-8 sm:px-gutter-wide">
-      <h1 className="text-2xl font-bold sm:text-3xl">{t('notFound')}</h1>
+      <h1 className="font-display text-2xl font-bold sm:text-3xl">
+        {t('notFound')}
+      </h1>
       <Link href={ROUTES.home} className={TEXT_LINK}>
         {t('home')}
       </Link>

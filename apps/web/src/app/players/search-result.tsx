@@ -55,7 +55,7 @@ function PlayerHeader({
   const t = useTranslations('fide');
   if (player === null) {
     return (
-      <h2 id={titleId} className="text-xl font-bold">
+      <h2 id={titleId} className="font-display text-xl font-bold">
         {t('resultsTitle', { id })}
       </h2>
     );
@@ -63,7 +63,7 @@ function PlayerHeader({
   const { federation, standardRating } = player;
   return (
     <header className="flex flex-col gap-1">
-      <h2 id={titleId} className="text-xl font-bold">
+      <h2 id={titleId} className="font-display text-xl font-bold">
         {player.name}
       </h2>
       <p className="text-fg-muted">

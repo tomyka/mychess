@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../i18n/catalogue';
 import GlobalError from './global-error';
 
-// next/font is compiled by Next; here the font only names its class.
-vi.mock('./fonts', () => ({ inter: { variable: 'inter-variable' } }));
+// next/font is compiled by Next; here the fonts only name their classes.
+vi.mock('./fonts', () => ({
+  FONT_VARIABLES: 'inter-variable inter-tight-variable jetbrains-mono-variable',
+}));
 
 const en = MESSAGES.error;
 
@@ -24,12 +26,18 @@ function renderGlobalError(reset: () => void): void {
 }
 
 describe('the global error page (#381 part 6)', () => {
-  it('is a whole document in English and Inter (R-219), with nothing of the error itself', () => {
+  it('is a whole document in English and the app fonts (R-219, R-311), with nothing of the error itself', () => {
     renderGlobalError(vi.fn());
     expect(document.documentElement.getAttribute('lang')).toBe('en');
-    // The root layout's font, Inter (R-219), as that layout is not there
-    // (qa, #381).
-    expect(document.documentElement.classList).toContain('inter-variable');
+    // The root layout's fonts, Inter (R-219), Inter Tight and JetBrains
+    // Mono (R-311), as that layout is not there (qa, #381).
+    expect([...document.documentElement.classList]).toEqual(
+      expect.arrayContaining([
+        'inter-variable',
+        'inter-tight-variable',
+        'jetbrains-mono-variable',
+      ]),
+    );
     expect(
       screen.getByRole('heading', { level: 1, name: en.title }),
     ).toBeDefined();

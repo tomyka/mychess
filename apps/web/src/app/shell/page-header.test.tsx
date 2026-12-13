@@ -45,7 +45,7 @@ describe('PageHeader', () => {
     expect(screen.getByRole('heading', { level: 1 }).id).toBe('player-name');
   });
 
-  it('carries the page’s actions at the end of the title row', () => {
+  it('carries the page’s actions after the title, wrapping under it rather than squeezing it (R-311)', () => {
     render(
       <NextIntlClientProvider locale="en" messages={MESSAGES}>
         <PageHeader
@@ -56,11 +56,41 @@ describe('PageHeader', () => {
     );
     const title = screen.getByRole('heading', { level: 1, name: 'Coach' });
     const action = screen.getByRole('button', { name: 'Invite a player' });
-    // The same row, after the title.
-    expect(action.closest('div')).toBe(title.parentElement);
     expect(
       title.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    // The title and the actions are two items of one wrapping row: on a
+    // phone where both do not fit, the actions take the next line and the
+    // title keeps its own (finding 13).
+    const titleGroup = title.parentElement;
+    const actionGroup = action.parentElement;
+    expect(titleGroup).not.toBe(actionGroup);
+    expect(titleGroup?.contains(action)).toBe(false);
+    const row = titleGroup?.parentElement;
+    expect(actionGroup?.parentElement).toBe(row);
+    expect(row?.className.split(' ')).toContain('flex-wrap');
+    expect(titleGroup?.className.split(' ')).toContain('flex-auto');
+  });
+
+  it('has no action group without actions', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <PageHeader title="Coach" />
+      </NextIntlClientProvider>,
+    );
+    const title = screen.getByRole('heading', { level: 1, name: 'Coach' });
+    expect(title.parentElement?.parentElement?.children).toHaveLength(1);
+  });
+
+  it('sets page titles in the display face (R-311)', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <PageHeader title="Coach" />
+      </NextIntlClientProvider>,
+    );
+    expect(
+      screen.getByRole('heading', { level: 1 }).className.split(' '),
+    ).toContain('font-display');
   });
 
   it('titles a tab page without a way back', () => {

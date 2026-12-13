@@ -5,7 +5,7 @@ import { getLocale } from 'next-intl/server';
 import { BRAND } from '../lib/brand';
 import { themeAttribute } from '../lib/theme';
 import { readThemeCookie } from '../server/theme-cookie';
-import { inter } from './fonts';
+import { FONT_VARIABLES } from './fonts';
 import './globals.css';
 import { RegisterServiceWorker } from './register-service-worker';
 
@@ -31,7 +31,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       data-theme={themeAttribute(theme)}
-      className={inter.variable}
+      className={FONT_VARIABLES}
     >
       <body className="min-h-screen antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>

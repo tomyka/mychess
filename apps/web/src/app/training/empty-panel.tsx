@@ -66,7 +66,7 @@ function Empty({
       className={EMPTY_CLASS[tone]}
       data-tone={tone}
     >
-      <h2 id="training-empty" className="text-xl font-semibold">
+      <h2 id="training-empty" className="font-display text-xl font-semibold">
         {title}
       </h2>
       {children}

@@ -136,14 +136,17 @@ describe('the coach dashboard (R-229)', () => {
 
   it('has Invite a player in the header, opening the sheet with the open personal invites (R-232)', async () => {
     await renderPage(DATA);
-    const header = screen.getByRole('heading', { level: 1 }).parentElement;
+    // The title row: the title's group, then the actions' group (R-311).
+    const header =
+      screen.getByRole('heading', { level: 1 }).parentElement?.parentElement ??
+      null;
     if (header === null) throw new Error('no title row');
     // With players, the header's is the only one.
     const [invite, ...others] = screen.getAllByRole('button', {
       name: c.inviteSheet.title,
     });
     expect(others).toEqual([]);
-    expect(invite?.parentElement).toBe(header);
+    expect(invite?.parentElement?.parentElement).toBe(header);
     if (invite === undefined) throw new Error('no Invite a student');
     fireEvent.click(invite);
     const sheet = screen.getByRole('dialog', { name: c.inviteSheet.title });

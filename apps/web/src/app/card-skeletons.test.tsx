@@ -105,9 +105,10 @@ describe('the loading pages (#381 part 6)', () => {
       level: 1,
       name: MESSAGES.repertoires.list.title,
     });
-    // The two buttons' blocks sit in the title row, so the title wraps as
-    // on the loaded page.
-    const buttons = childrenOf(title.parentElement).filter(
+    // The two buttons' blocks sit in the title row's actions, after the
+    // title's group, so they wrap as on the loaded page.
+    const actions = title.parentElement?.nextElementSibling ?? null;
+    const buttons = childrenOf(actions).filter(
       (child) => child.getAttribute('aria-hidden') === 'true',
     );
     expect(buttons).toHaveLength(2);

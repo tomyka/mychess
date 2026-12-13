@@ -18,7 +18,8 @@ export interface BackTarget {
  * it by href (a shared link still has a way up). On a phone the row also
  * carries the account menu on any page but a tab's own (HeaderAccountMenu),
  * as the shell's top row is collapsed there: the 404 too, which has no way
- * back (#400).
+ * back (#400). The title never wraps to make room for the actions: they
+ * move under it instead (R-311).
  */
 export function PageHeader({
   back,
@@ -31,7 +32,10 @@ export function PageHeader({
   readonly title: string;
   /** Lets a button name what it acts on (aria-describedby). */
   readonly titleId?: string;
-  /** The page's own actions, at the end of the title row (Invite a player). */
+  /**
+   * The page's own actions, at the end of the title row (Invite a player);
+   * under the title when they do not fit beside it.
+   */
   readonly actions?: ReactNode;
   /** A line under the title (an intro), if any. */
   readonly children?: ReactNode;
@@ -39,24 +43,30 @@ export function PageHeader({
   const t = useTranslations('nav');
   return (
     <header className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        {back === undefined ? null : (
-          <Link
-            href={back.href}
-            aria-label={t('back', { parent: back.parent })}
-            className={BACK_BUTTON}
+      {/* The title keeps its row: when the actions do not fit beside it (a
+          phone), they wrap under it rather than squeeze it (R-311). */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-auto items-center gap-2">
+          {back === undefined ? null : (
+            <Link
+              href={back.href}
+              aria-label={t('back', { parent: back.parent })}
+              className={BACK_BUTTON}
+            >
+              <Icon path={BACK_ICON} className="size-6" />
+            </Link>
+          )}
+          <h1
+            id={titleId}
+            className="min-w-0 flex-auto font-display text-2xl font-bold break-words sm:text-3xl"
           >
-            <Icon path={BACK_ICON} className="size-6" />
-          </Link>
+            {title}
+          </h1>
+          <HeaderAccountMenu />
+        </div>
+        {actions === undefined ? null : (
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
         )}
-        <h1
-          id={titleId}
-          className="min-w-0 flex-1 text-2xl font-bold break-words sm:text-3xl"
-        >
-          {title}
-        </h1>
-        {actions}
-        <HeaderAccountMenu />
       </div>
       {children}
     </header>

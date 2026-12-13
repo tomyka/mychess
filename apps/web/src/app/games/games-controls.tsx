@@ -212,7 +212,7 @@ function FilterSheet({
           onDone={close}
           className="flex flex-col gap-4"
         >
-          <h2 id={titleId} className="text-xl font-semibold">
+          <h2 id={titleId} className="font-display text-xl font-semibold">
             {t('title')}
           </h2>
           <FilterChoices query={query} families={families} apply={false} />

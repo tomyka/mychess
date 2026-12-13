@@ -21,7 +21,7 @@ export function TodayCards({
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3">
-      <h2 id={titleId} className="text-xl font-bold">
+      <h2 id={titleId} className="font-display text-xl font-bold">
         {t('repertoires')}
       </h2>
       <ul className="flex flex-col gap-3">

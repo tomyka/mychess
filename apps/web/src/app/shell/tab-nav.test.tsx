@@ -33,6 +33,23 @@ describe('TabNav', () => {
     expect(current('Today')).toBeNull();
   });
 
+  it('gives the current tab one indicator on a phone: accent icon and label, no top edge line (R-311)', () => {
+    const nav = show({ isCoach: false, due: 0 }, '/games');
+    const games = within(nav).getByRole('link', { name: 'Games' });
+    const classes = games.className.split(' ');
+    expect(classes).toContain('aria-[current=page]:text-accent');
+    // The phone's top edge line is gone; only md's underline is a shadow.
+    expect(
+      classes.filter((c) => c.includes('aria-[current=page]:shadow')),
+    ).toEqual([
+      'md:aria-[current=page]:shadow-[inset_0_-2px_0_var(--color-accent)]',
+    ]);
+    const pill = (name: string) =>
+      within(nav).getByRole('link', { name }).firstElementChild?.className;
+    expect(pill('Games')).toContain('bg-accent-subtle');
+    expect(pill('Today')).not.toContain('bg-accent-subtle');
+  });
+
   it('marks Players current on its page (R-309)', () => {
     const nav = show({ isCoach: false, due: 0 }, '/players');
     const players = within(nav).getByRole('link', { name: 'Players' });
