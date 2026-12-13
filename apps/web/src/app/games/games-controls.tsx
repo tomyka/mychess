@@ -285,11 +285,10 @@ export function GamesControls({
   // Keyed by the query, so the fields show it again after Clear filters or
   // Back: they are uncontrolled, to work before the script runs.
   return (
-    <div
-      key={gamesListPath(query)}
-      className="flex flex-col gap-3 md:flex-row md:items-end"
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end md:flex-1">
+    <div key={gamesListPath(query)} className="flex flex-col gap-3">
+      {/* The search on its own row, the five filters on a full-width row
+          under it from md: side by side they ran past the page at 768px. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end md:max-w-xl">
         <QueryForm
           query={query}
           label={t('search.label')}
@@ -313,7 +312,7 @@ export function GamesControls({
       <QueryForm
         query={query}
         label=""
-        className="hidden gap-3 md:grid md:grid-cols-[auto_auto_auto_auto_minmax(0,14rem)]"
+        className="hidden gap-3 md:grid md:grid-cols-[auto_auto_auto_auto_minmax(12rem,1fr)]"
       >
         <FilterChoices query={query} {...options} apply />
       </QueryForm>
