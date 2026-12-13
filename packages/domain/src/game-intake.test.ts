@@ -69,8 +69,20 @@ describe('intakeGames ready game', () => {
         opening: "King's Pawn Game",
         side: 'white',
         played: 'otb',
+        timeControl: null,
       },
     });
+  });
+
+  it("keeps the game's TimeControl tag for its speed (R-312)", () => {
+    const value = (tag: string): string | null =>
+      onlyReady(withHeaders({ TimeControl: tag })).value.timeControl;
+    expect(value(' 600+5 ')).toBe('600+5');
+    expect(value('40/7200:1800')).toBe('40/7200:1800');
+    expect(value('-')).toBe('-');
+    // Not a time control: the game is kept, without one.
+    expect(value('ten minutes')).toBeNull();
+    expect(value('1'.repeat(65))).toBeNull();
   });
 
   it("takes where it was played from the PGN's address (#486)", () => {

@@ -45,6 +45,7 @@ const game = (n: number, played: 'online' | 'otb'): GameToStore => ({
     opening: null,
     side: 'white',
     played,
+    timeControl: null,
   },
   fingerprint: `fp-${String(n)}`,
 });

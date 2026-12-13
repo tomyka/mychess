@@ -38,6 +38,8 @@ export interface StoredGame {
   readonly side: Side;
   /** Online or over the board (#486). */
   readonly played: GamePlayed;
+  /** The PGN TimeControl tag, for the speed (R-312); null without one. */
+  readonly timeControl: string | null;
   readonly createdAt: Date;
 }
 
@@ -68,6 +70,7 @@ const columns = {
   opening: importedGames.opening,
   side: importedGames.side,
   played: importedGames.played,
+  timeControl: importedGames.timeControl,
   createdAt: importedGames.createdAt,
 };
 
@@ -89,6 +92,7 @@ const storedGameSchema = z.object({
   ...gameFields,
   id: z.uuid(),
   eco: z.string().nullable(),
+  timeControl: z.string().nullable(),
 });
 
 const storedGameRowsSchema = z.array(storedGameSchema);

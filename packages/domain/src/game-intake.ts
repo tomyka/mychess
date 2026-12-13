@@ -11,6 +11,7 @@ import {
   ok,
   refuse,
   sideFromNames,
+  timeControlOf,
   type GameSkipped,
   type ReadGame,
   type Result,
@@ -150,6 +151,7 @@ function valueOf(
     ...openingOf(game.headers, game.moves),
     side,
     played: playedOf(origin.source, game.headers),
+    timeControl: timeControlOf(game.headers),
   });
   if (parsed.success) return ok(parsed.data);
   const tooLong = parsed.error.issues.some((i) => i.message === 'game.tooLong');

@@ -44,6 +44,8 @@ export const importedGames = pgTable(
     side: text('side', { enum: SIDES }).notNull(),
     /** Online or over the board (#486): `playedOf` when added, then the player's. */
     played: text('played', { enum: GAME_PLAYS }).notNull().default('otb'),
+    /** The PGN TimeControl tag (`timeControlOf`), for the game's speed (R-312); null without one. */
+    timeControl: text('time_control'),
     createdAt: at('created_at').notNull(),
   },
   (t) => [

@@ -5,7 +5,7 @@
  * later). The player's side is kept with it. How a PGN's games become stored
  * games is the intake (`game-intake.ts`).
  */
-import { SIDES } from '@mychess/chess';
+import { SIDES, TIME_CONTROL } from '@mychess/chess';
 import { z } from 'zod';
 import type { Account } from './account';
 import { calendarDate, GAME_RESULTS, singleLineText } from './game-fields';
@@ -59,6 +59,8 @@ export const importedGameSchema = z.object({
   opening: text.nullable(),
   side: z.enum(SIDES),
   played: z.enum(GAME_PLAYS),
+  /** The PGN TimeControl tag as `timeControlOf` reads it, for the speed (R-312). */
+  timeControl: z.string().regex(TIME_CONTROL, GAME_ISSUE).nullable(),
 });
 
 export type ImportedGameValue = z.infer<typeof importedGameSchema>;

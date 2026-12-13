@@ -47,6 +47,7 @@ const SCHOLARS_MATE: GameToStore = {
     opening: null,
     side: 'white',
     played: 'otb',
+    timeControl: null,
   },
   fingerprint: 'scholars-mate',
 };

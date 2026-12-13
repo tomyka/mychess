@@ -13,6 +13,13 @@ export {
   type ReadGame,
 } from './pgn/read-games';
 export { gameFingerprint } from './pgn/game-fingerprint';
+export {
+  GAME_SPEEDS,
+  gameSpeed,
+  TIME_CONTROL,
+  timeControlOf,
+  type GameSpeed,
+} from './pgn/game-speed';
 export { gamePositions, type GamePosition } from './pgn/game-positions';
 export { suggestedRepertoireName } from './pgn/suggested-name';
 export { checkLimits, PGN_LIMITS, type LimitRefusal } from './pgn/limits';

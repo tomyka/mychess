@@ -17,6 +17,7 @@ const PGN = [
   '[White "Rokas"]',
   '[Black "Ana"]',
   '[Result "1-0"]',
+  '[TimeControl "300+3"]',
   '',
   '1. e4 e5 2. Nf3 Nc6 1-0',
 ].join('\n');
@@ -99,6 +100,8 @@ describe('decideLichessBatch stored game', () => {
       side: 'white',
       // A synced game was played online (#486).
       played: 'online',
+      // Its TimeControl tag, for its speed (R-312).
+      timeControl: '300+3',
     });
     expect(ready?.players).toEqual({ white: 'Rokas', black: 'Ana' });
   });

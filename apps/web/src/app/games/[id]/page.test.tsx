@@ -59,6 +59,7 @@ const GAME: GameView = {
   opening: 'Kings Pawn Game',
   side: 'black',
   played: 'otb',
+  timeControl: null,
   createdAt: new Date('2026-12-01T10:00:00Z'),
   outcome: 'loss',
   pgn: '1. e4 e5 1-0',

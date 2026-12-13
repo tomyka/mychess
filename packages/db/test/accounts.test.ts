@@ -63,6 +63,7 @@ const storedGame = (n: number): GameToStore => ({
     opening: null,
     side: 'white',
     played: 'otb',
+    timeControl: null,
   },
   fingerprint: `fp-${String(n)}`,
 });
