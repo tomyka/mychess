@@ -25,12 +25,13 @@ import { CardMeta, Tag, tagOf } from './card-meta';
 export const ROW_LIST = `${CARD} flex flex-col divide-y divide-border px-4`;
 
 /**
- * The row: the 40px board, then its words, then the button at the right
- * edge from sm, under the words on a phone; relative so the name link can
- * cover it.
+ * The row: the 40px board and its words, then the progress under them,
+ * then the button at the right edge: beside the progress on a phone, so the
+ * name keeps the row's width, and centred on the row from sm; relative so
+ * the name link can cover it.
  */
 const ROW =
-  'relative grid grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 py-3 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto]';
+  'relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-3';
 
 /**
  * The name is the row's link; its ::after covers the row, so the row
@@ -43,10 +44,9 @@ const NAME_LINK =
 
 /**
  * The one button, above the stretched link: compact and tonal, as it
- * belongs to the content, at the row's right edge from sm and vertically
- * centred, under the words on a phone.
+ * belongs to the content, at the row's right edge.
  */
-const ACTION = `${COMPACT_TONAL} relative z-10 col-start-2 justify-self-start sm:col-start-3 sm:row-start-1 sm:self-center`;
+const ACTION = `${COMPACT_TONAL} relative z-10 col-start-3 row-start-2 self-end sm:row-span-2 sm:row-start-1 sm:self-center`;
 
 /**
  * The card's one button (R-243, R-273): Review N, with the count its action
@@ -150,19 +150,19 @@ export function RepertoireCard({
         orientation={card.side}
         className="w-10"
       />
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="col-span-2 flex min-w-0 flex-col gap-1 sm:col-span-1">
         <NameLine
           card={card}
           nameId={nameId}
           describedBy={progress ? `${metaId} ${standingId}` : metaId}
         />
         <CardMeta id={metaId} card={card} now={now} />
-        {progress ? (
-          <div className="mt-1">
-            <StateProgress id={standingId} standing={training.standing} />
-          </div>
-        ) : null}
       </div>
+      {progress ? (
+        <div className="col-start-2 row-start-2 min-w-0">
+          <StateProgress id={standingId} standing={training.standing} />
+        </div>
+      ) : null}
       {training === null ? null : (
         <CardAction
           id={card.id}

@@ -43,10 +43,11 @@ export function PageHeader({
   const t = useTranslations('nav');
   return (
     <header className="flex flex-col gap-1">
-      {/* The title keeps its row: when the actions do not fit beside it (a
-          phone), they wrap under it rather than squeeze it (R-311). */}
+      {/* The title keeps its row: on a phone the actions always go under
+          it, so they never squeeze it into two lines (R-311); from sm they
+          sit beside it and wrap under only when they do not fit. */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-auto items-center gap-2">
+        <div className="flex min-w-0 flex-auto basis-full items-center gap-2 sm:basis-auto">
           {back === undefined ? null : (
             <Link
               href={back.href}

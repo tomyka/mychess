@@ -44,22 +44,14 @@ export function TodayView({
       <p className="text-fg-muted">
         {t('app.greeting', { name: displayName })}
       </p>
-      <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[auto_1fr] md:items-start">
-        <div className="md:col-start-1 md:row-start-1">
-          <TodayHero state={state} summary={summary} />
-          {paceHint === null ? null : (
-            <div className="mt-4">
-              <PaceHintCard hint={paceHint} />
-            </div>
-          )}
-        </div>
-        {cards.length === 0 ? null : (
-          <div className="md:col-start-2 md:row-span-2 md:row-start-1">
-            <TodayCards cards={cards} now={now} />
-          </div>
-        )}
+      {/* One column at every width, capped at 720px, as My repertoires
+          (R-311): the hero is wide enough for its forecast beside the count. */}
+      <div className="flex w-full max-w-[720px] flex-col gap-4">
+        <TodayHero state={state} summary={summary} />
+        {paceHint === null ? null : <PaceHintCard hint={paceHint} />}
+        {cards.length === 0 ? null : <TodayCards cards={cards} now={now} />}
         {offers.length === 0 ? null : (
-          <div className={`${CARD} p-5 md:col-start-1 md:row-start-2`}>
+          <div className={`${CARD} p-5`}>
             <ForkOffers offers={offers} />
           </div>
         )}
