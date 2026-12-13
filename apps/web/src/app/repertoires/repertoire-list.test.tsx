@@ -101,6 +101,16 @@ describe('RepertoireList (R-242)', () => {
     expect(namesIn(l.upToDate)).toEqual(['Omega', 'Beta']);
   });
 
+  it('puts an opening’s rows in one surface, one column at every width, capped at 720px (R-311)', () => {
+    renderList([card('Londono', 'white'), card('Taimanov', 'black')]);
+    const section = screen.getByRole('region', { name: l.upToDate });
+    const [list] = within(section).getAllByRole('list');
+    expect(list?.children).toHaveLength(2);
+    expect(list?.className).toContain('divide-y');
+    expect(list?.className).not.toMatch(/grid-cols/u);
+    expect(section.parentElement?.className).toContain('max-w-[720px]');
+  });
+
   it('hides a section with no card (R-250)', () => {
     renderList([card('Londono', 'white')]);
     expect(screen.queryByRole('region', { name: l.needsYou })).toBeNull();

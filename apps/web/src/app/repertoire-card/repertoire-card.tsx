@@ -1,4 +1,4 @@
-import type { TodayAction } from '@mychess/chess';
+import { totalMoves, type TodayAction } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, type JSX } from 'react';
@@ -7,28 +7,46 @@ import {
   repertoireRoute,
   trainingPath,
 } from '../../lib/routes';
-import type { RepertoireCardData } from '../../server/repertoire-cards';
+import type {
+  CardTraining,
+  RepertoireCardData,
+} from '../../server/repertoire-cards';
 import { AssignmentBadges } from '../assignment-badges';
 import { BoardThumbnail } from '../board/board-thumbnail';
-import { TONAL_BUTTON } from '../buttons';
-import { StandingLine } from '../standing-line';
+import { COMPACT_TONAL } from '../buttons';
+import { StateProgress } from '../state-progress';
 import { CARD } from '../surfaces';
 import { CardMeta, Tag, tagOf } from './card-meta';
 
-/** The card: the board, then its words; relative so the name link can cover it. */
-const CARD_ITEM = `${CARD} relative flex items-start gap-3 p-3`;
+/**
+ * One surface per section holds the rows, divided by hairlines (R-311):
+ * Today's list and each My repertoires group.
+ */
+export const ROW_LIST = `${CARD} flex flex-col divide-y divide-border px-4`;
 
 /**
- * The name is the card's link; its ::after covers the card, so the card
+ * The row: the 40px board, then its words, then the button at the right
+ * edge from sm, under the words on a phone; relative so the name link can
+ * cover it.
+ */
+const ROW =
+  'relative grid grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 py-3 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto]';
+
+/**
+ * The name is the row's link; its ::after covers the row, so the row
  * opens the repertoire (R-243), and the focus ring goes round the whole
- * card. Two lines at most; the full name is in its title and accessible
- * name.
+ * row. One line, ended by an ellipsis; the full name is in its title and
+ * accessible name.
  */
 const NAME_LINK =
-  "line-clamp-2 text-base font-semibold break-words after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus";
+  "max-w-full min-w-0 truncate text-base font-semibold after:absolute after:inset-0 after:rounded-control after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus";
 
-/** The one button, above the stretched link; tonal, as it belongs to the content (Task 0). */
-const ACTION = `${TONAL_BUTTON} relative z-10 self-start`;
+/**
+ * The one button, above the stretched link: compact and tonal, as it
+ * belongs to the content, at the row's right edge from sm and vertically
+ * centred, under the words on a phone.
+ */
+const ACTION = `${COMPACT_TONAL} relative z-10 col-start-2 justify-self-start sm:col-start-3 sm:row-start-1 sm:self-center`;
 
 /**
  * The card's one button (R-243, R-273): Review N, with the count its action
@@ -68,12 +86,50 @@ const hrefOf = (card: RepertoireCardData): string =>
     ? assignedRepertoirePath(card.id)
     : repertoireRoute(card.id);
 
+/** Whether the row shows a progress: trained, with own moves. */
+const hasProgress = (training: CardTraining | null): training is CardTraining =>
+  training !== null && totalMoves(training.standing.counts) > 0;
+
 /**
- * One repertoire on My repertoires or Today (R-241 to R-244): a small board
- * of its split position, then the name line (the name, its tag and an
- * assignment's badges), the meta line, its standing where the account
- * trains it, and its one button. The name link, described by the meta and
- * standing, covers the card.
+ * The name line: the name, its tag and an assignment's badges, which go
+ * under a name too long to leave them room. Divs, not spans: an
+ * assignment's badges are a list.
+ */
+function NameLine({
+  card,
+  nameId,
+  describedBy,
+}: {
+  readonly card: RepertoireCardData;
+  readonly nameId: string;
+  readonly describedBy: string;
+}): JSX.Element {
+  const { facts } = card;
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      <Link
+        id={nameId}
+        href={hrefOf(card)}
+        title={card.name}
+        aria-describedby={describedBy}
+        className={NAME_LINK}
+      >
+        {card.name}
+      </Link>
+      <Tag tag={tagOf(card)} />
+      {facts.kind === 'assigned' ? (
+        <AssignmentBadges flags={facts.badges} />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * One repertoire on My repertoires or Today (R-241 to R-244, R-311) as a
+ * flat row: a 40px board of its split position, then the name line, the
+ * meta line, its progress where the account trains it, and its one button.
+ * The name link, described by the meta and the progress counts, covers the
+ * row.
  */
 export function RepertoireCard({
   card,
@@ -85,47 +141,35 @@ export function RepertoireCard({
   const nameId = useId();
   const metaId = useId();
   const standingId = useId();
-  const { training, facts } = card;
+  const { training } = card;
+  const progress = hasProgress(training);
   return (
-    <li className={CARD_ITEM}>
+    <li className={ROW}>
       <BoardThumbnail
         positionKey={card.splitKey}
         orientation={card.side}
-        className="w-[72px] shrink-0 md:w-[88px]"
+        className="w-10"
       />
-      {/* Divs, not spans: an assignment's badges are a list. */}
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Link
-            id={nameId}
-            href={hrefOf(card)}
-            title={card.name}
-            aria-describedby={
-              training === null ? metaId : `${metaId} ${standingId}`
-            }
-            className={NAME_LINK}
-          >
-            {card.name}
-          </Link>
-          <Tag tag={tagOf(card)} />
-          {facts.kind === 'assigned' ? (
-            <AssignmentBadges flags={facts.badges} />
-          ) : null}
-        </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <NameLine
+          card={card}
+          nameId={nameId}
+          describedBy={progress ? `${metaId} ${standingId}` : metaId}
+        />
         <CardMeta id={metaId} card={card} now={now} />
-        {training === null ? null : (
-          <>
-            <span id={standingId}>
-              <StandingLine standing={training.standing} due={training.due} />
-            </span>
-            <CardAction
-              id={card.id}
-              action={training.action}
-              describedBy={nameId}
-            />
-          </>
-        )}
+        {progress ? (
+          <div className="mt-1">
+            <StateProgress id={standingId} standing={training.standing} />
+          </div>
+        ) : null}
       </div>
+      {training === null ? null : (
+        <CardAction
+          id={card.id}
+          action={training.action}
+          describedBy={nameId}
+        />
+      )}
     </li>
   );
 }

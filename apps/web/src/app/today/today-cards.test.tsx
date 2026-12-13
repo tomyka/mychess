@@ -102,6 +102,8 @@ describe('TodayCards (R-221, R-244, R-251)', () => {
         .filter((li) => li.parentElement === list)
         .map((li) => li.querySelector('a')?.textContent),
     ).toEqual(['Sicilian Najdorf', 'Caro-Kann']);
+    // One surface for the rows, divided by hairlines (R-311).
+    expect(list?.className).toContain('divide-y');
   });
 
   it('draws each card with its board thumbnail, its link and its meta', () => {

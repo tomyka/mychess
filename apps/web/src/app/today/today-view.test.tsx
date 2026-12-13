@@ -1,5 +1,5 @@
 import { START_KEY } from '@mychess/chess';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
@@ -181,7 +181,10 @@ describe('TodayView (#381 part 2)', () => {
 
   it("shows the hero's due state from the summary", () => {
     renderView(page());
-    expect(screen.getByText('reviews · about 1 min')).toBeDefined();
+    const hero = within(
+      screen.getByRole('region', { name: MESSAGES.training.today.title }),
+    );
+    expect(hero.getByText('reviews · about 1 min')).toBeDefined();
     expect(
       screen
         .getByRole('link', { name: MESSAGES.training.today.start })

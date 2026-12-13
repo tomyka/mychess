@@ -118,14 +118,71 @@ describe('RepertoireCard', () => {
     expect(nameLink().getAttribute('href')).toBe('/repertoires/assigned/r-1');
   });
 
-  it('describes the name link by its side, meta and standing', () => {
+  it('describes the name link by its side, meta and progress counts', () => {
     show(
       card({ training: training({ standing: standing(82, 3, 15), due: 3 }) }),
     );
     expect(descriptionOf(nameLink())).toEqual([
       `Black${NBSP}· 6 variations · 125 moves${NBSP}· changed 11:00`,
-      '82% learned · 3 due',
+      '82 learned · 3 due · 15 to learn',
     ]);
+  });
+
+  it('draws the four-state bar, each state in proportion (R-311, R-151)', () => {
+    const container = show(
+      card({
+        training: training({
+          standing: {
+            counts: { learned: 4, skipped: 1, due: 1, notStarted: 2 },
+            mastered: false,
+          },
+        }),
+      }),
+    );
+    const width = (state: string): string | undefined =>
+      container.querySelector<HTMLElement>(`[data-state="${state}"]`)?.style
+        .width;
+    expect(width('learned')).toBe('50%');
+    expect(width('skipped')).toBe('12.5%');
+    expect(width('due')).toBe('12.5%');
+    expect(
+      container
+        .querySelector('[data-state="learned"]')
+        ?.parentElement?.getAttribute('aria-hidden'),
+    ).toBe('true');
+  });
+
+  it('gives the share learned at the bar’s right, in mono, and says it to screen readers', () => {
+    show(card({ training: training({ standing: standing(20, 51, 54) }) }));
+    const percent = within(cardItem()).getByText('16%');
+    expect(percent.className).toContain('font-mono');
+    expect(percent.getAttribute('aria-hidden')).toBe('true');
+    expect(within(cardItem()).getByText('16% learned')).toBeDefined();
+  });
+
+  it('says the counts under the bar in its order, due in its tone, leaving out zeros', () => {
+    show(
+      card({
+        training: training({
+          standing: {
+            counts: { learned: 20, skipped: 2, due: 51, notStarted: 0 },
+            mastered: false,
+          },
+        }),
+      }),
+    );
+    expect(descriptionOf(nameLink())[1]).toBe(
+      '20 learned · 2 marked as known · 51 due',
+    );
+    expect(within(cardItem()).getByText('51 due').dataset['tone']).toBe('due');
+  });
+
+  it('shows no progress for a repertoire without own moves', () => {
+    const container = show(
+      card({ training: training({ standing: standing(0, 0, 0) }) }),
+    );
+    expect(container.querySelector('[data-state]')).toBeNull();
+    expect(descriptionOf(nameLink())).toHaveLength(1);
   });
 
   it('offers Review N when moves are due, described by the name (R-243)', () => {
@@ -180,7 +237,8 @@ describe('RepertoireCard', () => {
     );
     const item = cardItem();
     expect(within(item).getByText(badge.paused)).toBeDefined();
-    expect(within(item).getByText('82% learned · 3 due')).toBeDefined();
+    expect(within(item).getByText('82% learned')).toBeDefined();
+    expect(within(item).getByText('3 due')).toBeDefined();
     expect(actionLink()).toBeNull();
   });
 
@@ -202,14 +260,17 @@ describe('RepertoireCard', () => {
     show(card({ training: training({ standing: standing(21, 0, 0, true) }) }));
     const item = cardItem();
     expect(
-      within(item).getByText(MESSAGES.coach.progress.mastered),
-    ).toBeDefined();
-    expect(within(item).queryByText(/learned/u)).toBeNull();
+      within(item).getByText(MESSAGES.coach.progress.mastered).dataset['tone'],
+    ).toBe('mastered');
+    expect(within(item).getByText('100%')).toBeDefined();
+    expect(within(item).queryByText('21 learned')).toBeNull();
+    expect(descriptionOf(nameLink())[1]).toBe(MESSAGES.coach.progress.mastered);
   });
 
-  it('says New on a repertoire with nothing started', () => {
+  it('says all is to learn on a repertoire with nothing started', () => {
     show(card({ training: training({ standing: standing(0, 0, 12) }) }));
-    expect(within(cardItem()).getByText('New · 12 moves')).toBeDefined();
+    expect(within(cardItem()).getByText('0%')).toBeDefined();
+    expect(descriptionOf(nameLink())[1]).toBe('12 to learn');
   });
 
   it('tags an assignment and gives its coach, deadline, size and badges', () => {
@@ -255,6 +316,20 @@ describe('RepertoireCard', () => {
         .filter((el) => el.children.length === 0)
         .map((el) => el.textContent),
     ).toEqual(['Sicilian, Taimanov', l.tagAssigned, badge.overdue]);
+  });
+
+  it('draws the tag and Updated as neutral outline tags and Overdue in its error tone (R-311)', () => {
+    show(
+      card({
+        facts: assignedFacts({
+          badges: { overdue: true, paused: false, updated: true },
+        }),
+      }),
+    );
+    const item = within(cardItem());
+    expect(item.getByText(l.tagAssigned).dataset['tone']).toBe('neutral');
+    expect(item.getByText(badge.updated).dataset['tone']).toBe('neutral');
+    expect(item.getByText(badge.overdue).dataset['tone']).toBe('overdue');
   });
 
   it('draws Paused as a pill like the other badges, not like a button', () => {

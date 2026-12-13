@@ -283,8 +283,11 @@ async function openCard(coach: Page, name: string): Promise<void> {
     .click();
 }
 
-/** The standing line of an untrained repertoire ("New · 31 moves"). */
-const NEW_STANDING = new RegExp(`^${en.standing.new.split('{')[0] ?? ''}`, 'u');
+/** The progress counts of an untrained repertoire ("31 to learn", R-311). */
+const NEW_STANDING = new RegExp(
+  `^\\d+${en.stateProgress.part.notStarted.split('}')[1] ?? ''}$`,
+  'u',
+);
 
 /**
  * R-230 on the coach's own screens: `teaching` is off Today while

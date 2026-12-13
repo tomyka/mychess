@@ -94,7 +94,13 @@ describe('My repertoires', () => {
     await renderPage();
     // The session account's cards, never another account's.
     expect(server.cards).toHaveBeenCalledExactlyOnceWith(ROKAS);
-    expect(screen.getByText('60% learned · 3 due')).toBeDefined();
+    const london = screen.getByRole('link', { name: 'Londono sistema' });
+    const [, standing] = (london.getAttribute('aria-describedby') ?? '').split(
+      ' ',
+    );
+    expect(document.getElementById(standing ?? '')?.textContent).toBe(
+      '6 learned · 3 due · 1 to learn',
+    );
     expect(
       screen.getByRole('heading', { level: 1, name: l.title }),
     ).toBeDefined();

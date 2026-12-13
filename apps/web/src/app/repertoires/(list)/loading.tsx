@@ -4,11 +4,14 @@ import { CardSkeletons } from '../../card-skeletons';
 import { PageHeader } from '../../shell/page-header';
 import { CONTENT } from '../../surfaces';
 
-/** A card with a button: 212px on a phone, 190px from md (plan Task 0). */
-const CARD = 'h-[212px] md:h-[190px] rounded-card bg-sunken';
+/**
+ * A row with a button (R-311): its words, bar and counts, with the button
+ * under them on a phone and beside them from sm.
+ */
+const ROW = 'h-[164px] sm:h-[112px] rounded-card bg-sunken';
 
-/** The four cards drawn while the list loads; they never reorder. */
-const CARDS = ['a', 'b', 'c', 'd'] as const;
+/** The four rows drawn while the list loads; they never reorder. */
+const ROWS = ['a', 'b', 'c', 'd'] as const;
 
 /** A header button's place, so the title wraps as on the loaded page. */
 const BUTTON = 'h-11 shrink-0 rounded-control bg-sunken';
@@ -16,8 +19,8 @@ const BUTTON = 'h-11 shrink-0 rounded-control bg-sunken';
 // My repertoires while it loads (docs/design/repertoire-screen.md,
 // States): the header with its New and Import PGN in their sizes, the side
 // filter (44px, its own width from sm: three min-w-28 segments, 336px),
-// then a section's heading and four cards in their measured heights, two
-// columns from md, at the page's spacing. No spinner.
+// then a section's heading and four rows in one column capped at 720px
+// (R-311), at the page's spacing. No spinner.
 export default function RepertoiresLoading(): JSX.Element {
   const t = useTranslations('repertoires.list');
   return (
@@ -34,11 +37,14 @@ export default function RepertoiresLoading(): JSX.Element {
         <p className="text-fg-muted">{t('intro')}</p>
       </PageHeader>
       <CardSkeletons sizes={['h-11 w-full sm:w-84']} />
-      <div aria-hidden="true" className="flex flex-col gap-3">
+      <div
+        aria-hidden="true"
+        className="flex w-full max-w-[720px] flex-col gap-3"
+      >
         <div className="h-[26px] w-40 rounded-control bg-sunken" />
-        <div className="grid gap-3 md:grid-cols-2">
-          {CARDS.map((key) => (
-            <div key={key} className={CARD} />
+        <div className="flex flex-col gap-1">
+          {ROWS.map((key) => (
+            <div key={key} className={ROW} />
           ))}
         </div>
       </div>

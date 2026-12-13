@@ -10,25 +10,14 @@ import type {
   AssignedCardFacts,
   RepertoireCardData,
 } from '../../server/repertoire-cards';
+import { Pill } from '../pill';
 import { useDeadline } from '../use-deadline';
 
-/** The pill after a card's name: Assigned or Own copy. */
+/** The tag after a card's name: Assigned or Own copy. */
 type CardTag = 'assigned' | 'fork' | null;
 
 /** Its own facts: an own repertoire's. */
 type OwnFacts = Exclude<RepertoireCardData['facts'], AssignedCardFacts>;
-
-/**
- * A meta part's text, and whether it may break across lines: a fact stays
- * whole ("deadline Dec 20"), only the longer fork line wraps (UX sign-off).
- */
-interface MetaPart {
-  readonly text: string;
-  readonly wrap: boolean;
-}
-
-/** A fact that stays on one line. */
-const fact = (text: string): MetaPart => ({ text, wrap: false });
 
 /** The list's translator, which every meta part is worded by. */
 type ListT = ReturnType<typeof useTranslations<'repertoires.list'>>;
@@ -43,13 +32,13 @@ const changedFormat = (updatedAt: Date, now: Date): DateTimeFormatOptions =>
     : shortDateFormat(updatedAt, now);
 
 /** An own card's facts after its size: its change, a fork's coach, assignees. */
-const ownParts = (t: ListT, changed: string, facts: OwnFacts): MetaPart[] => [
-  fact(t('changed', { date: changed })),
+const ownParts = (t: ListT, changed: string, facts: OwnFacts): string[] => [
+  t('changed', { date: changed }),
   ...(facts.forkCoachName === null
     ? []
-    : [{ text: t('forkOf', { coach: facts.forkCoachName }), wrap: true }]),
+    : [t('forkOf', { coach: facts.forkCoachName })]),
   ...(facts.assignedTo > 0
-    ? [fact(t('assignedTo', { count: facts.assignedTo }))]
+    ? [t('assignedTo', { count: facts.assignedTo })]
     : []),
 ];
 
@@ -58,13 +47,11 @@ const assignedParts = (
   t: ListT,
   date: (day: string) => string,
   facts: AssignedCardFacts,
-): MetaPart[] => [
-  fact(facts.coachName),
-  fact(
-    facts.deadline === null
-      ? t('noDeadline')
-      : t('deadline', { date: date(facts.deadline) }),
-  ),
+): string[] => [
+  facts.coachName,
+  facts.deadline === null
+    ? t('noDeadline')
+    : t('deadline', { date: date(facts.deadline) }),
 ];
 
 /**
@@ -85,9 +72,7 @@ export function CardMeta({
   const format = useFormatter();
   const date = useDeadline((day) => shortDateFormat(day, now));
   const { facts } = card;
-  const size = fact(
-    t('meta', { variations: card.variations, moves: card.moves }),
-  );
+  const size = t('meta', { variations: card.variations, moves: card.moves });
   const parts =
     facts.kind === 'assigned'
       ? [...assignedParts(t, date, facts), size]
@@ -102,13 +87,8 @@ export function CardMeta({
             facts,
           ),
         ];
-  return <MetaLine id={id} parts={[fact(t(card.side)), ...parts]} />;
+  return <MetaLine id={id} parts={[t(card.side), ...parts]} />;
 }
-
-const TAG_STYLE = {
-  assigned: 'bg-accent-subtle text-accent',
-  fork: 'bg-sunken text-fg-muted',
-} as const;
 
 const TAG_KEY = { assigned: 'tagAssigned', fork: 'tagFork' } as const;
 
@@ -119,41 +99,35 @@ export const tagOf = ({ facts }: RepertoireCardData): CardTag => {
 };
 
 /**
- * The pill after the name: Assigned or Own copy; none on an own card. The
- * same size as the badges beside it (assignment-badges.tsx).
+ * The tag after the name: Assigned or Own copy; none on an own card. A
+ * neutral outline tag (R-311), the same as the badges beside it
+ * (assignment-badges.tsx).
  */
 export function Tag({ tag }: { readonly tag: CardTag }): JSX.Element | null {
   const t = useTranslations('repertoires.list');
   if (tag === null) return null;
-  return (
-    <span
-      className={`rounded-pill border border-transparent px-2 py-0.5 text-sm font-semibold ${TAG_STYLE[tag]}`}
-    >
-      {t(TAG_KEY[tag])}
-    </span>
-  );
+  return <Pill tone="neutral">{t(TAG_KEY[tag])}</Pill>;
 }
 
 /**
  * The meta line, its parts separated by a middle dot after a no-break
- * space, so a line never starts with the dot.
+ * space: one muted line (R-311), ended by an ellipsis when it does not
+ * fit; the name link it describes reads it in full.
  */
 function MetaLine({
   id,
   parts,
 }: {
   readonly id: string;
-  readonly parts: readonly MetaPart[];
+  readonly parts: readonly string[];
 }): JSX.Element {
   const t = useTranslations('repertoires.list');
   return (
-    <span id={id} className="text-sm text-fg-muted">
+    <span id={id} className="block truncate text-sm text-fg-muted">
       {parts.map((part, index) => (
         <Fragment key={index}>
           {index === 0 ? null : t('separator')}
-          <span className={part.wrap ? undefined : 'whitespace-nowrap'}>
-            {part.text}
-          </span>
+          <span>{part}</span>
         </Fragment>
       ))}
     </span>

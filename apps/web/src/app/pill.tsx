@@ -1,20 +1,18 @@
 import type { JSX, ReactNode } from 'react';
 
 /**
- * Each pill tone's colours. Every pill has a border so all are one height;
- * the neutral one shows it, as `sunken` alone is the page colour on a
- * phone. `learned` and `due` stay the progress colours
- * (docs/design/README.md), so "forked" and "paused" are neutral: an
- * outline and muted text, without a fill, which with the strong border
- * and full text colour made Paused look like a button (#381 part 4). Done
- * is a green outline, so it does not read as Mastered's green fill.
+ * Each pill tone's colours. Every pill has a border so all are one height.
+ * Status words are neutral outline tags (R-311): a `border` edge and muted
+ * text, without a fill, as green fills are for actions only; Overdue keeps
+ * the error tone in its text and edge. `learned` and `due` stay the
+ * progress colours (docs/design/README.md). Done is a green outline, so it
+ * does not read as Mastered's green fill, which Mastered keeps (R-178).
  */
 const TONES = {
-  overdue: 'border-transparent bg-error-subtle text-error',
-  neutral: 'border-border-strong text-fg-muted',
+  overdue: 'border-error text-error',
+  neutral: 'border-border text-fg-muted',
   done: 'border-success text-success',
   mastered: 'border-transparent bg-success-subtle text-success',
-  updated: 'border-transparent bg-accent text-accent-fg',
 } as const;
 
 export type PillTone = keyof typeof TONES;
@@ -24,7 +22,7 @@ export const pillClass = (tone: PillTone): string =>
   `w-fit rounded-pill border px-2 py-0.5 text-sm font-semibold ${TONES[tone]}`;
 
 /**
- * A short status word in a pill: Overdue, Paused, Done, Mastered, Updated.
+ * A short status word in a pill: Overdue, Paused, Updated, Done, Mastered.
  * Its tone is also its `data-tone`, so a test reads the state, not the
  * colours.
  */

@@ -93,28 +93,26 @@ Sketches use English placeholders; the copy is in the message catalogue
 | Build your openings or import PGN.   |  intro, fg-muted
 | [  All  |  White  |  Black  ]        |  side filter (R-242), 44px
 | Needs you today                      |  h2 text-lg semibold
-|  +--------------------------------+  |
-|  | +-----+ Sicilian, Taimanov     |  |  CARD; board 72px | name, clamp 2,
-|  | |board| [Assigned] [Overdue]   |  |  tag and badges
-|  | | 72px| Black · R. Vaitkus ·   |  |  meta line, fg-muted
-|  | +-----+ due Dec 20 · 6 variations|  |
-|  |         · 125 moves            |  |
-|  |         ==========-----------  |  |  LearnedBar, 6px
-|  |         16% learned · 51 due   |  |  standing line
-|  |         [ Review 51 ]          |  |  the one button (R-243), TONAL, 44px
-|  +--------------------------------+  |
-|  +--------------------------------+  |
-|  | [board] London System          |  |  own: no tag
-|  |         White · 2 variations ·   |  |
-|  |         29 moves · changed ... |  |
-|  |         New · 15 moves         |  |
-|  |         [ Learn 1 variation ]    |  |
+|  +--------------------------------+  |  ROW_LIST: one surface per group
+|  | [b] Sicilian, Tai… [Assigned]  |  |  board 40px | name, one line,
+|  |     [Overdue]                  |  |  ellipsis; outline tags (R-311)
+|  |     Black · R. Vaitkus · dea…  |  |  meta, one muted line
+|  |     ==========------------ 16% |  |  four-state bar 8px, % in mono
+|  |     20 learned · 51 due · 54…  |  |  counts (R-311 part 1)
+|  |     [ Review 51 ]              |  |  COMPACT_TONAL, under on a phone
+|  |--------------------------------|  |  hairline (divide-y border)
+|  | [b] London System              |  |  own: no tag
+|  |     White · 2 variations · 29… |  |
+|  |     ---------------------- 0%  |  |
+|  |     15 to learn                |  |
+|  |     [ Learn 1 variation ]      |  |
 |  +--------------------------------+  |
 | Up to date                           |
 |  +--------------------------------+  |
-|  | [board] Italian Game           |  |  no button
-|  |         White · 8 variations ... |  |
-|  |         ===========  Mastered  |  |
+|  | [b] Italian Game               |  |  no button
+|  |     White · 8 variations ...   |  |
+|  |     ====================== 100%|  |
+|  |     [Mastered]                 |  |  Mastered pill instead of counts
 |  +--------------------------------+  |
 +--------------------------------------+
 | Today   Repertoires   Games          |  tab bar
@@ -145,17 +143,22 @@ and the list down:
 |   Build your openings or import PGN.                                        |
 |   [  All  |  White  |  Black  ]                                             |
 |   Needs you today                                                           |
-|   +-------------------------------------+  +-------------------------------+|
-|   | [board] Italiskoji partija          |  | [board] 1...e5                ||
-|   |  88px   White · 8 variations · ...    |  |         Black · 4 variations ...||
-|   |         ------- New · 52 moves      |  |         ------- 10% · 3 due   ||
-|   |         [ Learn 1 variation ]         |  |         [ Review 3 ]          ||
-|   +-------------------------------------+  +-------------------------------+|
+|   +----------------------------------------------------------+              |
+|   | [b] Italiskoji partija [Assigned]                         |              |
+|   |     White · 8 variations · ...              [Learn 1 var.] |              |
+|   |     ------------------------------------ 0%                |              |
+|   |     52 to learn                                            |              |
+|   |----------------------------------------------------------|              |
+|   | [b] 1...e5                                                 |              |
+|   |     Black · 4 variations ...                  [Review 3]   |              |
+|   |     ===----------------------------- 10%                   |              |
+|   |     3 learned · 3 due · 24 to learn                        |              |
+|   +----------------------------------------------------------+              |
 |   Up to date                                                                |
 |   ...                                                                       |
 +------------------------------------------------------------------------------+
-    CONTENT (max-w-content, 1040px); cards in two columns from md
-    (R-249)
+    CONTENT (max-w-content, 1040px); the list one column at every width,
+    max-w-[720px] (R-311, which reverses R-249)
 ```
 
 ### The filter
@@ -188,76 +191,59 @@ repertoire.
 - A section with no card is not shown; under White or Black with nothing
   of that side, the line "No White repertoire yet." (or Black) shows
   instead ((R-245 to R-252), owner question 6).
-- Each section is a `section` named by its `h2`, its cards a `ul`.
+- Each section is a `section` named by its `h2`; each opening group's rows
+  are a `ul` in one surface (`ROW_LIST`), divided by `border` hairlines.
 
-### Cards
+### Cards (flat rows since R-311)
 
-The same card on Today (R-244; `apps/web/src/app/repertoire-card/`).
-Items marked (R-245 to R-252) follow the plan's answer to an open owner
-question (spec `docs/superpowers/specs/2026-11-30-repertoire-cards-design.md`,
-Open questions) and are corrected at sign-off (#412).
+The same row on Today (R-244; `apps/web/src/app/repertoire-card/`). Since
+R-311 (#493, spec `docs/superpowers/specs/2026-12-13-calm-focus-design.md`
+section 3) a repertoire is a flat row, not a card; R-241 to R-243 keep
+their content.
 
-- **One card for every kind**: own, assigned, fork, teaching material. A
-  `CARD` (`p-3`, `gap-3`) holding the board and, beside it, the words
-  (a column, `gap-2`: name line, meta line, progress, button). The same
-  card on Today, with no denser variant (decided before the build, plan
-  Task 0: the button beside the standing line wraps back under it at
-  375px).
-- **Board** (R-241): the split position, variation 1's main line from its
-  root to the first position where variation 1 holds more than one move
-  ((R-245 to R-252), owner question 1), else its last position; the start
-  position for an empty repertoire; oriented to the repertoire's side. A
-  static board (`BoardThumbnail`): the `board-light` / `board-dark`
-  squares and the live board's cburnett pieces, no coordinates, no marks,
-  72px on a phone and 88px from `md`, `rounded-board`, at the card's top.
-  Both sizes are multiples of 8, so every square is a whole pixel (9px,
-  11px) and the squares' edges stay sharp. Decorative:
-  `aria-hidden="true"`; everything it says is in the card's words.
-- **Name line:** the name (`text-base` semibold, clamped to two lines, the
-  full name in `title` and the accessible name), the tag (**Assigned**
-  `accent-subtle` pill, **Own copy** neutral outline pill, none for own),
-  then the Overdue, Paused and Updated badges where they apply.
-- **Meta line:** the side first, then own and fork "N variations · N moves ·
-  changed <date>"; assigned "<coach> · due <date> (or no deadline) · N
-  variations · N moves"; a fork ends with "Copy of <coach>'s repertoire";
-  teaching material ends with "Assigned to N" (R-230; (R-245 to R-252), owner
-  question 8).
-- **Progress:** the bar and line of the rules above (R-225). None on
-  teaching material (R-230) or a repertoire without moves.
+- **One row for every kind**: own, assigned, fork, teaching material. The
+  rows of a section (or an opening group) sit in one `surface` container
+  (`ROW_LIST`, `px-4`), divided by `border` hairlines, each row `py-3`: the
+  board, the words (name line, meta line, progress) and, from `sm`, the
+  button at the right edge, vertically centred; under `sm` the button sits
+  under the words.
+- **Board** (R-241): the split position, as before, 40px, decorative
+  (`aria-hidden="true"`).
+- **Name line:** the name (`text-base` semibold, one line with an ellipsis,
+  the full name in `title` and the accessible name), the tag (**Assigned**
+  or **Own copy**, none for own), then the Overdue, Paused and Updated
+  badges. Tags and badges are neutral outline pills (`border` edge,
+  `fg-muted` text); Overdue keeps the `error` text and edge. They wrap
+  under a name too long to leave them room.
+- **Meta line:** one muted line, ended by an ellipsis: the side first, then
+  own and fork "N variations · N moves · changed <date>"; assigned "<coach>
+  · deadline <date> (or no deadline) · N variations · N moves"; a fork ends
+  with "Copy of <coach>'s repertoire"; teaching material ends with
+  "Assigned to N" (R-230). The name link reads it in full.
+- **Progress** (R-311 part 1, `StateProgress`): the four-state bar (learned,
+  skipped, due, to learn; R-151, R-281) at the row's width, 8px, the
+  learned share in mono at its right (R-177), then the counts above zero
+  under it ("20 learned · 51 due · 54 to learn", due in its tone), or the
+  Mastered pill instead (R-178). The bar is decorative; the counts carry
+  the values. None on teaching material (R-230) or a repertoire without
+  moves. The coach dashboard's student rows use the same piece.
 - **The one button** (R-243): **Review N** when moves are due, else
-  **Learn 1 variation** (R-273) when the repertoire has a variation in
-  progress, or a next variation with new moves and a variation of the day left
-  (R-269), else none; never on a paused assignment or
-  teaching material. `TONAL_BUTTON` (`accent` on `accent-subtle`, 5.0:1
-  and 6.6:1), full size, at least 44px, its own width, at the start of the
-  words column under the standing line, described by the name ("Review 8,
-  Sicilian Najdorf"). Not filled: a column of filled accent buttons
-  competed with Today's hero (Start review) and the header's New, the
-  pages' main actions; the card's button belongs to the content.
-- **The card opens the repertoire:** the name is the link (to the
-  repertoire page, or the assigned page for an assignment); its `::after`
-  covers the card, so a tap anywhere but the button opens it, and the
-  focus ring is drawn round the whole card. The button sits above it
-  (`relative z-10`): no control nests in another. The link is described by
-  the meta line and the progress line.
+  **Learn 1 variation** (R-273), else none; never on a paused assignment
+  or teaching material. `COMPACT_TONAL`, still a 44px target, described by
+  the name ("Review 8, Sicilian Najdorf").
+- **The row opens the repertoire:** the name is the link; its `::after`
+  covers the row, so a tap anywhere but the button opens it, and the focus
+  ring is drawn round the whole row. The button sits above it
+  (`relative z-10`). The link is described by the meta line and the
+  progress counts.
 
 ### Height on a phone
 
-Measured before the build (plan
-`docs/superpowers/plans/2026-11-30-repertoire-cards.md`, height note;
-checked again at sign-off): the page padding, header, filter and first
-heading take 230px under the top row, so the first card starts at
-y = 286. With real names and meta lines (the words column is 231px wide at
-375px, so a name and a meta line each often take two lines) a card with a
-button is about 212px, an assigned one 218px, a card without a button
-about 140 to 166px. 375 x 667 shows the first card whole and the second
-card's board, name and tag, so the list visibly goes on; 390 x 844 two
-whole cards. On Today the first card starts at y = 432, under the hero:
-at 375 x 667 its button falls under the tab bar, which is accepted, as the
-hero above holds Start review and Learn.
-
-The loading state's skeletons take these heights: the filter 44px (336px
-wide from `sm`), cards 212px on a phone and 190px from `md`.
+Measured for the cards before R-311 (plan
+`docs/superpowers/plans/2026-11-30-repertoire-cards.md`); the flat rows are
+shorter. The loading state's skeletons take: the filter 44px (336px wide
+from `sm`), rows 164px on a phone and 112px from `sm`, in one column
+capped at 720px. Re-measure at the R-311 sign-off.
 
 ### States
 

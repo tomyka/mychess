@@ -996,6 +996,17 @@
     "learnedDue": "{percent}% learned · {due} due",
     "new": "New · {count, plural, one {# move} other {# moves}}"
   },
+  "stateProgress": {
+    "percent": "{percent}%",
+    "percentLabel": "{percent}% learned",
+    "separator": " · ",
+    "part": {
+      "learned": "{count} learned",
+      "skipped": "{count} marked as known",
+      "due": "{count} due",
+      "notStarted": "{count} to learn"
+    }
+  },
   "today": {
     "title": "Today",
     "allDone": "All done for today",

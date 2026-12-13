@@ -3,7 +3,7 @@ import { openingGroups, type OpeningGroup } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { useId, type JSX } from 'react';
 import type { RepertoireCardData } from '../../server/repertoire-cards';
-import { RepertoireCard } from '../repertoire-card/repertoire-card';
+import { RepertoireCard, ROW_LIST } from '../repertoire-card/repertoire-card';
 import { SideFilter } from './side-filter';
 
 const EMPTY_KEY = { white: 'emptyWhite', black: 'emptyBlack' } as const;
@@ -12,7 +12,7 @@ const EMPTY_KEY = { white: 'emptyWhite', black: 'emptyBlack' } as const;
 const needsYou = (card: RepertoireCardData): boolean =>
   card.training !== null && card.training.action !== null;
 
-/** One opening's cards under its name, two columns from md (R-249, R-257). */
+/** One opening's rows under its name, in one surface (R-257, R-311). */
 function OpeningGroupList({
   group,
   now,
@@ -27,7 +27,7 @@ function OpeningGroupList({
       <h3 id={titleId} className="text-sm font-semibold text-fg-muted">
         {group.opening ?? t('otherOpening')}
       </h3>
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className={ROW_LIST}>
         {group.items.map((card) => (
           <RepertoireCard key={card.id} card={card} now={now} />
         ))}
@@ -64,7 +64,8 @@ function Section({
  * My repertoires (R-242): the side filter, then "Needs you today" and "Up
  * to date", each grouped by opening (R-257 to R-259) and in the cards'
  * order within a group (R-207, R-145), teaching material last (R-247);
- * one line when there is no repertoire at all.
+ * one line when there is no repertoire at all. One column at every
+ * width, capped at 720px (R-311, which reverses R-249).
  */
 export function RepertoireList({
   cards,
@@ -80,7 +81,7 @@ export function RepertoireList({
   const shown =
     side === null ? cards : cards.filter((card) => card.side === side);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full max-w-[720px] flex-col gap-4">
       <SideFilter side={side} />
       {shown.length === 0 && side !== null ? (
         <p className="text-fg-muted">{t(EMPTY_KEY[side])}</p>

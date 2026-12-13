@@ -75,15 +75,15 @@ test(
     await expect(
       hero.getByRole('link', { name: en.training.today.start }),
     ).toHaveCount(0);
-    // Its card: White, New with its size, and Learn N new, as many as the hero's.
+    // Its row: White, all its moves to learn, and Learn 1 variation.
     const row = todayRow(page, en, ITALIAN);
     await expect(metaLine(row, en, 'white')).toBeVisible();
     await expect(
       row.getByText(
-        plural(en.standing.new, { count: ownKeys(italian).length }),
-        {
-          exact: true,
-        },
+        plural(en.stateProgress.part.notStarted, {
+          count: ownKeys(italian).length,
+        }),
+        { exact: true },
       ),
     ).toBeVisible();
     const action = rowAction(row, en);

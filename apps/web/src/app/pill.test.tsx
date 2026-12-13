@@ -8,7 +8,7 @@ import { MasteredBadge } from './mastered-badge';
 import { Pill } from './pill';
 
 describe('Pill', () => {
-  it.each(['overdue', 'neutral', 'done', 'mastered', 'updated'] as const)(
+  it.each(['overdue', 'neutral', 'done', 'mastered'] as const)(
     'marks the %s tone on the pill',
     (tone) => {
       render(<Pill tone={tone}>Word</Pill>);
@@ -31,7 +31,7 @@ describe('the pills that use it', () => {
     expect(screen.getByText('Mastered').dataset['tone']).toBe('mastered');
   });
 
-  it('draws the assignment badges as pills, each in its tone', () => {
+  it('draws the assignment badges as neutral outline tags, Overdue in its error tone (R-311)', () => {
     wrap(
       <AssignmentBadges
         flags={{ overdue: true, paused: true, updated: true }}
@@ -39,6 +39,6 @@ describe('the pills that use it', () => {
     );
     expect(screen.getByText('Overdue').dataset['tone']).toBe('overdue');
     expect(screen.getByText('Paused').dataset['tone']).toBe('neutral');
-    expect(screen.getByText('Updated').dataset['tone']).toBe('updated');
+    expect(screen.getByText('Updated').dataset['tone']).toBe('neutral');
   });
 });

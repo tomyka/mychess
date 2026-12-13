@@ -93,18 +93,39 @@ describe('PlayersList (R-231)', () => {
     ]);
   });
 
-  it('gives last trained, % learned, the due count and the next deadline', () => {
+  it('gives last trained, % learned, the counts and the next deadline', () => {
     renderList([ROKAS]);
     const row = phoneRow('Rokas');
     expect(row.getByText('5 days ago')).toBeDefined();
     expect(row.getByText('10% learned')).toBeDefined();
+    expect(row.getByText('10 learned')).toBeDefined();
     expect(row.getByText('43 due').dataset['tone']).toBe('due');
+    expect(row.getByText('47 to learn')).toBeDefined();
     expect(row.getByText('by Nov 30')).toBeDefined();
+  });
+
+  it('draws the four-state bar at the row’s width beside the share learned (R-311)', () => {
+    renderList([ROKAS]);
+    const bar = phoneRow('Rokas')
+      .getByText('10%')
+      .parentElement?.querySelector<HTMLElement>('[data-state="learned"]');
+    expect(bar?.style.width).toBe('10%');
+    expect(bar?.parentElement?.parentElement?.className).toContain('flex-1');
+  });
+
+  it('says Nothing to learn for repertoires without own moves', () => {
+    renderList([
+      {
+        ...ROKAS,
+        summary: {
+          ...SUMMARY,
+          counts: { learned: 0, due: 0, skipped: 0, notStarted: 0 },
+        },
+      },
+    ]);
     expect(
-      row
-        .getByText('10% learned')
-        .parentElement?.querySelector('[data-state="learned"]'),
-    ).not.toBeNull();
+      phoneRow('Rokas').getByText(MESSAGES.coach.progress.nothing),
+    ).toBeDefined();
   });
 
   it('leaves out a zero due count and shows Done when every assignment is', () => {
@@ -174,7 +195,13 @@ describe('PlayersList (R-231)', () => {
       tableRow('Rokas')
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Rokas', '10% learned', '43', 'Nov 30', '5 days ago']);
+    ).toEqual([
+      'Rokas',
+      '10% learned10%10 learned · 43 due · 47 to learn',
+      '43',
+      'Nov 30',
+      '5 days ago',
+    ]);
     expect(
       tableRow('Gabija')
         .getAllByRole('cell')
@@ -184,6 +211,6 @@ describe('PlayersList (R-231)', () => {
       tableRow('Eglė')
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Eglė', '100% learned', '0', 'Done', 'today']);
+    ).toEqual(['Eglė', '100% learned100%20 learned', '0', 'Done', 'today']);
   });
 });

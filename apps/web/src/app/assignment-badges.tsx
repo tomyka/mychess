@@ -3,11 +3,11 @@ import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
 import { pillClass } from './pill';
 
-/** Each badge in the order it shows, with its pill tone. */
+/** Each badge in the order it shows, with its pill tone: neutral but Overdue (R-311). */
 const BADGES = [
   ['overdue', 'overdue'],
   ['paused', 'neutral'],
-  ['updated', 'updated'],
+  ['updated', 'neutral'],
 ] as const;
 
 /**

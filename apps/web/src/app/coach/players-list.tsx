@@ -1,5 +1,5 @@
-import type { ProgressCounts } from '@mychess/chess';
-import { coachStatusWord, type PlayerSummary } from '@mychess/domain';
+import { totalMoves, type ProgressCounts } from '@mychess/chess';
+import type { PlayerSummary } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, type JSX, type ReactNode } from 'react';
@@ -7,67 +7,47 @@ import { coachPlayerPath } from '../../lib/routes';
 import type { DashboardPlayerLine } from '../../server/coach-pages';
 import { Pill } from '../pill';
 import { SECTION_TITLE } from '../settings/styles';
+import { StateProgress } from '../state-progress';
 import { CARD } from '../surfaces';
 import { useShortDeadline } from '../use-deadline';
 import { useStatusPills } from './assignment-status-line';
 import { LastTrained, LastTrainedNote } from './last-trained';
 import { ROW_LINK } from './row-link';
-import { StateBar } from './state-bar';
 
 /**
- * The share learned of a standing's status word: none for an empty one, 0
- * for one not started.
+ * A player's progress (R-311 part 1, R-231): the full-width four-state bar
+ * with the share learned beside it and the counts under it; "Nothing to
+ * learn" for repertoires without own moves. A player's line has no one
+ * status: its Overdue or Done is in the deadline.
  */
-const percentOf = (counts: ProgressCounts): number | null => {
-  const headline = coachStatusWord(counts, null);
-  if (headline.kind === 'counts') return headline.percent;
-  return headline.kind === 'notStarted' ? 0 : null;
-};
-
-/**
- * The bar beside "N% learned" (R-231); the bar alone says an empty one. A
- * player's line has no one status: its Overdue or Done is in the deadline
- * column.
- */
-function Learned({
+function Progress({
   counts,
-  barWidth,
 }: {
   readonly counts: ProgressCounts;
-  readonly barWidth: string;
 }): JSX.Element {
   const t = useTranslations('coach.progress');
-  const percent = percentOf(counts);
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      <span className={`${barWidth} shrink-0`}>
-        <StateBar counts={counts} size="row" />
-      </span>
-      {percent === null ? null : <span>{t('percent', { percent })}</span>}
-    </span>
-  );
+  if (totalMoves(counts) === 0)
+    return <span className="text-fg-muted">{t('nothing')}</span>;
+  return <StateProgress standing={{ counts, mastered: false }} />;
 }
 
 /** Each due count tone's colour: due above zero, else muted. */
 const DUE_TONES = { due: 'text-due', neutral: 'text-fg-muted' } as const;
 
 /**
- * The due count in the due tone above zero (R-231): "43 due" in a row,
- * where a zero is left out; the number alone in its table column.
+ * The due count in its table column, in the due tone above zero (R-231);
+ * a row says it in the progress counts.
  */
 function Due({
   counts,
-  form,
 }: {
   readonly counts: ProgressCounts | null;
-  readonly form: 'row' | 'cell';
 }): JSX.Element | null {
-  const t = useTranslations('coach.progress.part');
-  if (counts === null || (form === 'row' && counts.due === 0)) return null;
+  if (counts === null) return null;
   const tone = counts.due > 0 ? 'due' : 'neutral';
   return (
     <span className={DUE_TONES[tone]} data-tone={tone}>
-      {form === 'row' ? t('due', { count: counts.due }) : counts.due}
+      {counts.due}
     </span>
   );
 }
@@ -103,7 +83,10 @@ function Deadline({
   );
 }
 
-/** One player on a phone: name and last trained, then their progress. */
+/**
+ * One player on a phone: name and last trained, then their progress and
+ * where their assignments stand.
+ */
 function PlayerRow({
   player,
   today,
@@ -124,11 +107,10 @@ function PlayerRow({
       {counts === null ? (
         <span className="text-sm text-fg-muted">{t('players.nothing')}</span>
       ) : (
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted">
-          <Learned counts={counts} barWidth="w-16" />
-          <Due counts={counts} form="row" />
+        <div className="flex flex-col items-start gap-1 text-sm">
+          <Progress counts={counts} />
           <Deadline summary={player.summary} today={today} form="row" />
-        </span>
+        </div>
       )}
     </li>
   );
@@ -156,15 +138,11 @@ function PlayerTableRow({
           {player.displayName}
         </Link>
       </td>
-      <td className={`${FIXED_CELL} text-fg-muted`}>
-        {counts === null ? (
-          t('nothing')
-        ) : (
-          <Learned counts={counts} barWidth="w-16" />
-        )}
+      <td className={`${CELL} w-full min-w-48 text-fg-muted`}>
+        {counts === null ? t('nothing') : <Progress counts={counts} />}
       </td>
       <td className={FIXED_CELL}>
-        <Due counts={counts} form="cell" />
+        <Due counts={counts} />
       </td>
       <td className={FIXED_CELL}>
         <Deadline summary={player.summary} today={today} form="cell" />
