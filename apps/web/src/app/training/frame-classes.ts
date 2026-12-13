@@ -52,7 +52,7 @@ export const FRAME_TITLE = 'min-w-0 flex-1';
  * phone, and a small gap under it there so it does not sit on the board.
  * The bar inside draws the segments or the track.
  */
-export const FRAME_TRACK = 'mx-gutter h-2 max-lg:mb-2 lg:mx-0';
+export const FRAME_TRACK = 'mx-gutter h-2 max-lg:mb-1 lg:mx-0';
 
 /** An empty track filling FRAME_TRACK, for the loading page. */
 export const EMPTY_TRACK = 'h-full rounded-pill bg-border';

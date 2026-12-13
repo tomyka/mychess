@@ -84,7 +84,8 @@ function ContextLine({
   return (
     <>
       <p className="sr-only">{context.text}</p>
-      <p
+      {/* A div, not a p: the whole line is the one p after the title. */}
+      <div
         aria-hidden="true"
         className="line-clamp-2 text-sm break-words text-fg-muted"
       >
@@ -100,7 +101,7 @@ function ContextLine({
             <span>{t('separator')}</span> <span>{variation}</span>
           </>
         )}
-      </p>
+      </div>
     </>
   );
 }
