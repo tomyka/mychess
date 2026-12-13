@@ -89,13 +89,11 @@ export const COMPACT_PRIMARY = `${FRAME} px-3 text-sm ${PRIMARY_LOOK}`;
 /** A way out that must not compete with the page's work (End session, Done beside a next step). */
 export const QUIET_ACTION = `${FADING_BUTTON} text-fg-muted hover:text-fg`;
 
-// The buttons on an accent card (Today's hero, training's Nothing due): the
-// main one inverted (surface on accent), the second outlined in the card's
-// text colour. The focus ring takes the card's text colour, as the page's
+// The button on an accent card (training's Nothing due): inverted, surface
+// on accent. The focus ring takes the card's text colour, as the page's
 // accent ring would vanish on the accent card.
 const HERO_BUTTON = `${FADING_BUTTON} focus-visible:outline-accent-fg`;
 export const HERO_PRIMARY_BUTTON = `${HERO_BUTTON} bg-surface text-accent`;
-export const HERO_SECONDARY_BUTTON = `${HERO_BUTTON} border border-accent-fg text-accent-fg`;
 
 /**
  * The way back to the parent page (the shell's inner pages, the training

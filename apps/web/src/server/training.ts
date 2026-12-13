@@ -7,6 +7,7 @@ import 'server-only';
 import {
   dayToPlain,
   catchUpDays,
+  forecast,
   learningHeld,
   type PaceChoice,
   reviewLimits,
@@ -36,6 +37,8 @@ import {
   type TrainingSnapshot,
 } from '@mychess/db';
 import {
+  dayEnd,
+  dayStart,
   estimatedMinutes,
   paceOfSettings,
   type Account,
@@ -234,6 +237,29 @@ export interface TodaySummary extends TrainingCounts {
   readonly nextDue: Date | null;
   /** The repertoire and variation the hero's Learn teaches (R-239, R-273), or null when none may learn. */
   readonly learn: NextLearn | null;
+  /** The Reviews of today and each of the next six days (R-303, R-311). */
+  readonly forecast: readonly number[];
+}
+
+/** The days Today's forecast covers: today and the next six (R-311). */
+const FORECAST_DAYS = 7;
+
+/**
+ * The Reviews of today and the next six days, by chess's forecast (the
+ * done screen's, R-303): today at the budget left (the snapshot day's
+ * limit), the days after at the whole `budget`, with what today leaves
+ * carried over. The moves today asks are the earliest due, so they leave
+ * the count before the days after are forecast.
+ */
+function weekAhead(day: TrainingDay, budget: number, now: Date): number[] {
+  const today = { start: dayStart(now), end: dayEnd(now) };
+  const reviews = [...day.reviews.values()];
+  const [asked = 0] = forecast(reviews, day.limits.reviews, today, 1);
+  const left = reviews
+    .sort((a, b) => a.fsrs.due.getTime() - b.fsrs.due.getTime())
+    .slice(asked);
+  const tomorrow = { start: today.end, end: dayEnd(today.end) };
+  return [asked, ...forecast(left, budget, tomorrow, FORECAST_DAYS - 1)];
 }
 
 /**
@@ -260,6 +286,7 @@ async function loadTodaySummary(account: Account): Promise<TodaySummary> {
     minutes: estimatedMinutes(due),
     nextDue: nextDue(day, now),
     learn: nextLearn(day),
+    forecast: weekAhead(day, reviewBudget, now),
   };
 }
 

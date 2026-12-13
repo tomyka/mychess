@@ -347,6 +347,7 @@ describe('todaySummary (U1-M1-3)', () => {
       minutes: 2,
       nextDue: null,
       learn: null,
+      forecast: [8, 0, 0, 0, 0, 0, 0],
     });
     everySnapshot(londonDue(LONDON_KEYS.slice(0, 1)));
     expect(await todaySummary(ROKAS)).toMatchObject({ due: 1, minutes: 1 });
@@ -361,6 +362,26 @@ describe('todaySummary (U1-M1-3)', () => {
     });
   });
 
+  it('forecasts today and the next six days at the budget, today at what is left of it (R-303, R-311)', async () => {
+    // Today's budget is spent but for 3: the other 5 wait for tomorrow.
+    everySnapshot({ ...londonDue(LONDON_KEYS), reviewedToday: 17 });
+    expect((await todaySummary(ROKAS)).forecast).toEqual([3, 5, 0, 0, 0, 0, 0]);
+    // Today asks the earliest due: two of the four due now; the other two
+    // carry to tomorrow, and the four due later stay on their day.
+    everySnapshot({
+      ...londonDue(LONDON_KEYS.slice(0, 4)),
+      reviewedToday: 18,
+    });
+    expect((await todaySummary(ROKAS)).forecast).toEqual([2, 2, 4, 0, 0, 0, 0]);
+    // A budget of 3 a day carries the backlog over the following days.
+    const small = londonDue(LONDON_KEYS);
+    everySnapshot({
+      ...small,
+      settings: { ...small.settings, reviewBudget: 3 },
+    });
+    expect((await todaySummary(ROKAS)).forecast).toEqual([3, 3, 2, 0, 0, 0, 0]);
+  });
+
   it('gives the next review time when nothing is due', async () => {
     everySnapshot(londonDue([]));
     expect(await todaySummary(ROKAS)).toEqual({
@@ -372,6 +393,8 @@ describe('todaySummary (U1-M1-3)', () => {
       minutes: 0,
       nextDue: new Date('2026-10-22T08:00:00Z'),
       learn: null,
+      // The eight moves fall due the day after tomorrow.
+      forecast: [0, 0, 8, 0, 0, 0, 0],
     });
   });
 

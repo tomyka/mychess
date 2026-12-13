@@ -49,6 +49,7 @@ const summary = (due: number): TodaySummary => ({
   pace: 'steady',
   nextDue: null,
   learn: null,
+  forecast: [0, 0, 0, 0, 0, 0, 0],
 });
 
 beforeEach(() => {

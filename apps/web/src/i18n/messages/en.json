@@ -898,14 +898,21 @@
     "today": {
       "title": "Today's review",
       "start": "Start review",
+      "reviews": "{count, plural, one {review} other {reviews}} · about {minutes} min",
       "learn": "Learn 1 variation",
       "pace": "Pace: {pace}",
       "learnAnyway": "Learn anyway",
-      "learnHeld": "New variations are on hold while {waiting} reviews wait.",
+      "onHold": "New variations on hold",
+      "separator": " · ",
       "backlog": "{waiting} waiting in all. Caught up in about {days, plural, one {# day} other {# days}}.",
       "budgetDone": "Today's reviews are done. {waiting} waiting; caught up in about {days, plural, one {# day} other {# days}}.",
       "nothingDue": "Nothing due now.",
       "next": "Next review: {when}",
+      "forecast": {
+        "title": "Reviews this week",
+        "today": "Today",
+        "day": "{day}: {count, plural, one {# review} other {# reviews}}"
+      },
       "paceHint": {
         "up": "You could take on more",
         "down": "A lighter pace might suit you",
@@ -939,8 +946,14 @@
       "pace": {
         "title": "Pace",
         "custom": "Custom",
-        "gentle": { "name": "Gentle", "hint": "10 a day, for a lighter load" },
-        "steady": { "name": "Steady", "hint": "20 a day, the usual" },
+        "gentle": {
+          "name": "Gentle",
+          "hint": "10 a day, for a lighter load"
+        },
+        "steady": {
+          "name": "Steady",
+          "hint": "20 a day, the usual"
+        },
         "intensive": {
           "name": "Intensive",
           "hint": "40 a day, for stronger players"
@@ -985,8 +998,6 @@
   },
   "today": {
     "title": "Today",
-    "dueCount": "{count} due",
-    "minutes": "about {minutes} min",
     "allDone": "All done for today",
     "welcome": "Build your first repertoire to start training.",
     "create": "Create a repertoire",

@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
 import { learnPath } from '../../lib/routes';
 import type { TodaySummary } from '../../server/training';
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../buttons';
 import type { HeroState } from './hero-state';
 import { TodayHero } from './today-hero';
 
@@ -26,20 +27,27 @@ afterEach(() => {
 const LEARN_C1 = { learn: { repertoireId: 'r-2', variationId: 'c1' } } as const;
 
 /** A summary whose Learn names no repertoire nor variation unless the test says which. */
-type HeroSummary = Omit<TodaySummary, 'learn'> & {
+type HeroSummary = Omit<TodaySummary, 'learn' | 'forecast'> & {
   readonly learn?: TodaySummary['learn'];
+  readonly forecast?: TodaySummary['forecast'];
 };
 
-function renderHero(state: HeroState, summary: HeroSummary): void {
-  render(
+/** A week with no Reviews ahead. */
+const NO_WEEK = [0, 0, 0, 0, 0, 0, 0] as const;
+
+function renderHero(state: HeroState, summary: HeroSummary): HTMLElement {
+  return render(
     <NextIntlClientProvider
       locale="en"
       messages={MESSAGES}
       timeZone="Europe/Vilnius"
     >
-      <TodayHero state={state} summary={{ learn: null, ...summary }} />
+      <TodayHero
+        state={state}
+        summary={{ learn: null, forecast: NO_WEEK, ...summary }}
+      />
     </NextIntlClientProvider>,
-  );
+  ).container;
 }
 
 const href = (name: string | RegExp): string | null =>
@@ -47,6 +55,12 @@ const href = (name: string | RegExp): string | null =>
 
 const linkNames = (): (string | null)[] =>
   screen.queryAllByRole('link').map((a) => a.textContent);
+
+/** The paragraph whose whole text is `text`. */
+const paragraph = (text: string): HTMLElement =>
+  screen.getByText(
+    (_, element) => element?.tagName === 'P' && element.textContent === text,
+  );
 
 describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
   it("is the region named Today's review in every state", () => {
@@ -64,6 +78,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
               pace: 'steady',
               nextDue: null,
               learn: null,
+              forecast: NO_WEEK,
             }}
           />
         </NextIntlClientProvider>,
@@ -87,8 +102,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
       nextDue: NEXT,
       ...LEARN_C1,
     });
-    expect(screen.getByText('12 due')).toBeDefined();
-    expect(screen.getByText('about 2 min')).toBeDefined();
+    expect(paragraph('12 reviews · about 2 min')).toBeDefined();
     expect(linkNames()).toEqual([t.start, 'Learn 1 variation']);
     expect(href(t.start)).toBe('/training?mode=review');
     expect(href('Learn 1 variation')).toBe(
@@ -209,6 +223,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
             pace: 'steady',
             nextDue: NEXT,
             learn: null,
+            forecast: NO_WEEK,
           }}
         />
       </NextIntlClientProvider>,
@@ -246,7 +261,7 @@ describe('TodayHero, the review budget and the learning hold (R-300, R-302)', ()
       pace: 'steady',
     });
     expect(
-      screen.getByText('50 waiting in all. Caught up in about 3 days.'),
+      paragraph('50 waiting in all. Caught up in about 3 days. · Pace: Steady'),
     ).toBeDefined();
   });
 
@@ -259,8 +274,8 @@ describe('TodayHero, the review budget and the learning hold (R-300, R-302)', ()
       pace: 'steady',
     });
     expect(
-      screen.getByText(
-        "Today's reviews are done. 50 waiting; caught up in about 3 days.",
+      paragraph(
+        "Today's reviews are done. 50 waiting; caught up in about 3 days. · Pace: Steady",
       ),
     ).toBeDefined();
   });
@@ -285,15 +300,43 @@ describe('TodayHero, the review budget and the learning hold (R-300, R-302)', ()
       pace: 'steady',
       ...LEARN,
     });
+    // One muted line: the backlog, the hold with its override, the pace.
     expect(
-      screen.getByText('New variations are on hold while 50 reviews wait.'),
+      paragraph(
+        '50 waiting in all. Caught up in about 3 days. · New variations on hold Learn anyway · Pace: Steady',
+      ),
     ).toBeDefined();
     expect(href('Learn anyway')).toBe(learnPath('r-2', { variationId: 'c1' }));
-    expect(screen.queryByRole('link', { name: t.learn })).toBeNull();
+    // The override is a link in the line, not a second button.
+    expect(linkNames()).toEqual([t.start, 'Learn anyway']);
+  });
+
+  it('holds learning when nothing is due, the override its only way in', () => {
+    renderHero('learn', {
+      ...base,
+      due: 0,
+      waiting: 50,
+      learningHeld: true,
+      pace: 'steady',
+      ...LEARN,
+    });
+    expect(linkNames()).toEqual(['Learn anyway']);
+  });
+
+  it('names the hold without an override when no variation may be learned', () => {
+    renderHero('due', {
+      ...base,
+      due: 20,
+      waiting: 50,
+      learningHeld: true,
+      pace: 'steady',
+    });
+    expect(screen.getByText(/New variations on hold/u)).toBeDefined();
+    expect(linkNames()).toEqual([t.start]);
   });
 });
 
-describe('TodayHero, the pace chip (R-301)', () => {
+describe('TodayHero, the pace (R-301)', () => {
   const base = {
     due: 3,
     minutes: 1,
@@ -303,18 +346,93 @@ describe('TodayHero, the pace chip (R-301)', () => {
     learningHeld: false,
   };
 
-  it('names the pace', () => {
+  it('names the pace alone on the muted line when nothing else applies', () => {
     renderHero('due', { ...base, pace: 'gentle' });
-    expect(screen.getByText('Pace: Gentle')).toBeDefined();
+    expect(paragraph('Pace: Gentle')).toBeDefined();
   });
 
   it('says Custom once a number was edited', () => {
     renderHero('due', { ...base, pace: 'custom' });
-    expect(screen.getByText('Pace: Custom')).toBeDefined();
+    expect(paragraph('Pace: Custom')).toBeDefined();
   });
 
-  it('shows no chip before the player trains a repertoire', () => {
+  it('shows no pace before the player trains a repertoire', () => {
     renderHero('empty', { ...base, pace: 'steady' });
     expect(screen.queryByText(/^Pace:/)).toBeNull();
+  });
+});
+
+describe('TodayHero, the week ahead (R-303, R-311)', () => {
+  const base = {
+    minutes: 2,
+    waiting: 12,
+    catchUpDays: 1,
+    learningHeld: false,
+    pace: 'steady',
+    nextDue: NEXT,
+  } as const;
+  const WEEK = [12, 3, 0, 5, 0, 0, 20] as const;
+  const forecast = t.forecast;
+
+  /** The days and counts the list reads out. */
+  const readOut = (): (string | null)[] =>
+    within(screen.getByRole('list', { name: forecast.title }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+
+  it('shows the week with Reviews due', () => {
+    renderHero('due', { ...base, due: 12, forecast: WEEK });
+    expect(readOut()).toHaveLength(7);
+  });
+
+  it('shows the week when all is done but Reviews lie ahead', () => {
+    renderHero('done', { ...base, due: 0, waiting: 0, forecast: WEEK });
+    expect(readOut()).toHaveLength(7);
+  });
+
+  it('shows no week before the player has a Review, nor when learning or starting out', () => {
+    const quiet = { ...base, due: 0, waiting: 0, nextDue: null };
+    for (const state of ['done', 'learn', 'empty'] as const) {
+      const { unmount } = render(
+        <NextIntlClientProvider locale="en" messages={MESSAGES}>
+          <TodayHero
+            state={state}
+            summary={{ ...quiet, learn: null, forecast: NO_WEEK }}
+          />
+        </NextIntlClientProvider>,
+      );
+      expect(screen.queryByRole('list', { name: forecast.title })).toBeNull();
+      unmount();
+    }
+    renderHero('learn', { ...base, due: 0, forecast: WEEK });
+    expect(screen.queryByRole('list', { name: forecast.title })).toBeNull();
+  });
+});
+
+describe('TodayHero, its buttons', () => {
+  const base = {
+    minutes: 1,
+    waiting: 3,
+    catchUpDays: 1,
+    learningHeld: false,
+    pace: 'steady',
+    nextDue: null,
+  } as const;
+
+  it('starts the review with the filled primary, Learn beside it outlined', () => {
+    renderHero('due', { ...base, due: 3, ...LEARN_C1 });
+    expect(screen.getByRole('link', { name: t.start }).className).toContain(
+      PRIMARY_BUTTON,
+    );
+    expect(
+      screen.getByRole('link', { name: 'Learn 1 variation' }).className,
+    ).toContain(SECONDARY_BUTTON);
+  });
+
+  it('makes Learn the primary when nothing is due', () => {
+    renderHero('learn', { ...base, due: 0, waiting: 0, ...LEARN_C1 });
+    expect(
+      screen.getByRole('link', { name: 'Learn 1 variation' }).className,
+    ).toContain(PRIMARY_BUTTON);
   });
 });

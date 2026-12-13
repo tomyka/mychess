@@ -9,21 +9,25 @@ import { repertoireCard } from './repertoires';
 export const today = (page: Page, messages: Messages): Locator =>
   page.getByRole('region', { name: messages.training.today.title });
 
-/** On Today: the hero shows `count` due and about `minutes` (8 s a move, rounded up). */
+/**
+ * On Today: the hero shows `count` with "reviews · about n min" beside it
+ * (8 s a move, rounded up), in one line.
+ */
 export async function expectDue(
   page: Page,
   messages: Messages,
   count: number,
 ): Promise<void> {
-  const hero = today(page, messages);
-  const text = (message: string, values: Record<string, string>): Locator =>
-    hero.getByText(format(message, values), { exact: true });
+  const minutes = String(Math.ceil((count * 8) / 60));
+  const words = format(messages.training.today.reviews, { minutes })
+    // The catalogue's plural: the one form this count takes.
+    .replace(
+      /\{count, plural, one \{(\w+)\} other \{(\w+)\}\}/u,
+      (_, one: string, other: string) => (count === 1 ? one : other),
+    );
   await expect(
-    text(messages.today.dueCount, { count: String(count) }),
-  ).toBeVisible();
-  await expect(
-    text(messages.today.minutes, {
-      minutes: String(Math.ceil((count * 8) / 60)),
+    today(page, messages).getByText(`${String(count)} ${words}`, {
+      exact: true,
     }),
   ).toBeVisible();
 }

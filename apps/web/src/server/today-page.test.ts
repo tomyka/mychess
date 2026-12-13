@@ -78,6 +78,7 @@ describe('todayPage', () => {
     pace: 'steady',
     nextDue: null,
     learn: { repertoireId: 'r-1', variationId: 'c1' },
+    forecast: [0, 0, 0, 0, 0, 0, 0],
   };
   const OFFER = { id: 'f1', name: 'Kita', coachName: 'Rimantas', daysLeft: 3 };
 

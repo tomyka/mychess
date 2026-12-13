@@ -58,6 +58,7 @@ const page = (over: Partial<TodayPage> = {}): TodayPage => ({
     pace: 'steady',
     nextDue: null,
     learn: null,
+    forecast: [0, 0, 0, 0, 0, 0, 0],
   },
   paceHint: null,
   cards: [CARD],
@@ -140,6 +141,7 @@ describe('TodayView (#381 part 2)', () => {
           pace: 'steady',
           nextDue: null,
           learn: null,
+          forecast: [0, 0, 0, 0, 0, 0, 0],
         },
         cards: [],
       }),
@@ -162,6 +164,7 @@ describe('TodayView (#381 part 2)', () => {
           pace: 'steady',
           nextDue: null,
           learn: null,
+          forecast: [0, 0, 0, 0, 0, 0, 0],
         },
       }),
     );
@@ -178,7 +181,7 @@ describe('TodayView (#381 part 2)', () => {
 
   it("shows the hero's due state from the summary", () => {
     renderView(page());
-    expect(screen.getByText('3 due')).toBeDefined();
+    expect(screen.getByText('reviews · about 1 min')).toBeDefined();
     expect(
       screen
         .getByRole('link', { name: MESSAGES.training.today.start })
