@@ -7,10 +7,12 @@
  * domain's rule of preferOfficialCopies, applied here in SQL so the limit
  * counts the games shown (an agreement test pins the two together).
  */
+import type { GameSpeed } from '@mychess/chess';
 import {
   BROADCAST_RESULTS,
   FOUND_GAMES_LIMIT,
   broadcastMonthSchema,
+  broadcastGameSpeed,
   broadcastTourIdSchema,
   broadcastWindowStart,
   capFoundGames,
@@ -48,6 +50,8 @@ export interface FoundGame extends PlayerGame {
   readonly event: string;
   readonly eco: string | null;
   readonly opening: string | null;
+  /** Its speed from its time control (broadcastGameSpeed, R-313). */
+  readonly speed: GameSpeed;
 }
 
 /** A search's games, and whether more were left out past the limit. */
@@ -80,6 +84,7 @@ const gameRowsSchema = z.array(
     eco: z.string().nullable(),
     opening: z.string().nullable(),
     event: z.string(),
+    timeControl: z.string().nullable(),
   }),
 );
 type GameRow = z.infer<typeof gameRowsSchema>[number];
@@ -98,6 +103,7 @@ const gameColumns = {
   eco: broadcastGames.eco,
   opening: broadcastGames.opening,
   event: broadcastGames.event,
+  timeControl: broadcastGames.timeControl,
 };
 
 /**
@@ -214,6 +220,7 @@ function foundGame(row: GameRow, id: FideId): FoundGame {
     event: row.event,
     eco: row.eco,
     opening: row.opening,
+    speed: broadcastGameSpeed(row.timeControl),
     ...gameForPlayer(row, id),
   };
 }

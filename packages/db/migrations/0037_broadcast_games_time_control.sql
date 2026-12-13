@@ -1,0 +1,2 @@
+ALTER TABLE "broadcast_games" ADD COLUMN "time_control" text;--> statement-breakpoint
+ALTER TABLE "broadcast_games" ADD CONSTRAINT "broadcast_games_time_control_check" CHECK ("broadcast_games"."time_control" ~ '^[0-9+/:*?-]{1,64}$');

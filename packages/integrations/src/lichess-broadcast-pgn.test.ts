@@ -43,7 +43,11 @@ function game(round: number, tags: Readonly<Record<string, string>>): string {
 
 /** A synthetic tournament PGN: two games with FIDE IDs, one without. */
 const PGN =
-  game(1, { WhiteFideId: '90000001', BlackFideId: '90000002' }) +
+  game(1, {
+    WhiteFideId: '90000001',
+    BlackFideId: '90000002',
+    TimeControl: '900+10',
+  }) +
   game(2, {}) +
   game(3, { BlackFideId: '90000001', Result: '1/2-1/2', ECO: 'C44' });
 
@@ -76,6 +80,7 @@ describe('openLichessBroadcastPgn', () => {
         eco: null,
         opening: null,
         event: 'Synthetic Open 2026',
+        timeControl: '900+10',
       },
       {
         url: 'https://lichess.org/broadcast/synthetic-open-2026/round-3/RoUnD003/GaMe0003',
@@ -88,6 +93,7 @@ describe('openLichessBroadcastPgn', () => {
         eco: 'C44',
         opening: null,
         event: 'Synthetic Open 2026',
+        timeControl: null,
       },
     ]);
   });

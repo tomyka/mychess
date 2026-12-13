@@ -1,6 +1,7 @@
 // A game's speed as an icon (R-312, #495): an original monochrome line
 // drawing per speed (bullet, lightning, stopwatch, hourglass, sun, question
 // mark), named by the speed so it is both the tooltip and the accessible name.
+// Shared by My games and the Players page's found games (R-313).
 import type { GameSpeed } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';

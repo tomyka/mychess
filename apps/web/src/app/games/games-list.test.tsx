@@ -5,7 +5,7 @@ import { MESSAGES } from '../../i18n/catalogue';
 import { ALL_GAMES, type GamesQuery } from '../../lib/routes';
 import type { GameRow } from '../../server/imported-games';
 import { GamesList } from './games-list';
-import { SPEED_ICON } from './speed-icon';
+import { SPEED_ICON } from '../speed-icon';
 
 const g = MESSAGES.games;
 

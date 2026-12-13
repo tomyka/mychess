@@ -99,6 +99,7 @@ describe('gamesForFideId over months (#316, R-185)', () => {
           event: 'Synthetic Open',
           eco: 'B90',
           opening: 'Sicilian Defense: Najdorf Variation',
+          speed: 'classical',
           colour: 'white',
           opponent: { name: 'Black 4', fideId: null },
           outcome: 'unknown',
@@ -117,6 +118,42 @@ describe('gamesForFideId over months (#316, R-185)', () => {
         }),
       ],
     });
+  });
+
+  it('gives each game its speed from the time control kept, classical without one (R-313)', async () => {
+    await written('2025-01', [
+      game(1, { date: '2025-01-05', timeControl: '180+2' }),
+      game(2, { date: '2025-01-04', timeControl: '900+10' }),
+      game(3, { date: '2025-01-03', timeControl: '5400+30' }),
+      game(4, { date: '2025-01-02', timeControl: null }),
+      game(5, { date: '2025-01-01', timeControl: '?' }),
+    ]);
+    const found = await gamesForFideId(db, fideId(100), monthsOnly('2025-01'));
+    expect(found.games.map((g) => g.speed)).toEqual([
+      'blitz',
+      'rapid',
+      'classical',
+      'classical',
+      'classical',
+    ]);
+  });
+
+  it('keeps a game time control when a later month replaces it', async () => {
+    await tourWritten('Tour0001', [
+      tourGame(1, { timeControl: null, date: '2025-10-05' }),
+    ]);
+    await written('2025-10', [
+      game(1, {
+        url: tourGame(1).url,
+        timeControl: '60+0',
+        date: '2025-10-05',
+      }),
+    ]);
+    const found = await gamesForFideId(db, fideId(100), {
+      months: months('2025-10'),
+      window: WINDOW,
+    });
+    expect(found.games.map((g) => g.speed)).toEqual(['bullet']);
   });
 
   it('searches only the months asked', async () => {

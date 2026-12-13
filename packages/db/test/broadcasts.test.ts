@@ -42,6 +42,7 @@ const game = (
   eco: 'B90',
   opening: 'Sicilian Defense: Najdorf Variation',
   event: 'Synthetic Open',
+  timeControl: null,
   ...overrides,
 });
 

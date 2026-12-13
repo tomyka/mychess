@@ -71,6 +71,7 @@ export {
   FOUND_GAMES_LIMIT,
   LICHESS_GAME_URL,
   broadcastGameSchema,
+  broadcastGameSpeed,
   capFoundGames,
   fideSearchExpired,
   fideSearchExpiresAt,

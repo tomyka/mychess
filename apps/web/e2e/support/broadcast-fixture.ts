@@ -45,7 +45,14 @@ interface DumpGame {
   readonly moves: string;
   readonly event: string;
   readonly code: string;
+  /**
+   * Its TimeControl tag and the speed R-312 reads from it (R-313); none
+   * when not given, and so classical: broadcast games are over the board.
+   */
+  readonly timeControl?: { readonly tag: string; readonly speed: Speed };
 }
+
+type Speed = 'blitz' | 'rapid' | 'classical';
 
 const SEARCHED = 'Bandomasis, Vardas';
 const WINTER = 'Synthetic Winter Open';
@@ -68,6 +75,7 @@ const GAMES: readonly DumpGame[] = [
     moves: '1. e4 c6 2. d4 d5 3. e5',
     event: WINTER,
     code: 'Wint0002',
+    timeControl: { tag: '5400+30', speed: 'classical' },
   },
   {
     month: '2001-02',
@@ -82,6 +90,7 @@ const GAMES: readonly DumpGame[] = [
     moves: '1. e4 e5 2. Nf3 Nf6',
     event: WINTER,
     code: 'Wint0001',
+    timeControl: { tag: '900+10', speed: 'rapid' },
   },
   {
     month: '2001-02',
@@ -124,6 +133,7 @@ const GAMES: readonly DumpGame[] = [
     moves: '1. d4 Nf6 2. c4 g6',
     event: NEW_YEAR,
     code: 'Year0001',
+    timeControl: { tag: '180+2', speed: 'blitz' },
   },
   {
     month: '2001-01',
@@ -173,6 +183,7 @@ function pgn(game: DumpGame): string {
     ['BlackFideId', game.blackFideId?.toString()],
     ['ECO', game.eco],
     ['Opening', game.opening],
+    ['TimeControl', game.timeControl?.tag],
     ['BroadcastName', game.event],
     ['GameURL', gameUrl(game)],
   ];
@@ -211,6 +222,8 @@ export interface ExpectedGame {
   /** The Lichess opening name; the page shows it within its family. */
   readonly opening: string;
   readonly url: string;
+  /** Its speed, shown as its icon (R-313). */
+  readonly speed: Speed;
 }
 
 const OUTCOME = {
@@ -239,6 +252,7 @@ export function expectedGames(): ExpectedGame[] {
         eco: game.eco,
         opening: game.opening,
         url: gameUrl(game),
+        speed: game.timeControl?.speed ?? 'classical',
       };
     })
     .sort((a, b) => b.date.localeCompare(a.date));

@@ -11,7 +11,7 @@ import { useGameDate } from './game-date';
 import { hasQuery } from './games-query-form';
 import { Opening } from './opening';
 import { SIDE_SWATCH } from './side-swatch';
-import { SpeedIcon } from './speed-icon';
+import { SpeedIcon } from '../speed-icon';
 
 /**
  * The result as a stripe on the row's start edge (#484): green won, red

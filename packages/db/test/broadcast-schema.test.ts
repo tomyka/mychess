@@ -109,6 +109,29 @@ describe('the broadcast games table (#316, spec decision 1)', () => {
     ).rejects.toThrow(/broadcast_games_result_check/);
   });
 
+  it('keeps a game without a time control, or with one (R-313)', async () => {
+    await insertMonth('2025-01');
+    await insertGame('https://lichess.org/broadcast/-/-/a', 100, 200);
+    await client.query(
+      `update broadcast_games set time_control = '40/5400+30:1800+30'`,
+    );
+    const { rows } = await client.query(
+      'select time_control from broadcast_games',
+    );
+    expect(rows).toEqual([{ time_control: '40/5400+30:1800+30' }]);
+  });
+
+  it.each(['', '90 min', '1'.repeat(65)])(
+    'refuses the time control %j, as timeControlOf would',
+    async (tag) => {
+      await insertMonth('2025-01');
+      await insertGame('https://lichess.org/broadcast/-/-/a', 100, 200);
+      await expect(
+        client.query('update broadcast_games set time_control = $1', [tag]),
+      ).rejects.toThrow(/broadcast_games_time_control_check/);
+    },
+  );
+
   it('refuses a second game with the same URL', async () => {
     await insertMonth('2025-01');
     await insertGame('https://lichess.org/broadcast/-/-/a', 100, 200);

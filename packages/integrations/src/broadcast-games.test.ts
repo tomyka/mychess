@@ -57,6 +57,7 @@ describe('broadcastGames over the synthetic month', () => {
         eco: 'B12',
         opening: 'Caro-Kann Defense: Advance Variation',
         event: 'Synthetic Open 2026 | Main',
+        timeControl: '40/5400+30:1800+30',
       },
       {
         url: `${URL_BASE}/round-2/BBBBBBBB/gameBBB1`,
@@ -69,6 +70,7 @@ describe('broadcastGames over the synthetic month', () => {
         eco: null,
         opening: null,
         event: 'Synthetic Open 2026 | Main',
+        timeControl: null,
       },
       {
         url: `${URL_BASE}/round-2/BBBBBBBB/gameBBB2`,
@@ -81,6 +83,7 @@ describe('broadcastGames over the synthetic month', () => {
         eco: null,
         opening: null,
         event: 'Synthetic Open 2026 | Main',
+        timeControl: null,
       },
       {
         url: `${URL_BASE}/round-3/CCCCCCCC/gameCCC2`,
@@ -93,6 +96,7 @@ describe('broadcastGames over the synthetic month', () => {
         eco: 'A00',
         opening: null,
         event: 'Synthetic Open 2026 | Main',
+        timeControl: null,
       },
     ]);
   });
@@ -182,6 +186,28 @@ describe('broadcastGames results and links', () => {
     const withoutUrl = game({}).replace(/\[GameURL .*\n/, '');
     const withoutResult = game({}).replace(/\[Result .*\n/, '');
     await expect(games(withoutUrl + withoutResult)).resolves.toEqual([]);
+  });
+});
+
+describe('broadcastGames time control (R-313)', () => {
+  it.each([
+    ['5400+30', '5400+30'],
+    [' 900+10 ', '900+10'],
+    ['-', '-'],
+    ['?', '?'],
+  ])('keeps the TimeControl %j as %j', async (tag, kept) => {
+    expect((await onlyGame({ TimeControl: tag }))?.timeControl).toBe(kept);
+  });
+
+  it.each(['', '90 min', '1'.repeat(65), '5400+30‮'])(
+    'keeps no time control for %j, as timeControlOf reads it',
+    async (tag) => {
+      expect((await onlyGame({ TimeControl: tag }))?.timeControl).toBeNull();
+    },
+  );
+
+  it('keeps none without the tag', async () => {
+    expect((await onlyGame({}))?.timeControl).toBeNull();
   });
 });
 

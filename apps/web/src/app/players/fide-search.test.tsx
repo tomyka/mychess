@@ -37,6 +37,7 @@ const GAME: Game = {
   event: 'Synthetic Open 2026',
   eco: 'B12',
   opening: 'Caro-Kann Defense: Advance Variation',
+  speed: 'rapid',
   colour: 'white',
   opponent: { name: 'Testas, Jonas', fideId: fideIdSchema.parse(90_000_002) },
   outcome: 'win',
@@ -298,6 +299,10 @@ describe('a search result', () => {
     const opponent = item.getByText('vs Testas, Jonas (FIDE 90000002)');
     const result = item.getByText(en.win);
     expect(result.parentElement).toBe(opponent.parentElement);
+    // Its speed as R-312's icon, before the opponent (R-313).
+    const speed = item.getByRole('img', { name: MESSAGES.games.speed.rapid });
+    expect(speed.parentElement).toBe(opponent.parentElement);
+    expect(outOfOrder([speed, opponent])).toEqual([]);
     expect(result.closest('[aria-hidden]')).toBeNull();
     expect(item.queryByText(/^(White|Black)$/)).toBeNull();
     // Inside the family's group, the variation alone (#347 F2).

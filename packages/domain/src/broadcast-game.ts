@@ -1,4 +1,10 @@
-import { openingFamily, type Side } from '@mychess/chess';
+import {
+  gameSpeed,
+  openingFamily,
+  TIME_CONTROL,
+  type GameSpeed,
+  type Side,
+} from '@mychess/chess';
 import { z } from 'zod';
 import { fideIdSchema, type FideId } from './fide-id';
 import {
@@ -73,8 +79,21 @@ export const broadcastGameSchema = z
     eco: broadcastText.nullable(),
     opening: broadcastText.nullable(),
     event: broadcastText,
+    /** The TimeControl tag as `timeControlOf` keeps it (R-313); null without one. */
+    timeControl: z
+      .string(BROADCAST_GAME_ISSUE)
+      .regex(TIME_CONTROL, BROADCAST_GAME_ISSUE)
+      .nullable(),
   })
   .refine((game) => isIndexableGame(game), BROADCAST_GAME_ISSUE);
+
+/**
+ * A broadcast game's speed (R-313) from its time control by R-312's rule
+ * (`gameSpeed`). Broadcast games are played over the board, so one without
+ * a usable time control is classical.
+ */
+export const broadcastGameSpeed = (timeControl: string | null): GameSpeed =>
+  gameSpeed(timeControl, 'otb');
 
 /** A broadcast game as a dump parser hands it over, before the check. */
 export type BroadcastGameInput = z.input<typeof broadcastGameSchema>;

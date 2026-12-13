@@ -12,6 +12,7 @@ import { useGameDate } from '../games/game-date';
 import { Opening } from '../games/opening';
 import { OutcomeBadge } from '../games/outcome-badge';
 import { SIDE_SWATCH } from '../games/side-swatch';
+import { SpeedIcon } from '../speed-icon';
 import { familyKey, useFamilyDisclosures } from './use-family-disclosures';
 
 type FoundGame = SearchSnapshot['games'][number];
@@ -190,9 +191,9 @@ function ExternalLink({
 }
 
 /**
- * A found game, compact on a phone (#347): when and where; the opponent
- * with the result; the opening with the Lichess link beside it. The colour
- * is the section's, so no game repeats it (F1).
+ * A found game, compact on a phone (#347): when and where; its speed icon
+ * (R-313), the opponent and the result; the opening with the Lichess link
+ * beside it. The colour is the section's, so no game repeats it (F1).
  */
 function GameItem({ game }: { readonly game: FoundGame }): JSX.Element {
   const t = useTranslations('fide');
@@ -204,6 +205,7 @@ function GameItem({ game }: { readonly game: FoundGame }): JSX.Element {
         {date} · {game.event}
       </p>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <SpeedIcon speed={game.speed} />
         <span className="font-semibold">
           {opponent.fideId === null
             ? t('opponent', { name: opponent.name })

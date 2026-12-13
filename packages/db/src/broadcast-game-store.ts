@@ -50,7 +50,7 @@ export const DEFAULT_WRITE_OPTIONS: BroadcastWriteOptions = {
   idleTimeoutMs: 120_000,
 };
 
-/** Games per insert: 12 parameters each stays far below Postgres's 65,535. */
+/** Games per insert: 13 parameters each stays far below Postgres's 65,535. */
 const GAME_CHUNK = 500;
 
 /** A claimed entry's games and the clock read once every game is in. */
@@ -137,6 +137,7 @@ const EXCLUDED_GAME = {
   eco: sql`excluded.eco`,
   opening: sql`excluded.opening`,
   event: sql`excluded.event`,
+  timeControl: sql`excluded.time_control`,
 } satisfies Record<
   Exclude<keyof typeof broadcastGames.$inferInsert, 'gameUrl'>,
   unknown
@@ -184,5 +185,6 @@ function gameRow(
     eco: game.eco,
     opening: game.opening,
     event: game.event,
+    timeControl: game.timeControl,
   };
 }

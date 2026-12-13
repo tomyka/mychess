@@ -7,6 +7,7 @@ import {
   FOUND_GAMES_LIMIT,
   LICHESS_GAME_URL,
   broadcastGameSchema,
+  broadcastGameSpeed,
   capFoundGames,
   fideSearchExpired,
   fideSearchExpiresAt,
@@ -144,6 +145,20 @@ describe('LICHESS_GAME_URL (#316, security M1)', () => {
   });
 });
 
+describe('broadcastGameSpeed (R-313)', () => {
+  it('reads the time control by R-312', () => {
+    expect(broadcastGameSpeed('5400+30')).toBe('classical');
+    expect(broadcastGameSpeed('900+10')).toBe('rapid');
+    expect(broadcastGameSpeed('180+2')).toBe('blitz');
+    expect(broadcastGameSpeed('60+0')).toBe('bullet');
+  });
+
+  it('is classical without a usable time control: broadcast games are over the board', () => {
+    expect(broadcastGameSpeed(null)).toBe('classical');
+    expect(broadcastGameSpeed('?')).toBe('classical');
+  });
+});
+
 describe('broadcastGameSchema (#316, security M3)', () => {
   const record = (
     overrides: Partial<BroadcastGameInput> = {},
@@ -158,6 +173,7 @@ describe('broadcastGameSchema (#316, security M3)', () => {
     eco: 'B90',
     opening: 'Sicilian Defense',
     event: 'Synthetic Open',
+    timeControl: '5400+30',
     ...overrides,
   });
 
@@ -165,11 +181,12 @@ describe('broadcastGameSchema (#316, security M3)', () => {
     expect(broadcastGameSchema.parse(record())).toEqual(record());
   });
 
-  it('keeps a game without date, ECO, opening or one FIDE ID', () => {
+  it('keeps a game without date, ECO, opening, time control or one FIDE ID', () => {
     const sparse = record({
       date: null,
       eco: null,
       opening: null,
+      timeControl: null,
       blackFideId: null,
     });
     expect(broadcastGameSchema.parse(sparse)).toEqual(sparse);
@@ -212,6 +229,11 @@ describe('broadcastGameSchema (#316, security M3)', () => {
     ['a bidi override in a name', { white: 'A‮B' }],
     ['a bidi isolate in the event', { event: 'A⁦B' }],
     ['a zero-width space in the opening', { opening: 'A​B' }],
+    // R-313: a time control as timeControlOf (packages/chess) keeps it.
+    ['a time control with a letter', { timeControl: '90 min' }],
+    ['a blank time control', { timeControl: '' }],
+    ['a time control over 64 characters', { timeControl: '1'.repeat(65) }],
+    ['no time control field', { timeControl: undefined }],
   ])('refuses %s', (_, overrides) => {
     const parsed = broadcastGameSchema.safeParse({ ...record(), ...overrides });
     expect(parsed.success).toBe(false);

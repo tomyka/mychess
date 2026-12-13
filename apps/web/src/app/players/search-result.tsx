@@ -4,7 +4,7 @@ import type { FidePlayer } from '@mychess/integrations';
 import { useTranslations } from 'next-intl';
 import { useId, type JSX } from 'react';
 import type { SearchProgress, StartedSearch } from '../../server/fide-search';
-import { GameList } from './game-list';
+import { FoundGames } from './found-games';
 import { useSearchProgress } from './use-search-progress';
 
 /**
@@ -35,7 +35,7 @@ export function SearchResult({
         </p>
       ) : null}
       {games.length > 0 ? (
-        <GameList games={games} />
+        <FoundGames games={games} />
       ) : (
         <NoGames progress={progress} />
       )}

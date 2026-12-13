@@ -12,6 +12,7 @@ import {
   BROADCAST_TOUR_ID_PATTERN,
   LICHESS_GAME_URL,
 } from '@mychess/domain';
+import { TIME_CONTROL } from '@mychess/chess';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -155,6 +156,12 @@ export const broadcastGames = pgTable(
     eco: text('eco'),
     opening: text('opening'),
     event: text('event').notNull(),
+    /**
+     * The TimeControl tag (`timeControlOf`), for the game's speed (R-313);
+     * null without one, and for the games kept before it was read, which
+     * count as classical: broadcast games are over the board.
+     */
+    timeControl: text('time_control'),
   },
   (t) => [
     index('broadcast_games_month_idx').on(t.month),
@@ -175,5 +182,9 @@ export const broadcastGames = pgTable(
     ),
     check('broadcast_games_result_check', oneOf(t.result, BROADCAST_RESULTS)),
     check('broadcast_games_url_check', matches(t.gameUrl, LICHESS_GAME_URL)),
+    check(
+      'broadcast_games_time_control_check',
+      matches(t.timeControl, TIME_CONTROL.source),
+    ),
   ],
 );

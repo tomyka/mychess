@@ -49,6 +49,7 @@ const FOUND: FoundGames = {
       event: 'Synthetic Open',
       eco: 'B12',
       opening: 'Caro-Kann Defense',
+      speed: 'classical',
       colour: 'white',
       opponent: {
         name: 'Testas, Jonas',

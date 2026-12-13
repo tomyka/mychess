@@ -105,6 +105,24 @@ test('a player opens the Players tab, searches a FIDE ID and sees its months bec
   }
 
   await expectCredit(result);
+
+  // The speed filter over the games found (R-313): All, then the speeds
+  // they have; the fixture's one blitz game alone, then all again.
+  const speed = result.getByRole('combobox', { name: en.games.filters.speed });
+  await expect(speed.locator('option')).toHaveText([
+    en.games.filters.all,
+    en.games.speed.blitz,
+    en.games.speed.rapid,
+    en.games.speed.classical,
+  ]);
+  await speed.selectOption('blitz');
+  await expect(result.getByRole('listitem')).toHaveCount(1);
+  const [blitz] = games.filter((game) => game.speed === 'blitz');
+  if (blitz === undefined) throw new Error('no blitz fixture game');
+  await expectGame(result.getByRole('listitem').first(), blitz);
+  await speed.selectOption('');
+  await expect(result.getByRole('listitem')).toHaveCount(games.length);
+  await expect(page).toHaveURL(/\/players$/);
 });
 
 test('a FIDE ID that is not one is refused on the page', async ({

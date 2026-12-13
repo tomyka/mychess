@@ -4,6 +4,7 @@
  * broadcast-game.ts and fide-id.ts), which this package may not import; the
  * database re-checks every record with broadcastGameSchema anyway.
  */
+import { timeControlOf } from '@mychess/chess';
 
 /** The PGN results a record may carry; the domain's BROADCAST_RESULTS. */
 const RESULTS = ['1-0', '0-1', '1/2-1/2', '*'] as const;
@@ -26,6 +27,8 @@ export interface BroadcastGameRecord {
   readonly eco: string | null;
   readonly opening: string | null;
   readonly event: string;
+  /** The TimeControl tag as `timeControlOf` reads it, for the speed (R-313); null without one. */
+  readonly timeControl: string | null;
 }
 
 /** The domain's LICHESS_GAME_URL: a link safe as a link target. */
@@ -79,6 +82,7 @@ export function recordOf(
         result,
         date: dateOf(headers),
         ...texts,
+        timeControl: timeControlOf(Object.fromEntries(headers)),
       };
 }
 

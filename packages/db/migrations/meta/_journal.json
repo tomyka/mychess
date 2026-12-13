@@ -260,6 +260,13 @@
       "when": 1797189826987,
       "tag": "0036_imported_games_time_control",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797200967738,
+      "tag": "0037_broadcast_games_time_control",
+      "breakpoints": true
     }
   ]
 }

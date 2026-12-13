@@ -10,6 +10,7 @@
 [BlackFideId "90000002"]
 [ECO "B12"]
 [Opening "Caro-Kann Defense: Advance Variation"]
+[TimeControl "40/5400+30:1800+30"]
 [BroadcastName "Synthetic Open 2026 | Main"]
 [BroadcastURL "https://lichess.org/broadcast/synthetic-open-2026/round-1/AAAAAAAA"]
 [GameURL "https://lichess.org/broadcast/synthetic-open-2026/round-1/AAAAAAAA/gameAAA1"]

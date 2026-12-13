@@ -34,6 +34,8 @@ export interface ShownGame {
   /** The Lichess opening name, "Family: Variation" or the family alone. */
   readonly opening: string;
   readonly url: string;
+  /** Its speed, shown as its icon (R-313); not checked when not given. */
+  readonly speed?: keyof typeof en.games.speed;
 }
 
 /** The family a Lichess opening name is grouped under (R-189). */
@@ -92,6 +94,11 @@ export async function expectGame(
   await expect(item).toContainText(opponentLine(game));
   await expect(item).toContainText(en.fide[game.outcome]);
   await expect(item).toContainText(shownOpening(game));
+  if (game.speed !== undefined) {
+    await expect(
+      item.getByRole('img', { name: en.games.speed[game.speed], exact: true }),
+    ).toBeVisible();
+  }
   const link = item.getByRole('link', { name: en.fide.openOnLichess });
   await expect(link).toHaveAttribute('href', game.url);
   await expect(link).toHaveAttribute('target', '_blank');
