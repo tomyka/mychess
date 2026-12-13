@@ -261,7 +261,7 @@ describe('TodayHero, the review budget and the learning hold (R-300, R-302)', ()
       pace: 'steady',
     });
     expect(
-      paragraph('50 waiting in all. Caught up in about 3 days. · Pace: Steady'),
+      paragraph('50 waiting · clear in about 3 days · Pace: Steady'),
     ).toBeDefined();
   });
 
@@ -275,7 +275,7 @@ describe('TodayHero, the review budget and the learning hold (R-300, R-302)', ()
     });
     expect(
       paragraph(
-        "Today's reviews are done. 50 waiting; caught up in about 3 days. · Pace: Steady",
+        "Today's reviews are done · 50 waiting · clear in about 3 days · Pace: Steady",
       ),
     ).toBeDefined();
   });
@@ -303,7 +303,7 @@ describe('TodayHero, the review budget and the learning hold (R-300, R-302)', ()
     // One muted line: the backlog, the hold with its override, the pace.
     expect(
       paragraph(
-        '50 waiting in all. Caught up in about 3 days. · New variations on hold Learn anyway · Pace: Steady',
+        '50 waiting · clear in about 3 days · New variations on hold Learn anyway · Pace: Steady',
       ),
     ).toBeDefined();
     expect(href('Learn anyway')).toBe(learnPath('r-2', { variationId: 'c1' }));

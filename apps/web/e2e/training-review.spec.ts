@@ -89,7 +89,7 @@ test('D-M1-5: Dovydas reviews from a backlog of 150: the daily budget of 20, eve
   // Today's share is the default budget of 20; the rest is the backlog (R-300).
   await expectDue(page, en, 20);
   await expect(
-    today(page, en).getByText('150 waiting in all. Caught up in about 8 days.'),
+    today(page, en).getByText('150 waiting · clear in about 8 days'),
   ).toBeVisible();
   await startTodayReview(page, en);
   await expectCounter(page, 0, 20);

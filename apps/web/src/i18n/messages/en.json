@@ -903,8 +903,8 @@
       "learnAnyway": "Learn anyway",
       "onHold": "New variations on hold",
       "separator": " · ",
-      "backlog": "{waiting} waiting in all. Caught up in about {days, plural, one {# day} other {# days}}.",
-      "budgetDone": "Today's reviews are done. {waiting} waiting; caught up in about {days, plural, one {# day} other {# days}}.",
+      "backlog": "{waiting} waiting · clear in about {days, plural, one {# day} other {# days}}",
+      "budgetDone": "Today's reviews are done · {waiting} waiting · clear in about {days, plural, one {# day} other {# days}}",
       "nothingDue": "Nothing due now.",
       "next": "Next review: {when}",
       "forecast": {
