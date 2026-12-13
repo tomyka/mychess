@@ -107,7 +107,7 @@ async function addStrangers(page: Page): Promise<void> {
 /**
  * The three rows, newest first; a search by opponent (#484); the Black
  * filter, kept with the search and counted; Clear filters; the Played
- * filter (#486).
+ * filter (#486); the Speed filter (R-313).
  */
 async function listAndFilter(page: Page): Promise<void> {
   await page.getByRole('link', { name: t.import.view, exact: true }).click();
@@ -161,8 +161,25 @@ async function listAndFilter(page: Page): Promise<void> {
   await expect(rows(page)).toHaveCount(2);
   await page.getByRole('link', { name: t.filters.clear, exact: true }).click();
   await expect(rows(page)).toHaveCount(3);
+  await filterBySpeed(page);
   await filterBy(page, t.filters.side, 'black');
   await expect(rows(page)).toHaveCount(1);
+}
+
+/** The speed filter (R-313): the speeds the games have, kept in the URL. */
+async function filterBySpeed(page: Page): Promise<void> {
+  await filterBy(page, t.filters.speed, 'rapid');
+  await expect(page).toHaveURL(/\/games\?speed=rapid$/);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rowAgainst(page, opponentOf(AS_BLACK))).toHaveCount(1);
+  await expect(page.getByRole('main').getByRole('status')).toHaveText(
+    `${format(t.shown, { shown: '1', total: '1' })} · ${t.speed.rapid}`,
+  );
+  await filterBy(page, t.filters.speed, 'unknown');
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rowAgainst(page, opponentOf(STRANGERS))).toHaveCount(1);
+  await page.getByRole('link', { name: t.filters.clear, exact: true }).click();
+  await expect(rows(page)).toHaveCount(3);
 }
 
 /** The game on a board: two steps (button, then key), the second move marked. */

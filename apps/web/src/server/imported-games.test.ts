@@ -9,6 +9,7 @@ import {
   myGame,
   gameFamilies,
   myGames,
+  myGameSpeeds,
   removeGame,
   switchGamePlayed,
   type AddGamesOutcome,
@@ -39,6 +40,7 @@ const db = vi.hoisted(() => ({
     vi.fn<
       (...args: unknown[]) => Promise<{ opening: string; games: number }[]>
     >(),
+  speeds: vi.fn<(...args: unknown[]) => Promise<string[]>>(),
   get: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   setSide: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
   setPlayed: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
@@ -53,6 +55,7 @@ vi.mock('@mychess/db', () => ({
   getImportedGame: db.get,
   listImportedGames: db.list,
   openingCounts: db.openings,
+  playerGameSpeeds: db.speeds,
   setImportedGameSide: db.setSide,
   setImportedGamePlayed: db.setPlayed,
 }));
@@ -283,6 +286,7 @@ describe('myGames', () => {
       q: 'najdorf',
       opening: 'Sicilian Defense',
       played: 'otb',
+      speed: 'blitz',
       page: 2,
     });
     expect(page.total).toBe(40);
@@ -296,6 +300,7 @@ describe('myGames', () => {
         search: 'najdorf',
         family: 'Sicilian Defense',
         played: 'otb',
+        speed: 'blitz',
       },
       { offset: 0, limit: 50 },
     );
@@ -341,6 +346,14 @@ describe('gameFamilies (#484)', () => {
   it('is empty without openings', async () => {
     db.openings.mockResolvedValue([]);
     expect(await gameFamilies(ACCOUNT)).toEqual([]);
+  });
+});
+
+describe('myGameSpeeds (R-313)', () => {
+  it("is the speeds of the account's games, for the speed filter", async () => {
+    db.speeds.mockResolvedValue(['blitz', 'classical']);
+    expect(await myGameSpeeds(ACCOUNT)).toEqual(['blitz', 'classical']);
+    expect(db.speeds).toHaveBeenCalledWith(DB, 'rokas');
   });
 });
 

@@ -74,6 +74,7 @@ const ALL = {
   search: null,
   family: null,
   played: null,
+  speed: null,
 } as const;
 const OUTCOMES: readonly PlayerOutcome[] = ['win', 'draw', 'loss', 'unknown'];
 

@@ -1034,6 +1034,7 @@
       "played": "Played",
       "online": "Online",
       "otb": "Over the board",
+      "speed": "Speed",
       "opening": "Opening",
       "allOpenings": "All openings",
       "openingChoice": "{family} ({count})",

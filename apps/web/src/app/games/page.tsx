@@ -1,6 +1,10 @@
 import type { JSX } from 'react';
 import { readGamesQuery, type SearchParams } from '../../lib/routes';
-import { gameFamilies, myGames } from '../../server/imported-games';
+import {
+  gameFamilies,
+  myGames,
+  myGameSpeeds,
+} from '../../server/imported-games';
 import { lichessSyncedAt } from '../../server/lichess-games';
 import { lichessUsername } from '../../server/provider-links';
 import { requireOnboarded } from '../../server/session';
@@ -24,12 +28,14 @@ export default async function MyGamesPage({
 }): Promise<JSX.Element> {
   const account = await requireOnboarded();
   const query = readGamesQuery(await searchParams);
-  const [{ games, total }, families, username, syncedAt] = await Promise.all([
-    myGames(account, query),
-    gameFamilies(account),
-    lichessUsername(),
-    lichessSyncedAt(account),
-  ]);
+  const [{ games, total }, families, speeds, username, syncedAt] =
+    await Promise.all([
+      myGames(account, query),
+      gameFamilies(account),
+      myGameSpeeds(account),
+      lichessUsername(),
+      lichessSyncedAt(account),
+    ]);
   const lichess: LichessSource = {
     linked: username !== null,
     synced: {
@@ -46,7 +52,7 @@ export default async function MyGamesPage({
       <GamesHeader action={<AddGamesSheet lichess={lichess} />} />
       {none ? null : (
         <>
-          <GamesControls query={query} families={families} />
+          <GamesControls query={query} families={families} speeds={speeds} />
           <GamesStatus query={query} shown={games.length} total={total} />
         </>
       )}

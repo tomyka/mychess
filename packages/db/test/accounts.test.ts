@@ -389,7 +389,14 @@ describe('exportAccount', () => {
     const { games } = await listImportedGames(
       db,
       'a1',
-      { side: null, outcome: null, search: null, family: null, played: null },
+      {
+        side: null,
+        outcome: null,
+        search: null,
+        family: null,
+        played: null,
+        speed: null,
+      },
       { offset: 0, limit: 5 },
     );
     const id = games.find((g) => g.black === 'Opp 1')?.id ?? '';

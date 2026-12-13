@@ -1,6 +1,6 @@
 'use client';
 
-import { SIDES } from '@mychess/chess';
+import { SIDES, speedsAmong, type GameSpeed } from '@mychess/chess';
 import { GAME_PLAYS } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -120,14 +120,52 @@ function ListChoice({
   );
 }
 
-/** The side, result, played (#486) and opening choices, each with All first. */
+/**
+ * The speed choice (R-313): All, then the speeds the player's games have,
+ * and the one the address names though no game has it any more.
+ */
+function SpeedChoice({
+  value,
+  speeds,
+  apply,
+}: {
+  readonly value: GameSpeed | null;
+  readonly speeds: readonly GameSpeed[];
+  readonly apply: boolean;
+}): JSX.Element {
+  const t = useTranslations('games');
+  const shown = speedsAmong(value === null ? speeds : [...speeds, value]);
+  return (
+    <Choice
+      name={GAMES_PARAMS.speed}
+      label={t('filters.speed')}
+      value={value ?? ''}
+      apply={apply}
+    >
+      <option value="">{t('filters.all')}</option>
+      {shown.map((speed) => (
+        <option key={speed} value={speed}>
+          {t(`speed.${speed}`)}
+        </option>
+      ))}
+    </Choice>
+  );
+}
+
+/** What the filters choose from: the player's opening families and speeds. */
+export interface FilterOptions {
+  readonly families: readonly GameFamily[];
+  readonly speeds: readonly GameSpeed[];
+}
+
+/** The side, result, played (#486), speed (R-313) and opening choices, each with All first. */
 function FilterChoices({
   query,
   families,
+  speeds,
   apply,
-}: {
+}: FilterOptions & {
   readonly query: GamesQuery;
-  readonly families: readonly GameFamily[];
   readonly apply: boolean;
 }): JSX.Element {
   const t = useTranslations('games.filters');
@@ -154,6 +192,7 @@ function FilterChoices({
         values={GAME_PLAYS}
         apply={apply}
       />
+      <SpeedChoice value={query.speed} speeds={speeds} apply={apply} />
       <Choice
         name={GAMES_PARAMS.opening}
         label={t('opening')}
@@ -174,10 +213,10 @@ function FilterChoices({
 /** The phone's Filters button (with how many are set) and its sheet. */
 function FilterSheet({
   query,
-  families,
+  options,
 }: {
   readonly query: GamesQuery;
-  readonly families: readonly GameFamily[];
+  readonly options: FilterOptions;
 }): JSX.Element {
   const t = useTranslations('games.filters');
   const [open, setOpen] = useState(false);
@@ -215,7 +254,7 @@ function FilterSheet({
           <h2 id={titleId} className="font-display text-xl font-semibold">
             {t('title')}
           </h2>
-          <FilterChoices query={query} families={families} apply={false} />
+          <FilterChoices query={query} {...options} apply={false} />
           <button type="submit" className={PRIMARY_BUTTON}>
             {t('apply')}
           </button>
@@ -234,17 +273,14 @@ function FilterSheet({
 
 /**
  * My games' controls (#484): the search box over the opponent and the
- * opening, then the filters: a Filters sheet on a phone, the four choices
+ * opening, then the filters: a Filters sheet on a phone, the five choices
  * inline from md, each applied as it changes. Every change goes back to the
  * first page and keeps the rest of the query.
  */
 export function GamesControls({
   query,
-  families,
-}: {
-  readonly query: GamesQuery;
-  readonly families: readonly GameFamily[];
-}): JSX.Element {
+  ...options
+}: FilterOptions & { readonly query: GamesQuery }): JSX.Element {
   const t = useTranslations('games');
   // Keyed by the query, so the fields show it again after Clear filters or
   // Back: they are uncontrolled, to work before the script runs.
@@ -272,14 +308,14 @@ export function GamesControls({
             {t('search.submit')}
           </button>
         </QueryForm>
-        <FilterSheet query={query} families={families} />
+        <FilterSheet query={query} options={options} />
       </div>
       <QueryForm
         query={query}
         label=""
-        className="hidden gap-3 md:grid md:grid-cols-[auto_auto_auto_minmax(0,14rem)]"
+        className="hidden gap-3 md:grid md:grid-cols-[auto_auto_auto_auto_minmax(0,14rem)]"
       >
-        <FilterChoices query={query} families={families} apply />
+        <FilterChoices query={query} {...options} apply />
       </QueryForm>
     </div>
   );

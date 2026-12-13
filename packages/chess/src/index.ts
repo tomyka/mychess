@@ -16,6 +16,7 @@ export { gameFingerprint } from './pgn/game-fingerprint';
 export {
   GAME_SPEEDS,
   gameSpeed,
+  speedsAmong,
   TIME_CONTROL,
   timeControlOf,
   type GameSpeed,

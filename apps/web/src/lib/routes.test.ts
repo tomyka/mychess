@@ -1,3 +1,4 @@
+import { GAME_SPEEDS } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import {
   acceptedInvitePath,
@@ -275,11 +276,12 @@ describe('readGamesQuery', () => {
       q: null,
       opening: null,
       played: null,
+      speed: null,
       page: 1,
     });
   });
 
-  it('reads the side, the result, the search, the opening and the page', () => {
+  it('reads the side, the result, the search, the opening, the speed and the page', () => {
     expect(
       readGamesQuery({
         side: 'black',
@@ -287,6 +289,7 @@ describe('readGamesQuery', () => {
         q: ' najdorf ',
         opening: 'Sicilian Defense',
         played: 'online',
+        speed: 'blitz',
         page: '3',
       }),
     ).toEqual({
@@ -295,8 +298,13 @@ describe('readGamesQuery', () => {
       q: 'najdorf',
       opening: 'Sicilian Defense',
       played: 'online',
+      speed: 'blitz',
       page: 3,
     });
+  });
+
+  it.each(GAME_SPEEDS)('reads the speed %s (R-313)', (speed) => {
+    expect(readGamesQuery({ speed }).speed).toBe(speed);
   });
 
   it('takes the first of a repeated param', () => {
@@ -307,6 +315,7 @@ describe('readGamesQuery', () => {
         q: ['a', 'b'],
         opening: ['Italian Game', 'x'],
         played: ['otb', 'online'],
+        speed: ['rapid', 'bullet'],
         page: ['2', '5'],
       }),
     ).toEqual({
@@ -315,6 +324,7 @@ describe('readGamesQuery', () => {
       q: 'a',
       opening: 'Italian Game',
       played: 'otb',
+      speed: 'rapid',
       page: 2,
     });
   });
@@ -337,6 +347,8 @@ describe('readGamesQuery', () => {
     [{ opening: ' ' }],
     [{ opening: 'x'.repeat(201) }],
     [{ played: 'broadcast' }],
+    [{ speed: 'hyper' }],
+    [{ speed: 'Blitz' }],
   ])('falls back on a bad value (%j)', (params) => {
     expect(readGamesQuery(params)).toEqual(ALL_GAMES);
   });
@@ -358,6 +370,9 @@ describe('gamesListPath', () => {
     expect(gamesListPath({ ...ALL_GAMES, played: 'otb' })).toBe(
       '/games?played=otb',
     );
+    expect(gamesListPath({ ...ALL_GAMES, speed: 'classical' })).toBe(
+      '/games?speed=classical',
+    );
     expect(gamesListPath({ ...ALL_GAMES, q: 'B90' })).toBe('/games?q=B90');
     expect(gamesListPath({ ...ALL_GAMES, opening: 'Italian Game' })).toBe(
       '/games?opening=Italian+Game',
@@ -374,6 +389,7 @@ describe('gamesListPath', () => {
       outcome: 'result',
       opening: 'opening',
       played: 'played',
+      speed: 'speed',
     });
   });
 
@@ -384,6 +400,7 @@ describe('gamesListPath', () => {
       q: '100% & more',
       opening: 'Sicilian Defense',
       played: 'online',
+      speed: 'correspondence',
       page: 7,
     } as const;
     const params = new URL(gamesListPath(q), 'http://localhost').searchParams;

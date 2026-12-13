@@ -9,6 +9,7 @@ const server = vi.hoisted(() => ({
   account: vi.fn<() => Promise<unknown>>(),
   myGames: vi.fn<(account: unknown, query: unknown) => Promise<unknown>>(),
   families: vi.fn<(account: unknown) => Promise<unknown>>(),
+  speeds: vi.fn<(account: unknown) => Promise<unknown>>(),
   lichess: vi.fn<() => Promise<string | null>>(),
   syncedAt: vi.fn<(account: unknown) => Promise<Date | null>>(),
 }));
@@ -19,6 +20,7 @@ vi.mock('../../server/session', () => ({
 vi.mock('../../server/imported-games', () => ({
   myGames: server.myGames,
   gameFamilies: server.families,
+  myGameSpeeds: server.speeds,
 }));
 vi.mock('../../server/lichess-games', () => ({
   lichessSyncedAt: server.syncedAt,
@@ -66,6 +68,7 @@ beforeEach(() => {
   server.families
     .mockReset()
     .mockResolvedValue([{ family: 'Italian Game', games: 1 }]);
+  server.speeds.mockReset().mockResolvedValue(['blitz']);
   server.lichess.mockReset().mockResolvedValue(null);
   server.syncedAt.mockReset().mockResolvedValue(null);
 });
@@ -86,6 +89,7 @@ describe('the My games page (#434, #484)', () => {
       q: 'Jonas',
       opening: 'Italian Game',
       played: 'online',
+      speed: 'rapid',
       page: '2',
     });
     expect(server.account).toHaveBeenCalledOnce();
@@ -95,9 +99,11 @@ describe('the My games page (#434, #484)', () => {
       q: 'Jonas',
       opening: 'Italian Game',
       played: 'online',
+      speed: 'rapid',
       page: 2,
     });
     expect(server.families).toHaveBeenCalledWith(ACCOUNT);
+    expect(server.speeds).toHaveBeenCalledWith(ACCOUNT);
     expect(server.syncedAt).toHaveBeenCalledWith(ACCOUNT);
   });
 
@@ -119,6 +125,17 @@ describe('the My games page (#434, #484)', () => {
     expect(
       screen.getAllByRole('option', { name: 'Italian Game (1)' }).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("offers the speeds of the player's games in the filters (R-313)", async () => {
+    await open({});
+    const speeds = screen.getAllByRole('combobox', { name: g.filters.speed });
+    expect(
+      Array.from(
+        speeds[0]?.querySelectorAll('option') ?? [],
+        (o) => o.textContent,
+      ),
+    ).toEqual([g.filters.all, g.speed.blitz]);
   });
 
   it('puts Add games in the title row, with Lichess linked and its last sync', async () => {

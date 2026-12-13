@@ -21,13 +21,17 @@ beforeEach(() => {
   router.push.mockReset();
 });
 
+const SPEEDS = ['blitz', 'classical', 'unknown'] as const;
+
 function show(query: GamesQuery = ALL_GAMES): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <GamesControls query={query} families={FAMILIES} />
+      <GamesControls query={query} families={FAMILIES} speeds={SPEEDS} />
     </NextIntlClientProvider>,
   );
 }
+
+const sp = MESSAGES.games.speed;
 
 const searchBox = (): HTMLInputElement => {
   const box = within(screen.getByRole('search', { name: s.label })).getByRole(
@@ -45,6 +49,13 @@ const inline = () =>
       .map((select) => select.closest('form'))
       .find((form) => form !== null) ?? document.body,
   );
+
+/** The value of the inline filter `name`. */
+const value = (name: string): string => {
+  const select = inline().getByRole('combobox', { name });
+  if (!(select instanceof HTMLSelectElement)) throw new Error('no select');
+  return select.value;
+};
 
 describe('GamesControls search (#484)', () => {
   it('shows the current search, at most the longest length', () => {
@@ -80,6 +91,12 @@ describe('GamesControls inline filters (#484)', () => {
     expect(options(f.side)).toEqual([f.all, f.white, f.black]);
     expect(options(f.result)).toEqual([f.all, f.win, f.draw, f.loss]);
     expect(options(f.played)).toEqual([f.all, f.online, f.otb]);
+    expect(options(f.speed)).toEqual([
+      f.all,
+      sp.blitz,
+      sp.classical,
+      sp.unknown,
+    ]);
     expect(options(f.opening)).toEqual([
       f.allOpenings,
       'Italian Game (2)',
@@ -93,19 +110,32 @@ describe('GamesControls inline filters (#484)', () => {
       side: 'white',
       outcome: 'loss',
       played: 'online',
+      speed: 'classical',
       opening: 'Italian Game',
     });
-    const value = (name: string): string => {
-      const select = inline().getByRole('combobox', { name });
-      if (!(select instanceof HTMLSelectElement)) throw new Error('no select');
-      return select.value;
-    };
     expect([
       value(f.side),
       value(f.result),
       value(f.played),
+      value(f.speed),
       value(f.opening),
-    ]).toEqual(['white', 'loss', 'online', 'Italian Game']);
+    ]).toEqual(['white', 'loss', 'online', 'classical', 'Italian Game']);
+  });
+
+  it('filters by speed (R-313)', () => {
+    show({ ...ALL_GAMES, played: 'otb' });
+    fireEvent.change(inline().getByRole('combobox', { name: f.speed }), {
+      target: { value: 'blitz' },
+    });
+    expect(router.push).toHaveBeenCalledWith('/games?played=otb&speed=blitz');
+  });
+
+  it('keeps a speed set in the address among the choices, though no game has it', () => {
+    show({ ...ALL_GAMES, speed: 'bullet' });
+    expect(value(f.speed)).toBe('bullet');
+    expect(
+      inline().getByRole('option', { name: sp.bullet, selected: true }),
+    ).toBeDefined();
   });
 
   it('applies a change at once, keeping the search', () => {
@@ -135,6 +165,26 @@ describe('GamesControls filter sheet (#484)', () => {
         name: f.buttonActive.replace('{count}', '2'),
       }),
     ).toBeDefined();
+  });
+
+  it('counts the speed with the others (R-313)', () => {
+    show({ ...ALL_GAMES, side: 'white', speed: 'blitz' });
+    expect(
+      screen.getByRole('button', {
+        name: f.buttonActive.replace('{count}', '2'),
+      }),
+    ).toBeDefined();
+  });
+
+  it('offers the speed in the sheet too (R-313)', () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: f.button }));
+    const sheet = within(screen.getByRole('dialog', { name: f.title }));
+    fireEvent.change(sheet.getByRole('combobox', { name: f.speed }), {
+      target: { value: 'unknown' },
+    });
+    fireEvent.click(sheet.getByRole('button', { name: f.apply }));
+    expect(router.push).toHaveBeenCalledWith('/games?speed=unknown');
   });
 
   it('says Filters alone with none set, the search aside', () => {

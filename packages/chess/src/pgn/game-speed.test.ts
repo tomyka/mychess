@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GAME_SPEEDS,
   gameSpeed,
+  speedsAmong,
   timeControlOf,
   type GameSpeed,
 } from './game-speed';
@@ -114,5 +115,21 @@ describe('timeControlOf', () => {
     expect(timeControlOf({ TimeControl: '3 min' })).toBeNull();
     expect(timeControlOf({ TimeControl: '1'.repeat(65) })).toBeNull();
     expect(timeControlOf({ TimeControl: '1'.repeat(64) })).toBe('1'.repeat(64));
+  });
+});
+
+describe('speedsAmong (R-313: the speed filter offers the speeds present)', () => {
+  it('lists each speed once, fastest first, unknown last', () => {
+    expect(
+      speedsAmong(['unknown', 'classical', 'blitz', 'classical', 'bullet']),
+    ).toEqual(['bullet', 'blitz', 'classical', 'unknown']);
+  });
+
+  it('is empty for no games', () => {
+    expect(speedsAmong([])).toEqual([]);
+  });
+
+  it('keeps every speed in GAME_SPEEDS order', () => {
+    expect(speedsAmong([...GAME_SPEEDS].reverse())).toEqual([...GAME_SPEEDS]);
   });
 });

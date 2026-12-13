@@ -76,7 +76,14 @@ async function storedGame(email: string): Promise<string> {
   const { games } = await listImportedGames(
     db,
     playerId,
-    { side: null, outcome: null, search: null, family: null, played: null },
+    {
+      side: null,
+      outcome: null,
+      search: null,
+      family: null,
+      played: null,
+      speed: null,
+    },
     { offset: 0, limit: 1 },
   );
   const [game] = games;

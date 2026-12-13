@@ -29,10 +29,11 @@ describe('GamesStatus (#484)', () => {
       side: 'black',
       outcome: 'loss',
       played: 'otb',
+      speed: 'blitz',
       opening: 'Sicilian Defense',
     });
     expect(screen.getByRole('status').textContent).toBe(
-      '25 of 31 games · matching “Jonas” · Black · Lost · Over the board · Sicilian Defense',
+      '25 of 31 games · matching “Jonas” · Black · Lost · Over the board · Blitz · Sicilian Defense',
     );
     expect(
       screen.getByRole('link', { name: g.filters.clear }).getAttribute('href'),

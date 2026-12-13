@@ -27,6 +27,7 @@ import {
   getImportedGame,
   listImportedGames,
   openingCounts,
+  playerGameSpeeds,
   setImportedGamePlayed,
   setImportedGameSide,
   type AddedGames,
@@ -209,6 +210,8 @@ export interface GamesQuery {
   readonly opening: string | null;
   /** Online or over the board (#486). */
   readonly played: GamePlayed | null;
+  /** A speed of R-312 (R-313). */
+  readonly speed: GameSpeed | null;
   /** How many pages are shown; "Show more" asks for the next one. */
   readonly page: number;
 }
@@ -240,11 +243,19 @@ export async function myGames(
       search: query.q,
       family: query.opening,
       played: query.played,
+      speed: query.speed,
     },
     { offset: 0, limit: gamesShown(query.page) },
   );
   return { games: games.map(rowOf), total };
 }
+
+/**
+ * The speeds the account's games have, fastest first (R-313): the Speed
+ * filter's choices after All.
+ */
+export const myGameSpeeds = (account: Account): Promise<GameSpeed[]> =>
+  playerGameSpeeds(getDb(), account.id);
 
 /** An opening family of the player's games and how many games it has. */
 export interface GameFamily {

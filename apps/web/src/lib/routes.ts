@@ -3,8 +3,10 @@
  * file-system routes under `src/app`; this is the one place code names them.
  */
 import {
+  GAME_SPEEDS,
   variationIdSchema,
   sideSchema,
+  type GameSpeed,
   type LearnFocus,
   type Side,
   type TrainingMode,
@@ -443,8 +445,10 @@ const PAGE_PARAM = 'page';
 const SEARCH_PARAM = 'q';
 const OPENING_PARAM = 'opening';
 const PLAYED_PARAM = 'played';
+const SPEED_PARAM = 'speed';
 const outcomeParam = z.enum(['win', 'draw', 'loss']).nullable().catch(null);
 const playedParam = z.enum(GAME_PLAYS).nullable().catch(null);
+const speedParam = z.enum(GAME_SPEEDS).nullable().catch(null);
 const pageParam = z.coerce.number().int().min(1).max(GAMES_PAGES_MAX).catch(1);
 
 /** The longest search My games takes, in characters (#484). */
@@ -470,6 +474,8 @@ export interface GamesQuery {
   readonly opening: string | null;
   /** Online or over the board (#486). */
   readonly played: GamePlayed | null;
+  /** A speed of R-312 (R-313). */
+  readonly speed: GameSpeed | null;
   readonly page: number;
 }
 
@@ -480,6 +486,7 @@ export const readGamesQuery = (params: SearchParams): GamesQuery => ({
   q: searchParam.parse(firstValue.parse(params[SEARCH_PARAM]) ?? null),
   opening: openingParam.parse(firstValue.parse(params[OPENING_PARAM]) ?? null),
   played: playedParam.parse(firstValue.parse(params[PLAYED_PARAM]) ?? null),
+  speed: speedParam.parse(firstValue.parse(params[SPEED_PARAM]) ?? null),
   page: pageParam.parse(firstValue.parse(params[PAGE_PARAM]) ?? 1),
 });
 
@@ -490,6 +497,7 @@ export const ALL_GAMES: GamesQuery = {
   q: null,
   opening: null,
   played: null,
+  speed: null,
   page: 1,
 };
 
@@ -501,6 +509,7 @@ export const gamesListPath = (q: GamesQuery): string => {
   if (q.outcome !== null) query.set(OUTCOME_PARAM, q.outcome);
   if (q.opening !== null) query.set(OPENING_PARAM, q.opening);
   if (q.played !== null) query.set(PLAYED_PARAM, q.played);
+  if (q.speed !== null) query.set(SPEED_PARAM, q.speed);
   if (q.page > 1) query.set(PAGE_PARAM, String(q.page));
   const text = query.toString();
   return text === '' ? ROUTES.games : `${ROUTES.games}?${text}`;
@@ -527,4 +536,5 @@ export const GAMES_PARAMS = {
   outcome: OUTCOME_PARAM,
   opening: OPENING_PARAM,
   played: PLAYED_PARAM,
+  speed: SPEED_PARAM,
 } as const;

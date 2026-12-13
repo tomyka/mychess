@@ -26,6 +26,7 @@ const ALL = {
   search: null,
   family: null,
   played: null,
+  speed: null,
 } as const;
 const PAGE = { offset: 0, limit: 10 };
 

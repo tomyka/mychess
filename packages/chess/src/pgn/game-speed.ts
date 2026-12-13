@@ -65,6 +65,15 @@ export function gameSpeed(
   return played === 'otb' ? 'classical' : 'unknown';
 }
 
+/**
+ * The speeds among `speeds`, each once, in GAME_SPEEDS order (fastest
+ * first, unknown last): the choices of a speed filter (R-313).
+ */
+export function speedsAmong(speeds: Iterable<GameSpeed>): GameSpeed[] {
+  const present = new Set(speeds);
+  return GAME_SPEEDS.filter((speed) => present.has(speed));
+}
+
 /** The characters a PGN TimeControl is written with, at most 64 of them. */
 export const TIME_CONTROL = /^[0-9+/:*?-]{1,64}$/;
 

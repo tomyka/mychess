@@ -132,7 +132,11 @@ export {
   type CoachNoteRemoval,
 } from './coach-notes';
 export { databaseEnvSchema, databaseUrlSchema } from './config';
-export { openingCounts, type GameFilter } from './game-filter';
+export {
+  openingCounts,
+  playerGameSpeeds,
+  type GameFilter,
+} from './game-filter';
 export { markGameSynced, readGameSync, readGameSyncedAt } from './game-sync';
 export {
   addImportedGames,

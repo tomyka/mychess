@@ -1,11 +1,20 @@
 /**
  * My games' filter as SQL (#434, #484): the side, the result as the
  * player's side sees it, a search over the opponent, the ECO code and the
- * opening name, the opening family, and online or over the board (#486); and the opening names a player's
- * games have, for the family filter. Every query is scoped to `playerId`.
+ * opening name, the opening family, online or over the board (#486) and the
+ * speed (R-313); and the opening names and the speeds a player's games
+ * have, for the family and speed filters. Every query is scoped to
+ * `playerId`.
  */
-import { SIDES, type Side } from '@mychess/chess';
 import {
+  gameSpeed,
+  SIDES,
+  speedsAmong,
+  type GameSpeed,
+  type Side,
+} from '@mychess/chess';
+import {
+  GAME_PLAYS,
   GAME_RESULTS,
   outcomeFor,
   type GamePlayed,
@@ -33,6 +42,8 @@ export interface GameFilter {
   readonly family: string | null;
   /** Online or over the board (#486); null for both. */
   readonly played: GamePlayed | null;
+  /** A speed as `gameSpeed` in packages/chess reads it (R-313); null for every speed. */
+  readonly speed: GameSpeed | null;
 }
 
 const ownedBy = (playerId: string): SQL =>
@@ -69,7 +80,8 @@ function searchIs(search: string): SQL {
 /** The opening family as `openingFamily` reads it: the name before its first `:`, trimmed. */
 const familyOf = sql`trim(split_part(${importedGames.opening}, ':', 1))`;
 
-export const filtered = (playerId: string, f: GameFilter): SQL | undefined =>
+/** Every filter of `f` but the speed, which `gameWhere` adds. */
+const filtered = (playerId: string, f: GameFilter): SQL | undefined =>
   and(
     ownedBy(playerId),
     f.side === null ? undefined : eq(importedGames.side, f.side),
@@ -78,6 +90,73 @@ export const filtered = (playerId: string, f: GameFilter): SQL | undefined =>
     f.family === null ? undefined : sql`${familyOf} = ${f.family}`,
     f.played === null ? undefined : eq(importedGames.played, f.played),
   );
+
+const timeControlRowsSchema = z.array(
+  z.object({ timeControl: z.string().nullable(), played: z.enum(GAME_PLAYS) }),
+);
+
+/**
+ * The distinct time controls of the player's games, each with where it was
+ * played: all a game's speed depends on (`gameSpeed`). Few per player.
+ */
+async function timeControls(
+  db: Executor,
+  playerId: string,
+): Promise<z.infer<typeof timeControlRowsSchema>> {
+  return timeControlRowsSchema.parse(
+    await db
+      .selectDistinct({
+        timeControl: importedGames.timeControl,
+        played: importedGames.played,
+      })
+      .from(importedGames)
+      .where(ownedBy(playerId)),
+  );
+}
+
+/**
+ * The speeds the player's games have, in GAME_SPEEDS order (R-313): the
+ * speed filter's choices.
+ */
+export async function playerGameSpeeds(
+  db: Executor,
+  playerId: string,
+): Promise<GameSpeed[]> {
+  const rows = await timeControls(db, playerId);
+  return speedsAmong(rows.map((r) => gameSpeed(r.timeControl, r.played)));
+}
+
+/**
+ * The speed filter as SQL (R-313): the player's games whose time control
+ * and place `gameSpeed` reads as `speed`. The rule stays in packages/chess:
+ * the player's distinct (time control, played) pairs are read, sorted by
+ * `gameSpeed` here, and the matching pairs filtered in SQL, so the list
+ * still pages in SQL.
+ */
+async function speedIs(
+  db: Executor,
+  playerId: string,
+  speed: GameSpeed,
+): Promise<SQL> {
+  const pairs = (await timeControls(db, playerId))
+    .filter((r) => gameSpeed(r.timeControl, r.played) === speed)
+    .map(
+      (r) =>
+        sql`(${importedGames.timeControl} is not distinct from ${r.timeControl} and ${importedGames.played} = ${r.played})`,
+    );
+  return pairs.length === 0 ? sql`false` : sql`(${sql.join(pairs, sql` or `)})`;
+}
+
+/** Every filter of `f` as SQL, the speed's too, scoped to the player. */
+export async function gameWhere(
+  db: Executor,
+  playerId: string,
+  f: GameFilter,
+): Promise<SQL | undefined> {
+  const speed =
+    f.speed === null ? undefined : await speedIs(db, playerId, f.speed);
+  return and(filtered(playerId, f), speed);
+}
 
 const openingCountRowsSchema = z.array(
   z.object({ opening: z.string(), games: z.number().int() }),

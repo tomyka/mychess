@@ -20,9 +20,9 @@ export function submittedPath(base: GamesQuery, form: FormData): string {
   });
 }
 
-/** How many of the side, result, played and opening filters are set (the search is not one). */
+/** How many of the side, result, played, speed and opening filters are set (the search is not one). */
 export const activeFilters = (query: GamesQuery): number =>
-  [query.side, query.outcome, query.played, query.opening].filter(
+  [query.side, query.outcome, query.played, query.speed, query.opening].filter(
     (value) => value !== null,
   ).length;
 

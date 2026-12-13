@@ -21,7 +21,7 @@ import { z } from 'zod';
 import type { Executor } from './client';
 import { countSchema } from './coach-queries';
 import { advanceGameSync, type GameSyncCursor } from './game-sync';
-import { filtered, type GameFilter } from './game-filter';
+import { gameWhere, type GameFilter } from './game-filter';
 import { isUuid } from './ids';
 import { importedGames } from './schema';
 
@@ -256,7 +256,7 @@ export async function listImportedGames(
   filter: GameFilter,
   page: { readonly offset: number; readonly limit: number },
 ): Promise<{ readonly games: StoredGame[]; readonly total: number }> {
-  const where = filtered(playerId, filter);
+  const where = await gameWhere(db, playerId, filter);
   const games = storedGameRowsSchema.parse(
     await db
       .select(columns)
