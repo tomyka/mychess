@@ -2,6 +2,7 @@
 import { PGN_LIMITS } from '@mychess/chess';
 import type { Account, GameToStore } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ALL_GAMES } from '../lib/routes';
 import {
   addGames,
   flipGameSide,
@@ -266,6 +267,8 @@ const ROW = {
   playedOn: null,
   event: '',
   eco: null,
+  played: 'otb',
+  timeControl: null,
 };
 
 describe('myGames', () => {
@@ -296,6 +299,25 @@ describe('myGames', () => {
       },
       { offset: 0, limit: 50 },
     );
+  });
+
+  it('reads each game its speed from its time control and where it was played (R-312)', async () => {
+    db.list.mockResolvedValue({
+      games: [
+        { ...ROW, timeControl: '180+2' },
+        { ...ROW, timeControl: '-', played: 'online' },
+        ROW,
+        { ...ROW, played: 'online' },
+      ],
+      total: 4,
+    });
+    const page = await myGames(ACCOUNT, ALL_GAMES);
+    expect(page.games.map((g) => g.speed)).toEqual([
+      'blitz',
+      'correspondence',
+      'classical',
+      'unknown',
+    ]);
   });
 });
 

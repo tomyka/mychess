@@ -1049,9 +1049,15 @@
       "vs": "vs {name}",
       "asWhite": "White",
       "asBlack": "Black",
-      "unknownDate": "Date unknown",
-      "online": "Online",
-      "otb": "OTB"
+      "unknownDate": "Date unknown"
+    },
+    "speed": {
+      "bullet": "Bullet",
+      "blitz": "Blitz",
+      "rapid": "Rapid",
+      "classical": "Classical",
+      "correspondence": "Correspondence",
+      "unknown": "Unknown speed"
     },
     "outcome": {
       "win": "Won",
@@ -1170,9 +1176,9 @@
     },
     "table": {
       "caption": "My games",
+      "speed": "Speed",
       "result": "Result",
       "date": "Date",
-      "played": "Played",
       "opponent": "Opponent",
       "opening": "Opening",
       "side": "Side",

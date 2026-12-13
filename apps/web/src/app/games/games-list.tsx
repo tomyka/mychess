@@ -11,6 +11,7 @@ import { useGameDate } from './game-date';
 import { hasQuery } from './games-query-form';
 import { Opening } from './opening';
 import { SIDE_SWATCH } from './side-swatch';
+import { SpeedIcon } from './speed-icon';
 
 /**
  * The result as a stripe on the row's start edge (#484): green won, red
@@ -76,13 +77,12 @@ export function GamesList({
   );
 }
 
-/** What a row shows, worded: the opponent, the date, the result, the side and where it was played. */
+/** What a row shows, worded: the opponent, the date, the result and the side. */
 function useRowText(game: GameRow): {
   readonly opponent: string;
   readonly date: string;
   readonly result: string;
   readonly side: string;
-  readonly played: string;
 } {
   const t = useTranslations('games');
   return {
@@ -90,14 +90,27 @@ function useRowText(game: GameRow): {
     date: useGameDate(game.playedOn, t('row.unknownDate')),
     result: t(`outcome.${game.outcome}`),
     side: game.side === 'white' ? t('row.asWhite') : t('row.asBlack'),
-    played: t(`row.${game.played}`),
   };
 }
 
+/** The player's side as its disc alone, named by the side (R-312). */
+function SideDisc({
+  game,
+  name,
+}: {
+  readonly game: GameRow;
+  readonly name: string;
+}): JSX.Element {
+  return (
+    <span role="img" aria-label={name} className={SIDE_SWATCH[game.side]} />
+  );
+}
+
 /**
- * A game on a phone (#484), the whole row its link: the opponent, where it
- * was played (#486) and the date, then the result, the opening and the player's side, with the
- * result's stripe on the start edge.
+ * A game on a phone (#484), the whole row its link: the speed (R-312), the
+ * opponent and the date, then the result, the opening and the player's side
+ * disc, with the result's stripe on the start edge. The opponent and the
+ * opening keep to one line each.
  */
 function GameItem({ game }: { readonly game: GameRow }): JSX.Element {
   const t = useTranslations('games');
@@ -109,23 +122,21 @@ function GameItem({ game }: { readonly game: GameRow }): JSX.Element {
         className={`${STRIPE[game.outcome]} flex min-h-touch flex-col gap-1 py-3 pr-4 pl-3`}
         data-outcome={game.outcome}
       >
-        <span className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0 font-semibold break-words">
+        <span className="flex items-center gap-2">
+          <SpeedIcon speed={game.speed} />
+          <span className="min-w-0 flex-1 truncate font-semibold">
             {t('row.vs', { name: text.opponent })}
           </span>
-          <span className="shrink-0 text-sm text-fg-muted">
-            {`${text.played} · ${text.date}`}
-          </span>
+          <span className="shrink-0 text-sm text-fg-muted">{text.date}</span>
         </span>
-        <span className="flex items-center justify-between gap-3 text-sm">
-          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <span className={RESULT_WORD[game.outcome]}>{text.result}</span>
+        <span className="flex items-center gap-2 text-sm">
+          <span className={`${RESULT_WORD[game.outcome]} shrink-0`}>
+            {text.result}
+          </span>
+          <span className="min-w-0 flex-1 truncate">
             <Opening eco={game.eco} opening={game.opening} as="span" />
           </span>
-          <span className="flex shrink-0 items-center gap-2">
-            <span aria-hidden="true" className={SIDE_SWATCH[game.side]} />
-            {text.side}
-          </span>
+          <SideDisc game={game} name={text.side} />
         </span>
       </Link>
     </li>
@@ -148,14 +159,14 @@ function GameTable({
         <caption className="sr-only">{t('caption')}</caption>
         <thead className="border-b border-border">
           <tr>
+            <th scope="col" className={`${HEAD} w-0`}>
+              <span className="sr-only">{t('speed')}</span>
+            </th>
             <th scope="col" className={HEAD}>
               {t('result')}
             </th>
             <th scope="col" className={HEAD}>
               {t('date')}
-            </th>
-            <th scope="col" className={HEAD}>
-              {t('played')}
             </th>
             <th scope="col" className={HEAD}>
               {t('opponent')}
@@ -181,19 +192,24 @@ function GameTable({
   );
 }
 
-/** One game as a table row; the whole row opens it. */
+/**
+ * One game as a table row; the whole row opens it. The result's stripe is
+ * on the row's start edge, at the speed icon.
+ */
 function GameTableRow({ game }: { readonly game: GameRow }): JSX.Element {
   const text = useRowText(game);
   return (
     <tr className="relative hover:bg-sunken">
       <td
-        className={`${STRIPE[game.outcome]} ${CELL} text-sm`}
+        className={`${STRIPE[game.outcome]} ${CELL} w-0`}
         data-outcome={game.outcome}
       >
+        <SpeedIcon speed={game.speed} />
+      </td>
+      <td className={`${CELL} text-sm`}>
         <span className={RESULT_WORD[game.outcome]}>{text.result}</span>
       </td>
       <td className={`${CELL} text-sm whitespace-nowrap`}>{text.date}</td>
-      <td className={`${CELL} text-sm whitespace-nowrap`}>{text.played}</td>
       <td className={`${CELL} font-semibold`}>
         <Link
           href={gamePath(game.id)}
@@ -205,10 +221,9 @@ function GameTableRow({ game }: { readonly game: GameRow }): JSX.Element {
       <td className={CELL}>
         <Opening eco={game.eco} opening={game.opening} as="span" />
       </td>
-      <td className={`${CELL} text-sm`}>
-        <span className="flex items-center gap-2">
-          <span aria-hidden="true" className={SIDE_SWATCH[game.side]} />
-          {text.side}
+      <td className={CELL}>
+        <span className="flex items-center">
+          <SideDisc game={game} name={text.side} />
         </span>
       </td>
       <td className={`${CELL} text-sm text-fg-muted`}>{game.event}</td>

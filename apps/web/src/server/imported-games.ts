@@ -6,6 +6,7 @@ import 'server-only';
 // file reads the text, asks the domain game by game, stores, and reports.
 import {
   gamePositions,
+  gameSpeed,
   openingFamily,
   PGN_LIMITS,
   otherSide,
@@ -13,6 +14,7 @@ import {
   storedMainLine,
   type GamePosition,
   type GameSkipped,
+  type GameSpeed,
   type ImportRefusal,
   type LimitRefusal,
   type Side,
@@ -182,14 +184,17 @@ export async function addGamesSummary(
   };
 }
 
-/** A stored game in the list, with how it went for the player. */
-export type GameRow = StoredGame & { readonly outcome: PlayerOutcome };
+/** A stored game with how it went for the player. */
+type GameWithOutcome = StoredGame & { readonly outcome: PlayerOutcome };
+
+/** A stored game in the list, with how it went for the player and its speed (R-312). */
+export type GameRow = GameWithOutcome & { readonly speed: GameSpeed };
 
 /**
  * A stored game with its positions, for the board, and the id its source
  * gave it (a Lichess game's id; null for an upload).
  */
-export type GameView = GameRow & {
+export type GameView = GameWithOutcome & {
   readonly pgn: string;
   readonly sourceGameId: string | null;
   readonly positions: GamePosition[];
@@ -215,6 +220,12 @@ const withOutcome = <G extends StoredGame>(
   outcome: outcomeFor(game.result, game.side),
 });
 
+/** A listed game: its outcome, and its speed from its time control and where it was played. */
+const rowOf = (game: StoredGame): GameRow => ({
+  ...withOutcome(game),
+  speed: gameSpeed(game.timeControl, game.played),
+});
+
 /** The account's games for the filters, the pages shown so far. */
 export async function myGames(
   account: Account,
@@ -232,7 +243,7 @@ export async function myGames(
     },
     { offset: 0, limit: gamesShown(query.page) },
   );
-  return { games: games.map(withOutcome), total };
+  return { games: games.map(rowOf), total };
 }
 
 /** An opening family of the player's games and how many games it has. */

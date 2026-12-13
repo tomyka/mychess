@@ -5,6 +5,7 @@ import { MESSAGES } from '../../i18n/catalogue';
 import { ALL_GAMES, type GamesQuery } from '../../lib/routes';
 import type { GameRow } from '../../server/imported-games';
 import { GamesList } from './games-list';
+import { SPEED_ICON } from './speed-icon';
 
 const g = MESSAGES.games;
 
@@ -20,14 +21,18 @@ const game = (over: Partial<GameRow>): GameRow => ({
   opening: 'Italian Game: Giuoco Piano',
   side: 'white',
   played: 'otb',
+  timeControl: '5400+30',
   createdAt: new Date('2026-03-15T10:00:00Z'),
   outcome: 'win',
+  speed: 'classical',
   ...over,
 });
 
 const LOST_AS_BLACK = game({
   id: 'g2',
   played: 'online',
+  timeControl: '180+2',
+  speed: 'blitz',
   side: 'black',
   outcome: 'loss',
   playedOn: null,
@@ -67,14 +72,50 @@ describe('GamesList phone rows (#434, #484)', () => {
     ]);
   });
 
-  it('shows the opponent, where it was played and the date, then the result word, the opening and the side', () => {
+  it('shows the speed, the opponent and the date, then the result word and the opening (R-312)', () => {
     show([game({}), LOST_AS_BLACK], 2);
     const [first, second] = phoneRows();
+    // The speed icon's <title> is its only text; the side is a disc alone.
     expect(first?.textContent).toBe(
-      'vs JonasOTB · Mar 14, 2026WonC50 Giuoco PianoWhite',
+      `${g.speed.classical}vs JonasMar 14, 2026WonC50 Giuoco Piano`,
     );
     expect(second?.textContent).toBe(
-      `vs AisteOnline · ${g.row.unknownDate}LostC50 Giuoco PianoBlack`,
+      `${g.speed.blitz}vs Aiste${g.row.unknownDate}LostC50 Giuoco Piano`,
+    );
+    expect(first?.textContent).not.toMatch(/OTB|Online/);
+  });
+
+  it('names the speed icon and the side disc as images', () => {
+    show([game({}), LOST_AS_BLACK], 2);
+    const [first, second] = phoneRows();
+    const images = (row: HTMLElement | undefined): (string | null)[] =>
+      within(row ?? document.body)
+        .getAllByRole('img')
+        .map((img) => img.getAttribute('aria-label'));
+    expect(images(first)).toEqual([g.speed.classical, g.row.asWhite]);
+    expect(images(second)).toEqual([g.speed.blitz, g.row.asBlack]);
+    expect(
+      within(first ?? document.body).getByRole('img', {
+        name: g.speed.classical,
+      }).tagName,
+    ).toBe('svg');
+  });
+
+  it.each([
+    'bullet',
+    'blitz',
+    'rapid',
+    'classical',
+    'correspondence',
+    'unknown',
+  ] as const)('draws the %s icon under its name', (speed) => {
+    show([game({ speed })], 1);
+    const icon = within(phoneRows()[0] ?? document.body).getByRole('img', {
+      name: g.speed[speed],
+    });
+    expect(icon.querySelector('title')?.textContent).toBe(g.speed[speed]);
+    expect(icon.querySelector('path')?.getAttribute('d')).toBe(
+      SPEED_ICON[speed],
     );
   });
 
@@ -115,16 +156,16 @@ describe('GamesList phone rows (#434, #484)', () => {
 });
 
 describe('GamesList table (#484)', () => {
-  it('heads the columns: result, date, played, opponent, opening, side, event', () => {
+  it('heads the columns: speed, result, date, opponent, opening, side, event', () => {
     show([game({})], 1);
     expect(
       within(screen.getByRole('table'))
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
     ).toEqual([
+      g.table.speed,
       g.table.result,
       g.table.date,
-      g.table.played,
       g.table.opponent,
       g.table.opening,
       g.table.side,
@@ -142,24 +183,35 @@ describe('GamesList table (#484)', () => {
       ),
     ).toEqual([
       [
+        g.speed.classical,
         'Won',
         'Mar 14, 2026',
-        'OTB',
         'Jonas',
         'C50 Giuoco Piano',
-        'White',
+        '',
         'Club night',
       ],
       [
+        g.speed.blitz,
         'Lost',
         g.row.unknownDate,
-        'Online',
         'Aiste',
         'C50 Giuoco Piano',
-        'Black',
+        '',
         'Rapid',
       ],
     ]);
+    const cells = within(tableRows()[1] ?? document.body).getAllByRole('cell');
+    expect(
+      within(cells[0] ?? document.body).getByRole('img', {
+        name: g.speed.blitz,
+      }),
+    ).toBeDefined();
+    expect(
+      within(cells[5] ?? document.body).getByRole('img', {
+        name: g.row.asBlack,
+      }),
+    ).toBeDefined();
     expect(
       within(tableRows()[1] ?? document.body)
         .getByRole('link', { name: 'Aiste' })
@@ -167,7 +219,7 @@ describe('GamesList table (#484)', () => {
     ).toBe('/games/g2');
   });
 
-  it('stripes the result cell as the phone row is', () => {
+  it("stripes the row's first cell as the phone row is", () => {
     show([LOST_AS_BLACK], 1);
     const cell = within(tableRows()[0] ?? document.body).getAllByRole(
       'cell',

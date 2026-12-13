@@ -116,6 +116,20 @@ async function listAndFilter(page: Page): Promise<void> {
   for (const [index, game] of NEWEST_FIRST.entries()) {
     await expect(rows(page).nth(index)).toContainText(opponentOf(game));
   }
+  // Each row's speed as an icon (R-312): from the TimeControl tag, else
+  // classical over the board and unknown online.
+  for (const [game, speed] of [
+    [STRANGERS, t.speed.unknown],
+    [AS_BLACK, t.speed.rapid],
+    [AS_WHITE, t.speed.classical],
+  ] as const) {
+    await expect(
+      rowAgainst(page, opponentOf(game)).getByRole('img', {
+        name: speed,
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
   await expect(page.getByRole('main').getByRole('status')).toHaveText(
     format(t.shown, { shown: '3', total: '3' }),
   );

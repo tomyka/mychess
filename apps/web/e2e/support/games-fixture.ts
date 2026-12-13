@@ -15,6 +15,8 @@ export interface FixtureGame {
   readonly moves: string;
   /** Its Site tag; Lithuania when not given. */
   readonly site?: string;
+  /** Its TimeControl tag, for its speed (R-312); none when not given. */
+  readonly timeControl?: string;
 }
 
 /** Rokas as White, a win, in March 2024. */
@@ -28,10 +30,11 @@ export const AS_WHITE: FixtureGame = {
     '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O Bxc3 9. d5 Bf6 10. Re1 Ne7 11. Rxe4 d6 12. Bg5 Bxg5 13. Nxg5 h6 14. Qe2 hxg5 15. Re1 Be6 16. dxe6 f6 17. Qh5+ Kf8 18. Qxh8+ 1-0',
 };
 
-/** Rokas as Black, a draw, in May 2024. */
+/** Rokas as Black, a draw, in May 2024, at a rapid time control. */
 export const AS_BLACK: FixtureGame = {
   event: 'Vilnius open',
   date: '2024.05.20',
+  timeControl: '600+5',
   white: 'Egle Jankauskaite',
   black: PLAYER,
   result: '1/2-1/2',
@@ -64,7 +67,10 @@ export const SCHOLARS_MATE: FixtureGame = {
   moves: '1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0',
 };
 
-/** One game as PGN text: the seven tag roster, a blank line, the moves. */
+/**
+ * One game as PGN text: the seven tag roster and its TimeControl when it has
+ * one, a blank line, the moves.
+ */
 export function pgnOf(game: FixtureGame): string {
   const tags = [
     ['Event', game.event],
@@ -74,6 +80,9 @@ export function pgnOf(game: FixtureGame): string {
     ['White', game.white],
     ['Black', game.black],
     ['Result', game.result],
+    ...(game.timeControl === undefined
+      ? []
+      : [['TimeControl', game.timeControl]]),
   ];
   const head = tags.map(([name, value]) => `[${name ?? ''} "${value ?? ''}"]`);
   return `${head.join('\n')}\n\n${game.moves}\n`;
