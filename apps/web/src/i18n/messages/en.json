@@ -200,7 +200,6 @@
       "column": {
         "player": "Student",
         "progress": "Progress",
-        "due": "Due",
         "nextDeadline": "Next deadline",
         "lastTrained": "Last trained"
       },

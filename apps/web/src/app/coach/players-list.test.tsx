@@ -181,7 +181,7 @@ describe('PlayersList (R-231)', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['Student', 'Progress', 'Due', 'Next deadline', 'Last trained']);
+    ).toEqual(['Student', 'Progress', 'Next deadline', 'Last trained']);
     expect(
       within(table)
         .getAllByRole('link')
@@ -198,7 +198,6 @@ describe('PlayersList (R-231)', () => {
     ).toEqual([
       'Rokas',
       '10% learned10%10 learned · 43 due · 47 to learn',
-      '43',
       'Nov 30',
       '5 days ago',
     ]);
@@ -206,11 +205,11 @@ describe('PlayersList (R-231)', () => {
       tableRow('Gabija')
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Gabija', p.nothing, '', '', 'never']);
+    ).toEqual(['Gabija', p.nothing, '', 'never']);
     expect(
       tableRow('Eglė')
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Eglė', '100% learned100%20 learned', '0', 'Done', 'today']);
+    ).toEqual(['Eglė', '100% learned100%20 learned', 'Done', 'today']);
   });
 });

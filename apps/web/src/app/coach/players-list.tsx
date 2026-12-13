@@ -31,27 +31,6 @@ function Progress({
   return <StateProgress standing={{ counts, mastered: false }} />;
 }
 
-/** Each due count tone's colour: due above zero, else muted. */
-const DUE_TONES = { due: 'text-due', neutral: 'text-fg-muted' } as const;
-
-/**
- * The due count in its table column, in the due tone above zero (R-231);
- * a row says it in the progress counts.
- */
-function Due({
-  counts,
-}: {
-  readonly counts: ProgressCounts | null;
-}): JSX.Element | null {
-  if (counts === null) return null;
-  const tone = counts.due > 0 ? 'due' : 'neutral';
-  return (
-    <span className={DUE_TONES[tone]} data-tone={tone}>
-      {counts.due}
-    </span>
-  );
-}
-
 /**
  * Where the player's assignments stand: Overdue, Done when every one is,
  * else the next deadline ("by Nov 30" in a row, the date alone in its
@@ -142,9 +121,6 @@ function PlayerTableRow({
         {counts === null ? t('nothing') : <Progress counts={counts} />}
       </td>
       <td className={FIXED_CELL}>
-        <Due counts={counts} />
-      </td>
-      <td className={FIXED_CELL}>
         <Deadline summary={player.summary} today={today} form="cell" />
       </td>
       <td className={FIXED_CELL}>
@@ -154,15 +130,12 @@ function PlayerTableRow({
   );
 }
 
-const COLUMNS = [
-  'player',
-  'progress',
-  'due',
-  'nextDeadline',
-  'lastTrained',
-] as const;
+const COLUMNS = ['player', 'progress', 'nextDeadline', 'lastTrained'] as const;
 
-/** The players as a table from md (spec, The dashboard). */
+/**
+ * The players as a table from md (spec, The dashboard). It has no Due
+ * column: the counts under each bar say it (R-311).
+ */
 function PlayersTable({
   players,
   today,
