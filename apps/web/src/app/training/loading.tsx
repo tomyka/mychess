@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import { EMPTY_BOARD, SKELETON_LINE } from '../repertoire-view';
 import { SlowStatus } from '../slow-status';
 import {
+  EMPTY_TRACK,
   FRAME_BOARD,
   FRAME_CARD,
   FRAME_HEAD,
@@ -24,7 +25,7 @@ export default function TrainingLoading(): JSX.Element {
       <div aria-hidden="true" className={FRAME_CARD} />
       {/* The drill's header in its geometry: the back button's square, the
           title and context lines at their line heights, the counter, and
-          Today's track, so the board does not move when the drill comes. */}
+          an empty session bar, so the board does not move when the drill comes. */}
       <div className={FRAME_HEAD}>
         <div className={FRAME_TOP}>
           <div className="-ml-2 flex size-touch shrink-0 items-center justify-center">
@@ -38,7 +39,9 @@ export default function TrainingLoading(): JSX.Element {
           </div>
           <div className={`${SKELETON_LINE} w-12`} />
         </div>
-        <div className={FRAME_TRACK} />
+        <div className={FRAME_TRACK}>
+          <div className={EMPTY_TRACK} />
+        </div>
       </div>
       <div
         aria-hidden="true"

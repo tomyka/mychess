@@ -43,7 +43,7 @@ export type StatusTone = 'prompt' | 'success' | 'error' | 'due';
 const PILL =
   'flex items-center gap-2 self-start rounded-control px-3 py-2 text-base font-semibold';
 const STATUS_CLASS: Record<StatusTone, string> = {
-  prompt: 'text-lg font-bold',
+  prompt: 'text-xl font-semibold',
   success: `${PILL} bg-success-subtle text-success`,
   error: `${PILL} bg-error-subtle text-error`,
   due: `${PILL} bg-due-subtle text-due`,
@@ -108,11 +108,20 @@ interface ListRow {
   readonly number: string;
   readonly white: string;
   readonly black: string;
+  /** The row's cell holding the newest move, if it holds it. */
+  readonly current: Color | null;
 }
+
+/** Which cell of row `row` holds the newest of `count` cells, if either. */
+const currentIn = (row: number, count: number): Color | null => {
+  if (count - 1 === 2 * row) return 'white';
+  return count - 1 === 2 * row + 1 ? 'black' : null;
+};
 
 /**
  * The moves in rows of a number, White's move and Black's; a line Black
- * opens starts `1...` with an empty White cell.
+ * opens starts `1...` with an empty White cell. The newest move is marked
+ * current.
  */
 function listRows(
   moves: readonly RepertoireMove[],
@@ -123,7 +132,28 @@ function listRows(
     number: number(Math.max(0, 2 * row - firstPly)),
     white: sans[2 * row] ?? '',
     black: sans[2 * row + 1] ?? '',
+    current: currentIn(row, sans.length),
   }));
+}
+
+/** The newest move's chip; padded out by as much as it is pulled in, so its text keeps the column's edge. */
+const CURRENT_CHIP =
+  '-mx-1.5 justify-self-start rounded-control bg-accent-subtle px-1.5';
+
+/** A move list cell; the newest move on its chip, marked current. */
+function MoveCell({
+  san,
+  current,
+}: {
+  readonly san: string;
+  readonly current: boolean;
+}): JSX.Element {
+  if (!current) return <span>{san}</span>;
+  return (
+    <span aria-current="step" className={CURRENT_CHIP}>
+      {san}
+    </span>
+  );
 }
 
 interface Layouts {
@@ -154,7 +184,7 @@ function layoutsOf(
  * The moves so far on the line from `rootKey`, newest last. A phone shows
  * them as wrapping text cut to the last full moves (phoneLine), with the
  * whole line kept for screen readers; a desktop as the design's two-column
- * move list in the panel, in a box of its own that takes the panel's spare
+ * move list in the panel (in mono, the newest move on a chip), in a box of its own that takes the panel's spare
  * height and scrolls itself, so a long line never scrolls the panel and
  * hides the tools above it (#323). Only one of the two is announced
  * at a width, so a screen reader hears the line once. Whenever the line
@@ -190,12 +220,12 @@ export function LineSoFar({
           </p>
           {/* On a portrait tablet (`tall:`) the panel is board-wide under
               the board: fixed move columns keep the list compact. */}
-          <ol className="hidden gap-x-4 gap-y-1 tabular-nums lg:grid lg:grid-cols-[2.5rem_5rem_5rem] tall:grid-cols-[auto_8rem_8rem] tall:justify-start">
-            {layouts.rows.map(({ number, white, black }) => (
+          <ol className="hidden gap-x-4 gap-y-1 font-mono tabular-nums lg:grid lg:grid-cols-[2.5rem_5rem_5rem] tall:grid-cols-[auto_8rem_8rem] tall:justify-start">
+            {layouts.rows.map(({ number, white, black, current }) => (
               <li key={number} className="col-span-3 grid grid-cols-subgrid">
                 <span className="text-fg-muted">{number}</span>
-                <span>{white}</span>
-                <span>{black}</span>
+                <MoveCell san={white} current={current === 'white'} />
+                <MoveCell san={black} current={current === 'black'} />
               </li>
             ))}
           </ol>

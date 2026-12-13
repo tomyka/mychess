@@ -150,6 +150,28 @@ describe('LineSoFar', () => {
     ).toBeNull();
   });
 
+  it('marks the newest move current on its chip, and no other (R-311)', () => {
+    render(<Line moves={LINE.slice(0, 3)} />);
+    const current = screen.getByRole('list').querySelectorAll('[aria-current]');
+    expect(Array.from(current, (cell) => cell.textContent)).toEqual(['Bf4']);
+    expect(current[0]?.getAttribute('aria-current')).toBe('step');
+    expect(current[0]?.className).toContain('bg-accent-subtle');
+  });
+
+  it('marks Black’s newest move in the Black column', () => {
+    render(<Line moves={LINE.slice(0, 4)} />);
+    const rows = screen.getAllByRole('listitem');
+    expect(rows[1]?.children[2]?.getAttribute('aria-current')).toBe('step');
+    expect(rows[1]?.children[1]?.hasAttribute('aria-current')).toBe(false);
+  });
+
+  it('writes the move list in mono, its digits tabular', () => {
+    render(<Line moves={LINE} />);
+    const list = screen.getByRole('list');
+    expect(list.className).toContain('font-mono');
+    expect(list.className).toContain('tabular-nums');
+  });
+
   it('shows each move NAG glyphs after its SAN (R-175)', () => {
     render(<Line moves={graphOf('1. d4 $1 d5 2. c4 $14 *').moves} />);
     expect(lineRow().textContent).toBe('1. d4! d5 2. c4 ⩲');
@@ -197,6 +219,13 @@ describe('StatusLine', () => {
     const prompt = screen.getByText('Your move');
     expect(prompt.dataset['tone']).toBe('prompt');
     expect(prompt.querySelector('svg')).toBeNull();
+  });
+
+  it('writes the prompt at 20px semibold (R-311)', () => {
+    render(<StatusLine tone="prompt" text="Your move" />);
+    expect(screen.getByText('Your move').className).toBe(
+      'text-xl font-semibold',
+    );
   });
 
   it('draws each result with an icon of its own', () => {

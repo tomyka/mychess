@@ -3,9 +3,9 @@
 import { reviewProgress } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
-import { TONAL_BUTTON } from '../buttons';
 import type { DrillProps } from './drill';
 import { DrillShell } from './drill-shell';
+import { HintButton } from './hint-button';
 import {
   canHint,
   isRepeat,
@@ -76,14 +76,11 @@ export function ReviewDrill({
       status={{ key: status, text: t(status) }}
       said={reply === null ? null : <p>{t('replied', { move: reply })}</p>}
       tools={
-        <button
-          type="button"
-          onClick={drill.hint}
-          aria-disabled={!canHint(state)}
-          className={TONAL_BUTTON}
-        >
-          {t('hint')}
-        </button>
+        <HintButton
+          label={t('hint')}
+          available={canHint(state)}
+          onHint={drill.hint}
+        />
       }
       line={{
         // With their signs, as every numbered move (R-268).

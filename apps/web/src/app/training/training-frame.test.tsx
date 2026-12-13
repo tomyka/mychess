@@ -122,6 +122,20 @@ describe('the training frame’s header', () => {
     ]);
   });
 
+  it('lets the context line wrap to two lines, cutting none of it to one (R-311)', () => {
+    renderFrame({ panel: null, context: CARO });
+    const shown = screen
+      .getByRole('heading', { level: 1 })
+      .parentElement?.querySelector('[aria-hidden="true"]');
+    expect(shown?.className).toContain('line-clamp-2');
+    expect(shown?.className).not.toContain('truncate');
+    expect(shown?.className).not.toContain('whitespace-nowrap');
+    expect(shown?.querySelector('.truncate')).toBeNull();
+    expect(shown?.textContent).toBe(
+      'Karo-Kan gynyba: pagrindai (Black) · Caro-Kann Defense: Advance Variation, Short Variation',
+    );
+  });
+
   it('shows the side alone, and no separator without a variation', () => {
     renderFrame({
       panel: null,
@@ -149,6 +163,21 @@ describe('the training frame’s header', () => {
   it('counts the moves as "done / total", without the mode word (R-223)', () => {
     renderFrame({ panel: null });
     expect(screen.getByText('2 / 5').tagName).toBe('P');
+  });
+
+  it('writes the counter in mono with tabular digits, the bar under it in segments (R-311)', () => {
+    renderFrame({ panel: null });
+    const counter = screen.getByText('2 / 5');
+    expect(counter.className).toContain('font-mono');
+    expect(counter.className).toContain('tabular-nums');
+    const segments = document.querySelectorAll<HTMLElement>('[data-state]');
+    expect(Array.from(segments, (s) => s.dataset['state'])).toEqual([
+      'done',
+      'done',
+      'current',
+      'todo',
+      'todo',
+    ]);
   });
 
   it('lays the header out as the loading page does, so the board stays put (#381)', () => {

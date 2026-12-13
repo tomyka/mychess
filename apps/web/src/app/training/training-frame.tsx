@@ -18,9 +18,9 @@ import {
   FRAME_PANEL,
   FRAME_TITLE,
   FRAME_TOP,
-  FRAME_TRACK,
 } from './frame-classes';
 import type { HeaderContext } from './session-header';
+import { SessionBar } from './session-bar';
 
 /** The start position, for a screen with nothing to drill. */
 const stillView = (side: Side): BoardView => ({
@@ -69,29 +69,10 @@ function BackButton({
   );
 }
 
-/** Today's track (FRAME_TRACK), filled to the session's share done. */
-function ProgressBar({
-  done,
-  total,
-}: {
-  readonly done: number;
-  readonly total: number;
-}): JSX.Element {
-  const share = total === 0 ? 0 : Math.min(1, done / total);
-  return (
-    <div aria-hidden="true" className={FRAME_TRACK}>
-      <div
-        className="h-full rounded-pill bg-accent"
-        style={{ width: `${String(share * 100)}%` }}
-      />
-    </div>
-  );
-}
-
 /**
- * The item under the title (R-224): read whole, once, by a screen reader;
- * shown in parts on one line, the name and the variation each cut short and
- * the side never, so all three stay in view.
+ * The item under the title (R-224, R-311): read whole, once, by a screen
+ * reader; shown as one muted line that may wrap to two, so the variation's
+ * opening name is read in full, not cut to one line.
  */
 function ContextLine({
   context,
@@ -103,19 +84,23 @@ function ContextLine({
   return (
     <>
       <p className="sr-only">{context.text}</p>
-      <div
+      <p
         aria-hidden="true"
-        className="flex min-w-0 gap-1 text-sm whitespace-nowrap text-fg-muted"
+        className="line-clamp-2 text-sm break-words text-fg-muted"
       >
-        {name === null ? null : <span className="truncate">{name}</span>}
-        <span className="shrink-0">{side}</span>
-        {variation === null ? null : (
+        {name === null ? null : (
           <>
-            <span className="shrink-0">{t('separator')}</span>
-            <span className="truncate">{variation}</span>
+            <span>{name}</span>{' '}
           </>
         )}
-      </div>
+        <span>{side}</span>
+        {variation === null ? null : (
+          <>
+            {' '}
+            <span>{t('separator')}</span> <span>{variation}</span>
+          </>
+        )}
+      </p>
     </>
   );
 }
@@ -127,7 +112,7 @@ interface TopBarProps {
   readonly progress: FrameParts['progress'];
 }
 
-/** Back, the session's name with the item under it (R-224), the counter (R-223). */
+/** Back, the session's name with the item under it (R-224), the counter (R-223), the session bar (R-311). */
 function TopBar({
   backHref,
   title,
@@ -144,12 +129,12 @@ function TopBar({
           {context === null ? null : <ContextLine context={context} />}
         </div>
         {progress === undefined ? null : (
-          <p className="shrink-0 text-base font-semibold tabular-nums">
+          <p className="shrink-0 font-mono text-base font-medium tabular-nums">
             {t('counter', progress)}
           </p>
         )}
       </header>
-      {progress === undefined ? null : <ProgressBar {...progress} />}
+      {progress === undefined ? null : <SessionBar {...progress} />}
     </div>
   );
 }
