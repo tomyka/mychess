@@ -219,7 +219,7 @@ the maskable 512 and the Apple icon are full-bleed with the M scaled to 90%
 | `fg-muted` on `bg` / `surface` | 5.8 / 6.2 | 7.5 / 6.9 |
 | `accent` on `bg`; on `accent-subtle`; `accent-fg` on `accent` | 6.2; 5.7; 6.7 | 8.5; 7.0; 7.4 |
 | `success` / `error` / `due` / `learned` on `bg` | 5.9 / 6.1 / 5.5 / 6.2 | 11.2 / 8.3 / 9.5 / 8.5 |
-| each state on its `-subtle` | 5.2 - 5.9 | 6.9 - 8.6 |
+| each state on its `-subtle` (`learned-subtle` equals `accent-subtle` since 2026-12-13, #494) | 5.2 - 5.7 | 7.0 - 8.6 |
 | `on-state` on each solid state | 5.9 - 6.9 | 8.2 - 11.1 |
 | A disabled primary button (2026-11-26, #381 part 4): `fg-muted` on `sunken` at full opacity, so a pending label ("Importing") keeps 4.5:1; the `sunken` fill against `bg` / `surface` is 1.1 / 1.2 (light) and 1.0 / 1.2 (dark), so the button reads as off, which a disabled control may (WCAG 1.4.11 exempts it) | 5.36 | 7.71 |
 | A disabled (pending) danger button's label, the button at 85% over `bg` / `surface` (2026-11-16; the secondary and tonal buttons fade the same way) | 5.1 / 5.0 | 6.2 / 6.2 |

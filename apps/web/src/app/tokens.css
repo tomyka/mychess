@@ -26,7 +26,7 @@
   --color-fg-muted: light-dark(#586173, #9ba3b2); /* secondary text */
   /* A card edge: none in light (the shadow lifts it), a hairline in dark
      where shadows do not read (R-219). */
-  --color-card-edge: light-dark(transparent, #2c3240);
+  --color-card-edge: light-dark(transparent, #2c323d);
   /* The scrim behind a modal sheet or dialog: the page dimmed, not hidden.
      Darker in dark, where a light veil would lift the page instead. Not
      for text. */
@@ -77,7 +77,7 @@
      them match the brand (R-280). Success stays yellow-green, so a saved
      change is not read as progress. */
   --color-learned: light-dark(#006a44, #4cc38a);
-  --color-learned-subtle: light-dark(#e1f0e9, #123326);
+  --color-learned-subtle: light-dark(#e3f1ea, #12291f);
   /* A progress bar's "I know this" segment (R-151): learned mixed 42% into
      the border track, so it sits between learned and to-learn in both
      themes (about 1.8-2.1:1 to the track, 2.4-2.5:1 to learned). Not for
@@ -218,8 +218,8 @@
      a dark disc ringed light for Black, the same in both themes so the dot
      never inverts with the page; each ring shows on either page colour. */
   --color-side-white: #ffffff;
-  --color-side-black: #141a26;
-  --color-side-ring: #cfd5df;
+  --color-side-black: #12161f;
+  --color-side-ring: #d5dae2;
 
   /* Arrows and circles drawn on a move ([%cal] / [%csl], builder draw mode).
    * The board reads these from script into chessground's brushes g, r, y, b,

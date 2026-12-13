@@ -23,8 +23,8 @@ A drill runs full-screen, without the app's tabs (R-218).
 ```
 +--------------------------------------+  390 x 844
 | [<] Today's review            3 / 9  |  top bar, 56px; back = 44x44 icon
-|     Caro-Kann (Black) · Main line    |  context line, text-sm fg-muted
-|  [=========--------------------]     |  6px rounded track, gutters
+|     Caro-Kann (Black) · Main line    |  context, text-sm fg-muted, <= 2 lines
+|  [##|##|##|[  ]|  |  |  |  |  ]     |  8px session bar, gutters, 4px under
 +--------------------------------------+
 |                                      |
 |                                      |
@@ -34,8 +34,8 @@ A drill runs full-screen, without the app's tabs (R-218).
 |                                      |
 +--------------------------------------+
 |  (o) Black to move                   |  side-to-move dot + words, text-sm
-|  Your move                           |  the ask, text-lg bold
-|  [ Hint ]                            |  tonal button (accent-subtle)
+|  Your move                           |  the ask, text-xl semibold
+|  (bulb) Hint                         |  quiet text button, fg-muted
 |                                      |
 |  … 4. Nc3 dxe4 5. Nxe4 Bf5 6. Ng3    |  line so far, text-sm, wraps;
 |  Bg6 7. h4 h6 8. Nf3 Nd7 9. h5       |  last six full moves, from a
@@ -55,18 +55,26 @@ A drill runs full-screen, without the app's tabs (R-218).
   repertoire's name for a session scoped to one. Under it one muted
   `text-sm` line names the item being asked: its repertoire, side and
   variation ("Caro-Kann (Black) · Main line"); in a scoped session only the
-  side and variation. The line is a row of parts: the repertoire name and the
-  variation each cut short with an ellipsis, the side never, so all three
-  stay in view; a screen reader hears the whole line once (an `sr-only`
-  copy). With no item (an empty state, Done) there is no context line. A
-  variation with no title yet shows the repertoire and side only. The same
-  `h1` and line at every width.
+  side and variation. The line wraps (long words break) and is clamped to
+  two lines, so a variation's opening name is read in full rather than cut
+  to one line; past two lines it ends in an ellipsis. A screen reader hears
+  the whole line once (an `sr-only` copy; the visible line is
+  `aria-hidden`). With no item (an empty state, Done) there is no context
+  line. A variation with no title yet shows the repertoire and side only.
+  The same `h1` and line at every width.
 - **Counter (R-223).** "3 / 9" in `text-base`, semibold, tabular: the moves
   finished of the moves the session holds. The total is fixed when the
   session starts and never moves; a repeat (R-78) is asked on top of it.
   No mode word before it: the title says what the session is.
-- **Progress** is Today's track: 6px, `rounded-pill`, `border` track,
-  `accent` fill, with the gutters on a phone.
+- **Session bar (R-311 part 2)** under the top bar, 8px high, with the
+  gutters on a phone and a 4px gap under it there so it does not sit on
+  the board (none on a desktop). It has one `rounded-pill` segment per move
+  the session holds (the R-223 total, so a repeat adds none): finished
+  moves filled `learned`, the move asked now `surface` with a 2px inset
+  `learned` ring, the rest `border`. The segments are 2px apart; above 40
+  moves 1px apart; above 60 moves they would be slivers, so the bar is one
+  continuous `border` track filled `learned` to the finished share. The bar
+  is decoration (`aria-hidden`): the counter says the same in words.
 - **No typed move (R-279, owner 2026-12-01, #428).** Moves are played on
   the board only (drag, click-click, tap-tap); the panel has no move field
   and no Type button at any width. A pawn's move to the last rank still
@@ -85,10 +93,10 @@ A drill runs full-screen, without the app's tabs (R-218).
 |   +--------------------------------------+  +----------------------------+   |
 |   |                                      |  | [<] Today's review   3 / 9 |   |  title text-xl
 |   |                                      |  |     Caro-Kann (Black) · M… |   |  context, text-sm
-|   |                                      |  | [=========---------------] |   |  6px track
+|   |                                      |  | [##|##|##|[  ]|  |  |  | ] |   |  8px session bar
 |   |            B O A R D                 |  | (o) Black to move          |   |
-|   |     largest square that fits:        |  | Your move                  |   |  text-lg bold
-|   |     min(100dvh - 4rem, 50rem,        |  | [ Hint ]                   |   |  tonal
+|   |     largest square that fits:        |  | Your move                  |   |  text-xl semibold
+|   |     min(100dvh - 4rem, 50rem,        |  | (bulb) Hint                |   |  quiet text
 |   |         100vw - panel - 6rem)        |  |                            |   |
 |   |     = 736px at 1280 x 800            |  |                            |   |
 |   |     = 800px at 1440 x 900            |  | 1.   e4     c6             |   |  move list, columns
@@ -122,7 +130,7 @@ lower half of the screen was empty; stacked, it is 880px.
 ```
 +--------------------------------------------------+  1024 x 1366
 |  < Back  Katalonų pradžia          Review 0 / 20 |  top bar as one row
-|  [=========-----------------------------------]  |  progress
+|  [##|##|##|[  ]|  |  |  |  |  |  |  |  |  |   ]  |  session bar
 |  +--------------------------------------------+  |
 |  |                                            |  |
 |  |               B O A R D                    |  |  min(100vw - 4rem,
@@ -132,7 +140,7 @@ lower half of the screen was empty; stacked, it is 880px.
 |  +--------------------------------------------+  |
 |  | ( ) White to move                          |  |  the card: panel and
 |  | Your move                                  |  |  bottom bar, as wide
-|  | [Hint]                                     |  |  as the board; the
+|  | (bulb) Hint                                |  |  as the board; the
 |  | 12. Na3  Bf5 ...                           |  |  panel takes what is
 |  | [ End session ]                            |  |  left (about 15rem)
 |  +--------------------------------------------+  |  and scrolls inside
@@ -150,15 +158,19 @@ lower half of the screen was empty; stacked, it is 880px.
 ## Panel (both drills)
 
 - **Prompt:** the side-to-move dot and its words (`text-sm`, `fg-muted`),
-  then the ask in `text-lg` bold: "Your move", "Play the move the arrow
+  then the ask in `text-xl` semibold: "Your move", "Play the move the arrow
   shows", "Now without the arrow".
 - **Side-to-move dot:** fixed colours in both themes, like the board: White
-  a white disc (`side-white`) ringed `side-black` (#141a26), Black a
-  `side-black` disc ringed `side-ring` (#cfd5df). The words carry the
-  meaning; the dot never inverts with the theme.
-- **Hint** is a tonal button (`TONAL_BUTTON`: `accent-subtle` fill,
-  `accent` text, 44px). A used or unavailable Hint is visibly
-  disabled: 50% opacity and `cursor-not-allowed`, not only `aria-disabled`.
+  a white disc (`side-white`) ringed `side-black` (#12161f, the light
+  `fg`), Black a `side-black` disc ringed `side-ring` (#d5dae2, the light
+  `border`). The words carry the meaning; the dot never inverts with the
+  theme.
+- **Hint** (R-311) is a quiet text button with a lightbulb icon, so it never
+  competes with the board: `fg-muted` text (`fg` on hover), `text-base`
+  medium, no border or fill, 44px target, pulled left by its padding so
+  the bulb lines up with the panel's text. A used or unavailable Hint is
+  visibly disabled: 50% opacity and `cursor-not-allowed`, not only
+  `aria-disabled` (it stays focusable).
 - **Repeat (R-78):** "Once more: you missed this move earlier." is a
   `due-subtle` / `due` pill in place of the plain prompt.
 - **Coach note (R-174)** keeps its own card (`CoachNoteCard`, as on the
@@ -232,9 +244,9 @@ and the opponent's reply.
 No spinner over the board. If loading passes about one second, a single
 "loading" line (text-sm, `fg-muted`) replaces the first skeleton line.
 Desktop: the same, board left, skeleton panel right. The skeleton top bar
-has the drill's header geometry (title and context line skeletons, the 6px
-track and the gap under it on a phone), so the board does not move when
-the drill arrives.
+has the drill's header geometry (title and context line skeletons, the 8px
+empty track and the 4px gap under it on a phone), so the board does not
+move when the drill arrives.
 
 ### Empty: nothing due
 
