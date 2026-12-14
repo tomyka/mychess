@@ -227,6 +227,7 @@ const ROW_ORDER = [
   en.settings.list.training,
   en.settings.list.profile,
   en.settings.list.signIn,
+  en.settings.list.chesscom,
   en.settings.list.coaches,
   en.settings.list.export,
   en.settings.list.delete,

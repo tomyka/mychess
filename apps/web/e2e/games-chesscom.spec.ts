@@ -82,7 +82,9 @@ test(
       await expect(syncButton(page)).toHaveCount(0);
       await connect.click();
       await expect(page).toHaveURL(/\/settings\/chesscom$/u);
-      await expect(page.getByText(c.notLinked)).toBeVisible();
+      // The screen itself asks for the username ("Not connected" is the
+      // settings list's value, beside it on a desktop only).
+      await expect(page.getByLabel(c.username)).toBeVisible();
     } finally {
       await removeChesscomTestAccount(email);
     }
