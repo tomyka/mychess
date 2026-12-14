@@ -281,6 +281,13 @@
       "when": 1797246689220,
       "tag": "0039_games_set_review_priority",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797256481696,
+      "tag": "0040_game_trace_covers",
+      "breakpoints": true
     }
   ]
 }

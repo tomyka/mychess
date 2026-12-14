@@ -21,9 +21,10 @@ import {
   type TrainingRepertoire,
 } from '@mychess/chess';
 import { deviationLapse, gameReviewTime } from '@mychess/domain';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor, Tx } from './client';
+import { forgetOtherCovers } from './game-trace-covers';
 import { ownedBy } from './imported-games';
 import { gameDeviations, gamePositions, importedGames } from './schema';
 import { trainingEntries } from './training/entries';
@@ -34,7 +35,7 @@ import { reviews } from './training-schema';
 /** The most games one call traces: an upload's worth, so a page stays quick. */
 const TRACE_BATCH = 200;
 
-const untracedRowsSchema = z.array(
+const storedRowsSchema = z.array(
   z.object({
     id: z.uuid(),
     pgn: z.string(),
@@ -43,23 +44,26 @@ const untracedRowsSchema = z.array(
     createdAt: z.date(),
   }),
 );
-type Untraced = z.infer<typeof untracedRowsSchema>[number];
+/** A stored game, with what tracing it reads. */
+type TraceableGame = z.infer<typeof storedRowsSchema>[number];
+
+const storedColumns = {
+  id: importedGames.id,
+  pgn: importedGames.pgn,
+  side: importedGames.side,
+  playedOn: importedGames.playedOn,
+  createdAt: importedGames.createdAt,
+};
 
 /** The player's games not yet traced, oldest stored first, at most `limit`. */
 async function untraced(
   tx: Tx,
   playerId: string,
   limit: number,
-): Promise<Untraced[]> {
-  return untracedRowsSchema.parse(
+): Promise<TraceableGame[]> {
+  return storedRowsSchema.parse(
     await tx
-      .select({
-        id: importedGames.id,
-        pgn: importedGames.pgn,
-        side: importedGames.side,
-        playedOn: importedGames.playedOn,
-        createdAt: importedGames.createdAt,
-      })
+      .select(storedColumns)
       .from(importedGames)
       .where(and(ownedBy(playerId), isNull(importedGames.tracedAt)))
       .orderBy(asc(importedGames.createdAt), asc(importedGames.id))
@@ -67,8 +71,26 @@ async function untraced(
   );
 }
 
-/** A stored game's main line and when it was played, as its PGN says. */
-function readStored(game: Untraced, now: Date) {
+/** The player's games of `ids`, in no order. Package-internal. */
+export async function storedGames(
+  tx: Tx,
+  playerId: string,
+  ids: readonly string[],
+): Promise<TraceableGame[]> {
+  if (ids.length === 0) return [];
+  return storedRowsSchema.parse(
+    await tx
+      .select(storedColumns)
+      .from(importedGames)
+      .where(and(ownedBy(playerId), inArray(importedGames.id, [...ids]))),
+  );
+}
+
+/** A stored game's main line and when it was played, as its PGN says. Package-internal. */
+export function readStored(
+  game: TraceableGame,
+  now: Date,
+): { moves: readonly string[]; at: Date } {
   const read = readSingleGame(game.pgn, 1);
   const moves = read.ok ? read.value.moves : [];
   const pgnTime = read.ok ? pgnGameTime(read.value.headers) : null;
@@ -79,8 +101,8 @@ function readStored(game: Untraced, now: Date) {
   return { moves, at };
 }
 
-/** What a pass works against, inside its transaction. */
-interface Pass {
+/** What a pass works against, inside its transaction. Package-internal. */
+export interface Pass {
   readonly tx: Tx;
   readonly playerId: string;
   readonly now: Date;
@@ -98,8 +120,11 @@ async function lapse(pass: Pass, review: ReviewState, at: Date) {
     );
 }
 
-/** Records `mistake` of game `gameId` once per move, lapsing the moves the domain allows. */
-async function applyMistake(
+/**
+ * Records `mistake` of game `gameId` once per move, lapsing the moves the
+ * domain allows. Package-internal.
+ */
+export async function applyMistake(
   pass: Pass,
   gameId: string,
   mistake: GameMistake,
@@ -130,7 +155,7 @@ async function applyMistake(
 }
 
 /** Traces one game: its positions, its first mistake applied, marked traced. */
-async function traceOne(pass: Pass, game: Untraced): Promise<void> {
+async function traceOne(pass: Pass, game: TraceableGame): Promise<void> {
   const { moves, at } = readStored(game, pass.now);
   const trace = gameTrace(moves, game.side);
   await pass.tx.delete(gamePositions).where(eq(gamePositions.gameId, game.id));
@@ -178,6 +203,8 @@ export async function traceGames(
       repertoires: entries.map((e) => e.repertoire),
     };
     for (const game of games) await traceOne(pass, game);
+    const sides = new Set(games.map((game) => game.side));
+    await forgetOtherCovers(tx, playerId, pass.repertoires, sides);
     return games.length;
   });
 }

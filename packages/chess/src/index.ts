@@ -172,6 +172,7 @@ export {
   NO_PRIORITY,
   weightedCounts,
   type DayCount,
+  type Cover,
   type GameMistake,
   type GameTrace,
   type ReviewPriority,

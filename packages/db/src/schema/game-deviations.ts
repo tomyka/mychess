@@ -1,6 +1,7 @@
 // What a Player's real games say for training (#498, R-315). Each goes with
 // its Imported game, and so with the account (imported_games cascades from
 // accounts). Private to the Player: no coach query reads them (R-283).
+import { SIDES } from '@mychess/chess';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -12,7 +13,8 @@ import {
   text,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { at } from '../schema-columns';
+import { at, oneOf } from '../schema-columns';
+import { accounts } from './accounts';
 import { importedGames } from './imported-games';
 
 /**
@@ -55,4 +57,26 @@ export const gameDeviations = pgTable(
     createdAt: at('created_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.gameId, t.moveKey] })],
+);
+
+/**
+ * The cover a Player's traced games of a side were last checked against
+ * (#499), as chess `coverFingerprint`: when the cover of their repertoires
+ * changes, their traced games are checked again. Derived state, so not in
+ * the account export; it goes with the account.
+ */
+export const gameTraceCovers = pgTable(
+  'game_trace_covers',
+  {
+    playerAccountId: text('player_account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    side: text('side', { enum: SIDES }).notNull(),
+    fingerprint: text('fingerprint').notNull(),
+    updatedAt: at('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.playerAccountId, t.side] }),
+    check('game_trace_covers_side_check', oneOf(t.side, SIDES)),
+  ],
 );
