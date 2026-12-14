@@ -11,6 +11,7 @@
 import type { RepertoireGraph } from '../repertoire/graph';
 import { variationWalks } from '../repertoire/walk';
 import { ok, refuse, type Result } from '../result';
+import { movesWeight, NO_PRIORITY, type ReviewPriority } from './game-priority';
 import { variationKeysOf, scopeKeys } from './scope';
 
 /** Why a variation cannot be learned now: message-catalogue keys. */
@@ -74,23 +75,49 @@ export const isVariationComplete = (
 /** A variation's untracked own moves by id; 0 for one the graph does not hold. */
 type UntrackedCount = (variationId: string) => number;
 
+/** Each variation's own moves, by id, from one walk of each. */
+function ownKeysAll(graph: RepertoireGraph): Map<string, string[]> {
+  const walks = variationWalks(graph);
+  return new Map(
+    graph.variations.map((c) => [c.id, variationKeysOf(graph, walks(c.id))]),
+  );
+}
+
 /**
  * Every variation's untracked own moves counted at once: the position index
  * is built once for the graph, so the whole repertoire costs one walk of
  * each variation, not one per question asked of it.
  */
 function countAll(
-  graph: RepertoireGraph,
+  own: ReadonlyMap<string, readonly string[]>,
   tracked: ReadonlySet<string>,
 ): UntrackedCount {
-  const walks = variationWalks(graph);
   const counts = new Map(
-    graph.variations.map((c) => {
-      const own = variationKeysOf(graph, walks(c.id));
-      return [c.id, own.filter((key) => !tracked.has(key)).length];
-    }),
+    [...own].map(([id, keys]) => [
+      id,
+      keys.filter((key) => !tracked.has(key)).length,
+    ]),
   );
   return (variationId) => counts.get(variationId) ?? 0;
+}
+
+/**
+ * The variation with untracked moves whose positions come up most in the
+ * player's games (R-315), the first in variation order among equals (and
+ * so without games, R-273); null when every variation is tracked.
+ */
+function heaviest(
+  graph: RepertoireGraph,
+  count: UntrackedCount,
+  weight: (variationId: string) => number,
+): string | null {
+  let best: { id: string; weight: number } | null = null;
+  for (const { id } of graph.variations) {
+    if (count(id) === 0) continue;
+    const w = weight(id);
+    if (best === null || w > best.weight) best = { id, weight: w };
+  }
+  return best?.id ?? null;
 }
 
 /**
@@ -207,6 +234,8 @@ export interface VariationFacts {
   readonly open: ReadonlyMap<string, string>;
   /** Variations the repertoire may still start today (`allowanceLeft`). */
   readonly startsLeft: number;
+  /** What the player's real games say (R-315); absent, variation order. */
+  readonly priority?: ReviewPriority;
 }
 
 /**
@@ -237,10 +266,13 @@ export interface RepertoireVariations {
   readonly states: ReadonlyMap<string, VariationLearnState>;
   /**
    * The variation a learn session of it teaches: the one in progress, else
-   * the first in variation order with untracked moves (R-273); null when
+   * the one with untracked moves that comes up most in the player's games,
+   * the first in variation order among equals (R-315, R-273); null when
    * every variation is tracked.
    */
   readonly toLearn: string | null;
+  /** How much each variation comes up in the player's games (`movesWeight`). */
+  readonly weight: (variationId: string) => number;
 }
 
 /**
@@ -252,7 +284,11 @@ export interface RepertoireVariations {
  */
 export function variationStates(facts: VariationFacts): RepertoireVariations {
   const { graph, repertoireId, tracked, open, startsLeft } = facts;
-  const count = countAll(graph, tracked);
+  const own = ownKeysAll(graph);
+  const count = countAll(own, tracked);
+  const priority = facts.priority ?? NO_PRIORITY;
+  const weight = (id: string): number =>
+    movesWeight(priority, own.get(id) ?? []);
   const current = inProgress((id) => count(id) === 0, repertoireId, open);
   return {
     states: new Map(
@@ -261,7 +297,7 @@ export function variationStates(facts: VariationFacts): RepertoireVariations {
         decide(count, current, c.id, startsLeft),
       ]),
     ),
-    toLearn:
-      current ?? graph.variations.find((c) => count(c.id) > 0)?.id ?? null,
+    toLearn: current ?? heaviest(graph, count, weight),
+    weight,
   };
 }

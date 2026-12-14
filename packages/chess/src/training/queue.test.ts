@@ -380,7 +380,10 @@ describe('real games set the order (R-315)', () => {
       { reviews: 100 },
     ).reviews.map((i) => i.key);
   const r300 = ordered();
-  const [a, b, c, d] = [keys[5], keys[9], keys[12], keys[15]].map(must);
+  const a = must(keys[5]);
+  const b = must(keys[9]);
+  const c = must(keys[12]);
+  const d = must(keys[15]);
 
   it('keeps R-300 order without games', () => {
     expect(ordered({ mistakes: new Map(), frequency: new Map() })).toEqual(

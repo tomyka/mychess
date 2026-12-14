@@ -13,6 +13,7 @@ export {
   type ReadGame,
 } from './pgn/read-games';
 export { gameFingerprint } from './pgn/game-fingerprint';
+export { pgnGameTime } from './pgn/game-time';
 export {
   GAME_SPEEDS,
   gameSpeed,
@@ -163,6 +164,17 @@ export {
   dayToPlain,
   DEFAULT_VARIATIONS_PER_DAY,
   dueReviews,
+  fromGamesCount,
+  coverOf,
+  firstMistake,
+  gameTrace,
+  NO_PRIORITY,
+  weightedCounts,
+  type DayCount,
+  type GameMistake,
+  type GameTrace,
+  type ReviewPriority,
+  type TracePosition,
   grade,
   hintReview,
   isVariationComplete,

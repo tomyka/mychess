@@ -48,6 +48,14 @@ const byRepertoire = <T>(value: fc.Arbitrary<T>) =>
     selector: ([id]) => id,
   });
 
+const fromKeyOf = (key: string): string => key.split('|')[0] ?? key;
+
+/** Keys drawn from `key`, each once, with a game weight (R-315). */
+const weights = (key: fc.Arbitrary<string>) =>
+  fc.uniqueArray(fc.tuple(key, fc.double({ min: 0, max: 50, noNaN: true })), {
+    selector: ([k]) => k,
+  });
+
 /** How one Review is drawn: when, its due date, its Lapses, and whether it was ever reviewed. */
 const reviewShape = fc.record({
   held: fc.boolean(),
@@ -77,6 +85,8 @@ const anyDay: fc.Arbitrary<TrainingDay> = fc
     started: byRepertoire(fc.nat(9)),
     open: byRepertoire(fc.constantFrom('c1', 'c2', 'c9')),
     reviews: fc.integer({ min: 0, max: 100 }),
+    mistakes: weights(fc.constantFrom(...KEYS)),
+    frequency: weights(fc.constantFrom(...KEYS.map(fromKeyOf))),
   })
   .map((p): TrainingDay => {
     const shaped = p.tracked.flatMap((key, i) => {
@@ -100,6 +110,10 @@ const anyDay: fc.Arbitrary<TrainingDay> = fc
       }),
       openVariations: new Map(p.open),
       limits: { reviews: p.reviews },
+      priority: {
+        mistakes: new Map(p.mistakes),
+        frequency: new Map(p.frequency),
+      },
     };
   });
 

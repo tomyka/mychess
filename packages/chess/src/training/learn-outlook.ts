@@ -20,6 +20,7 @@ import {
   type VariationLearnState,
   type InProgressRefusal,
 } from './variation-learning';
+import type { ReviewPriority } from './game-priority';
 import { learnPlan, type LearnFocus, type LearnLine } from './learn-plan';
 import type { TrainingRepertoire } from './scope';
 
@@ -43,6 +44,11 @@ export interface LearnDay {
   readonly openVariations: ReadonlyMap<string, string>;
   /** One variation to learn instead of the next in order (R-272). */
   readonly focus?: LearnFocus;
+  /**
+   * What the player's real games say (R-315): the variation whose
+   * positions come up most is learned first; absent, the learn order.
+   */
+  readonly priority?: ReviewPriority;
 }
 
 /** Where learning stands: the learn mode's start states (decision 11). */
@@ -75,6 +81,8 @@ interface RepertoireOutlook {
   readonly states: ReadonlyMap<string, VariationLearnState>;
   /** The lines it would teach now: the variation's, when it may be learned. */
   readonly lines: readonly LearnLine[];
+  /** How much that variation comes up in the player's games (R-315); 0 without one. */
+  readonly weight: number;
 }
 
 /** The repertoire and variation a learn session teaches (R-239, R-273). */
@@ -117,6 +125,7 @@ const pausedOutlook = (repertoireId: string): RepertoireOutlook => ({
   decision: null,
   states: new Map(),
   lines: [],
+  weight: 0,
 });
 
 /** `repertoire`'s outlook on `day`, under the day's focus when it names it. */
@@ -125,17 +134,25 @@ function repertoireOutlook(
   repertoire: TrainingRepertoire,
 ): RepertoireOutlook {
   if (repertoire.paused) return pausedOutlook(repertoire.id);
-  const { states, toLearn } = variationStates({
+  const { states, toLearn, weight } = variationStates({
     graph: repertoire.graph,
     repertoireId: repertoire.id,
     tracked: day.tracked,
     open: day.openVariations,
     startsLeft: allowanceLeft(day.allowance, repertoire.id),
+    ...(day.priority === undefined ? {} : { priority: day.priority }),
   });
   const variationId = focusIn(day, repertoire.id) ?? toLearn;
   const base = { repertoireId: repertoire.id, movesLeft: toLearn !== null };
   if (variationId === null)
-    return { ...base, variationId, decision: null, states, lines: [] };
+    return {
+      ...base,
+      variationId,
+      decision: null,
+      states,
+      lines: [],
+      weight: 0,
+    };
   const decision = states.get(variationId) ?? NOTHING_NEW;
   return {
     ...base,
@@ -143,6 +160,7 @@ function repertoireOutlook(
     decision,
     states,
     lines: decision.ok ? learnPlan(repertoire, day.tracked, variationId) : [],
+    weight: weight(variationId),
   };
 }
 
@@ -165,13 +183,29 @@ function startOf(own: RepertoireOutlook): LearnStart {
   }
 }
 
-/** The repertoire a session plans: the focus's, else the first that may learn. */
+/**
+ * Of the repertoires that may learn, the one whose variation comes up most
+ * in the player's games (R-315), the first in learn order among equals
+ * (and so without games, R-239, R-273).
+ */
+function heaviestLearning(
+  repertoires: readonly RepertoireOutlook[],
+): RepertoireOutlook | undefined {
+  let best: RepertoireOutlook | undefined;
+  for (const r of repertoires) {
+    if (r.lines.length === 0) continue;
+    if (best === undefined || r.weight > best.weight) best = r;
+  }
+  return best;
+}
+
+/** The repertoire a session plans: the focus's, else the heaviest that may learn. */
 const sessionOf = (
   day: LearnDay,
   repertoires: readonly RepertoireOutlook[],
 ): RepertoireOutlook | undefined =>
   day.focus === undefined
-    ? repertoires.find((r) => r.lines.length > 0)
+    ? heaviestLearning(repertoires)
     : repertoires.find((r) => r.repertoireId === day.focus?.repertoireId);
 
 /**

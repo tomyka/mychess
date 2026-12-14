@@ -8,6 +8,7 @@
  * hand) read the same rules from here.
  */
 import { withStarted } from './allowance';
+import { fromGames, NO_PRIORITY } from './game-priority';
 import type { RepertoireGraph } from '../repertoire/graph';
 import {
   variationOpenedBy,
@@ -200,19 +201,33 @@ export function trainingProgress(day: Held, now: Date): TrainingProgress {
   };
 }
 
+/** What a review session reads of a day: its moves, Reviews, limits and games. */
+type ReviewDay = Pick<
+  TrainingDay,
+  'repertoires' | 'reviews' | 'limits' | 'priority'
+>;
+
 /**
- * The Reviews a session asks at `now`: due ones up to the session size, the
- * earliest due first. The limits were parsed with the player's settings, so
- * limits out of range are a programmer error, not a refusal.
+ * The Reviews a session asks at `now`: due ones up to the session size, in
+ * the queue's order (R-315, R-300). The limits were parsed with the
+ * player's settings, so limits out of range are a programmer error, not a
+ * refusal.
  */
-export function dueReviews(
-  day: Pick<TrainingDay, 'repertoires' | 'reviews' | 'limits'>,
-  now: Date,
-): readonly QueueItem[] {
+export function dueReviews(day: ReviewDay, now: Date): readonly QueueItem[] {
   const queue = buildQueue(day, now, day.limits);
   if (!queue.ok) throw new Error(`training limits: ${queue.refusal.limit}`);
   return queue.value.reviews;
 }
+
+/**
+ * Of the Reviews a session asks at `now`, how many come from the player's
+ * games (R-315): a real-game mistake, or a position their games reached.
+ * What Today's hero says.
+ */
+export const fromGamesCount = (day: ReviewDay, now: Date): number =>
+  dueReviews(day, now).filter((item) =>
+    fromGames(day.priority ?? NO_PRIORITY, item.key),
+  ).length;
 
 /** A move learned in the browser whose result the snapshot may not hold yet. */
 export interface TrackedMove {

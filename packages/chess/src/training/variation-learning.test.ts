@@ -200,10 +200,41 @@ describe('variationStates: whether each variation may be learned', () => {
 
   it('holds no variation for a graph without variations', () => {
     const empty: RepertoireGraph = { side: 'white', variations: [], moves: [] };
-    expect(day({ graph: empty, open: new Map([[R, 'gone']]) })).toEqual({
-      states: new Map(),
-      toLearn: null,
-    });
+    const states = day({ graph: empty, open: new Map([[R, 'gone']]) });
+    expect(states.states).toEqual(new Map());
+    expect(states.toLearn).toBeNull();
+    expect(states.weight('gone')).toBe(0);
+  });
+});
+
+describe('variationStates: real games choose the variation (R-315)', () => {
+  // The second variation's own position after 3... Nf6 came up in games.
+  const [nf6Key = ''] = untracked(italian, second, none).slice(-1);
+  const nf6Position = nf6Key.split('|')[0] ?? '';
+  const games = {
+    mistakes: new Map<string, number>(),
+    frequency: new Map([[nf6Position, 2]]),
+  };
+
+  it('learns the variation whose positions come up most first', () => {
+    expect(day({ priority: games }).toLearn).toBe(second);
+    expect(day({ priority: games }).weight(second)).toBeGreaterThan(
+      day({ priority: games }).weight(first),
+    );
+  });
+
+  it('raises a variation with a mistake on a move not yet learned', () => {
+    const [ownFirst = ''] = untracked(italian, first, none).slice(-1);
+    const mistakes = { ...games, mistakes: new Map([[ownFirst, 5]]) };
+    expect(day({ priority: mistakes }).toLearn).toBe(first);
+  });
+
+  it('keeps the variation in progress, and variation order among equals', () => {
+    expect(day({ priority: games, open: new Map([[R, first]]) }).toLearn).toBe(
+      first,
+    );
+    const equal = { mistakes: new Map(), frequency: new Map() };
+    expect(day({ priority: equal }).toLearn).toBe(first);
   });
 });
 
