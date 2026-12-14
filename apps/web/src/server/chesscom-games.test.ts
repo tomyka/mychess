@@ -3,6 +3,7 @@ import type { Account, GameToStore } from '@mychess/domain';
 import type { ChesscomGame } from '@mychess/integrations';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  chesscomLinked,
   chesscomSyncedAt,
   importFromChesscom,
   type ChesscomImportOutcome,
@@ -250,5 +251,19 @@ describe('chesscomSyncedAt', () => {
     db.syncedAt.mockResolvedValue(NOW);
     expect(await chesscomSyncedAt(ACCOUNT)).toEqual(NOW);
     expect(db.syncedAt).toHaveBeenCalledWith(DB, 'rokas', 'chesscom');
+  });
+});
+
+describe('chesscomLinked', () => {
+  it("says whether the account's Chess.com link exists", async () => {
+    db.link.mockResolvedValue(null);
+    expect(await chesscomLinked(ACCOUNT)).toBe(false);
+    db.link.mockResolvedValue({
+      accountId: 'rokas_p',
+      username: 'Rokas_P',
+      linkedAt: NOW,
+    });
+    expect(await chesscomLinked(ACCOUNT)).toBe(true);
+    expect(db.link).toHaveBeenCalledWith(DB, 'rokas');
   });
 });

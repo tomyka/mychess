@@ -95,3 +95,8 @@ export function importFromChesscom(
 export function chesscomSyncedAt(account: Account): Promise<Date | null> {
   return accountSyncedAt(account, 'chesscom');
 }
+
+/** Whether the account has a Chess.com account linked (#436). */
+export async function chesscomLinked(account: Account): Promise<boolean> {
+  return (await readChesscomLink(getDb(), account.id)) !== null;
+}

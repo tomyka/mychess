@@ -1,4 +1,4 @@
-import { lichessGameAddress } from '@mychess/domain';
+import { chesscomGameAddress, lichessGameAddress } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { notFound } from 'next/navigation';
 import type { JSX } from 'react';
@@ -42,7 +42,7 @@ export default async function GamePage({
         orientation={game.side}
         saved={saved}
       />
-      <LichessLink game={game} />
+      <SourceLink game={game} />
       <GameActions id={game.id} side={game.side} played={game.played} />
     </main>
   );
@@ -63,23 +63,21 @@ function EngineWarmUp(): JSX.Element {
 }
 
 /**
- * The address of a game imported from Lichess, or null when it has none the
- * domain's rule allows: the id comes from the stored row, so no other
- * becomes a link.
+ * The address of a game imported from Lichess or Chess.com (#436), or null
+ * when it has none the domain's rule allows: the id comes from the stored
+ * row, so no other becomes a link.
  */
-function lichessAddress(game: GameView): string | null {
-  if (game.source !== 'lichess' || game.sourceGameId === null) return null;
-  return lichessGameAddress(game.sourceGameId);
+function sourceAddress(game: GameView): string | null {
+  if (game.sourceGameId === null) return null;
+  if (game.source === 'lichess') return lichessGameAddress(game.sourceGameId);
+  if (game.source === 'chesscom') return chesscomGameAddress(game.sourceGameId);
+  return null;
 }
 
-/** "Open on Lichess" for a game imported from there, in a new tab. */
-function LichessLink({
-  game,
-}: {
-  readonly game: GameView;
-}): JSX.Element | null {
+/** "Open on Lichess" or "Open on Chess.com" for a game imported from there, in a new tab. */
+function SourceLink({ game }: { readonly game: GameView }): JSX.Element | null {
   const t = useTranslations();
-  const address = lichessAddress(game);
+  const address = sourceAddress(game);
   if (address === null) return null;
   return (
     <a
@@ -88,7 +86,9 @@ function LichessLink({
       rel="noopener noreferrer"
       className="inline-flex min-h-touch items-center self-start text-accent underline"
     >
-      {t('games.game.openOnLichess')}{' '}
+      {game.source === 'chesscom'
+        ? t('games.game.openOnChesscom')
+        : t('games.game.openOnLichess')}{' '}
       <span className="sr-only">{t('fide.newTab')}</span>
     </a>
   );

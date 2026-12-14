@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
-import type { LichessSource } from './add-games-sheet';
+import type { LinkedSource } from './add-games-sheet';
 import MyGamesPage from './page';
 
 const server = vi.hoisted(() => ({
@@ -12,6 +12,8 @@ const server = vi.hoisted(() => ({
   speeds: vi.fn<(account: unknown) => Promise<unknown>>(),
   lichess: vi.fn<() => Promise<string | null>>(),
   syncedAt: vi.fn<(account: unknown) => Promise<Date | null>>(),
+  chesscom: vi.fn<(account: unknown) => Promise<boolean>>(),
+  chesscomAt: vi.fn<(account: unknown) => Promise<Date | null>>(),
 }));
 
 vi.mock('../../server/session', () => ({
@@ -25,6 +27,10 @@ vi.mock('../../server/imported-games', () => ({
 vi.mock('../../server/lichess-games', () => ({
   lichessSyncedAt: server.syncedAt,
 }));
+vi.mock('../../server/chesscom-games', () => ({
+  chesscomLinked: server.chesscom,
+  chesscomSyncedAt: server.chesscomAt,
+}));
 vi.mock('../../server/provider-links', () => ({
   lichessUsername: server.lichess,
 }));
@@ -33,11 +39,15 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/games',
 }));
 vi.mock('./add-games-sheet', () => ({
-  AddGamesSheet: (props: { lichess: LichessSource }) => (
+  AddGamesSheet: (props: { lichess: LinkedSource; chesscom: LinkedSource }) => (
     <p data-testid="add-games">
       {JSON.stringify({
         linked: props.lichess.linked,
         syncedAt: props.lichess.synced.syncedAt,
+        chesscom: {
+          linked: props.chesscom.linked,
+          syncedAt: props.chesscom.synced.syncedAt,
+        },
       })}
     </p>
   ),
@@ -71,6 +81,8 @@ beforeEach(() => {
   server.speeds.mockReset().mockResolvedValue(['blitz']);
   server.lichess.mockReset().mockResolvedValue(null);
   server.syncedAt.mockReset().mockResolvedValue(null);
+  server.chesscom.mockReset().mockResolvedValue(false);
+  server.chesscomAt.mockReset().mockResolvedValue(null);
 });
 
 async function open(params: Record<string, string>): Promise<void> {
@@ -145,7 +157,21 @@ describe('the My games page (#434, #484)', () => {
     expect(JSON.parse(screen.getByTestId('add-games').textContent)).toEqual({
       linked: true,
       syncedAt: '2026-12-10T10:00:00.000Z',
+      chesscom: { linked: false, syncedAt: null },
     });
+  });
+
+  it('tells Add games that Chess.com is linked, and its own last sync (#436)', async () => {
+    server.chesscom.mockResolvedValue(true);
+    server.chesscomAt.mockResolvedValue(new Date('2026-12-09T08:00:00Z'));
+    await open({});
+    expect(JSON.parse(screen.getByTestId('add-games').textContent)).toEqual({
+      linked: false,
+      syncedAt: null,
+      chesscom: { linked: true, syncedAt: '2026-12-09T08:00:00.000Z' },
+    });
+    expect(server.chesscom).toHaveBeenCalledWith(ACCOUNT);
+    expect(server.chesscomAt).toHaveBeenCalledWith(ACCOUNT);
   });
 
   it('tells Add games that Lichess is not linked and never synced', async () => {
@@ -153,6 +179,7 @@ describe('the My games page (#434, #484)', () => {
     expect(JSON.parse(screen.getByTestId('add-games').textContent)).toEqual({
       linked: false,
       syncedAt: null,
+      chesscom: { linked: false, syncedAt: null },
     });
   });
 

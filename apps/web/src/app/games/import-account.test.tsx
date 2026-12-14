@@ -3,15 +3,19 @@ import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
 import type { LichessImportOutcome } from '../../server/lichess-games';
-import { ImportLichess } from './import-lichess';
+import { ImportAccount, type AccountSource } from './import-account';
 
 const mocks = vi.hoisted(() => ({
   run: vi.fn<() => Promise<unknown>>(),
+  chesscom: vi.fn<() => Promise<unknown>>(),
   refresh: vi.fn<() => void>(),
 }));
 
 vi.mock('./import-lichess-actions', () => ({
   importFromLichessAction: mocks.run,
+}));
+vi.mock('./import-chesscom-actions', () => ({
+  importFromChesscomAction: mocks.chesscom,
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
@@ -36,6 +40,7 @@ const succeed = (over: Partial<typeof SUMMARY> = {}): LichessImportOutcome => ({
 
 beforeEach(() => {
   mocks.run.mockReset().mockResolvedValue(succeed());
+  mocks.chesscom.mockReset().mockResolvedValue(succeed());
   mocks.refresh.mockReset();
 });
 
@@ -44,10 +49,15 @@ const NOW = '2026-12-10T12:00:00.000Z';
 function show(
   linked: boolean,
   syncedAt: string | null = '2026-12-10T10:00:00.000Z',
+  source: AccountSource = 'lichess',
 ): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES} timeZone="UTC">
-      <ImportLichess linked={linked} synced={{ syncedAt, now: NOW }} />
+      <ImportAccount
+        source={source}
+        linked={linked}
+        synced={{ syncedAt, now: NOW }}
+      />
     </NextIntlClientProvider>,
   );
 }
@@ -71,7 +81,7 @@ async function pressAgain(): Promise<void> {
   fireEvent.click(button);
 }
 
-describe('ImportLichess (#435)', () => {
+describe('ImportAccount from Lichess (#435)', () => {
   it('offers the import when Lichess is linked, and no link to Settings', () => {
     show(true);
     expect(
@@ -209,5 +219,55 @@ describe('ImportLichess (#435)', () => {
     await pressAgain();
     await screen.findByText(g.tooManyImports);
     expect(screen.queryByText('4 games added')).toBeNull();
+  });
+});
+
+describe('ImportAccount from Chess.com (#436)', () => {
+  const c = g.importChesscom;
+  const pressChesscom = (): void => {
+    fireEvent.click(screen.getByRole('button', { name: c.button }));
+  };
+
+  it('links to the Chess.com screen in Settings when not linked', () => {
+    show(false, null, 'chesscom');
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(
+      screen.getByRole('link', { name: c.connect }).getAttribute('href'),
+    ).toBe('/settings/chesscom');
+  });
+
+  it('offers its own sync with its last sync time', () => {
+    show(true, '2026-12-10T10:00:00.000Z', 'chesscom');
+    expect(screen.getByRole('button', { name: c.button })).toBeDefined();
+    expect(
+      screen.getByText(c.lastSynced.replace('{time}', '2 hours ago')),
+    ).toBeDefined();
+    expect(screen.getByText(c.hint)).toBeDefined();
+  });
+
+  it('runs the Chess.com import, not the Lichess one, and notes its own kinds', async () => {
+    mocks.chesscom.mockResolvedValue(succeed({ ignored: 3 }));
+    show(true, null, 'chesscom');
+    pressChesscom();
+    expect(
+      await screen.findByText(
+        '3 games of another kind (bullet, Daily, unrated or variant) were left out.',
+      ),
+    ).toBeDefined();
+    expect(mocks.chesscom).toHaveBeenCalledOnce();
+    expect(mocks.run).not.toHaveBeenCalled();
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['chesscom.notLinked', MESSAGES.chesscom.notLinked],
+    ['chesscom.unavailable', MESSAGES.chesscom.unavailable],
+    ['chesscom.userNotFound', MESSAGES.chesscom.userNotFound],
+  ] as const)('shows the message of the refusal %s', async (reason, text) => {
+    mocks.chesscom.mockResolvedValue({ ok: false, refusal: { reason } });
+    show(true, null, 'chesscom');
+    pressChesscom();
+    expect(await screen.findByText(text)).toBeDefined();
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
 });

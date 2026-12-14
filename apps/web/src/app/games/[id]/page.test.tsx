@@ -218,4 +218,39 @@ describe('the game page (#434)', () => {
       expect(link()).toBeNull();
     });
   });
+
+  describe('Open on Chess.com (#436)', () => {
+    const URL = 'https://www.chess.com/game/live/123456789';
+    const chesscom = (sourceGameId: string | null): GameView => ({
+      ...GAME,
+      source: 'chesscom',
+      sourceGameId,
+    });
+    const link = (): HTMLElement | null =>
+      screen.queryByRole('link', { name: /Open on Chess.com/ });
+
+    it('links a Chess.com game to its page, in a new tab', async () => {
+      server.myGame.mockResolvedValue(chesscom(URL));
+      await open();
+      const a = link();
+      expect(a?.getAttribute('href')).toBe(URL);
+      expect(a?.getAttribute('target')).toBe('_blank');
+      expect(a?.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(
+        screen.queryByRole('link', { name: /Open on Lichess/ }),
+      ).toBeNull();
+    });
+
+    it('has no link for a Chess.com game without an id', async () => {
+      server.myGame.mockResolvedValue(chesscom(null));
+      await open();
+      expect(link()).toBeNull();
+    });
+
+    it('has no link for an address off chess.com', async () => {
+      server.myGame.mockResolvedValue(chesscom('https://evil.example/game/1'));
+      await open();
+      expect(link()).toBeNull();
+    });
+  });
 });

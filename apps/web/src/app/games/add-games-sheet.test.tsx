@@ -3,10 +3,13 @@ import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { MESSAGES } from '../../i18n/catalogue';
 import { COMPACT_PRIMARY } from '../buttons';
-import { AddGamesSheet, type LichessSource } from './add-games-sheet';
+import { AddGamesSheet, type LinkedSource } from './add-games-sheet';
 
 vi.mock('./import-lichess-actions', () => ({
   importFromLichessAction: vi.fn(),
+}));
+vi.mock('./import-chesscom-actions', () => ({
+  importFromChesscomAction: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -16,14 +19,18 @@ const g = MESSAGES.games;
 
 const NOW = '2026-12-10T12:00:00.000Z';
 
-function show(linked: boolean): void {
-  const lichess: LichessSource = {
+function show(linked: boolean, chesscomLinked = false): void {
+  const lichess: LinkedSource = {
     linked,
     synced: { syncedAt: '2026-12-10T09:00:00.000Z', now: NOW },
   };
+  const chesscom: LinkedSource = {
+    linked: chesscomLinked,
+    synced: { syncedAt: null, now: NOW },
+  };
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES} timeZone="UTC">
-      <AddGamesSheet lichess={lichess} />
+      <AddGamesSheet lichess={lichess} chesscom={chesscom} />
     </NextIntlClientProvider>,
   );
 }
@@ -82,6 +89,28 @@ describe('AddGamesSheet (#484)', () => {
     expect(
       sheet.queryByRole('button', { name: g.importLichess.button }),
     ).toBeNull();
+  });
+
+  it('offers a way to link Chess.com when none is linked (#436)', () => {
+    show(true);
+    const sheet = within(openSheet());
+    expect(
+      sheet
+        .getByRole('link', { name: g.importChesscom.connect })
+        .getAttribute('href'),
+    ).toBe('/settings/chesscom');
+  });
+
+  it('offers the Chess.com sync beside the Lichess one when linked (#436)', () => {
+    show(true, true);
+    const sheet = within(openSheet());
+    expect(
+      sheet.getByRole('button', { name: g.importChesscom.button }),
+    ).toBeDefined();
+    expect(
+      sheet.getByRole('button', { name: g.importLichess.button }),
+    ).toBeDefined();
+    expect(sheet.getByText(g.importChesscom.neverSynced)).toBeDefined();
   });
 
   it('closes on Close, back to the button', () => {
