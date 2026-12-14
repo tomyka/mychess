@@ -13,6 +13,7 @@ import {
   trainingSnapshot,
 } from '../src';
 import { useTestDatabase } from '../src/testing';
+import { trainingEntries } from '../src/training/entries';
 import { seedCoach, seedGroup, seedLink, seedPlayer } from './support/coaching';
 import { graphOf, newRepertoire } from './support/repertoires';
 import { statementsOf } from './support/statements';
@@ -70,6 +71,18 @@ describe('accountRepertoires', () => {
     });
     const read = await accountRepertoires(db, 'p', NOW);
     expect(read.snapshot).toEqual(await trainingSnapshot(db, 'p', ALL, NOW));
+  });
+
+  it('hands over what the account trains, as trainingEntries reads it, teaching material too (#499)', async () => {
+    const taught = await repertoireOf('c', 'Mokomasis', KINGS);
+    await assignTo(taught, { kind: 'player', playerId: 'p' });
+    await repertoireOf('c', 'Savas');
+    const read = await accountRepertoires(db, 'c', NOW);
+    expect(read.trained).toEqual(
+      (await trainingEntries(db, 'c')).map((entry) => entry.repertoire),
+    );
+    expect(read.trained.map((r) => r.id)).toContain(taught);
+    expect(read.trained).toHaveLength(2);
   });
 
   it('gives an own repertoire its listing facts and graph, a fork its coach', async () => {

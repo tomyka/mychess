@@ -6,7 +6,7 @@
  * snapshot, so the cards and Today never disagree. Every statement filters
  * by the account, through the `own` and `assigned` repertoire scopes.
  */
-import type { RepertoireGraph, Side } from '@mychess/chess';
+import type { RepertoireGraph, Side, TrainingRepertoire } from '@mychess/chess';
 import { REPEATABLE_READ, type Executor } from '../client';
 import { coachAssigneeCounts } from '../assignments/coach';
 import {
@@ -63,6 +63,11 @@ export interface AccountRepertoires {
   readonly snapshot: TrainingSnapshot;
   /** Every repertoire the account has: its own oldest first, then its assignments. */
   readonly repertoires: readonly AccountRepertoire[];
+  /**
+   * What the account trains, as trainingEntries reads it (teaching
+   * material and paused assignments too), for recheckGames (#499).
+   */
+  readonly trained: readonly TrainingRepertoire[];
 }
 
 /** The facts every card takes from a loaded repertoire. */
@@ -151,6 +156,7 @@ export function accountRepertoires(
         ...(await ownOf(tx, accountId, sources.own, taught)),
         ...(await assignedOf(tx, sources.assigned, snapshot, now)),
       ],
+      trained: all.map((entry) => entry.repertoire),
     };
   }, REPEATABLE_READ);
 }
