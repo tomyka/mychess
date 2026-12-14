@@ -52,16 +52,32 @@ export const GAMES_ADD_RATE_LIMIT = {
 export const gamesAddRateKey = (accountId: string): string =>
   `games-add:${accountId}`;
 
-/** An account imports from Lichess at most once a minute (#435). */
-export const LICHESS_IMPORT_RATE_LIMIT = {
+/**
+ * An account imports from each linked account at most once a minute:
+ * Lichess (#435) and Chess.com (#436, R-314), each on its own counter.
+ */
+export const ACCOUNT_IMPORT_RATE_LIMIT = {
   windowMs: 60_000,
   max: 1,
   reason: 'games.tooManyImports',
 } as const satisfies RateRule;
 
-/** The counter of an account's Lichess imports (#435). */
-export const lichessImportRateKey = (accountId: string): string =>
-  `lichess-import:${accountId}`;
+/** The counter of an account's imports from `source` (#435, #436). */
+export const accountImportRateKey = (
+  source: 'lichess' | 'chesscom',
+  accountId: string,
+): string => `${source}-import:${accountId}`;
+
+/** An account checks its Chess.com code at most ten times a minute (#436). */
+export const CHESSCOM_CHECK_RATE_LIMIT = {
+  windowMs: 60_000,
+  max: 10,
+  reason: 'chesscom.tooManyChecks',
+} as const satisfies RateRule;
+
+/** The counter of an account's Chess.com code checks (#436). */
+export const chesscomCheckRateKey = (accountId: string): string =>
+  `chesscom-check:${accountId}`;
 
 /**
  * A sign-in magic link is mailed at most three times a minute per client

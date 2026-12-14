@@ -1,9 +1,36 @@
 /**
  * How far back an account import reaches (R-296): the last twelve months.
- * The one owner of the rule: the Lichess import (#435) asks for no game
- * older than this, and the Chess.com import (#436) will too.
+ * The one owner of the rule: the Lichess import (#435) and the Chess.com
+ * import (#436) ask for no game older than this.
  */
 export const IMPORT_PERIOD_MONTHS = 12;
+
+/** The first press takes the last games, later ones the games since (R-284). */
+const FIRST_IMPORT = 200;
+const LATER_IMPORT = 1000;
+
+/** What one press fetches: `since` in epoch milliseconds, `max` games. */
+export interface AccountImportWindow {
+  readonly since: number;
+  readonly max: number;
+}
+
+/**
+ * What one press of an account import fetches (R-284, R-296, R-314),
+ * Lichess and Chess.com alike: never a game older than twelve months before
+ * `now`. The first time (no cursor) the last 200 games since then; later up
+ * to 1000 games after the cursor (the time of the newest game fetched), or
+ * since then when the cursor is older.
+ */
+export function accountImportWindow(
+  cursor: Date | null,
+  now: Date,
+): AccountImportWindow {
+  const floor = importSince(now).getTime();
+  return cursor === null
+    ? { since: floor, max: FIRST_IMPORT }
+    : { since: Math.max(cursor.getTime() + 1, floor), max: LATER_IMPORT };
+}
 
 /**
  * The oldest instant an account import takes games from at `now`: the same

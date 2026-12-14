@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { readGames } from '@mychess/chess';
-import { LICHESS_IMPORTED_PERFS, lichessImportWindow } from '@mychess/domain';
+import { LICHESS_IMPORTED_PERFS, accountImportWindow } from '@mychess/domain';
 import {
   fakeLichessReachable,
   forgetRequests,
@@ -118,10 +118,10 @@ async function firstImport(page: Page, email: string): Promise<void> {
   await expect(
     addSheet(page).getByText(t.importLichess.neverSynced, { exact: true }),
   ).toBeVisible();
-  const floorBefore = lichessImportWindow(null, new Date()).since;
+  const floorBefore = accountImportWindow(null, new Date()).since;
   await press(page, 1);
   const query = await lastQuery();
-  const floorAfter = lichessImportWindow(null, new Date()).since;
+  const floorAfter = accountImportWindow(null, new Date()).since;
   expect(Number(query['since'])).toBeGreaterThanOrEqual(floorBefore);
   expect(Number(query['since'])).toBeLessThanOrEqual(floorAfter);
   expect(query['max']).toBe('200');

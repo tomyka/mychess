@@ -232,9 +232,28 @@ export {
   decideLichessBatch,
   LICHESS_IMPORTED_PERFS,
   lichessGameAddress,
-  lichessImportWindow,
-  type LichessImportWindow,
 } from './lichess-games';
+export { type AccountBatchDecision } from './account-import';
+export { accountImportWindow, type AccountImportWindow } from './import-period';
+export {
+  chesscomGameAddress,
+  decideChesscomBatch,
+  isChesscomGameWanted,
+  type ChesscomGameInput,
+} from './chesscom-games';
+export {
+  CHESSCOM_CODE_MINUTES,
+  CHESSCOM_LINK_REFUSALS,
+  canRequestChesscomCode,
+  chesscomAccountId,
+  chesscomCodeExpiry,
+  decideChesscomLink,
+  liveChesscomCode,
+  newChesscomCode,
+  parseChesscomUsername,
+  type ChesscomLinkValue,
+  type PendingChesscomCode,
+} from './chesscom-link';
 export {
   outcomeFor,
   GAME_RESULTS,
@@ -242,14 +261,17 @@ export {
   type PlayerOutcome,
 } from './game-fields';
 export {
+  ACCOUNT_IMPORT_RATE_LIMIT,
   ANALYSIS_SAVE_RATE_LIMIT,
+  CHESSCOM_CHECK_RATE_LIMIT,
+  accountImportRateKey,
   analysisSaveRateKey,
+  chesscomCheckRateKey,
   FIDE_SEARCH_RATE_LIMIT,
   GAMES_ADD_RATE_LIMIT,
   gamesAddRateKey,
   IMPORT_PREVIEW_RATE_LIMIT,
   IMPORT_RATE_LIMIT,
-  LICHESS_IMPORT_RATE_LIMIT,
   MAGIC_LINK_EMAIL_RATE_LIMIT,
   MAGIC_LINK_RATE_LIMIT,
   TRAINING_RATE_LIMIT,
@@ -258,7 +280,6 @@ export {
   fideSearchRateKey,
   importPreviewRateKey,
   importRateKey,
-  lichessImportRateKey,
   magicLinkEmailRateKey,
   trainingRateKey,
   trainingResultsKey,

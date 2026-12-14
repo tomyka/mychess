@@ -1,22 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACCOUNT_IMPORT_RATE_LIMIT,
   ANALYSIS_SAVE_RATE_LIMIT,
+  CHESSCOM_CHECK_RATE_LIMIT,
   FIDE_SEARCH_RATE_LIMIT,
   GAMES_ADD_RATE_LIMIT,
   IMPORT_PREVIEW_RATE_LIMIT,
   IMPORT_RATE_LIMIT,
-  LICHESS_IMPORT_RATE_LIMIT,
   MAGIC_LINK_EMAIL_RATE_LIMIT,
   MAGIC_LINK_RATE_LIMIT,
   TRAINING_RATE_LIMIT,
   TRAINING_RESULTS_RATE_LIMIT,
+  accountImportRateKey,
   analysisSaveRateKey,
+  chesscomCheckRateKey,
   countRequest,
   fideSearchRateKey,
   gamesAddRateKey,
   importPreviewRateKey,
   importRateKey,
-  lichessImportRateKey,
   magicLinkEmailRateKey,
   trainingRateKey,
   trainingResultsKey,
@@ -153,16 +155,31 @@ describe('the import limits (R-119, R-208)', () => {
     expect(gamesAddRateKey('a')).not.toBe(importRateKey('a'));
   });
 
-  it('limits Lichess imports to one a minute per account', () => {
-    expect(LICHESS_IMPORT_RATE_LIMIT).toEqual({
+  it('limits account imports to one a minute per account and source', () => {
+    expect(ACCOUNT_IMPORT_RATE_LIMIT).toEqual({
       windowMs: 60_000,
       max: 1,
       reason: 'games.tooManyImports',
     });
-    expect(lichessImportRateKey('a')).toBe('lichess-import:a');
-    expect(lichessImportRateKey('b')).not.toBe(lichessImportRateKey('a'));
-    expect(lichessImportRateKey('a')).not.toBe(gamesAddRateKey('a'));
-    expect(lichessImportRateKey('a')).not.toBe(importRateKey('a'));
+    const lichess = accountImportRateKey('lichess', 'a');
+    expect(lichess).toBe('lichess-import:a');
+    expect(accountImportRateKey('chesscom', 'a')).toBe('chesscom-import:a');
+    expect(accountImportRateKey('lichess', 'b')).not.toBe(lichess);
+    expect(lichess).not.toBe(gamesAddRateKey('a'));
+    expect(lichess).not.toBe(importRateKey('a'));
+  });
+
+  it('limits Chess.com code checks to ten a minute per account', () => {
+    expect(CHESSCOM_CHECK_RATE_LIMIT).toEqual({
+      windowMs: 60_000,
+      max: 10,
+      reason: 'chesscom.tooManyChecks',
+    });
+    expect(chesscomCheckRateKey('a')).toBe('chesscom-check:a');
+    expect(chesscomCheckRateKey('b')).not.toBe(chesscomCheckRateKey('a'));
+    expect(chesscomCheckRateKey('a')).not.toBe(
+      accountImportRateKey('chesscom', 'a'),
+    );
   });
 
   it('refuses the thirty-first preview in a minute but not a confirm', () => {

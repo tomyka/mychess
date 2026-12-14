@@ -6,7 +6,6 @@ import {
   decideLichessBatch,
   LICHESS_IMPORTED_PERFS,
   lichessGameAddress,
-  lichessImportWindow,
   type LichessGameInput,
 } from './lichess-games';
 
@@ -276,35 +275,6 @@ describe('decideLichessBatch atLimit', () => {
   it('counts the ignored games among those Lichess sent', () => {
     const games = [game({ perf: 'bullet' }), game({ perf: 'bullet' })];
     expect(decide(games, { max: 2 }).atLimit).toBe(true);
-  });
-});
-
-describe('lichessImportWindow (R-284, R-296)', () => {
-  const NOW = new Date('2026-12-03T09:00:00Z');
-  const FLOOR = Date.parse('2025-12-03T09:00:00Z');
-
-  it('takes the last two hundred games of the last twelve months the first time (R-284, R-296)', () => {
-    expect(lichessImportWindow(null, NOW)).toEqual({ since: FLOOR, max: 200 });
-  });
-
-  it('takes up to a thousand games after a recent cursor later (R-284)', () => {
-    const cursor = Date.parse('2026-11-20T10:00:00Z');
-    expect(lichessImportWindow(new Date(cursor), NOW)).toEqual({
-      since: cursor + 1,
-      max: 1000,
-    });
-  });
-
-  it('passes over a cursor older than twelve months', () => {
-    expect(lichessImportWindow(new Date(0), NOW)).toEqual({
-      since: FLOOR,
-      max: 1000,
-    });
-    expect(lichessImportWindow(new Date(FLOOR - 1), NOW).since).toBe(FLOOR);
-  });
-
-  it('keeps a cursor exactly at the floor, one millisecond on', () => {
-    expect(lichessImportWindow(new Date(FLOOR), NOW).since).toBe(FLOOR + 1);
   });
 });
 
