@@ -359,6 +359,7 @@ describe('exportAccount', () => {
         pgn: '1. e4 *1',
         addedAt: NOW.toISOString(),
         analysis: null,
+        deviations: [],
       },
     ]);
     expect(JSON.stringify(data?.games)).not.toMatch(/Opp 2|fp-|contentHash/);

@@ -302,9 +302,11 @@ export async function setImportedGameSide(
   side: Side,
 ): Promise<boolean> {
   if (!isUuid(id)) return false;
+  // Another side is another trace: the next pass reads the game again
+  // (R-315); a mistake already applied stays applied.
   const rows = await db
     .update(importedGames)
-    .set({ side })
+    .set({ side, tracedAt: null })
     .where(and(ownedBy(playerId), eq(importedGames.id, id)))
     .returning({ id: importedGames.id });
   return rows.length > 0;

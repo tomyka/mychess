@@ -6,7 +6,8 @@ import { and, asc, eq, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor } from './client';
 import { gameFields, ownedBy } from './imported-games';
-import { gameAnalyses, importedGames } from './schema';
+import { notedMove } from './export-values';
+import { gameAnalyses, gameDeviations, importedGames } from './schema';
 
 const exportedGameRowsSchema = z.array(
   z.object({
@@ -20,8 +21,31 @@ const exportedGameRowsSchema = z.array(
     // As stored: the export hands the person their data, never refuses it.
     evaluations: z.json(),
     analysedAt: z.date().nullable(),
+    deviations: z.array(
+      z.object({
+        moveKey: z.string(),
+        played: z.string(),
+        lapsed: z.boolean(),
+        appliedAt: z.coerce.date(),
+      }),
+    ),
   }),
 );
+
+/**
+ * A real-game mistake applied from the game (R-315): the repertoire move,
+ * the move played instead, whether it lapsed the Review, and when.
+ */
+interface ExportedDeviation {
+  readonly position: string;
+  readonly san: string;
+  readonly played: string;
+  readonly lapsed: boolean;
+  readonly appliedAt: string;
+}
+
+/** The game's applied mistakes as one JSON array, in move-key order. */
+const deviationsOf = sql`coalesce((select json_agg(json_build_object('moveKey', ${gameDeviations.moveKey}, 'played', ${gameDeviations.playedSan}, 'lapsed', ${gameDeviations.lapsed}, 'appliedAt', ${gameDeviations.createdAt}) order by ${gameDeviations.moveKey}) from ${gameDeviations} where ${gameDeviations.gameId} = ${importedGames.id}), '[]'::json)`;
 
 type ExportedGameColumns = z.infer<typeof exportedGameRowsSchema>[number];
 
@@ -51,6 +75,8 @@ export interface ExportedGameRow {
   readonly createdAt: Date;
   /** Its saved analysis (R-291), or null. */
   readonly analysis: ExportedAnalysisRow | null;
+  /** The real-game mistakes applied from it (R-315). */
+  readonly deviations: readonly ExportedDeviation[];
 }
 
 /** The analysis columns of a left-joined row; null when the game has none. */
@@ -99,6 +125,12 @@ const exportedGameRow = (row: ExportedGameColumns): ExportedGameRow => ({
   pgn: row.pgn,
   createdAt: row.createdAt,
   analysis: exportedAnalysis(row),
+  deviations: row.deviations.map((d) => ({
+    ...notedMove(d.moveKey),
+    played: d.played,
+    lapsed: d.lapsed,
+    appliedAt: d.appliedAt.toISOString(),
+  })),
 });
 
 async function exportedGamePage(
@@ -128,6 +160,7 @@ async function exportedGamePage(
         parts: gameAnalyses.parts,
         evaluations: gameAnalyses.evaluations,
         analysedAt: gameAnalyses.createdAt,
+        deviations: deviationsOf,
       })
       .from(importedGames)
       .leftJoin(gameAnalyses, eq(gameAnalyses.gameId, importedGames.id))

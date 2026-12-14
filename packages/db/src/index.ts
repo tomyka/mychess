@@ -158,6 +158,8 @@ export {
   type AddedGames,
   type StoredGame,
 } from './imported-games';
+export { traceGames } from './game-deviations';
+export { gamePriority } from './game-priority';
 export {
   saveAnalysis,
   savedAnalysis,

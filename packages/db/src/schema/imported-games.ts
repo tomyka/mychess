@@ -47,6 +47,11 @@ export const importedGames = pgTable(
     /** The PGN TimeControl tag (`timeControlOf`), for the game's speed (R-312); null without one. */
     timeControl: text('time_control'),
     createdAt: at('created_at').notNull(),
+    /**
+     * When the game's trace was stored and its mistake applied (R-315);
+     * null until then, and again once its side changes.
+     */
+    tracedAt: at('traced_at'),
   },
   (t) => [
     uniqueIndex('imported_games_player_hash_idx').on(

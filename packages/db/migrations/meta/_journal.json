@@ -274,6 +274,13 @@
       "when": 1797241811483,
       "tag": "0038_chesscom_link",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797246689220,
+      "tag": "0039_games_set_review_priority",
+      "breakpoints": true
     }
   ]
 }
