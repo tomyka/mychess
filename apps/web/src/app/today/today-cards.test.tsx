@@ -50,6 +50,7 @@ const PAUSED: RepertoireCardData = {
     coachName: 'Rimantas',
     deadline: '2026-12-03',
     badges: { overdue: true, paused: true, updated: false },
+    late: null,
   },
   training: { ...IDLE, due: 4 },
 };

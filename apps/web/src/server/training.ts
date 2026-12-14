@@ -53,6 +53,7 @@ import {
 import { cache } from 'react';
 import type { RepertoireTraining, TrainNow } from '../lib/repertoire-training';
 import type { TrainingData } from '../lib/training-data';
+import { lateDeadline } from './deadline-late';
 import { variationTitlesOf } from './variation-names';
 import { getDb } from './db';
 
@@ -388,11 +389,13 @@ function standingsOf(
  * The session account's training of one repertoire, for its page; null
  * when they do not train it. Whether they may train it now is the
  * snapshot's `paused`, which the domain decides (isTrainingPaused: a
- * paused assignment does not train, R-46).
+ * paused assignment does not train, R-46). An assignment's `deadline`
+ * gives its late estimate (R-317).
  */
 export async function repertoireTraining(
   account: Account,
   repertoireId: string,
+  deadline: string | null = null,
 ): Promise<RepertoireTraining | null> {
   const read = await readSnapshot(account, {
     kind: 'repertoire',
@@ -409,5 +412,6 @@ export async function repertoireTraining(
   return {
     ...standingsOf(progress),
     trainable: entry.repertoire.paused ? null : trainNow(entry, day, read.now),
+    late: lateDeadline(day, repertoireId, deadline, read.now),
   };
 }

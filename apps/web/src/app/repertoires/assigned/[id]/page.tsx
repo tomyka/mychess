@@ -28,6 +28,7 @@ export default async function AssignedRepertoirePage({
   const training = await repertoireTraining(
     await requireOnboarded(),
     data.repertoire.id,
+    data.deadline,
   );
   return (
     <AssignedView

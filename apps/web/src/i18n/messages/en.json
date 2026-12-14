@@ -952,6 +952,12 @@
       "limitReached": "{count, plural, =0 {Review only: no variations a day for this repertoire.} one {Daily limit reached: # variation a day.} other {Daily limit reached: # variations a day.}}",
       "limitSettings": "Change the limit"
     },
+    "deadline": {
+      "late": "{days, plural, one {At this pace you finish about # day after the deadline.} other {At this pace you finish about # days after the deadline.}}",
+      "never": "At this pace you will not finish: no new variations a day for this repertoire.",
+      "stillLate": "{days, plural, one {At {count} a day, still about # day after the deadline.} other {At {count} a day, still about # days after the deadline.}}",
+      "raise": "{count, plural, one {Raise to # variation a day} other {Raise to # variations a day}}"
+    },
     "variation": {
       "learn": "Learn variation ({count})",
       "learnPlain": "Learn variation",

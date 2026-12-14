@@ -3,10 +3,21 @@
 // page's client components render. Types only, so both sides share them
 // without a client component importing the server module.
 import type {
+  DeadlineOutlook,
   RepertoireLearning,
   Standing,
   TrainingCounts,
 } from '@mychess/chess';
+
+/**
+ * An assignment's deadline estimate when the player would finish learning
+ * it late, or never at 0 a day, with the raise that would finish in time
+ * (R-317); an estimate in time is not shown, so it is not this.
+ */
+export type LateDeadline = Exclude<
+  DeadlineOutlook,
+  { readonly kind: 'onTime' }
+>;
 
 /**
  * What a repertoire page offers a viewer who may train it now: Review with
@@ -32,4 +43,6 @@ export interface RepertoireTraining {
   /** Each variation's standing by variation id. */
   readonly variations: Readonly<Record<string, Standing>>;
   readonly trainable: TrainNow | null;
+  /** An assignment's late deadline estimate (R-317); null when in time, learned or without one. */
+  readonly late: LateDeadline | null;
 }

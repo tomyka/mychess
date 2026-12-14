@@ -52,6 +52,7 @@ const CARO: RepertoireCardData = {
     coachName: 'Jonas',
     deadline: null,
     badges: { overdue: false, paused: false, updated: true },
+    late: null,
   },
   training: { standing: STANDING, due: 0, action: null },
 };

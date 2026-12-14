@@ -14,6 +14,7 @@ import type {
 import { AssignmentBadges } from '../assignment-badges';
 import { BoardThumbnail } from '../board/board-thumbnail';
 import { COMPACT_TONAL } from '../buttons';
+import { DeadlineLate } from '../deadline-late';
 import { StateProgress } from '../state-progress';
 import { CARD } from '../surfaces';
 import { CardMeta, Tag, tagOf } from './card-meta';
@@ -125,6 +126,24 @@ function NameLine({
 }
 
 /**
+ * An assignment's late deadline estimate and its raise (R-317), across the
+ * row under the rest; nothing when in time, learned or without a deadline.
+ */
+function LateLine({
+  card,
+}: {
+  readonly card: RepertoireCardData;
+}): JSX.Element | null {
+  const { facts } = card;
+  if (facts.kind !== 'assigned' || facts.late === null) return null;
+  return (
+    <div className="col-span-3 min-w-0 sm:col-span-2 sm:col-start-2">
+      <DeadlineLate repertoireId={card.id} late={facts.late} />
+    </div>
+  );
+}
+
+/**
  * One repertoire on My repertoires or Today (R-241 to R-244, R-311) as a
  * flat row: a 40px board of its split position, then the name line, the
  * meta line, its progress where the account trains it, and its one button.
@@ -170,6 +189,7 @@ export function RepertoireCard({
           describedBy={nameId}
         />
       )}
+      <LateLine card={card} />
     </li>
   );
 }

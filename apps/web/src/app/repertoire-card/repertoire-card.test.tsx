@@ -48,6 +48,7 @@ const assignedFacts = (
   coachName: 'Jonas',
   deadline: null,
   badges: NO_BADGES,
+  late: null,
   ...over,
 });
 
@@ -116,6 +117,36 @@ describe('RepertoireCard', () => {
   it('opens an assignment on its assigned page', () => {
     show(card({ facts: assignedFacts() }));
     expect(nameLink().getAttribute('href')).toBe('/repertoires/assigned/r-1');
+  });
+
+  it('says when an assignment would finish after its deadline, with the raise (R-317)', () => {
+    show(
+      card({
+        facts: assignedFacts({
+          deadline: '2026-12-10',
+          late: {
+            kind: 'late',
+            daysLate: 3,
+            raise: { perDay: 2, daysLate: 0 },
+          },
+        }),
+      }),
+    );
+    const item = within(cardItem());
+    expect(
+      item.getByText(
+        'At this pace you finish about 3 days after the deadline.',
+      ),
+    ).toBeDefined();
+    expect(
+      item.getByRole('button', { name: 'Raise to 2 variations a day' }),
+    ).toBeDefined();
+  });
+
+  it('says nothing of the deadline when in time', () => {
+    show(card({ facts: assignedFacts({ deadline: '2026-12-10' }) }));
+    expect(screen.queryByText(/after the deadline/u)).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('describes the name link by its side, meta and progress counts', () => {

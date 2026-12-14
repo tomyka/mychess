@@ -1,5 +1,6 @@
 // @vitest-environment node
 import {
+  allowanceOf,
   emptyGraph,
   importPgn,
   splitPosition,
@@ -176,7 +177,28 @@ describe('cardsOf', () => {
       coachName: 'R. Vaitkus',
       deadline: null,
       badges: { overdue: false, paused: true, updated: false },
+      late: null,
     });
+  });
+
+  it('gives an assignment its late deadline estimate, an own card none (R-317)', () => {
+    const late = {
+      kind: 'late',
+      daysLate: 2,
+      raise: { perDay: 2, daysLate: 0 },
+    } as const;
+    const seen: string[] = [];
+    const cards = cardsOf(
+      [CARO_KANN, own('a', 'Alpha')],
+      [row('x'), row('a')],
+      (r) => {
+        seen.push(r.id);
+        return late;
+      },
+    );
+    expect(cards[0]?.facts).toMatchObject({ kind: 'assigned', late });
+    expect(cards[1]?.facts).not.toHaveProperty('late');
+    expect(seen).toEqual(['x']);
   });
 
   it('carries a row’s standing, due and action as the card’s training, nothing else (R-273)', () => {
@@ -223,5 +245,32 @@ describe('repertoireCards', () => {
     ]);
     for (const loader of [server.day, server.rows])
       expect(loader).toHaveBeenCalledWith(ACCOUNT);
+  });
+
+  it('estimates an assignment’s deadline from the training day, in Vilnius days (R-317)', async () => {
+    // Two variations not started, one a day, the deadline today: the
+    // second is learned tomorrow, one day late; two a day is in time.
+    const twoLines = graph('1. e4 e5 2. Nf3 *\n\n1. e4 c5 2. Nf3 *');
+    const assigned = {
+      ...CARO_KANN,
+      graph: twoLines,
+      deadline: '2026-11-30',
+      badges: { overdue: false, paused: false, updated: false },
+    };
+    server.day.mockResolvedValue({
+      repertoires: [assigned],
+      day: {
+        repertoires: [{ id: 'x', graph: twoLines, paused: false }],
+        tracked: new Set(),
+        allowance: allowanceOf({ variationsPerDay: 1 }),
+        openVariations: new Map(),
+      },
+      now: NOW,
+    });
+    server.rows.mockResolvedValue([row('x')]);
+    const [card] = await repertoireCards(ACCOUNT);
+    expect(card?.facts).toMatchObject({
+      late: { kind: 'late', daysLate: 1, raise: { perDay: 2, daysLate: 0 } },
+    });
   });
 });

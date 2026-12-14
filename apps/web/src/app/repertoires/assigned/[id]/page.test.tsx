@@ -141,12 +141,41 @@ describe('the assigned repertoire page', () => {
         searchParams: NO_QUERY,
       }),
     );
-    expect(loader.training).toHaveBeenCalledWith({ id: 'rokas' }, ID);
+    expect(loader.training).toHaveBeenCalledWith({ id: 'rokas' }, ID, null);
     expect(
       screen.getByRole('link', { name: 'Review 3' }).getAttribute('href'),
     ).toBe(`/training?mode=review&r=${ID}`);
     // Learning starts from a variation (R-272).
     expect(screen.queryByRole('link', { name: /today/u })).toBeNull();
+    // In time: no estimate (R-317).
+    expect(screen.queryByText(/after the deadline/u)).toBeNull();
+  });
+
+  it('says when its deadline would be missed, with the raise, and its deadline loads it (R-317)', async () => {
+    loader.data.mockResolvedValue({ ...london(false), deadline: '2026-12-20' });
+    loader.training.mockResolvedValue({
+      ...pageTraining({ repertoireId: ID }, NEW_STANDING),
+      late: { kind: 'late', daysLate: 6, raise: { perDay: 3, daysLate: 0 } },
+    });
+    renderLt(
+      await AssignedRepertoirePageView({
+        params: Promise.resolve({ id: ID }),
+        searchParams: NO_QUERY,
+      }),
+    );
+    expect(loader.training).toHaveBeenCalledWith(
+      { id: 'rokas' },
+      ID,
+      '2026-12-20',
+    );
+    expect(
+      screen.getByText(
+        'At this pace you finish about 6 days after the deadline.',
+      ),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: 'Raise to 3 variations a day' }),
+    ).toBeDefined();
   });
 
   it('hides Review and Learn while paused, and says it is paused (R-46)', async () => {

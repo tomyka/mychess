@@ -12,6 +12,7 @@ import {
 import type { AssignedRepertoirePage } from '../../../../server/assignment-pages';
 import type { RepertoireTraining } from '../../../../lib/repertoire-training';
 import { SECONDARY_BUTTON } from '../../../buttons';
+import { DeadlineLate } from '../../../deadline-late';
 import {
   PersonalNote,
   RepertoireShell,
@@ -80,7 +81,8 @@ interface AssignedViewProps {
 
 /**
  * The summary line, first in the panel, and the status strip: who
- * assigned it, its deadline and badges.
+ * assigned it, its deadline and badges; then, when the player would finish
+ * learning it after the deadline, how late and the raise (R-317).
  */
 function AssignedSummary({
   props: { data, today, training },
@@ -89,18 +91,24 @@ function AssignedSummary({
   readonly props: AssignedViewProps;
   readonly state: RepertoireView['state'];
 }): JSX.Element {
+  const late = training?.late ?? null;
   return (
-    <SummaryLine
-      training={training ?? undefined}
-      state={state}
-      assignment={{
-        coachName: data.coachName,
-        deadline: data.deadline,
-        today,
-        overdue: data.overdue,
-        paused: data.paused,
-      }}
-    />
+    <div className="flex flex-col gap-2">
+      <SummaryLine
+        training={training ?? undefined}
+        state={state}
+        assignment={{
+          coachName: data.coachName,
+          deadline: data.deadline,
+          today,
+          overdue: data.overdue,
+          paused: data.paused,
+        }}
+      />
+      {late === null ? null : (
+        <DeadlineLate repertoireId={data.repertoire.id} late={late} />
+      )}
+    </div>
   );
 }
 

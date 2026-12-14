@@ -669,6 +669,27 @@ describe('repertoireTraining', () => {
     expect(await repertoireTraining(ROKAS, OTHER)).toBeNull();
   });
 
+  it('estimates an assignment’s deadline from the same snapshot (R-317)', async () => {
+    // Both London variations not started, one a day, the deadline today:
+    // the second is learned tomorrow.
+    server.snapshot.mockResolvedValue({
+      ...londonDue([]),
+      reviews: new Map(),
+      tracked: new Set(),
+      allowance: allowance(),
+      openVariations: new Map(),
+    });
+    expect((await repertoireTraining(ROKAS, ID, '2026-10-20'))?.late).toEqual({
+      kind: 'late',
+      daysLate: 1,
+      raise: { perDay: 2, daysLate: 0 },
+    });
+    expect(
+      (await repertoireTraining(ROKAS, ID, '2026-10-21'))?.late,
+    ).toBeNull();
+    expect((await repertoireTraining(ROKAS, ID))?.late).toBeNull();
+  });
+
   it('gives the repertoire’s standing and each variation’s, by variation id (R-225)', async () => {
     // 3... c5 4. c3 is in the first variation only; 1. d4 opens both.
     const c3 = LONDON_KEYS.find((key) => key.endsWith('|c3')) ?? '';
