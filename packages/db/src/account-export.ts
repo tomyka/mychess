@@ -10,6 +10,7 @@ import { exportPgn, type VariationTitles, type Side } from '@mychess/chess';
 import { and, asc, eq, gt } from 'drizzle-orm';
 import { z } from 'zod';
 import { accountColumns } from './accounts';
+import { exportedLinks, type ExportedLink } from './export-links';
 import { iso, notedMove } from './export-values';
 import { forkCoachNotesOf } from './assignments/fork';
 import { gameSyncRows } from './game-sync';
@@ -23,13 +24,7 @@ import { allCoachInvites } from './invites';
 import { loadRepertoires } from './repertoires/repository';
 import { notesWrittenBy } from './coach-notes';
 import { sharesOfOwner } from './shares';
-import {
-  accounts,
-  personalNotes,
-  providerAccounts,
-  repertoires,
-  sessions,
-} from './schema';
+import { accounts, personalNotes, repertoires, sessions } from './schema';
 import { exportedTraining, type TrainingExport } from './training/export';
 
 /** The account's coaching data (R-106); never a token, its hash or an id. */
@@ -98,10 +93,7 @@ export interface AccountExport {
     readonly coachSince: string | null;
     readonly createdAt: string;
   };
-  readonly linkedProviders: readonly {
-    readonly provider: string;
-    readonly linkedAt: string;
-  }[];
+  readonly linkedProviders: readonly ExportedLink[];
   /** The account's active sessions, oldest first (R-89); never a token. */
   readonly sessions: readonly {
     readonly ipAddress: string | null;
@@ -188,10 +180,6 @@ export interface AccountExportOptions {
 const exportRowSchema = accountSchema.extend({
   image: z.string().nullable(),
 });
-
-const linkRowsSchema = z.array(
-  z.object({ provider: z.string().min(1), linkedAt: z.date() }),
-);
 
 const sessionRowsSchema = z.array(
   z.object({
@@ -440,16 +428,6 @@ export async function exportAccount(
     .limit(1);
   if (row === undefined) return undefined;
   const account = exportRowSchema.parse(row);
-  const links = linkRowsSchema.parse(
-    await db
-      .select({
-        provider: providerAccounts.providerId,
-        linkedAt: providerAccounts.createdAt,
-      })
-      .from(providerAccounts)
-      .where(eq(providerAccounts.ownerAccountId, id))
-      .orderBy(providerAccounts.createdAt, providerAccounts.id),
-  );
   return {
     account: {
       email: account.email,
@@ -460,10 +438,7 @@ export async function exportAccount(
       coachSince: iso(account.coachSince),
       createdAt: account.createdAt.toISOString(),
     },
-    linkedProviders: links.map((link) => ({
-      provider: link.provider,
-      linkedAt: link.linkedAt.toISOString(),
-    })),
+    linkedProviders: await exportedLinks(db, id),
     sessions: await activeSessions(db, id, now),
     coaching: await coaching(db, id, now),
     repertoires: await exportedRepertoires(db, id, options),

@@ -1,0 +1,2 @@
+ALTER TABLE "provider_accounts" ADD COLUMN "username" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "provider_accounts_one_chesscom_idx" ON "provider_accounts" USING btree ("account_id") WHERE "provider_accounts"."provider_id" = 'chesscom';

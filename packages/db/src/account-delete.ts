@@ -13,6 +13,7 @@ import {
 import { eq, sql, type SQL } from 'drizzle-orm';
 import { lockAccountById } from './accounts';
 import { forkForDeletingCoach } from './assignments/coach-delete';
+import { chesscomCodeIdentifier } from './chesscom-links';
 import type { Db, Tx } from './client';
 import { retryOnConflict } from './retry-on-conflict';
 import { accounts, verifications } from './schema';
@@ -74,7 +75,9 @@ export function deleteConfirmedAccount(
 
 /**
  * Hard delete (R-40, R-82): the account and, by cascade, its sessions and
- * provider links; its pending magic-link tokens are matched by email.
+ * provider links (a Chess.com link among them, #436); its pending
+ * magic-link tokens are matched by email, its pending Chess.com code by
+ * the account.
  * S4's coaching rows go by cascade too: a coach's links, groups, group
  * memberships and invites; a player's links and memberships. A personal
  * invite the player used stays with the coach, without the player
@@ -109,5 +112,8 @@ async function removeLocked(
 ): Promise<void> {
   await forkForDeletingCoach(tx, account.id, now);
   await tx.delete(verifications).where(namesEmail(account.email));
+  await tx
+    .delete(verifications)
+    .where(eq(verifications.identifier, chesscomCodeIdentifier(account.id)));
   await tx.delete(accounts).where(eq(accounts.id, account.id));
 }

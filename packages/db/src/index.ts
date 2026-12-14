@@ -14,6 +14,14 @@ export {
 } from './account-export';
 export { deleteConfirmedAccount, type DeletionRequest } from './account-delete';
 export {
+  linkChesscom,
+  readChesscomCode,
+  readChesscomLink,
+  saveChesscomCode,
+  unlinkChesscom,
+  type ChesscomLink,
+} from './chesscom-links';
+export {
   completeOnboarding,
   findAccountByEmail,
   findAccountById,

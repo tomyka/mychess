@@ -113,15 +113,27 @@ export const providerAccounts = pgTable(
     refreshTokenExpiresAt: at('refresh_token_expires_at'),
     scope: text('scope'),
     password: text('password'),
+    /**
+     * The username as the provider writes it, for showing: a Chess.com
+     * link's (#436), whose provider account id is the username in lower
+     * case. Null for the OAuth links Better Auth writes.
+     */
+    username: text('username'),
     createdAt: at('created_at').notNull(),
     updatedAt: at('updated_at').notNull(),
   },
   (t) => [
+    // One MyChess account per provider identity: one per Chess.com
+    // username too (R-314).
     uniqueIndex('provider_accounts_provider_idx').on(
       t.providerId,
       t.providerAccountId,
     ),
     index('provider_accounts_account_id_idx').on(t.ownerAccountId),
+    // A player links at most one Chess.com account (R-314).
+    uniqueIndex('provider_accounts_one_chesscom_idx')
+      .on(t.ownerAccountId)
+      .where(sql`${t.providerId} = 'chesscom'`),
   ],
 );
 

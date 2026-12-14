@@ -301,8 +301,16 @@ describe('exportAccount', () => {
         createdAt: '2026-10-16T08:00:00.000Z',
       },
       linkedProviders: [
-        { provider: 'lichess', linkedAt: '2026-10-16T08:00:00.000Z' },
-        { provider: 'google', linkedAt: '2026-10-16T09:00:00.000Z' },
+        {
+          provider: 'lichess',
+          username: null,
+          linkedAt: '2026-10-16T08:00:00.000Z',
+        },
+        {
+          provider: 'google',
+          username: null,
+          linkedAt: '2026-10-16T09:00:00.000Z',
+        },
       ],
       sessions: [
         {
