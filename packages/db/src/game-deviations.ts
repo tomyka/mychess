@@ -32,7 +32,7 @@ import { serialiseTraining } from './training/serialise';
 import { reviews } from './training-schema';
 
 /** The most games one call traces: an upload's worth, so a page stays quick. */
-export const TRACE_BATCH = 200;
+const TRACE_BATCH = 200;
 
 const untracedRowsSchema = z.array(
   z.object({
