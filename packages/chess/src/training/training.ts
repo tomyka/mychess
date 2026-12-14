@@ -152,6 +152,8 @@ export {
   toLearnCount,
 } from './learn-outlook';
 export type { NextLearn, RepertoireLearning } from './learn-outlook';
+export { repertoireDeadline } from './deadline-outlook';
+export type { DeadlineOutlook, DeadlineRaise } from './deadline-outlook';
 export { dayFromPlain, dayToPlain } from './plain-day';
 export type { PlainDay } from './plain-day';
 export { coverOf, firstMistake, gameTrace } from './game-trace';

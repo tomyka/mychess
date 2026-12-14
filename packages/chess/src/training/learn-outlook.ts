@@ -325,6 +325,24 @@ export interface RepertoireLearning {
   readonly limitReached: boolean;
 }
 
+/** A variation with untracked moves that is not the one in progress. */
+const notStarted = (state: VariationLearnState): boolean =>
+  state.ok
+    ? state.value.kind === 'start'
+    : state.refusal.reason !== VARIATION_REFUSALS.nothingNew;
+
+/**
+ * The variations of `repertoireId` not yet started on `day` (R-317): those
+ * with untracked moves, the one in progress left out; none when paused or
+ * not held.
+ */
+export const variationsToStart = (
+  day: LearnDay,
+  repertoireId: string,
+): number =>
+  [...(ownOutlook(day, repertoireId)?.states.values() ?? [])].filter(notStarted)
+    .length;
+
 /** `repertoireId`'s learning on `day`, from its one outlook. */
 export function repertoireLearning(
   day: LearnDay,
