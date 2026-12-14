@@ -40,7 +40,7 @@ export const network = (url: string, init: RequestInit): Promise<Response> =>
   fetch(url, init);
 
 /** What an import came to: an upload's summary and how the fetch went. */
-export interface AccountImportSummary extends AddGamesSummary {
+interface AccountImportSummary extends AddGamesSummary {
   /** The games the source gave, as the source counts them. */
   readonly fetched: number;
   /** Games not asked for on purpose (bullet, variants): only counted. */

@@ -34,7 +34,7 @@ export interface ChesscomRequest {
   readonly baseUrl?: string;
 }
 
-export const CHESSCOM_ORIGIN_INVALID = 'the Chess.com base URL is invalid';
+const CHESSCOM_ORIGIN_INVALID = 'the Chess.com base URL is invalid';
 
 /** An origin the Chess.com clients may be pointed at (api-origin.ts). */
 export const chesscomOriginSchema = apiOriginSchema(CHESSCOM_ORIGIN_INVALID);

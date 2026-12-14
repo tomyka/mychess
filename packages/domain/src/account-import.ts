@@ -18,7 +18,7 @@ import {
 import type { GameSource } from './imported-game';
 
 /** A game an account import fetched, as its source decided it. */
-export interface FetchedGame {
+interface FetchedGame {
   /** The id the source gave the game; null when it gave none usable. */
   readonly sourceGameId: string | null;
   readonly pgn: string;
