@@ -235,6 +235,7 @@ export {
 } from './lichess-games';
 export { type AccountBatchDecision } from './account-import';
 export { accountImportWindow, type AccountImportWindow } from './import-period';
+export { deviationLapse, gameReviewTime, gamesSince } from './game-deviation';
 export {
   chesscomGameAddress,
   decideChesscomBatch,
