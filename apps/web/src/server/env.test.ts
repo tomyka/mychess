@@ -321,6 +321,40 @@ describe('webEnvSchema on production (security A7)', () => {
     ).toEqual([['LICHESS_API_URL']]);
   });
 
+  it.each(['https://api.chess.com', 'http://127.0.0.1:3191'])(
+    'takes the Chess.com API URL %s locally',
+    (url) => {
+      expect(
+        webEnvSchema.parse({ ...base, CHESSCOM_API_URL: url }).CHESSCOM_API_URL,
+      ).toBe(url);
+    },
+  );
+
+  it('reads an empty Chess.com API URL as unset', () => {
+    expect(
+      webEnvSchema.parse({ ...base, CHESSCOM_API_URL: '' }).CHESSCOM_API_URL,
+    ).toBeUndefined();
+  });
+
+  it.each(['https://api.chess.com/', 'https://api.chess.com/pub', 'nope'])(
+    'refuses the malformed Chess.com API URL %j at start-up',
+    (url) => {
+      expect(issuePaths({ ...base, CHESSCOM_API_URL: url })).toEqual([
+        ['CHESSCOM_API_URL'],
+      ]);
+    },
+  );
+
+  it('takes an https Chess.com API URL in production and refuses http', () => {
+    const production = { ...productionReady, MYCHESS_ENV: 'production' };
+    expect(
+      issuePaths({ ...production, CHESSCOM_API_URL: 'https://api.chess.com' }),
+    ).toEqual([]);
+    expect(
+      issuePaths({ ...production, CHESSCOM_API_URL: 'http://127.0.0.1:3191' }),
+    ).toEqual([['CHESSCOM_API_URL']]);
+  });
+
   it('takes production with the test sign-in switched off', () => {
     expect(
       issuePaths({

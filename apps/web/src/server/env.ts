@@ -1,6 +1,10 @@
 import 'server-only';
 import { databaseEnvSchema } from '@mychess/db';
-import { lichessOriginSchema, lichessTokenSchema } from '@mychess/integrations';
+import {
+  chesscomOriginSchema,
+  lichessOriginSchema,
+  lichessTokenSchema,
+} from '@mychess/integrations';
 import { z } from 'zod';
 
 /** The secret `.env.example` ships with; no environment may run on it (A7). */
@@ -83,6 +87,13 @@ export const webEnvSchema = databaseEnvSchema
       (value) => (value === '' ? undefined : value),
       lichessOriginSchema.optional(),
     ),
+    // Where the Chess.com link and import (#436) reach the Chess.com public
+    // API; unset means https://api.chess.com. As LICHESS_API_URL: local E2E
+    // points it at a fake, production refuses anything but https.
+    CHESSCOM_API_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      chesscomOriginSchema.optional(),
+    ),
   })
   .refine(
     (e) => e.MAIL_TRANSPORT !== 'resend' || e.RESEND_API_KEY !== undefined,
@@ -115,6 +126,13 @@ export const webEnvSchema = databaseEnvSchema
       e.LICHESS_API_URL === undefined ||
       isHttps(e.LICHESS_API_URL),
     { path: ['LICHESS_API_URL'] },
+  )
+  .refine(
+    (e) =>
+      e.MYCHESS_ENV !== PRODUCTION ||
+      e.CHESSCOM_API_URL === undefined ||
+      isHttps(e.CHESSCOM_API_URL),
+    { path: ['CHESSCOM_API_URL'] },
   )
   .refine(productionNeeds('BETTER_AUTH_URL', isHttps), {
     path: ['BETTER_AUTH_URL'],
