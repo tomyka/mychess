@@ -9,11 +9,15 @@ import {
 
 /** R-76: the target retention is fixed, not a user setting. */
 const TARGET_RETENTION = 0.9;
-// Fuzz is off so that tests and reviews are deterministic.
+/**
+ * R-316: fuzz is on, so moves learned together do not fall due on the same
+ * days. ts-fsrs seeds it from the card and the review time, so a grade is
+ * still reproducible; intervals under 3 days are never fuzzed.
+ */
 const scheduler = fsrs(
   generatorParameters({
     request_retention: TARGET_RETENTION,
-    enable_fuzz: false,
+    enable_fuzz: true,
   }),
 );
 /** One day in milliseconds. */

@@ -87,10 +87,13 @@ describe('planTraining', () => {
       }),
       NOW,
     );
+    // The pass on 10-31 is due 11-08 at 05:00: FSRS fuzz (R-316), seeded
+    // from the card and the review time, so the same every run; the day
+    // trained before it (11-07) has nothing due.
     expect(summary(days)).toEqual([
       ['2026-10-30', ['tracked k']],
       ['2026-10-31', ['pass k']],
-      ['2026-11-07', ['pass k']],
+      ['2026-11-08', ['pass k']],
     ]);
   });
 
