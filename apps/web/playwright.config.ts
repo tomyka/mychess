@@ -5,6 +5,10 @@ import {
   E2E_LICHESS_TOKEN,
 } from './e2e/support/community-env';
 import {
+  FAKE_CHESSCOM_PORT,
+  FAKE_CHESSCOM_URL,
+} from './e2e/support/fake-chesscom-env';
+import {
   FAKE_LICHESS_PORT,
   FAKE_LICHESS_URL,
 } from './e2e/support/fake-lichess-env';
@@ -71,6 +75,9 @@ const APP_ENV = {
   // The Lichess games import (#435) asks a fake on this machine, started
   // below, never lichess.org (e2e/support/fake-lichess-server.ts).
   LICHESS_API_URL: FAKE_LICHESS_URL,
+  // The Chess.com link and import (#436) ask a fake on this machine too,
+  // never api.chess.com (e2e/support/fake-chesscom-server.ts).
+  CHESSCOM_API_URL: FAKE_CHESSCOM_URL,
 };
 
 const WEB_SERVER = {
@@ -98,6 +105,16 @@ const FAKE_LICHESS_SERVER = {
   timeout: 30_000,
 };
 
+// The fake Chess.com the link and import journey reads (#436), started and
+// skipped the same way as the fake Lichess.
+const FAKE_CHESSCOM_SERVER = {
+  command: 'node e2e/support/fake-chesscom-server.ts',
+  url: `${FAKE_CHESSCOM_URL}/__requests`,
+  env: { FAKE_CHESSCOM_PORT: String(FAKE_CHESSCOM_PORT) },
+  reuseExistingServer: !CI,
+  timeout: 30_000,
+};
+
 export default defineConfig({
   testDir: 'e2e',
   outputDir: fromEnv('E2E_OUTPUT_DIR', 'test-results'),
@@ -121,6 +138,6 @@ export default defineConfig({
     { name: 'pixel-7', use: { ...devices['Pixel 7'] }, grep: /@mobile/ },
   ],
   ...(EXTERNAL_URL === undefined
-    ? { webServer: [WEB_SERVER, FAKE_LICHESS_SERVER] }
+    ? { webServer: [WEB_SERVER, FAKE_LICHESS_SERVER, FAKE_CHESSCOM_SERVER] }
     : {}),
 });

@@ -39,6 +39,8 @@ case "$action" in
     "${compose[@]}" up -d --wait web >&2
     # The fake Lichess (e2e.yml): the Lichess journey fails in CI without it.
     "${compose[@]}" up -d --wait fake-lichess >&2
+    # The fake Chess.com (e2e.yml, #436): the same for the Chess.com journey.
+    "${compose[@]}" up -d --wait fake-chesscom >&2
     addr="$(port web 3000)"
     echo "http://$addr"
     ;;

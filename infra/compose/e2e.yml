@@ -27,6 +27,10 @@
 # non-https origin LICHESS_API_URL accepts, and the runner reaches its control
 # endpoint on its own loopback through the port web publishes. It never
 # answers anything but the games and ratings a test sets.
+#
+# fake-chesscom does the same for Chess.com (#436): the fake of
+# apps/web/e2e/support/fake-chesscom-server.ts at http://127.0.0.1:3192,
+# serving only the player and games a test sets.
 services:
   postgres:
     tmpfs:
@@ -43,6 +47,7 @@ services:
     ports:
       - '127.0.0.1:${E2E_WEB_PORT:-3100}:3000'
       - '127.0.0.1:3191:3191'
+      - '127.0.0.1:3192:3192'
     environment:
       MYCHESS_ENV: local
       BETTER_AUTH_SECRET: e2e-stack-only-not-a-secret-0123456789abcdef
@@ -57,6 +62,7 @@ services:
       LICHESS_TOKEN: lip_SyntheticToken123
       CRON_SECRET: e2e-only-cron-secret-not-a-secret-0123
       LICHESS_API_URL: http://127.0.0.1:3191
+      CHESSCOM_API_URL: http://127.0.0.1:3192
     volumes:
       # Relative to infra/compose, the first file's directory.
       - ../../apps/web/e2e/fixtures/broadcast:/fixtures/broadcast:ro
@@ -80,6 +86,26 @@ services:
         - node
         - -e
         - "fetch('http://127.0.0.1:3191/__requests').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  fake-chesscom:
+    image: ${APP_IMAGE:?APP_IMAGE is required}
+    network_mode: service:web
+    working_dir: /repo
+    command: ['node', 'apps/web/e2e/support/fake-chesscom-server.ts']
+    environment:
+      FAKE_CHESSCOM_HOST: 0.0.0.0
+      FAKE_CHESSCOM_PORT: '3192'
+    volumes:
+      - ../..:/repo:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3192/__requests').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
       interval: 2s
       timeout: 5s
       retries: 15
