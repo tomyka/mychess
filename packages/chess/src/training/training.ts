@@ -155,6 +155,7 @@ export type { NextLearn, RepertoireLearning } from './learn-outlook';
 export { dayFromPlain, dayToPlain } from './plain-day';
 export type { PlainDay } from './plain-day';
 export { coverOf, firstMistake, gameTrace } from './game-trace';
+export { coverFingerprint } from './cover-fingerprint';
 export type { GameMistake, GameTrace, TracePosition } from './game-trace';
 export { NO_PRIORITY, weightedCounts } from './game-priority';
 export type { DayCount, ReviewPriority } from './game-priority';

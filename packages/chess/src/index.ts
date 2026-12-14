@@ -165,6 +165,7 @@ export {
   DEFAULT_VARIATIONS_PER_DAY,
   dueReviews,
   fromGamesCount,
+  coverFingerprint,
   coverOf,
   firstMistake,
   gameTrace,
