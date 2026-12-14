@@ -1,0 +1,17 @@
+{
+  "avatar": "https://images.chesscomfiles.com/x.png",
+  "player_id": 123456789,
+  "@id": "https://api.chess.com/pub/player/testas",
+  "url": "https://www.chess.com/member/Testas",
+  "name": "Testas Testaitis",
+  "username": "Testas",
+  "followers": 3,
+  "country": "https://api.chess.com/pub/country/LT",
+  "location": "Vilnius mychess-ab3cd5ef",
+  "last_online": 1765000000,
+  "joined": 1600000000,
+  "status": "basic",
+  "is_streamer": false,
+  "verified": false,
+  "league": "Wood"
+}

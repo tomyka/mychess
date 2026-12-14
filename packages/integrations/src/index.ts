@@ -3,6 +3,17 @@
 export { BROADCAST_LIST_URL, broadcastMonths } from './broadcast-months';
 export { broadcastDumpUrl, openBroadcastDump } from './broadcast-dump';
 export { broadcastGames } from './broadcast-games';
+export {
+  ChesscomUsernameError,
+  chesscomOriginSchema,
+  type ChesscomRefusal,
+} from './chesscom-api';
+export {
+  chesscomGames,
+  type ChesscomGame,
+  type ChesscomGamesResult,
+} from './chesscom-games';
+export { chesscomProfile, type ChesscomProfile } from './chesscom-profile';
 export { type Fetch } from './http';
 export {
   openLichessBroadcastPgn,

@@ -7,6 +7,7 @@
  */
 import { ok, refuse, type Result } from '@mychess/chess';
 import { z } from 'zod';
+import { apiOriginSchema } from './api-origin';
 import { cappedLines } from './capped-lines';
 import {
   discard,
@@ -74,12 +75,7 @@ export const LICHESS_ORIGIN_INVALID = 'the Lichess base URL is invalid';
  * path, query, credentials or trailing slash. The server's environment
  * parses LICHESS_API_URL with it too.
  */
-export const lichessOriginSchema = z
-  .string(LICHESS_ORIGIN_INVALID)
-  .regex(
-    /^(https:\/\/[a-z0-9][a-z0-9.-]*|http:\/\/(127\.0\.0\.1|localhost))(:[0-9]{1,5})?$/,
-    LICHESS_ORIGIN_INVALID,
-  );
+export const lichessOriginSchema = apiOriginSchema(LICHESS_ORIGIN_INVALID);
 
 export const LICHESS_DEFAULT_ORIGIN = 'https://lichess.org';
 const DEFAULT_ORIGIN = LICHESS_DEFAULT_ORIGIN;

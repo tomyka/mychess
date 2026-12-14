@@ -1,0 +1,93 @@
+{
+  "games": [
+    {
+      "url": "https://www.chess.com/game/live/120000000001",
+      "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.12.01\"]\n[Round \"-\"]\n[White \"Testas\"]\n[Black \"Oponentas\"]\n[Result \"1-0\"]\n[Timezone \"UTC\"]\n[ECO \"C20\"]\n[UTCDate \"2026.12.01\"]\n[UTCTime \"10:00:00\"]\n[WhiteElo \"1500\"]\n[BlackElo \"1480\"]\n[TimeControl \"180+2\"]\n[Termination \"Testas won by resignation\"]\n[Link \"https://www.chess.com/game/live/120000000001\"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0\n",
+      "time_control": "180+2",
+      "end_time": 1796119680,
+      "rated": true,
+      "tcn": "mC0Kgv",
+      "uuid": "0000-120000000001",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "x",
+      "time_class": "blitz",
+      "rules": "chess",
+      "white": {
+        "rating": 1500,
+        "result": "win",
+        "@id": "https://api.chess.com/pub/player/testas",
+        "username": "Testas",
+        "uuid": "w"
+      },
+      "black": {
+        "rating": 1480,
+        "result": "resigned",
+        "@id": "https://api.chess.com/pub/player/oponentas",
+        "username": "Oponentas",
+        "uuid": "b"
+      },
+      "eco": "https://www.chess.com/openings/x"
+    },
+    {
+      "url": "https://www.chess.com/game/live/120000000002",
+      "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.12.02\"]\n[Round \"-\"]\n[White \"Kitas\"]\n[Black \"Testas\"]\n[Result \"0-1\"]\n[Timezone \"UTC\"]\n[ECO \"C20\"]\n[UTCDate \"2026.12.02\"]\n[UTCTime \"10:00:00\"]\n[WhiteElo \"1500\"]\n[BlackElo \"1480\"]\n[TimeControl \"60\"]\n[Termination \"Kitas won by resignation\"]\n[Link \"https://www.chess.com/game/live/120000000002\"]\n\n1. d4 d5 2. c4 e6 0-1\n",
+      "time_control": "60",
+      "end_time": 1796206080,
+      "rated": true,
+      "tcn": "mC0Kgv",
+      "uuid": "0000-120000000002",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "x",
+      "time_class": "bullet",
+      "rules": "chess",
+      "white": {
+        "rating": 1500,
+        "result": "win",
+        "@id": "https://api.chess.com/pub/player/kitas",
+        "username": "Kitas",
+        "uuid": "w"
+      },
+      "black": {
+        "rating": 1480,
+        "result": "resigned",
+        "@id": "https://api.chess.com/pub/player/testas",
+        "username": "Testas",
+        "uuid": "b"
+      },
+      "eco": "https://www.chess.com/openings/x"
+    },
+    {
+      "url": "https://www.chess.com/game/live/120000000003",
+      "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.12.03\"]\n[Round \"-\"]\n[White \"Kitas\"]\n[Black \"testas\"]\n[Result \"1/2-1/2\"]\n[Timezone \"UTC\"]\n[ECO \"C20\"]\n[UTCDate \"2026.12.03\"]\n[UTCTime \"10:00:00\"]\n[WhiteElo \"1500\"]\n[BlackElo \"1480\"]\n[TimeControl \"1800\"]\n[Termination \"Kitas won by resignation\"]\n[Link \"https://www.chess.com/game/live/120000000003\"]\n\n1. c4 e5 2. Nc3 Nf6 1/2-1/2\n",
+      "time_control": "1800",
+      "end_time": 1796292480,
+      "rated": true,
+      "tcn": "mC0Kgv",
+      "uuid": "0000-120000000003",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "x",
+      "time_class": "rapid",
+      "rules": "chess",
+      "white": {
+        "rating": 1500,
+        "result": "win",
+        "@id": "https://api.chess.com/pub/player/kitas",
+        "username": "Kitas",
+        "uuid": "w"
+      },
+      "black": {
+        "rating": 1480,
+        "result": "resigned",
+        "@id": "https://api.chess.com/pub/player/testas",
+        "username": "testas",
+        "uuid": "b"
+      },
+      "eco": "https://www.chess.com/openings/x"
+    },
+    {
+      "url": "https://www.chess.com/game/live/120000000004",
+      "end_time": 1796378880,
+      "rated": true
+    }
+  ]
+}
