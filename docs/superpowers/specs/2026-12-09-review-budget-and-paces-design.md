@@ -126,9 +126,28 @@ spec is approved. R-62, R-142, R-146, R-278 are amended; CONTEXT.md gets
 Built (#482, R-306): a pace suggested at onboarding from the signed-in
 Lichess account's rating. Built (#483, R-307): suggestions to move a pace
 up or down after a week of easy or hard days, never applied automatically.
-Not built until decided: the deadline message for assignments ("at this
-pace you finish N days after the deadline", with a one-tap raise); FSRS
-fuzz on review dates. The 90% target stays (R-76).
+Decided 2026-12-14 (#480): FSRS fuzz on (R-316) and the deadline estimate
+with a one-tap raise (R-317). The 90% target stays (R-76).
+
+- Fuzz: `enable_fuzz: true` in `packages/chess/src/training/schedule.ts`.
+  ts-fsrs seeds its fuzz from the card and review time, so a grade is
+  still reproducible in tests; tests that assert exact due dates assert the
+  fuzz range instead. Existing due dates are not rewritten.
+- Deadline estimate (lead's choice, open to a veto): only learning is
+  estimated, since reviews never end. Days to finish = the variations of
+  the repertoire not yet started, divided by its chapters a day (its own
+  number, else the player's default, R-269), rounded up; the variation in
+  progress counts as started. Day one is today when no variation of it was
+  started today, else tomorrow. The learning hold (R-302) and other
+  repertoires sharing the day are not modelled. Late = the last learning
+  day falls after the deadline day (Europe/Vilnius unless the player's
+  zone says otherwise). Chapters a day 0 (review only) with variations left
+  is late with no finish date: the message says it will not finish at this
+  pace. The raise sets the repertoire's own chapters a day to the smallest
+  value up to 5 that finishes in time, or 5 when none does (the message
+  then shows the new, still late, estimate). The rule lives in
+  `packages/chess` (training) with the deadline from the domain; the web
+  shows it on the assigned repertoire's card and page.
 
 ## Testing
 
