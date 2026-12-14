@@ -363,3 +363,68 @@ describe('buildQueue', () => {
     }).not.toThrow();
   });
 });
+
+describe('real games set the order (R-315)', () => {
+  const keys = playerKeys(wide);
+  const fromOf = (key: string): string => key.split('|')[0] ?? '';
+  // The earlier a key, the longer overdue: the lowest retrievability first.
+  const reviews = new Map(keys.map((k, i) => [k, dueReview(k, 30 - i)]));
+  const ordered = (priority?: QueueInput['priority']): string[] =>
+    queueOf(
+      {
+        repertoires: [{ id: 'r1', graph: wide, paused: false }],
+        reviews,
+        ...(priority === undefined ? {} : { priority }),
+      },
+      now,
+      { reviews: 100 },
+    ).reviews.map((i) => i.key);
+  const r300 = ordered();
+  const [a, b, c, d] = [keys[5], keys[9], keys[12], keys[15]].map(must);
+
+  it('keeps R-300 order without games', () => {
+    expect(ordered({ mistakes: new Map(), frequency: new Map() })).toEqual(
+      r300,
+    );
+    expect(r300[0]).toBe(keys[0]);
+  });
+
+  it('asks real-game mistakes first, the most weighted first', () => {
+    const order = ordered({
+      mistakes: new Map([
+        [a, 0.5],
+        [b, 2],
+      ]),
+      frequency: new Map([[fromOf(c), 50]]),
+    });
+    expect(order.slice(0, 3)).toEqual([b, a, c]);
+  });
+
+  it('then moves whose position came up, the most frequent first, the most at risk among equals', () => {
+    const order = ordered({
+      mistakes: new Map(),
+      frequency: new Map([
+        [fromOf(c), 1],
+        [fromOf(d), 3],
+      ]),
+    });
+    expect(order.slice(0, 2)).toEqual([d, c]);
+    expect(order.slice(2)).toEqual(r300.filter((k) => k !== c && k !== d));
+  });
+
+  it('holds the same moves in any order', () => {
+    const weight = fc.double({ min: 0, max: 5, noNaN: true });
+    fc.assert(
+      fc.property(
+        fc.array(fc.tuple(fc.constantFrom(...keys), weight)),
+        (weights) => {
+          const order = ordered({
+            mistakes: new Map(weights),
+            frequency: new Map(),
+          });
+          expect([...order].sort()).toEqual([...r300].sort());
+        },
+      ),
+    );
+  });
+});

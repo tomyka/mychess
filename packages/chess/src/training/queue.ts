@@ -12,6 +12,13 @@ import {
 } from '../repertoire/graph';
 import { variationWalks } from '../repertoire/walk';
 import type { Result } from '../result';
+import {
+  byRank,
+  NO_PRIORITY,
+  priorityRank,
+  type PriorityRank,
+  type ReviewPriority,
+} from './game-priority';
 import { isDue, retrievability, type ReviewState } from './schedule';
 import type { TrainingRepertoire } from './scope';
 
@@ -56,6 +63,11 @@ export interface QueueInput {
    * Review graded earlier again once it is Due.
    */
   readonly reviews: ReadonlyMap<string, ReviewState>;
+  /**
+   * What the player's real games say (R-315); absent or empty, the order
+   * is R-300's.
+   */
+  readonly priority?: ReviewPriority;
 }
 
 export interface QueueItem {
@@ -66,7 +78,11 @@ export interface QueueItem {
 }
 
 export interface Queue {
-  /** Due Reviews, the most at risk of being forgotten first (R-300). */
+  /**
+   * Due Reviews in R-315's order: real-game mistakes, then moves whose
+   * position came up in the player's games, then the rest, the most at
+   * risk of being forgotten first among equals (R-300).
+   */
   readonly reviews: readonly QueueItem[];
 }
 
@@ -84,9 +100,14 @@ function playerMoves(graph: RepertoireGraph): RepertoireMove[] {
 
 interface Due {
   readonly item: QueueItem;
+  readonly rank: PriorityRank;
   readonly due: number;
   readonly recall: number;
 }
+
+/** R-315's order: by rank, then the lowest retrievability, then the earliest due. */
+const byPriority = (a: Due, b: Due): number =>
+  byRank(a.rank, b.rank) || a.recall - b.recall || a.due - b.due;
 
 /**
  * The moves training holds: every player move a variation walk of the
@@ -135,10 +156,11 @@ function invalidLimit({ reviews }: QueueLimits): keyof QueueLimits | null {
 }
 
 /**
- * The queue at `now`: up to `limits.reviews` Due Reviews, the lowest
- * retrievability first and the earliest due among equals (R-300); a move
- * several repertoires hold is named by the first that holds it
- * (`heldMoves`). Refuses limits out of range rather than clamping them.
+ * The queue at `now`: up to `limits.reviews` Due Reviews in R-315's order
+ * (`priorityRank`), the lowest retrievability first and the earliest due
+ * among equals (R-300); a move several repertoires hold is named by the
+ * first that holds it (`heldMoves`). Refuses limits out of range rather
+ * than clamping them.
  */
 export function buildQueue(
   input: QueueInput,
@@ -149,12 +171,14 @@ export function buildQueue(
   if (limit !== null) {
     return { ok: false, refusal: { reason: 'queue.invalidLimit', limit } };
   }
+  const priority = input.priority ?? NO_PRIORITY;
   const due: Due[] = [];
   for (const item of heldMoves(input.repertoires)) {
     const review = dueAt(input.reviews, item.key, now);
     if (review !== undefined)
       due.push({
         item,
+        rank: priorityRank(priority, item.key),
         due: review.fsrs.due.getTime(),
         recall: retrievability(review, now),
       });
@@ -163,7 +187,7 @@ export function buildQueue(
     ok: true,
     value: {
       reviews: due
-        .sort((a, b) => a.recall - b.recall || a.due - b.due)
+        .sort(byPriority)
         .slice(0, limits.reviews)
         .map((d) => d.item),
     },
