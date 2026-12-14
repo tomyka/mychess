@@ -2,10 +2,12 @@
 import {
   allowanceOf,
   VARIATION_REFUSALS,
+  NO_PRIORITY,
   playerKeys,
   refuse,
   startReview,
   type Allowance,
+  type ReviewPriority,
   type ReviewState,
 } from '@mychess/chess';
 import type { TrainingScope, TrainingSnapshot } from '@mychess/db';
@@ -65,7 +67,22 @@ const notes = vi.hoisted(() => ({
   >(),
 }));
 
+const games = vi.hoisted(() => ({
+  priority:
+    vi.fn<
+      (
+        db: unknown,
+        playerId: string,
+        moveKeys: readonly string[],
+        now: Date,
+      ) => Promise<ReviewPriority>
+    >(),
+  trace: vi.fn<(db: unknown, playerId: string, now: Date) => Promise<number>>(),
+}));
+
 vi.mock('@mychess/db', () => ({
+  gamePriority: games.priority,
+  traceGames: games.trace,
   trainingSnapshot: server.snapshot,
   accountRepertoires: server.account,
   coachNotesOn: notes.shared,
@@ -153,6 +170,8 @@ beforeEach(() => {
   everySnapshot(SNAPSHOT);
   notes.shared.mockReset().mockResolvedValue([]);
   notes.kept.mockReset().mockResolvedValue([]);
+  games.priority.mockReset().mockResolvedValue(NO_PRIORITY);
+  games.trace.mockReset().mockResolvedValue(0);
   return () => {
     vi.useRealTimers();
   };
@@ -211,6 +230,8 @@ describe('loadTraining', () => {
       openVariations: [[ID, LONDON_FIRST]],
       // Over every repertoire, the session size as the day's limits (R-62).
       limits: { reviews: 20 },
+      // No games: nothing for them to set first (R-315).
+      priority: { mistakes: [], frequency: [] },
       // The arrows setting reaches the page as stored (R-205).
       learnArrows: false,
       reviewBudget: 20,
@@ -218,6 +239,27 @@ describe('loadTraining', () => {
       coachNotes: [],
       now: NOW,
     });
+  });
+
+  it('reads what the account’s games say of the moves it trains (R-315)', async () => {
+    const [first = ''] = playerKeys(LONDON_GRAPH);
+    games.priority.mockResolvedValue({
+      mistakes: new Map([[first, 1.5]]),
+      frequency: new Map(),
+    });
+    const data = await loadTraining(ROKAS, 'review', { kind: 'all' });
+    expect(games.priority).toHaveBeenCalledWith(
+      DB,
+      'rokas',
+      [
+        ...new Set([
+          ...playerKeys(TAIMANOV_GRAPH),
+          ...playerKeys(LONDON_GRAPH),
+        ]),
+      ],
+      NOW,
+    );
+    expect(data?.priority).toEqual({ mistakes: [[first, 1.5]], frequency: [] });
   });
 
   it('cuts a review of one repertoire at the budget too (R-300)', async () => {
@@ -348,9 +390,24 @@ describe('todaySummary (U1-M1-3)', () => {
       nextDue: null,
       learn: null,
       forecast: [8, 0, 0, 0, 0, 0, 0],
+      fromGames: 0,
     });
     everySnapshot(londonDue(LONDON_KEYS.slice(0, 1)));
     expect(await todaySummary(ROKAS)).toMatchObject({ due: 1, minutes: 1 });
+  });
+
+  it('traces the account’s games first, then counts the due moves they set first (R-315)', async () => {
+    everySnapshot(londonDue(LONDON_KEYS));
+    const [first = '', second = ''] = LONDON_KEYS;
+    games.priority.mockResolvedValue({
+      mistakes: new Map([[first, 1]]),
+      frequency: new Map([[second.split('|')[0] ?? '', 2]]),
+    });
+    expect(await todaySummary(ROKAS)).toMatchObject({ due: 8, fromGames: 2 });
+    expect(games.trace).toHaveBeenCalledExactlyOnceWith(DB, 'rokas', NOW);
+    const traced = games.trace.mock.invocationCallOrder[0] ?? Infinity;
+    const read = server.account.mock.invocationCallOrder[0] ?? -Infinity;
+    expect(traced).toBeLessThan(read);
   });
 
   it('cuts today’s share at the budget left and names the backlog (R-300, R-302)', async () => {
@@ -388,6 +445,7 @@ describe('todaySummary (U1-M1-3)', () => {
       learn: null,
       // The eight moves fall due the day after tomorrow.
       forecast: [0, 0, 8, 0, 0, 0, 0],
+      fromGames: 0,
     });
   });
 

@@ -51,6 +51,7 @@ const page = (over: Partial<TodayPage> = {}): TodayPage => ({
   displayName: 'Rūta',
   summary: {
     due: 3,
+    fromGames: 0,
     minutes: 1,
     waiting: 0,
     catchUpDays: 0,
@@ -134,6 +135,7 @@ describe('TodayView (#381 part 2)', () => {
       page({
         summary: {
           due: 0,
+          fromGames: 0,
           minutes: 0,
           waiting: 0,
           catchUpDays: 0,
@@ -157,6 +159,7 @@ describe('TodayView (#381 part 2)', () => {
       page({
         summary: {
           due: 0,
+          fromGames: 0,
           minutes: 0,
           waiting: 0,
           catchUpDays: 0,

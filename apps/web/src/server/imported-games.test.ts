@@ -45,6 +45,7 @@ const db = vi.hoisted(() => ({
   setSide: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
   setPlayed: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
   remove: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
+  trace: vi.fn<(...args: unknown[]) => Promise<number>>(),
 }));
 
 vi.mock('@mychess/db', () => ({
@@ -58,6 +59,7 @@ vi.mock('@mychess/db', () => ({
   playerGameSpeeds: db.speeds,
   setImportedGameSide: db.setSide,
   setImportedGamePlayed: db.setPlayed,
+  traceGames: db.trace,
 }));
 vi.mock('./db', () => ({ getDb: () => DB }));
 
@@ -114,6 +116,17 @@ beforeEach(() => {
     Promise.resolve({ added: games.length, duplicates: 0, notStored: [] }),
   );
   db.count.mockResolvedValue(10);
+  db.trace.mockResolvedValue(0);
+});
+
+describe('addGames and real games in training (R-315)', () => {
+  it('applies the new games’ mistakes once they are stored', async () => {
+    await summaryOf({ text: MINE, side: 'auto' });
+    expect(db.trace).toHaveBeenCalledExactlyOnceWith(DB, 'rokas', NOW);
+    const stored = db.add.mock.invocationCallOrder[0] ?? Infinity;
+    const traced = db.trace.mock.invocationCallOrder[0] ?? -Infinity;
+    expect(stored).toBeLessThan(traced);
+  });
 });
 
 describe('addGames input', () => {

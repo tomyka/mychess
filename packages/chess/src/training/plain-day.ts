@@ -33,8 +33,8 @@ export interface PlainDay {
   /** The open variation by repertoire id, as pairs (R-270). */
   readonly openVariations: ByRepertoire<string>;
   readonly limits: QueueLimits;
-  /** What the player's games say (R-315), the maps as pairs; none without games. */
-  readonly priority: {
+  /** What the player's games say (R-315), the maps as pairs; absent, no games. */
+  readonly priority?: {
     readonly mistakes: Weighted;
     readonly frequency: Weighted;
   };
@@ -62,7 +62,9 @@ const plainDaySchema: z.ZodType<PlainDay> = z.object({
   }),
   openVariations: z.array(z.tuple([repertoireId, variationIdSchema])),
   limits: z.object({ reviews: count }),
-  priority: z.object({ mistakes: weighted, frequency: weighted }),
+  priority: z
+    .object({ mistakes: weighted, frequency: weighted })
+    .exactOptional(),
 });
 
 /** `day` as plain data, without its repertoires and focus. */
@@ -106,8 +108,8 @@ export function dayFromPlain(
     openVariations: new Map(plain.openVariations),
     limits: { ...plain.limits },
     priority: {
-      mistakes: new Map(plain.priority.mistakes),
-      frequency: new Map(plain.priority.frequency),
+      mistakes: new Map(plain.priority?.mistakes),
+      frequency: new Map(plain.priority?.frequency),
     },
   };
 }

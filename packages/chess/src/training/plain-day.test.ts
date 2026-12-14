@@ -152,6 +152,17 @@ describe('a training day as plain data and back (#408)', () => {
     expect(dayFromPlain(plain, day.repertoires)).toEqual(day);
   });
 
+  it('reads plain data without a priority as a day without games (R-315)', () => {
+    const [day] = fc.sample(anyDay, { numRuns: 1, seed: 7 });
+    if (day === undefined) throw new Error('a day');
+    const plain: Record<string, unknown> = { ...dayToPlain(day) };
+    delete plain['priority'];
+    expect(dayFromPlain(plain, REPERTOIRES).priority).toEqual({
+      mistakes: new Map(),
+      frequency: new Map(),
+    });
+  });
+
   it('refuses plain data that is not a day', () => {
     const [day] = fc.sample(anyDay, { numRuns: 1, seed: 7 });
     if (day === undefined) throw new Error('a day');

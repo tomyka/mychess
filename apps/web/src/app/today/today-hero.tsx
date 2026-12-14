@@ -153,12 +153,18 @@ function HoldFact({
 }
 
 /**
- * The facts that apply, in order: the backlog behind today's share (R-300,
+ * The facts that apply, in order: how many of today's due moves come from
+ * the player's games (R-315), the backlog behind today's share (R-300,
  * R-302), the learning hold and its override (R-302), and the pace (R-301).
  */
 function useFacts(summary: TodaySummary): [string, ReactNode][] {
   const t = useTranslations('training');
   const facts: [string, ReactNode][] = [];
+  if (summary.fromGames > 0)
+    facts.push([
+      'fromGames',
+      t('today.fromGames', { count: summary.fromGames }),
+    ]);
   if (summary.waiting > summary.due)
     facts.push([
       'backlog',

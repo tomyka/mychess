@@ -27,9 +27,10 @@ afterEach(() => {
 const LEARN_C1 = { learn: { repertoireId: 'r-2', variationId: 'c1' } } as const;
 
 /** A summary whose Learn names no repertoire nor variation unless the test says which. */
-type HeroSummary = Omit<TodaySummary, 'learn' | 'forecast'> & {
+type HeroSummary = Omit<TodaySummary, 'learn' | 'forecast' | 'fromGames'> & {
   readonly learn?: TodaySummary['learn'];
   readonly forecast?: TodaySummary['forecast'];
+  readonly fromGames?: number;
 };
 
 /** A week with no Reviews ahead. */
@@ -44,7 +45,7 @@ function renderHero(state: HeroState, summary: HeroSummary): HTMLElement {
     >
       <TodayHero
         state={state}
-        summary={{ learn: null, forecast: NO_WEEK, ...summary }}
+        summary={{ learn: null, forecast: NO_WEEK, fromGames: 0, ...summary }}
       />
     </NextIntlClientProvider>,
   ).container;
@@ -79,6 +80,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
               nextDue: null,
               learn: null,
               forecast: NO_WEEK,
+              fromGames: 0,
             }}
           />
         </NextIntlClientProvider>,
@@ -224,6 +226,7 @@ describe('TodayHero (R-142, R-148, U1-M1-3)', () => {
             nextDue: NEXT,
             learn: null,
             forecast: NO_WEEK,
+            fromGames: 0,
           }}
         />
       </NextIntlClientProvider>,
@@ -278,6 +281,34 @@ describe('TodayHero, the review budget and the learning hold (R-300, R-302)', ()
         "Today's reviews are done · 50 waiting · clear in about 3 days · Pace: Steady",
       ),
     ).toBeDefined();
+  });
+
+  it('says how many of today’s due moves come from the player’s games first (R-315)', () => {
+    renderHero('due', {
+      ...base,
+      due: 20,
+      waiting: 50,
+      learningHeld: false,
+      pace: 'steady',
+      fromGames: 4,
+    });
+    expect(
+      paragraph(
+        '4 from your games · 50 waiting · clear in about 3 days · Pace: Steady',
+      ),
+    ).toBeDefined();
+  });
+
+  it('says nothing of games without due moves from them', () => {
+    renderHero('due', {
+      ...base,
+      due: 5,
+      waiting: 5,
+      learningHeld: false,
+      pace: 'steady',
+      fromGames: 0,
+    });
+    expect(screen.queryByText(/your games/)).toBeNull();
   });
 
   it('says nothing of a backlog when today’s share is all of it', () => {
@@ -397,7 +428,7 @@ describe('TodayHero, the week ahead (R-303, R-311)', () => {
         <NextIntlClientProvider locale="en" messages={MESSAGES}>
           <TodayHero
             state={state}
-            summary={{ ...quiet, learn: null, forecast: NO_WEEK }}
+            summary={{ ...quiet, learn: null, forecast: NO_WEEK, fromGames: 0 }}
           />
         </NextIntlClientProvider>,
       );

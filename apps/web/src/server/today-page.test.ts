@@ -71,6 +71,7 @@ describe('todayPage', () => {
   };
   const SUMMARY: TodaySummary = {
     due: 0,
+    fromGames: 0,
     minutes: 0,
     waiting: 0,
     catchUpDays: 0,

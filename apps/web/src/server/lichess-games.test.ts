@@ -53,6 +53,7 @@ const db = vi.hoisted(() => ({
     ) => Promise<Added>
   >(),
   synced: vi.fn<(...args: unknown[]) => Promise<void>>(),
+  trace: vi.fn<(...args: unknown[]) => Promise<number>>(),
   syncedAt: vi.fn<(...args: unknown[]) => Promise<Date | null>>(),
 }));
 const client = vi.hoisted(() => ({
@@ -71,6 +72,7 @@ vi.mock('@mychess/db', () => ({
   markGameSynced: db.synced,
   readGameSync: db.cursor,
   readGameSyncedAt: db.syncedAt,
+  traceGames: db.trace,
 }));
 vi.mock('@mychess/integrations', () => ({
   lichessUserGames: client.games,
@@ -145,6 +147,7 @@ beforeEach(() => {
   db.rate.mockReset().mockResolvedValue({ ok: true });
   db.cursor.mockReset().mockResolvedValue(null);
   db.count.mockReset().mockResolvedValue(3);
+  db.trace.mockReset().mockResolvedValue(0);
   db.add.mockReset().mockResolvedValue({ ...ADDED, added: 1 });
   db.synced.mockReset().mockResolvedValue(undefined);
   db.syncedAt.mockReset();
@@ -271,6 +274,14 @@ describe('importFromLichess', () => {
     const stored = db.add.mock.invocationCallOrder[0] ?? Infinity;
     const synced = db.synced.mock.invocationCallOrder[0] ?? -Infinity;
     expect(stored).toBeLessThan(synced);
+  });
+
+  it('applies the stored games’ mistakes after storing them (R-315)', async () => {
+    await importFromLichess(ACCOUNT, NOW);
+    expect(db.trace).toHaveBeenCalledExactlyOnceWith(DB, 'rokas', NOW);
+    const stored = db.add.mock.invocationCallOrder[0] ?? Infinity;
+    const traced = db.trace.mock.invocationCallOrder[0] ?? -Infinity;
+    expect(stored).toBeLessThan(traced);
   });
 
   it('stores the games with the cursor at the newest game fetched', async () => {

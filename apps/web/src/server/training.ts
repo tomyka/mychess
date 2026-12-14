@@ -25,6 +25,9 @@ import {
   type TodayRow,
   type TrainingCounts,
   type TrainingDay,
+  fromGamesCount,
+  playerKeys,
+  type ReviewPriority,
   type TrainingMode,
 } from '@mychess/chess';
 import {
@@ -33,6 +36,8 @@ import {
   forkCoachNotesOn,
   type AccountRepertoire,
   trainingSnapshot,
+  gamePriority,
+  traceGames,
   type TrainingScope,
   type TrainingSnapshot,
 } from '@mychess/db';
@@ -85,11 +90,34 @@ async function ownCoachNotes(
   ];
 }
 
-/** A snapshot of the session account's training, and the instant it was read at. */
+/**
+ * A snapshot of the session account's training, the instant it was read
+ * at, and what their real games say of its moves (R-315).
+ */
 interface SnapshotRead {
   readonly snapshot: TrainingSnapshot;
   readonly now: Date;
+  readonly priority: ReviewPriority;
 }
+
+/** What the account's games of the period say of the moves `snapshot` holds (R-315). */
+const gamesPriority = (
+  account: Account,
+  snapshot: TrainingSnapshot,
+  now: Date,
+): Promise<ReviewPriority> =>
+  gamePriority(
+    getDb(),
+    account.id,
+    [
+      ...new Set(
+        snapshot.entries.flatMap(({ repertoire }) =>
+          playerKeys(repertoire.graph),
+        ),
+      ),
+    ],
+    now,
+  );
 
 /** The session account's snapshot for `scope`, read now. */
 async function readSnapshot(
@@ -98,7 +126,12 @@ async function readSnapshot(
 ): Promise<SnapshotRead | undefined> {
   const now = new Date();
   const snapshot = await trainingSnapshot(getDb(), account.id, scope, now);
-  return snapshot === undefined ? undefined : { snapshot, now };
+  if (snapshot === undefined) return undefined;
+  return {
+    snapshot,
+    now,
+    priority: await gamesPriority(account, snapshot, now),
+  };
 }
 
 /**
@@ -107,9 +140,10 @@ async function readSnapshot(
  * day (dayToPlain), so the browser decodes this same day. Its limits are
  * the player's review budget less what they reviewed today, over
  * every scope (reviewLimits: R-300, reversing R-278); its Allowance and open variations the
- * snapshot's (R-269, R-270).
+ * snapshot's (R-269, R-270); its priority what the player's games say
+ * (R-315).
  */
-const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
+const snapshotDay = ({ snapshot, priority }: SnapshotRead): TrainingDay => ({
   repertoires: snapshot.entries.map(({ repertoire }) => ({
     id: repertoire.id,
     graph: repertoire.graph,
@@ -121,6 +155,7 @@ const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
   allowance: snapshot.allowance,
   openVariations: snapshot.openVariations,
   limits: reviewLimits(snapshot.settings.reviewBudget, snapshot.reviewedToday),
+  priority,
 });
 
 type SnapshotEntry = TrainingSnapshot['entries'][number];
@@ -147,10 +182,8 @@ function dataEntry(entry: SnapshotEntry): TrainingData['entries'][number] {
 }
 
 /** A snapshot over `scope` as the plain data the browser gets, for `mode`. */
-function snapshotData(
-  { snapshot, now }: SnapshotRead,
-  mode: TrainingMode,
-): SnapshotData {
+function snapshotData(read: SnapshotRead, mode: TrainingMode): SnapshotData {
+  const { snapshot, now } = read;
   return {
     mode,
     entries: snapshot.entries.map(dataEntry),
@@ -160,7 +193,7 @@ function snapshotData(
       side,
       graph,
     })),
-    ...dayToPlain(snapshotDay(snapshot)),
+    ...dayToPlain(snapshotDay(read)),
     learnArrows: snapshot.settings.learnArrows,
     reviewBudget: snapshot.settings.reviewBudget,
     breakEvery: snapshot.settings.breakEvery,
@@ -208,8 +241,17 @@ export async function loadTraining(
  */
 export const trainingDay = cache(async (account: Account): Promise<DayRead> => {
   const now = new Date();
+  // Games stored before #498, or not yet read, are traced first (R-315):
+  // a query that finds none on most requests.
+  await traceGames(getDb(), account.id, now);
   const read = await accountRepertoires(getDb(), account.id, now);
-  return { ...read, now, day: snapshotDay(read.snapshot) };
+  const priority = await gamesPriority(account, read.snapshot, now);
+  return {
+    ...read,
+    now,
+    priority,
+    day: snapshotDay({ snapshot: read.snapshot, now, priority }),
+  };
 });
 
 /** Every repertoire the account has, its all-repertoire snapshot read and its training day. */
@@ -239,6 +281,8 @@ export interface TodaySummary extends TrainingCounts {
   readonly learn: NextLearn | null;
   /** The Reviews of today and each of the next six days (R-303, R-311). */
   readonly forecast: readonly number[];
+  /** Of today's due moves, those the player's games set first (R-315). */
+  readonly fromGames: number;
 }
 
 /** The days Today's forecast covers: today and the next six (R-311). */
@@ -282,6 +326,7 @@ async function loadTodaySummary(account: Account): Promise<TodaySummary> {
     nextDue: nextDue(day, now),
     learn: nextLearn(day),
     forecast: weekAhead(day, reviewBudget, now),
+    fromGames: fromGamesCount(day, now),
   };
 }
 
@@ -343,7 +388,7 @@ export async function repertoireTraining(
   });
   const entry = read?.snapshot.entries[0];
   if (read === undefined || entry === undefined) return null;
-  const day = snapshotDay(read.snapshot);
+  const day = snapshotDay(read);
   const progress = progressOf(
     entry.repertoire.graph,
     trackedReviews(day),

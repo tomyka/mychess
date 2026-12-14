@@ -55,6 +55,7 @@ vi.mock('@mychess/db', () => ({
   readChesscomLink: db.link,
   readGameSync: db.cursor,
   readGameSyncedAt: db.syncedAt,
+  traceGames: () => Promise.resolve(0),
 }));
 vi.mock('@mychess/integrations', () => ({
   chesscomGames: client.games,

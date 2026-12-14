@@ -922,6 +922,7 @@
       "pace": "Pace: {pace}",
       "learnAnyway": "Learn anyway",
       "onHold": "New variations on hold",
+      "fromGames": "{count} from your games",
       "separator": " · ",
       "backlog": "{waiting} waiting · clear in about {days, plural, one {# day} other {# days}}",
       "budgetDone": "Today's reviews are done · {waiting} waiting · clear in about {days, plural, one {# day} other {# days}}",
