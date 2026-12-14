@@ -35,6 +35,7 @@ const OVERVIEW: SettingsOverview = {
   pace: 'steady',
   reviewBudget: 20,
   providers: ['google', 'lichess'],
+  chesscom: null,
   coaches: 2,
   isCoach: false,
   lichessUnlinked: false,
@@ -73,12 +74,20 @@ describe('SettingsList values (#485)', () => {
     const names = within(screen.getByRole('navigation', { name: s.title }))
       .getAllByRole('link')
       .map((link) => link.textContent);
-    expect(names.slice(0, 4)).toEqual([
+    expect(names.slice(0, 5)).toEqual([
       'TrainingSteady, 20 reviews a day',
       'ProfileRokas Petrauskas',
       'Sign-in methodsEmail, Google, Lichess',
+      'Chess.comNot connected',
       'My coaches2 coaches',
     ]);
+  });
+
+  it('names the linked Chess.com username on its row, which opens its screen (#436)', () => {
+    renderList({ chesscom: 'Rokas_P' });
+    const row = screen.getByRole('link', { name: /^Chess\.com/ });
+    expect(row.textContent).toBe('Chess.comRokas_P');
+    expect(row.getAttribute('href')).toBe('/settings/chesscom');
   });
 
   it('says Custom off the paces', () => {

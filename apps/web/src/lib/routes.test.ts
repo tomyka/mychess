@@ -139,6 +139,7 @@ describe('Settings screens (#485)', () => {
       '/settings/training/repertoires',
       '/settings/profile',
       '/settings/sign-in',
+      '/settings/chesscom',
       '/settings/coaches',
       '/settings/install',
       '/settings/export',

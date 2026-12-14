@@ -239,6 +239,11 @@ export function SettingsList({
           value={signInValue}
         />
         <ScreenRow
+          screen={SETTINGS_SCREENS.chesscom}
+          label={t('list.chesscom')}
+          value={overview.chesscom ?? t('chesscom.notLinked')}
+        />
+        <ScreenRow
           screen={SETTINGS_SCREENS.coaches}
           label={t('list.coaches')}
           value={t('list.coachesValue', { count: overview.coaches })}

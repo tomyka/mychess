@@ -32,6 +32,7 @@ const server = vi.hoisted(() => ({
   coaches: vi.fn<(db: unknown, id: string) => Promise<unknown[]>>(),
   training: vi.fn<(db: unknown, id: string) => Promise<unknown>>(),
   unlinked: vi.fn<(id: string, links: unknown) => Promise<boolean>>(),
+  chesscom: vi.fn<(db: unknown, id: string) => Promise<unknown>>(),
 }));
 
 vi.mock('./session', () => ({ requireOnboarded: server.account }));
@@ -40,6 +41,7 @@ vi.mock('./lichess-unlinked', () => ({ showLichessUnlinked: server.unlinked }));
 vi.mock('./db', () => ({ getDb: () => DB }));
 vi.mock('@mychess/db', () => ({
   playerCoaches: server.coaches,
+  readChesscomLink: server.chesscom,
   trainingSettings: server.training,
 }));
 
@@ -51,6 +53,7 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ settings: STEADY, repertoires: [] });
   server.unlinked.mockReset().mockResolvedValue(false);
+  server.chesscom.mockReset().mockResolvedValue(null);
 });
 
 describe('settingsOverview (#485)', () => {
@@ -59,15 +62,22 @@ describe('settingsOverview (#485)', () => {
     server.links.mockResolvedValue(links);
     server.coaches.mockResolvedValue([{ id: 'c1' }, { id: 'c2' }]);
     server.unlinked.mockResolvedValue(true);
+    server.chesscom.mockResolvedValue({
+      accountId: 'rokas_p',
+      username: 'Rokas_P',
+      linkedAt: NOW,
+    });
     expect(await settingsOverview()).toEqual({
       displayName: 'Rokas Petrauskas',
       pace: 'steady',
       reviewBudget: 20,
       providers: ['lichess'],
+      chesscom: 'Rokas_P',
       coaches: 2,
       isCoach: false,
       lichessUnlinked: true,
     });
+    expect(server.chesscom).toHaveBeenCalledWith(DB, 'rokas');
     expect(server.coaches).toHaveBeenCalledWith(DB, 'rokas');
     expect(server.training).toHaveBeenCalledWith(DB, 'rokas');
     expect(server.unlinked).toHaveBeenCalledWith('rokas', links);

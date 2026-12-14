@@ -116,6 +116,8 @@ vi.mock('../shell/shell-layout', () => ({
 // The player's coaches, as the repository lists them for the account asked.
 vi.mock('@mychess/db', async (original) => ({
   ...(await original<typeof import('@mychess/db')>()),
+  // No Chess.com link: the row says so.
+  readChesscomLink: () => Promise.resolve(null),
   playerCoaches: (_db: unknown, playerId: string) => {
     server.coachesOf.push(playerId);
     return Promise.resolve(server.coaches);
@@ -228,6 +230,7 @@ describe('the Settings list (#485)', () => {
       ['TrainingCustom, 30 reviews a day', '/settings/training'],
       ['ProfileRūta Jonaitė', '/settings/profile'],
       ['Sign-in methodsEmail, Lichess', '/settings/sign-in'],
+      ['Chess.comNot connected', '/settings/chesscom'],
       ['My coaches1 coach', '/settings/coaches'],
       ['Export my data', '/settings/export'],
       ['Delete account', '/settings/delete'],

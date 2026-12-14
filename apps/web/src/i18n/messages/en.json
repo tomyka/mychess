@@ -71,6 +71,7 @@
       "profile": "Profile",
       "signIn": "Sign-in methods",
       "email": "Email",
+      "chesscom": "Chess.com",
       "coaches": "My coaches",
       "coachesValue": "{count, plural, =0 {None} one {# coach} other {# coaches}}",
       "coachMode": "Coach mode",
@@ -126,6 +127,25 @@
         "linkedElsewhere": "That account is already connected to another MyChess account.",
         "generic": "That did not work. Please try again."
       }
+    },
+    "chesscom": {
+      "intro": "Connect your Chess.com account to import its games. It is not a way to sign in.",
+      "notLinked": "Not connected",
+      "username": "Chess.com username",
+      "getCode": "Get a code",
+      "codeTitle": "Your code",
+      "copy": "Copy code",
+      "copied": "Copied",
+      "step1": "Open your profile settings on Chess.com.",
+      "step2": "Put this code in the Location field and save.",
+      "step3": "Come back here and press Check.",
+      "expires": "The code works until {time}.",
+      "check": "Check",
+      "checking": "Checking",
+      "startOver": "Use another username",
+      "linkedAs": "Connected as {username}",
+      "removeCode": "You can remove the code from your Chess.com profile now.",
+      "unlink": "Disconnect Chess.com"
     },
     "install": {
       "title": "Install the app",
@@ -1086,6 +1106,7 @@
       "confirm": "Delete",
       "cancel": "Cancel",
       "openOnLichess": "Open on Lichess",
+      "openOnChesscom": "Open on Chess.com",
       "engine": "Engine",
       "tryAgain": "Try again",
       "downloadNote": "Switching the engine on downloads it (about 2 MB) once.",
@@ -1129,7 +1150,7 @@
     "noneMatch": "No games match this search or these filters.",
     "limitReached": "Your game limit ({limit}) is reached. Delete games to make room.",
     "tooManyUploads": "Too many uploads. Try again in a minute.",
-    "tooManyImports": "You can import from Lichess once a minute. Try again shortly.",
+    "tooManyImports": "You can sync each account once a minute. Try again shortly.",
     "importLichess": {
       "button": "Sync from Lichess",
       "pending": "Syncing",
@@ -1137,6 +1158,16 @@
       "hint": "Brings in your rated blitz, rapid and classical games from the last 12 months.",
       "noteLimit": "Imported the newest {count} games. Older ones were not fetched.",
       "noteIgnored": "{count, plural, one {# game of another kind (bullet, correspondence, casual or variant) was left out.} other {# games of another kind (bullet, correspondence, casual or variant) were left out.}}",
+      "lastSynced": "Last synced {time}",
+      "neverSynced": "Not synced yet"
+    },
+    "importChesscom": {
+      "button": "Sync from Chess.com",
+      "pending": "Syncing",
+      "connect": "Connect Chess.com to import your games",
+      "hint": "Brings in your rated blitz, rapid and classical games from the last 12 months.",
+      "noteLimit": "Imported the newest {count} games. Older ones were not fetched.",
+      "noteIgnored": "{count, plural, one {# game of another kind (bullet, Daily, unrated or variant) was left out.} other {# games of another kind (bullet, Daily, unrated or variant) were left out.}}",
       "lastSynced": "Last synced {time}",
       "neverSynced": "Not synced yet"
     },
@@ -1190,6 +1221,17 @@
     "unavailable": "Lichess is not answering right now. Try again in a few minutes.",
     "userNotFound": "Lichess does not know this account any more. Connect it again in Settings.",
     "notLinked": "Connect your Lichess account in Settings first."
+  },
+  "chesscom": {
+    "unavailable": "Chess.com is not answering right now. Try again in a few minutes.",
+    "userNotFound": "Chess.com does not know this username.",
+    "notLinked": "Connect your Chess.com account in Settings first.",
+    "usernameInvalid": "Enter your Chess.com username: letters, digits, _ and - only.",
+    "alreadyLinked": "A Chess.com account is already connected. Disconnect it first.",
+    "noCode": "Your code has expired. Ask for a new one.",
+    "codeNotFound": "The code is not in the Location of that Chess.com profile yet. Save your profile on Chess.com and check again.",
+    "linkedElsewhere": "That Chess.com account is already connected to another MyChess account.",
+    "tooManyChecks": "Too many checks. Wait a minute and try again."
   },
   "fide": {
     "title": "Players",

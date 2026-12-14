@@ -56,6 +56,8 @@ export const SETTINGS_SCREENS = {
   repertoireLimits: '/settings/training/repertoires',
   profile: '/settings/profile',
   signIn: '/settings/sign-in',
+  /** The linked Chess.com account (#436): a username, never a sign-in. */
+  chesscom: '/settings/chesscom',
   coaches: '/settings/coaches',
   install: '/settings/install',
   export: '/settings/export',

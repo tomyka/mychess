@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { MESSAGES } from '../../i18n/catalogue';
+import ChesscomPage from './chesscom/page';
 import MyCoachesPage from './coaches/page';
 import DeleteAccountPage from './delete/page';
 import ExportPage from './export/page';
@@ -67,6 +68,16 @@ vi.mock('../../server/session', () => ({
       coachSince: server.coachSince,
       createdAt: new Date(),
     }),
+}));
+
+vi.mock('../../server/chesscom-link', () => ({
+  chesscomLinkView: () => Promise.resolve({ linked: null, pending: null }),
+}));
+
+vi.mock('./chesscom-actions', () => ({
+  requestChesscomCodeAction: vi.fn(),
+  checkChesscomCodeAction: vi.fn(),
+  unlinkChesscomAction: vi.fn(),
 }));
 
 vi.mock('../../server/provider-links', () => ({
@@ -220,6 +231,7 @@ describe('each Settings screen (#485)', () => {
     [TrainingSettingsPage, s.list.training],
     [ProfilePage, s.list.profile],
     [SignInMethodsPage, s.list.signIn],
+    [ChesscomPage, s.list.chesscom],
     [MyCoachesPage, s.list.coaches],
     [InstallPage, s.list.install],
     [ExportPage, s.list.export],
