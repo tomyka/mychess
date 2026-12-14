@@ -1040,7 +1040,7 @@
   "games": {
     "title": "Games",
     "mine": "My games",
-    "empty": "No games yet. Use Add games to bring in a PGN file, pasted games or your Lichess games.",
+    "empty": "No games yet. Use Add games to bring in a PGN file, pasted games or your Lichess or Chess.com games.",
     "add": "Add games",
     "filters": {
       "side": "Side",
