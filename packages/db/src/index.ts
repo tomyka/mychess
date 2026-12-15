@@ -159,7 +159,6 @@ export {
   type StoredGame,
 } from './imported-games';
 export { syncGameTraining, type GameSyncResult } from './game-training';
-export { gamePriority } from './game-priority';
 export {
   saveAnalysis,
   savedAnalysis,

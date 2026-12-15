@@ -1,11 +1,13 @@
 import { allowanceOf, startReview, type ReviewState } from '@mychess/chess';
-import { DEFAULT_TRAINING_SETTINGS } from '@mychess/domain';
+import { DEFAULT_TRAINING_SETTINGS, type GameToStore } from '@mychess/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
+  addImportedGames,
   assign,
   pauseAssignment,
   saveTrainingSettings,
+  syncGameTraining,
   trainingSnapshot,
   unassign,
 } from '../src';
@@ -26,6 +28,40 @@ const KINGS = graphOf('1. e4 e5 2. Nf3 Nc6 *');
 const [D4 = '', BF4 = ''] = keysOf(QUEENS);
 const [E4 = '', NF3 = ''] = keysOf(KINGS);
 const ALL = { kind: 'all' } as const;
+
+const fromOf = (key: string) => key.split('|')[0] ?? '';
+
+/** A game White ('p') played three days ago: 2. c4 where Queens plays 2. Bf4. */
+function mistakeGame(): GameToStore {
+  const pgn = [
+    '[White "P"]',
+    '[Black "Opp"]',
+    '[UTCDate "2026.10.20"]',
+    '[UTCTime "10:00:00"]',
+    '',
+    '1. d4 d5 2. c4 e6 *',
+  ].join('\n');
+  return {
+    game: 1,
+    players: { white: 'P', black: 'Opp' },
+    value: {
+      source: 'pgn',
+      sourceGameId: null,
+      pgn,
+      white: 'P',
+      black: 'Opp',
+      result: '*',
+      playedOn: '2026-10-20',
+      event: 'Club',
+      eco: null,
+      opening: null,
+      side: 'white',
+      played: 'otb',
+      timeControl: null,
+    },
+    fingerprint: 'fp-1',
+  };
+}
 
 const repertoireOf = (ownerId: string, name: string, pgn = QUEENS) =>
   newRepertoire(db, { ownerId, side: 'white', name, graph: pgn, now: NOW });
@@ -115,6 +151,27 @@ describe('trainingSnapshot', () => {
     // Variations a day is the Allowance's alone.
     expect(snapshot?.settings).not.toHaveProperty('variationsPerDay');
     expect(snapshot?.reviews.get(D4)).toEqual(d4);
+  });
+
+  it('carries what the player’s games say of the moves of its entries (R-315)', async () => {
+    const queens = await repertoireOf('p', 'Mano');
+    const kings = await repertoireOf('p', 'Karaliaus', KINGS);
+    await addImportedGames(db, 'p', [mistakeGame()], NOW);
+    await syncGameTraining(db, 'p', NOW);
+    const all = await trainingSnapshot(db, 'p', ALL, NOW);
+    expect([...(all?.priority.mistakes.keys() ?? [])]).toEqual([BF4]);
+    expect([...(all?.priority.frequency.keys() ?? [])].sort()).toEqual(
+      [fromOf(D4), fromOf(BF4)].sort(),
+    );
+    const scoped = (repertoireId: string) =>
+      trainingSnapshot(db, 'p', { kind: 'repertoire', repertoireId }, NOW);
+    expect((await scoped(queens))?.priority.mistakes.get(BF4)).toBeGreaterThan(
+      0,
+    );
+    // The Kings' only position the game reached is the start.
+    const other = await scoped(kings);
+    expect(other?.priority.mistakes.size).toBe(0);
+    expect([...(other?.priority.frequency.keys() ?? [])]).toEqual([fromOf(E4)]);
   });
 
   it('carries no others for every repertoire: the entries hold them all', async () => {

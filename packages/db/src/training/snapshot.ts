@@ -1,17 +1,20 @@
 /**
  * What the training page starts from (S6 decision 1): the repertoires the
  * player trains, their held Reviews, the variations started today and the
- * open variation by repertoire, and the player's limits, read in one
- * snapshot. The browser builds the queue and
- * the learn plan from it with chess's pure functions.
+ * open variation by repertoire, the player's limits, and what their real
+ * games say of the moves trained (R-315), read in one snapshot. The
+ * browser builds the queue and the learn plan from it with chess's pure
+ * functions.
  */
 import {
   allowanceOf,
+  playerKeys,
   skippedLearnPass,
   reviewedToday,
   repertoireKeys,
   type Allowance,
   type RepertoireGraph,
+  type ReviewPriority,
   type ReviewState,
   type Side,
 } from '@mychess/chess';
@@ -22,6 +25,7 @@ import {
   type TrainingSettings,
 } from '@mychess/domain';
 import { REPEATABLE_READ, type Executor } from '../client';
+import { gamePriority } from '../game-priority';
 import { isUuid } from '../ids';
 import {
   assignedByMe,
@@ -83,6 +87,12 @@ export interface TrainingSnapshot {
   readonly reviewedToday: number;
   /** The rest of the player's settings: variations a day is the Allowance's. */
   readonly settings: SnapshotSettings;
+  /**
+   * What the player's games of the last twelve months say of the player
+   * moves of `entries` (R-315): the review order and the learning order
+   * read it.
+   */
+  readonly priority: ReviewPriority;
 }
 
 /** The player's training settings a snapshot carries beside its Allowance. */
@@ -192,8 +202,16 @@ export async function snapshotOf(
       end: dayEnd(now),
     }),
     settings,
+    priority: await gamePriority(tx, playerId, entryMoveKeys(entries), now),
   };
 }
+
+/** The distinct player move keys of `entries`. */
+const entryMoveKeys = (
+  entries: readonly TrainingRepertoireEntry[],
+): string[] => [
+  ...new Set(entries.flatMap(({ repertoire }) => playerKeys(repertoire.graph))),
+];
 
 /**
  * The player's Allowance at `now` (R-238, R-269): their default variations a
