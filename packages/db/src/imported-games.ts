@@ -23,7 +23,7 @@ import { countSchema } from './coach-queries';
 import { advanceGameSync, type GameSyncCursor } from './game-sync';
 import { gameWhere, type GameFilter } from './game-filter';
 import { isUuid } from './ids';
-import { importedGames } from './schema';
+import { gameDeviations, importedGames } from './schema';
 
 export interface StoredGame {
   readonly id: string;
@@ -105,6 +105,9 @@ const openedGameRowsSchema = z.array(
 );
 
 const countRowsSchema = z.array(z.object({ n: countSchema }));
+
+/** The ids a write returned. */
+const idRowsSchema = z.array(z.object({ id: z.uuid() }));
 
 export const ownedBy = (playerId: string): SQL =>
   eq(importedGames.playerAccountId, playerId);
@@ -303,13 +306,23 @@ export async function setImportedGameSide(
 ): Promise<boolean> {
   if (!isUuid(id)) return false;
   // Another side is another trace: the next pass reads the game again
-  // (R-315); a mistake already applied stays applied.
-  const rows = await db
-    .update(importedGames)
-    .set({ side, tracedAt: null })
-    .where(and(ownedBy(playerId), eq(importedGames.id, id)))
-    .returning({ id: importedGames.id });
-  return rows.length > 0;
+  // (R-315). The old side's mistake stops counting; its row stays, so a
+  // lapse already applied stays and is never applied twice.
+  return db.transaction(async (tx) => {
+    const rows = idRowsSchema.parse(
+      await tx
+        .update(importedGames)
+        .set({ side, tracedAt: null })
+        .where(and(ownedBy(playerId), eq(importedGames.id, id)))
+        .returning({ id: importedGames.id }),
+    );
+    if (rows.length === 0) return false;
+    await tx
+      .update(gameDeviations)
+      .set({ current: false })
+      .where(eq(gameDeviations.gameId, id));
+    return true;
+  });
 }
 
 /** Sets where the player's game was played (#486); false when it is not theirs. */
@@ -320,11 +333,13 @@ export async function setImportedGamePlayed(
   played: GamePlayed,
 ): Promise<boolean> {
   if (!isUuid(id)) return false;
-  const rows = await db
-    .update(importedGames)
-    .set({ played })
-    .where(and(ownedBy(playerId), eq(importedGames.id, id)))
-    .returning({ id: importedGames.id });
+  const rows = idRowsSchema.parse(
+    await db
+      .update(importedGames)
+      .set({ played })
+      .where(and(ownedBy(playerId), eq(importedGames.id, id)))
+      .returning({ id: importedGames.id }),
+  );
   return rows.length > 0;
 }
 
@@ -334,9 +349,11 @@ export async function deleteImportedGame(
   id: string,
 ): Promise<boolean> {
   if (!isUuid(id)) return false;
-  const rows = await db
-    .delete(importedGames)
-    .where(and(ownedBy(playerId), eq(importedGames.id, id)))
-    .returning({ id: importedGames.id });
+  const rows = idRowsSchema.parse(
+    await db
+      .delete(importedGames)
+      .where(and(ownedBy(playerId), eq(importedGames.id, id)))
+      .returning({ id: importedGames.id }),
+  );
   return rows.length > 0;
 }

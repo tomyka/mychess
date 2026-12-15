@@ -134,6 +134,32 @@ describe('traceGames (R-315)', () => {
     expect(await deviations()).toHaveLength(1);
   });
 
+  it('lapses every game of a batch, whatever order they were stored in', async () => {
+    const learned = startReview(BF4, daysAgo(30));
+    await writeReview(db, 'p', learned, { learnedAt: daysAgo(30) });
+    const later = game(3, '1. d4 d5 2. c4 e6', '2026.12.12');
+    const earlier = game(4, '1. d4 d5 2. c4 Nf6', '2026.12.08');
+    await addImportedGames(db, 'p', [later, earlier], NOW);
+    expect(await traceGames(db, 'p', NOW)).toBe(2);
+    expect((await reviewOf(BF4))?.lapses).toEqual([
+      new Date('2026-12-08T10:00:00Z'),
+      new Date('2026-12-12T10:00:00Z'),
+    ]);
+  });
+
+  it('stops counting a mistake once the game is the other side', async () => {
+    await addImportedGames(db, 'p', [MISTAKE], NOW);
+    await traceGames(db, 'p', NOW);
+    const [id = ''] = await gameIds();
+    expect((await gamePriority(db, 'p', [BF4], NOW)).mistakes.size).toBe(1);
+    await setImportedGameSide(db, 'p', id, 'black');
+    await traceGames(db, 'p', NOW);
+    expect((await gamePriority(db, 'p', [BF4], NOW)).mistakes.size).toBe(0);
+    await setImportedGameSide(db, 'p', id, 'white');
+    await traceGames(db, 'p', NOW);
+    expect((await gamePriority(db, 'p', [BF4], NOW)).mistakes.size).toBe(1);
+  });
+
   it('records a mistake on a move not yet learned without a lapse', async () => {
     await addImportedGames(db, 'p', [MISTAKE], NOW);
     await traceGames(db, 'p', NOW);

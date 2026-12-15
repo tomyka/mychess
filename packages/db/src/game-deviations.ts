@@ -86,8 +86,8 @@ export async function storedGames(
   );
 }
 
-/** A stored game's main line and when it was played, as its PGN says. Package-internal. */
-export function readStored(
+/** A stored game's main line and when it was played, as its PGN says. */
+function readStored(
   game: TraceableGame,
   now: Date,
 ): { moves: readonly string[]; at: Date } {
@@ -99,6 +99,31 @@ export function readStored(
     now,
   );
   return { moves, at };
+}
+
+/** A stored game read: its main line and when it was played. */
+export interface ReadGame {
+  readonly game: TraceableGame;
+  readonly moves: readonly string[];
+  readonly at: Date;
+}
+
+/**
+ * `games` read, the oldest game time first (then by id), so the lapses a
+ * batch applies do not depend on the order the games were stored in: a
+ * lapse at a later game's time would refuse an earlier game's. Package-internal.
+ */
+export function oldestFirst(
+  games: readonly TraceableGame[],
+  now: Date,
+): ReadGame[] {
+  return games
+    .map((game) => ({ game, ...readStored(game, now) }))
+    .sort(
+      (a, b) =>
+        a.at.getTime() - b.at.getTime() ||
+        (a.game.id < b.game.id ? -1 : a.game.id > b.game.id ? 1 : 0),
+    );
 }
 
 /** What a pass works against, inside its transaction. Package-internal. */
@@ -138,25 +163,41 @@ export async function applyMistake(
       at,
       pass.now,
     );
-    const inserted = await pass.tx
-      .insert(gameDeviations)
-      .values({
-        gameId,
-        moveKey,
-        playedSan: mistake.played,
-        lapsed: decision.ok,
-        createdAt: pass.now,
-      })
-      .onConflictDoNothing()
-      .returning({ moveKey: gameDeviations.moveKey });
+    const inserted = insertedRowsSchema.parse(
+      await pass.tx
+        .insert(gameDeviations)
+        .values({
+          gameId,
+          moveKey,
+          playedSan: mistake.played,
+          lapsed: decision.ok,
+          createdAt: pass.now,
+        })
+        .onConflictDoNothing()
+        .returning({ moveKey: gameDeviations.moveKey }),
+    );
     if (inserted.length > 0 && decision.ok && review !== undefined)
       await lapse(pass, review, decision.value.at);
   }
+  // A row kept from before (the game's side changed back) counts again.
+  await pass.tx
+    .update(gameDeviations)
+    .set({ current: true })
+    .where(
+      and(
+        eq(gameDeviations.gameId, gameId),
+        inArray(gameDeviations.moveKey, [...mistake.expected]),
+      ),
+    );
 }
 
+const insertedRowsSchema = z.array(z.object({ moveKey: z.string() }));
+
 /** Traces one game: its positions, its first mistake applied, marked traced. */
-async function traceOne(pass: Pass, game: TraceableGame): Promise<void> {
-  const { moves, at } = readStored(game, pass.now);
+async function traceOne(
+  pass: Pass,
+  { game, moves, at }: ReadGame,
+): Promise<void> {
   const trace = gameTrace(moves, game.side);
   await pass.tx.delete(gamePositions).where(eq(gamePositions.gameId, game.id));
   if (trace.length > 0)
@@ -202,7 +243,7 @@ export async function traceGames(
       now,
       repertoires: entries.map((e) => e.repertoire),
     };
-    for (const game of games) await traceOne(pass, game);
+    for (const read of oldestFirst(games, now)) await traceOne(pass, read);
     const sides = new Set(games.map((game) => game.side));
     await forgetOtherCovers(tx, playerId, pass.repertoires, sides);
     return games.length;
@@ -214,10 +255,12 @@ async function hasUntracedGames(
   db: Executor,
   playerId: string,
 ): Promise<boolean> {
-  const rows = await db
-    .select({ id: importedGames.id })
-    .from(importedGames)
-    .where(and(ownedBy(playerId), isNull(importedGames.tracedAt)))
-    .limit(1);
+  const rows = z.array(z.object({ id: z.uuid() })).parse(
+    await db
+      .select({ id: importedGames.id })
+      .from(importedGames)
+      .where(and(ownedBy(playerId), isNull(importedGames.tracedAt)))
+      .limit(1),
+  );
   return rows.length > 0;
 }

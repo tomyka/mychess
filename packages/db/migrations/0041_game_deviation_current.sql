@@ -1,0 +1,1 @@
+ALTER TABLE "game_deviations" ADD COLUMN "current" boolean DEFAULT true NOT NULL;

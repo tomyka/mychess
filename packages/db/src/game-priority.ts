@@ -13,7 +13,7 @@ import {
   type ReviewPriority,
 } from '@mychess/chess';
 import { gamesSince } from '@mychess/domain';
-import { and, countDistinct, gte, inArray, sql } from 'drizzle-orm';
+import { and, countDistinct, eq, gte, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor } from './client';
 import { countSchema } from './coach-queries';
@@ -70,7 +70,7 @@ async function positionDays(
   );
 }
 
-/** Games of the period that showed a mistake on each of `keys`, by day. */
+/** Games of the period whose mistake now (R-318) is on each of `keys`, by day. */
 async function mistakeDays(
   db: Executor,
   playerId: string,
@@ -92,6 +92,7 @@ async function mistakeDays(
       .where(
         and(
           inPeriod(playerId, now),
+          eq(gameDeviations.current, true),
           inArray(gameDeviations.moveKey, [...keys]),
         ),
       )

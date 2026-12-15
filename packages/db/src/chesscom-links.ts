@@ -44,6 +44,8 @@ const linkRowsSchema = z.array(
 
 const ownerRowsSchema = z.array(z.object({ owner: z.string() }));
 
+const insertedRowsSchema = z.array(z.object({ id: z.uuid() }));
+
 /** The account's Chess.com link, as Settings shows it. */
 export interface ChesscomLink {
   /** The username in lower case: what the import asks Chess.com for. */
@@ -150,19 +152,21 @@ export async function linkChesscom(
   now: Date,
 ): Promise<Result<undefined, LinkRefusal>> {
   return db.transaction(async (tx) => {
-    const inserted = await tx
-      .insert(providerAccounts)
-      .values({
-        id: randomUUID(),
-        providerId: CHESSCOM,
-        providerAccountId: link.accountId,
-        ownerAccountId: accountId,
-        username: link.username,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoNothing()
-      .returning({ id: providerAccounts.id });
+    const inserted = insertedRowsSchema.parse(
+      await tx
+        .insert(providerAccounts)
+        .values({
+          id: randomUUID(),
+          providerId: CHESSCOM,
+          providerAccountId: link.accountId,
+          ownerAccountId: accountId,
+          username: link.username,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoNothing()
+        .returning({ id: providerAccounts.id }),
+    );
     if (inserted.length === 0) {
       return refuse(await whyNotLinked(tx, accountId, link));
     }

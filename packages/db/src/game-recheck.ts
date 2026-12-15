@@ -23,7 +23,7 @@ import { z } from 'zod';
 import type { Executor } from './client';
 import {
   applyMistake,
-  readStored,
+  oldestFirst,
   storedGames,
   type Pass,
 } from './game-deviations';
@@ -128,12 +128,10 @@ async function recheckSide(
 ): Promise<number> {
   if (cover.size === 0) return 0;
   const mistakes = await newMistakes(pass, side, cover);
-  for (const game of await storedGames(pass.tx, pass.playerId, [
-    ...mistakes.keys(),
-  ])) {
+  const games = await storedGames(pass.tx, pass.playerId, [...mistakes.keys()]);
+  for (const { game, at } of oldestFirst(games, pass.now)) {
     const mistake = mistakes.get(game.id);
-    if (mistake !== undefined)
-      await applyMistake(pass, game.id, mistake, readStored(game, pass.now).at);
+    if (mistake !== undefined) await applyMistake(pass, game.id, mistake, at);
   }
   return mistakes.size;
 }

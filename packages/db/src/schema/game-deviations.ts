@@ -43,7 +43,10 @@ export const gamePositions = pgTable(
 /**
  * A real-game mistake applied once (R-315): the repertoire move the game
  * deviated from, the move the Player played instead, and whether a lapse
- * was applied (only to a learned move, never before its last review).
+ * was applied (only to a learned move, never before its last review). The
+ * row stays once applied, so the lapse is never applied twice; `current`
+ * says whether it is the game's mistake now (R-318), the one review
+ * priority counts.
  */
 export const gameDeviations = pgTable(
   'game_deviations',
@@ -54,6 +57,7 @@ export const gameDeviations = pgTable(
     moveKey: text('move_key').notNull(),
     playedSan: text('played_san').notNull(),
     lapsed: boolean('lapsed').notNull(),
+    current: boolean('current').notNull().default(true),
     createdAt: at('created_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.gameId, t.moveKey] })],

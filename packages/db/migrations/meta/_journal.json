@@ -288,6 +288,13 @@
       "when": 1797256481696,
       "tag": "0040_game_trace_covers",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797312739435,
+      "tag": "0041_game_deviation_current",
+      "breakpoints": true
     }
   ]
 }
