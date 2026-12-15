@@ -62,11 +62,13 @@ test(
     await expect(page.getByText(en.training.review.lapse)).toBeVisible();
     const replay = await answer(drill);
     expect(replay.key).toBe(missed.key);
+    // A Review is keyed by its move: the position and the move played there.
+    const missedMove = `${missed.key}|${missed.move.san}`;
     await expect(async () => {
       const results = await loggedResults(email);
       expect(
         results.filter((r) => r.kind !== 'tracked').map((r) => r.move_key),
-      ).toEqual([missed.key]);
+      ).toEqual([missedMove]);
     }).toPass({ timeout: 10_000 });
 
     // That move, and only it, is due now: Today counts one review.
@@ -75,6 +77,6 @@ test(
     const due = (await storedReviews(email)).filter(
       (r) => r.due.getTime() <= Date.now(),
     );
-    expect(due.map((r) => r.move_key)).toEqual([missed.key]);
+    expect(due.map((r) => r.move_key)).toEqual([missedMove]);
   },
 );
