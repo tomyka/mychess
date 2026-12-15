@@ -50,6 +50,10 @@ _Avoid_: Account settings (in domain talk), user profile
 A sign-in method other than the magic link (Google or Lichess) linked to an Account. Created at sign-up or from settings while signed in; Lichess never by matching emails (R-69); Google only with a verified email (R-87).
 _Avoid_: Connection, social account, OAuth account
 
+**Chess.com link**:
+A Chess.com username linked to an Account after the Player proved it is theirs with a code in their public profile (R-314), used only to import that account's games. Not a Provider link: Chess.com is never a way to sign in (R-68).
+_Avoid_: Provider link, Chess.com sign-in
+
 **Admin**:
 The owner's operator capability: disabling Accounts, publishing Starter repertoires, triggering integration imports, viewing usage, all recorded in an audit log. Not a Coach power.
 _Avoid_: Moderator, superuser
@@ -241,12 +245,12 @@ _Avoid_: Sparring, practice
 ### Real games
 
 **Imported game**:
-A real game of a Player brought in from a linked Lichess account (rated standard blitz, rapid and classical games, #435), a linked Chess.com account (#436), both only the last 12 months (R-296), or an uploaded or pasted PGN (#434). It is stored with its own PGN and the Player's side, once per Player however often it is added, and listed under Games > My games, where it opens on the in-app board. A Player keeps at most 5,000. Until the Deviation slice ships it is private to the Player; after that it is visible to the Player's Coaches.
+A real game of a Player brought in from a linked Lichess account (rated standard blitz, rapid and classical games, #435), a linked Chess.com account (#436), both only the last 12 months (R-296), or an uploaded or pasted PGN (#434). It is stored with its own PGN and the Player's side, once per Player however often it is added, and listed under Games > My games, where it opens on the in-app board. A Player keeps at most 5,000. It is private to the Player: Coaches do not see Imported games or their Deviations until the owner decides otherwise (R-283; the Deviation slice, #498, kept them private).
 _Avoid_: Game (unqualified, ambiguous with drills)
 
 **Deviation**:
 The first point where an Imported game leaves a Repertoire. Two kinds:
-- **Player mistake**: the Player chose a Move other than the Repertoire's. Causes a Lapse and a flag on the Coach dashboard.
+- **Player mistake**: the Player chose a Move other than the Repertoire's, in a position the Player's Repertoires cover. Causes a Lapse once per game and Move (R-315) and ranks that Move first in review; a game has one, the earliest against the Repertoires the Player trains now (R-318). The Coach dashboard flag (R-24) is not built while Imported games stay private.
 - **Opponent left book**: the opponent played a Move the Repertoire does not prepare. Produces a suggestion to add a line from the explorer.
 _Avoid_: Error, blunder, out-of-book (unqualified)
 
@@ -347,7 +351,7 @@ _Avoid_: Phase, release, sprint
 
 ## Visibility
 
-- A Coach sees everything about the Repertoires they assigned to a Player, and that Player's Imported games.
+- A Coach sees everything about the Repertoires they assigned to a Player. A Player's Imported games stay private for now (R-283).
 - A Player's own Repertoires (built, imported or forked) are private unless the Player shares them.
 - **Personal notes** are visible only to their author.
 - Unlinking ends a Coach's access immediately; the Player keeps their progress and is offered a Fork.
