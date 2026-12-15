@@ -4,6 +4,7 @@
  * training-results.ts), and the order new moves are taught in (R-145).
  */
 import {
+  DAY_MS,
   VARIATIONS_PER_DAY,
   DEFAULT_VARIATIONS_PER_DAY,
   DEFAULT_PACE,
@@ -247,7 +248,7 @@ export const RESULT_KINDS = everyOf<ResultKind>()([
 ]);
 
 /** How far back a queued result may be dated (S6 decision 2). */
-export const RESULT_MAX_AGE_MS = 7 * 86_400_000;
+export const RESULT_MAX_AGE_MS = 7 * DAY_MS;
 
 /**
  * `answeredAt` inside [now - 7 days, now]: the instant a result is ordered,

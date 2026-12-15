@@ -1,4 +1,9 @@
-import { DEFAULT_VARIATIONS_PER_DAY, QUEUE_LIMITS } from '@mychess/chess';
+import {
+  DEFAULT_VARIATIONS_PER_DAY,
+  PACE_IDS,
+  QUEUE_LIMITS,
+  settingsOf,
+} from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_TRAINING_SETTINGS,
@@ -422,6 +427,22 @@ describe('learnOrder', () => {
 });
 
 describe('parseTrainingSettings (R-62, R-205, R-238, R-269)', () => {
+  // Accepting a suggested pace (R-307) saves its numbers without a form, so
+  // every pace must be settings the form would accept (#505).
+  it.each(PACE_IDS)('accepts the numbers of the %s pace unchanged', (id) => {
+    const pace = settingsOf(id);
+    expect(
+      parseTrainingSettings({
+        ...pace,
+        learnArrows: true,
+        ownVariationsPerDay: [],
+      }),
+    ).toEqual({
+      ok: true,
+      value: { ...pace, learnArrows: true, ownVariationsPerDay: new Map() },
+    });
+  });
+
   /** The settings as a form sends them, with each repertoire's field as `own` gives it. */
   const input = (
     over: Partial<TrainingSettingsInput> = {},

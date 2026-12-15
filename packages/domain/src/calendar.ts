@@ -1,3 +1,5 @@
+import { DAY_MS } from '@mychess/chess';
+
 /** The time zone dates are shown and decided in until accounts have one (CLAUDE.md). */
 export const HOME_TIME_ZONE = 'Europe/Vilnius';
 
@@ -21,7 +23,6 @@ export const noonOf = (day: string): Date => new Date(`${day}T12:00:00Z`);
 const SECOND_MS = 1000;
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
-const DAY_MS = 86_400_000;
 
 /** The wall clock in a time zone, to the second. */
 interface WallClock {

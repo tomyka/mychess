@@ -5,10 +5,9 @@
  * the planned results through the app's own recordResults, which grades
  * them again and must agree.
  */
-import { grade, startReview, type ReviewState } from '@mychess/chess';
+import { DAY_MS, grade, startReview, type ReviewState } from '@mychess/chess';
 import type { ResultKind } from '@mychess/domain';
 
-const DAY_MS = 86_400_000;
 /**
  * The hour (UTC) a persona trains: early morning in Vilnius, so what falls
  * due on the seed date is already due when testers sign in that day.

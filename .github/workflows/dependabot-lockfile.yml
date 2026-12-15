@@ -49,8 +49,9 @@ jobs:
         with:
           ref: ${{ github.head_ref }}
           token: ${{ secrets.LOCKFILE_PUSH_TOKEN }}
-      - if: steps.token.outputs.set == 'true'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install pnpm
+        if: steps.token.outputs.set == 'true'
+        run: npm install -g "$(node -p "require('./package.json').packageManager")"
       - if: steps.token.outputs.set == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:

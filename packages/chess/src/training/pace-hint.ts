@@ -5,6 +5,7 @@
  * the seven days before today, read from the player's own answers.
  */
 import type { PaceChoice, PaceId } from './pace';
+import { DAY_MS } from './schedule';
 
 /** What the player answered on one day: all answers, and the right ones. */
 export interface WeekDay {
@@ -48,8 +49,7 @@ const QUIET_DAYS = 7;
  */
 export function hintQuiet(hintAt: Date | null, now: Date): boolean {
   return (
-    hintAt !== null &&
-    now.getTime() - hintAt.getTime() < QUIET_DAYS * 86_400_000
+    hintAt !== null && now.getTime() - hintAt.getTime() < QUIET_DAYS * DAY_MS
   );
 }
 

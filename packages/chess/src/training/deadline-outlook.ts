@@ -14,6 +14,7 @@
  */
 import { dailyLimit, startedTodayIn, VARIATIONS_PER_DAY } from './allowance';
 import { variationsToStart, type LearnDay } from './learn-outlook';
+import { DAY_MS } from './schedule';
 
 /** What the estimate reads; days are calendar days, `YYYY-MM-DD`, in the player's zone. */
 export interface DeadlineFacts {
@@ -44,8 +45,6 @@ export type DeadlineOutlook =
       readonly raise: DeadlineRaise | null;
     }
   | { readonly kind: 'never'; readonly raise: DeadlineRaise };
-
-const DAY_MS = 86_400_000;
 
 /** The days from the epoch to `day`, `YYYY-MM-DD` read as a UTC date. */
 const dayNumber = (day: string): number => Math.round(Date.parse(day) / DAY_MS);

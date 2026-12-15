@@ -74,7 +74,6 @@ export { taxonomyNames } from './repertoire/naming';
 export {
   variationNumbering,
   lineText,
-  numberedMove,
   numberedMoveText,
   numbering,
   pathMoveText,
@@ -82,7 +81,7 @@ export {
   type MoveParts,
   type Numbering,
 } from './repertoire/notation';
-export { annotatedSan, hasGlyph, type SanParts } from './repertoire/nags';
+export { annotatedSan, type SanParts } from './repertoire/nags';
 export {
   mergeInto,
   type AddedAnnotation,

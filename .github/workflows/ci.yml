@@ -72,7 +72,10 @@ jobs:
           # The secret scan reads the whole history.
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # pnpm from npm at the version package.json pins, not a third-party
+      # action (org rule: actions only from approved orgs, #505).
+      - name: Install pnpm
+        run: npm install -g "$(node -p "require('./package.json').packageManager")"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
@@ -105,7 +108,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # pnpm from npm at the version package.json pins, not a third-party
+      # action (org rule: actions only from approved orgs, #505).
+      - name: Install pnpm
+        run: npm install -g "$(node -p "require('./package.json').packageManager")"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
@@ -143,7 +149,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # pnpm from npm at the version package.json pins, not a third-party
+      # action (org rule: actions only from approved orgs, #505).
+      - name: Install pnpm
+        run: npm install -g "$(node -p "require('./package.json').packageManager")"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
@@ -277,7 +286,10 @@ jobs:
           mkdir -p apps/web/.next
           docker cp "$container:/app/apps/web/.next/static" apps/web/.next/static
           docker rm "$container" > /dev/null
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # pnpm from npm at the version package.json pins, not a third-party
+      # action (org rule: actions only from approved orgs, #505).
+      - name: Install pnpm
+        run: npm install -g "$(node -p "require('./package.json').packageManager")"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc

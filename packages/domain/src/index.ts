@@ -243,10 +243,8 @@ export {
   type ChesscomGameInput,
 } from './chesscom-games';
 export {
-  CHESSCOM_CODE_MINUTES,
   CHESSCOM_LINK_REFUSALS,
   canRequestChesscomCode,
-  chesscomAccountId,
   chesscomCodeExpiry,
   decideChesscomLink,
   liveChesscomCode,
@@ -257,9 +255,11 @@ export {
 } from './chesscom-link';
 export {
   outcomeFor,
+  FILTER_OUTCOMES,
   GAME_RESULTS,
   type GameResult,
   type PlayerOutcome,
+  type FilterOutcome,
 } from './game-fields';
 export {
   ACCOUNT_IMPORT_RATE_LIMIT,

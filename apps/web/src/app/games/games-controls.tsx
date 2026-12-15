@@ -1,7 +1,7 @@
 'use client';
 
 import { SIDES, speedsAmong, type GameSpeed } from '@mychess/chess';
-import { GAME_PLAYS } from '@mychess/domain';
+import { FILTER_OUTCOMES, GAME_PLAYS } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, type JSX, type ReactNode } from 'react';
@@ -17,8 +17,6 @@ import { PRIMARY_BUTTON, QUIET_ACTION, SECONDARY_BUTTON } from '../buttons';
 import { FIELD } from '../fields';
 import { Sheet } from '../sheet';
 import { activeFilters, submittedPath } from './games-query-form';
-
-const OUTCOMES = ['win', 'draw', 'loss'] as const;
 
 /**
  * A search or filter form: a GET to My games before the page's script
@@ -182,7 +180,7 @@ function FilterChoices({
         name={GAMES_PARAMS.outcome}
         label={t('result')}
         value={query.outcome}
-        values={OUTCOMES}
+        values={FILTER_OUTCOMES}
         apply={apply}
       />
       <ListChoice

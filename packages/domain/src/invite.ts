@@ -1,4 +1,4 @@
-import { ok, refuse, type Result } from '@mychess/chess';
+import { DAY_MS, ok, refuse, type Result } from '@mychess/chess';
 import { z } from 'zod';
 import { entitlementLimits, type Account } from './account';
 import { isDisabled } from './account-lifecycle';
@@ -12,7 +12,7 @@ export const INVITE_STATES = ['active', 'expired', 'used', 'revoked'] as const;
 export type InviteState = (typeof INVITE_STATES)[number];
 
 /** An invite is valid for 7 days (R-99). */
-export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const INVITE_TTL_MS = 7 * DAY_MS;
 
 /**
  * Message-catalogue keys for invite refusals. Expired, used, revoked and

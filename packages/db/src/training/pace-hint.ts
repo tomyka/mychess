@@ -3,9 +3,10 @@
  * answers on each of the seven days before today, from the log of their own
  * results, and when they last answered or set aside a suggestion.
  */
-import type { WeekDay } from '@mychess/chess';
+import { DAY_MS, type WeekDay } from '@mychess/chess';
 import { daysBetween, dayStart } from '@mychess/domain';
 import { and, eq, gte, inArray, lt } from 'drizzle-orm';
+import { z } from 'zod';
 import type { Executor } from '../client';
 import { accounts } from '../schema';
 import { reviewResults } from '../training-schema';
@@ -13,7 +14,11 @@ import { reviewResults } from '../training-schema';
 /** The days of the week the suggestion looks at. */
 const WEEK_DAYS = 7;
 
-const DAY_MS = 86_400_000;
+const weekRowsSchema = z.array(
+  z.object({ kind: z.enum(['pass', 'lapse', 'hint']), answeredAt: z.date() }),
+);
+
+const hintAtSchema = z.array(z.object({ hintAt: z.date().nullable() }));
 
 export interface PaceWeek {
   /** The seven days before today, oldest first. */
@@ -34,21 +39,26 @@ async function weekOf(
   now: Date,
 ): Promise<WeekDay[]> {
   const today = dayStart(now);
-  const rows = await db
-    .select({ kind: reviewResults.kind, answeredAt: reviewResults.answeredAt })
-    .from(reviewResults)
-    .where(
-      and(
-        eq(reviewResults.playerId, playerId),
-        eq(reviewResults.applied, true),
-        inArray(reviewResults.kind, ['pass', 'lapse', 'hint']),
-        gte(
-          reviewResults.answeredAt,
-          new Date(today.getTime() - (WEEK_DAYS + 1) * DAY_MS),
+  const rows = weekRowsSchema.parse(
+    await db
+      .select({
+        kind: reviewResults.kind,
+        answeredAt: reviewResults.answeredAt,
+      })
+      .from(reviewResults)
+      .where(
+        and(
+          eq(reviewResults.playerId, playerId),
+          eq(reviewResults.applied, true),
+          inArray(reviewResults.kind, ['pass', 'lapse', 'hint']),
+          gte(
+            reviewResults.answeredAt,
+            new Date(today.getTime() - (WEEK_DAYS + 1) * DAY_MS),
+          ),
+          lt(reviewResults.answeredAt, today),
         ),
-        lt(reviewResults.answeredAt, today),
       ),
-    );
+  );
   const answers = new Array<number>(WEEK_DAYS).fill(0);
   const passes = new Array<number>(WEEK_DAYS).fill(0);
   for (const { kind, answeredAt } of rows) {
@@ -69,10 +79,12 @@ export async function paceWeek(
   playerId: string,
   now: Date,
 ): Promise<PaceWeek> {
-  const [account] = await db
-    .select({ hintAt: accounts.paceHintAt })
-    .from(accounts)
-    .where(eq(accounts.id, playerId));
+  const [account] = hintAtSchema.parse(
+    await db
+      .select({ hintAt: accounts.paceHintAt })
+      .from(accounts)
+      .where(eq(accounts.id, playerId)),
+  );
   return {
     days: await weekOf(db, playerId, now),
     hintAt: account?.hintAt ?? null,

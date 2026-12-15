@@ -11,7 +11,13 @@ import {
   type Side,
   type TrainingMode,
 } from '@mychess/chess';
-import { GAME_PLAYS, GAMES_PAGES_MAX, type GamePlayed } from '@mychess/domain';
+import {
+  FILTER_OUTCOMES,
+  GAME_PLAYS,
+  GAMES_PAGES_MAX,
+  type FilterOutcome,
+  type GamePlayed,
+} from '@mychess/domain';
 import { z } from 'zod';
 
 /**
@@ -461,7 +467,7 @@ const SEARCH_PARAM = 'q';
 const OPENING_PARAM = 'opening';
 const PLAYED_PARAM = 'played';
 const SPEED_PARAM = 'speed';
-const outcomeParam = z.enum(['win', 'draw', 'loss']).nullable().catch(null);
+const outcomeParam = z.enum(FILTER_OUTCOMES).nullable().catch(null);
 const playedParam = z.enum(GAME_PLAYS).nullable().catch(null);
 const speedParam = z.enum(GAME_SPEEDS).nullable().catch(null);
 const pageParam = z.coerce.number().int().min(1).max(GAMES_PAGES_MAX).catch(1);
@@ -482,7 +488,7 @@ const openingParam = textParam(OPENING_MAX);
 /** My games' filters and how many pages are shown (#434, #484). */
 export interface GamesQuery {
   readonly side: Side | null;
-  readonly outcome: 'win' | 'draw' | 'loss' | null;
+  readonly outcome: FilterOutcome | null;
   /** A part of the opponent's name, the ECO code or the opening name. */
   readonly q: string | null;
   /** An opening family (`openingFamily`). */

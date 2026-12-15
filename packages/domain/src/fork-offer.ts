@@ -1,8 +1,7 @@
-import type { Result } from '@mychess/chess';
+import { DAY_MS, type Result } from '@mychess/chess';
 
 /** How long a fork offer stays open (R-44). */
 export const FORK_OFFER_DAYS = 30;
-const DAY_MS = 86_400_000;
 
 /** How an Assignment ended for the player (R-44, R-45, R-130, R-131). */
 export const FORK_OFFER_REASONS = [

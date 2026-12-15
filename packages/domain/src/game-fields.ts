@@ -13,6 +13,15 @@ export type GameResult = (typeof GAME_RESULTS)[number];
 /** A game's result from one player's side; `unknown` for an unfinished `*`. */
 export type PlayerOutcome = 'win' | 'draw' | 'loss' | 'unknown';
 
+/** The outcomes a list of games filters by: every one but `unknown`. */
+export const FILTER_OUTCOMES = [
+  'win',
+  'draw',
+  'loss',
+] as const satisfies readonly PlayerOutcome[];
+
+export type FilterOutcome = (typeof FILTER_OUTCOMES)[number];
+
 const WHITE_OUTCOME: Readonly<Record<GameResult, PlayerOutcome>> = {
   '1-0': 'win',
   '0-1': 'loss',
