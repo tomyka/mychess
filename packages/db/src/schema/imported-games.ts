@@ -52,6 +52,12 @@ export const importedGames = pgTable(
      * null until then, and again once its side changes.
      */
     tracedAt: at('traced_at'),
+    /**
+     * The game's time (domain `gameReviewTime`), set when it is traced:
+     * the one time its review priority window, recency weight and lapse
+     * use (#502). Null until the game is first traced.
+     */
+    playedAt: at('played_at'),
   },
   (t) => [
     uniqueIndex('imported_games_player_hash_idx').on(
@@ -70,6 +76,10 @@ export const importedGames = pgTable(
     check('imported_games_result_check', oneOf(t.result, GAME_RESULTS)),
     check('imported_games_side_check', oneOf(t.side, SIDES)),
     check('imported_games_played_check', oneOf(t.played, GAME_PLAYS)),
+    check(
+      'imported_games_played_at_check',
+      sql`${t.tracedAt} is null or ${t.playedAt} is not null`,
+    ),
     check(
       'imported_games_text_check',
       sql`char_length(${t.white}) between 1 and ${sql.raw(String(GAME_TEXT_MAX))} and char_length(${t.black}) between 1 and ${sql.raw(String(GAME_TEXT_MAX))} and char_length(${t.event}) between 1 and ${sql.raw(String(GAME_TEXT_MAX))}`,

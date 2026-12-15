@@ -18,21 +18,21 @@ export const gameWeight = (playedAt: Date, now: Date): number =>
     DAY_MS /
     GAME_HALF_LIFE_DAYS);
 
-/** How many games of one day count for one key (a position or a move). */
-export interface DayCount {
+/** How many games played at one time count for one key (a position or a move). */
+export interface GameCount {
   readonly key: string;
-  readonly day: Date;
+  readonly playedAt: Date;
   readonly games: number;
 }
 
-/** Each key's games, each weighed by its day (`gameWeight`), summed. */
+/** Each key's games, each weighed by its time (`gameWeight`), summed. */
 export function weightedCounts(
-  rows: readonly DayCount[],
+  rows: readonly GameCount[],
   now: Date,
 ): Map<string, number> {
   const out = new Map<string, number>();
-  for (const { key, day, games } of rows)
-    out.set(key, (out.get(key) ?? 0) + games * gameWeight(day, now));
+  for (const { key, playedAt, games } of rows)
+    out.set(key, (out.get(key) ?? 0) + games * gameWeight(playedAt, now));
   return out;
 }
 

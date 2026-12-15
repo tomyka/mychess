@@ -165,7 +165,7 @@ export type {
   TracePosition,
 } from './game-trace';
 export { NO_PRIORITY, weightedCounts } from './game-priority';
-export type { DayCount, ReviewPriority } from './game-priority';
+export type { GameCount, ReviewPriority } from './game-priority';
 export {
   dueReviews,
   fromGamesCount,

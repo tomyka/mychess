@@ -171,7 +171,7 @@ export {
   gameTrace,
   NO_PRIORITY,
   weightedCounts,
-  type DayCount,
+  type GameCount,
   type Cover,
   type GameMistake,
   type GameTrace,

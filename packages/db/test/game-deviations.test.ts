@@ -160,6 +160,26 @@ describe('traceGames (R-315)', () => {
     expect((await gamePriority(db, 'p', [BF4], NOW)).mistakes.size).toBe(1);
   });
 
+  it('stores the game time once traced, and traced again applies nothing twice', async () => {
+    const learned = startReview(BF4, daysAgo(30));
+    await writeReview(db, 'p', learned, { learnedAt: daysAgo(30) });
+    await addImportedGames(db, 'p', [MISTAKE], NOW);
+    const playedAt = async () =>
+      (await db.select({ at: importedGames.playedAt }).from(importedGames))[0]
+        ?.at;
+    expect(await playedAt()).toBeNull();
+    await traceGames(db, 'p', NOW);
+    const gameTime = new Date('2026-12-10T10:00:00Z');
+    expect(await playedAt()).toEqual(gameTime);
+    // As the played_at migration leaves every game: to be traced again.
+    await client.query('update imported_games set traced_at = null');
+    expect(await traceGames(db, 'p', NOW)).toBe(1);
+    expect((await reviewOf(BF4))?.lapses).toEqual([gameTime]);
+    expect(await deviations()).toEqual([
+      { move_key: BF4, played_san: 'c4', lapsed: true },
+    ]);
+  });
+
   it('records a mistake on a move not yet learned without a lapse', async () => {
     await addImportedGames(db, 'p', [MISTAKE], NOW);
     await traceGames(db, 'p', NOW);
@@ -241,10 +261,11 @@ describe('gamePriority (R-315)', () => {
     await traceGames(db, 'p', NOW);
     await traceGames(db, 'q', NOW);
     const priority = await gamePriority(db, 'p', [D4, BF4], NOW);
-    // Each game counts from the start of its day: today's is half a day
-    // old, the September one 90.5 days; last year's is out of the period.
-    const today = 0.5 ** (0.5 / 90);
-    const september = 0.5 ** (90.5 / 90);
+    // Each game counts from its time (10:00 UTC): today's is two hours
+    // old, the September one 90 days more; last year's is out of the period.
+    const twoHours = 2 / 24;
+    const today = 0.5 ** (twoHours / 90);
+    const september = 0.5 ** ((90 + twoHours) / 90);
     expect(priority.frequency.get(fromOf(BF4))).toBeCloseTo(
       today + september,
       10,

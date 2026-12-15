@@ -21,12 +21,7 @@ import {
 import { and, asc, eq, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor } from './client';
-import {
-  applyMistake,
-  oldestFirst,
-  storedGames,
-  type Pass,
-} from './game-deviations';
+import { applyMistake, playedTimes, type Pass } from './game-deviations';
 import {
   coverFingerprints,
   saveFingerprint,
@@ -128,10 +123,10 @@ async function recheckSide(
 ): Promise<number> {
   if (cover.size === 0) return 0;
   const mistakes = await newMistakes(pass, side, cover);
-  const games = await storedGames(pass.tx, pass.playerId, [...mistakes.keys()]);
-  for (const { game, at } of oldestFirst(games, pass.now)) {
-    const mistake = mistakes.get(game.id);
-    if (mistake !== undefined) await applyMistake(pass, game.id, mistake, at);
+  const games = await playedTimes(pass.tx, pass.playerId, [...mistakes.keys()]);
+  for (const { id, playedAt } of games) {
+    const mistake = mistakes.get(id);
+    if (mistake !== undefined) await applyMistake(pass, id, mistake, playedAt);
   }
   return mistakes.size;
 }

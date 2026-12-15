@@ -43,12 +43,12 @@ describe('gameWeight', () => {
 });
 
 describe('weightedCounts', () => {
-  it('sums each key over its days, each day weighed by its age', () => {
+  it('sums each key over its games, each weighed by its age', () => {
     const counts = weightedCounts(
       [
-        { key: 'a', day: now, games: 2 },
-        { key: 'a', day: daysAgo(90), games: 2 },
-        { key: 'b', day: daysAgo(180), games: 4 },
+        { key: 'a', playedAt: now, games: 2 },
+        { key: 'a', playedAt: daysAgo(90), games: 2 },
+        { key: 'b', playedAt: daysAgo(180), games: 4 },
       ],
       now,
     );

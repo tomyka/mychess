@@ -1,94 +1,77 @@
 /**
  * The review priority a player's real games give (R-315): their games of
- * the period counted by day, for the positions and moves the caller's
- * training holds, then weighed by chess (`weightedCounts`). Private to the
- * player (R-283): every statement is scoped to `playerId`, the session
- * account.
+ * the period counted by the time they were played (`played_at`, set when a
+ * game is traced, #502), for the positions and moves the caller's training
+ * holds, then weighed by chess (`weightedCounts`). Private to the player
+ * (R-283): every statement is scoped to `playerId`, the session account.
  */
 import {
   NO_PRIORITY,
   splitMoveKey,
   weightedCounts,
-  type DayCount,
+  type GameCount,
   type ReviewPriority,
 } from '@mychess/chess';
 import { gamesSince } from '@mychess/domain';
-import { and, countDistinct, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, countDistinct, eq, gte, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor } from './client';
 import { countSchema } from './coach-queries';
 import { ownedBy } from './imported-games';
 import { gameDeviations, gamePositions, importedGames } from './schema';
 
-/** The day a game counts on: the day it was played, else the day it was stored (UTC). */
-const gameDay = sql<string>`coalesce(${importedGames.playedOn}, (${importedGames.createdAt} at time zone 'UTC')::date)`;
-
-const dayRowsSchema = z.array(
-  z.object({ key: z.string(), day: z.iso.date(), games: countSchema }),
+const countRowsSchema = z.array(
+  z.object({ key: z.string(), playedAt: z.date(), games: countSchema }),
 );
 
-const dayCounts = (rows: unknown): DayCount[] =>
-  dayRowsSchema.parse(rows).map(({ key, day, games }) => ({
-    key,
-    day: new Date(`${day}T00:00:00Z`),
-    games,
-  }));
+const gameCounts = (rows: unknown): GameCount[] => countRowsSchema.parse(rows);
 
-/** The player's games of the period, by the first day they count on. */
+/** The player's games played in the period; a game not yet traced has no time. */
 const inPeriod = (playerId: string, now: Date) =>
-  and(
-    ownedBy(playerId),
-    gte(gameDay, gamesSince(now).toISOString().slice(0, 10)),
-  );
+  and(ownedBy(playerId), gte(importedGames.playedAt, gamesSince(now)));
 
-/** Games of the period that reached each of `positions` on the player's move, by day. */
-async function positionDays(
+/** Games of the period that reached each of `positions` on the player's move, by game time. */
+async function positionCounts(
   db: Executor,
   playerId: string,
   positions: readonly string[],
   now: Date,
-): Promise<DayCount[]> {
-  return dayCounts(
+): Promise<GameCount[]> {
+  return gameCounts(
     await db
       .select({
         key: gamePositions.positionKey,
-        day: sql<string>`${gameDay}::text`,
+        playedAt: importedGames.playedAt,
         games: countDistinct(gamePositions.gameId),
       })
       .from(gamePositions)
-      .innerJoin(
-        importedGames,
-        sql`${importedGames.id} = ${gamePositions.gameId}`,
-      )
+      .innerJoin(importedGames, eq(importedGames.id, gamePositions.gameId))
       .where(
         and(
           inPeriod(playerId, now),
           inArray(gamePositions.positionKey, [...positions]),
         ),
       )
-      .groupBy(gamePositions.positionKey, gameDay),
+      .groupBy(gamePositions.positionKey, importedGames.playedAt),
   );
 }
 
-/** Games of the period whose mistake now (R-318) is on each of `keys`, by day. */
-async function mistakeDays(
+/** Games of the period whose mistake now (R-318) is on each of `keys`, by game time. */
+async function mistakeCounts(
   db: Executor,
   playerId: string,
   keys: readonly string[],
   now: Date,
-): Promise<DayCount[]> {
-  return dayCounts(
+): Promise<GameCount[]> {
+  return gameCounts(
     await db
       .select({
         key: gameDeviations.moveKey,
-        day: sql<string>`${gameDay}::text`,
+        playedAt: importedGames.playedAt,
         games: countDistinct(gameDeviations.gameId),
       })
       .from(gameDeviations)
-      .innerJoin(
-        importedGames,
-        sql`${importedGames.id} = ${gameDeviations.gameId}`,
-      )
+      .innerJoin(importedGames, eq(importedGames.id, gameDeviations.gameId))
       .where(
         and(
           inPeriod(playerId, now),
@@ -96,7 +79,7 @@ async function mistakeDays(
           inArray(gameDeviations.moveKey, [...keys]),
         ),
       )
-      .groupBy(gameDeviations.moveKey, gameDay),
+      .groupBy(gameDeviations.moveKey, importedGames.playedAt),
   );
 }
 
@@ -115,8 +98,8 @@ export async function gamePriority(
   if (moveKeys.length === 0) return NO_PRIORITY;
   const positions = [...new Set(moveKeys.map((k) => splitMoveKey(k).fromKey))];
   const [reached, mistakes] = await Promise.all([
-    positionDays(db, playerId, positions, now),
-    mistakeDays(db, playerId, moveKeys, now),
+    positionCounts(db, playerId, positions, now),
+    mistakeCounts(db, playerId, moveKeys, now),
   ]);
   return {
     mistakes: weightedCounts(mistakes, now),

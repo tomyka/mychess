@@ -71,20 +71,26 @@ async function untraced(
   );
 }
 
-/** The player's games of `ids`, in no order. Package-internal. */
-export async function storedGames(
+/** The times of the player's traced games of `ids`, oldest first. Package-internal. */
+export async function playedTimes(
   tx: Tx,
   playerId: string,
   ids: readonly string[],
-): Promise<TraceableGame[]> {
+): Promise<{ readonly id: string; readonly playedAt: Date }[]> {
   if (ids.length === 0) return [];
-  return storedRowsSchema.parse(
+  return playedRowsSchema.parse(
     await tx
-      .select(storedColumns)
+      .select({ id: importedGames.id, playedAt: importedGames.playedAt })
       .from(importedGames)
-      .where(and(ownedBy(playerId), inArray(importedGames.id, [...ids]))),
+      .where(and(ownedBy(playerId), inArray(importedGames.id, [...ids])))
+      .orderBy(asc(importedGames.playedAt), asc(importedGames.id)),
   );
 }
+
+/** A traced game has its time (the imported_games_played_at_check). */
+const playedRowsSchema = z.array(
+  z.object({ id: z.uuid(), playedAt: z.date() }),
+);
 
 /** A stored game's main line and when it was played, as its PGN says. */
 function readStored(
@@ -102,7 +108,7 @@ function readStored(
 }
 
 /** A stored game read: its main line and when it was played. */
-export interface ReadGame {
+interface ReadGame {
   readonly game: TraceableGame;
   readonly moves: readonly string[];
   readonly at: Date;
@@ -111,12 +117,9 @@ export interface ReadGame {
 /**
  * `games` read, the oldest game time first (then by id), so the lapses a
  * batch applies do not depend on the order the games were stored in: a
- * lapse at a later game's time would refuse an earlier game's. Package-internal.
+ * lapse at a later game's time would refuse an earlier game's.
  */
-export function oldestFirst(
-  games: readonly TraceableGame[],
-  now: Date,
-): ReadGame[] {
+function oldestFirst(games: readonly TraceableGame[], now: Date): ReadGame[] {
   return games
     .map((game) => ({ game, ...readStored(game, now) }))
     .sort(
@@ -213,7 +216,7 @@ async function traceOne(
   if (mistake !== null) await applyMistake(pass, game.id, mistake, at);
   await pass.tx
     .update(importedGames)
-    .set({ tracedAt: pass.now })
+    .set({ tracedAt: pass.now, playedAt: at })
     .where(and(ownedBy(pass.playerId), eq(importedGames.id, game.id)));
 }
 
