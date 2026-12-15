@@ -100,3 +100,9 @@ the link uniqueness, cascade and cursor, web tests for the use cases and the
 Settings and My games states, and one E2E journey against a fake Chess.com
 server (link with the code, refused without it, import, second press brings
 only newer games).
+
+## Amendment (#502)
+
+A month archive larger than the byte cap is skipped and counted; the
+import goes on with older months and its summary says how many months were
+skipped. An archive list over its cap is still `chesscom.unavailable`.

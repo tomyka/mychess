@@ -71,3 +71,19 @@ only, out-of-book opponent), frequency weights and the order; domain tests
 for once-per-game application; db tests for the applied table, cascade and
 export; web tests for the import hook and Today's order; an E2E journey: an
 uploaded game with a mistake makes that move first in Today's review.
+
+## Amendments (#499, #502, R-318)
+
+- A game is checked again when the moves the Player trains for its side
+  change (a fingerprint per side, `game_trace_covers`).
+- One mistake per game counts for priority (R-318): the earliest against
+  the current repertoires (`game_deviations.current`); a lapse already
+  applied is never undone or applied twice. A game with no mistake under
+  the current repertoires ranks nothing. Changing a game's side marks its
+  rows not current and traces it again.
+- A game's time is stored once at trace time (`imported_games.played_at`,
+  from the domain's `gameReviewTime`) and used by the 12-month window, the
+  recency weight and the lapse.
+- Games are checked by one db use case, `syncGameTraining`, called by
+  Today's loader and after uploads and imports; page reads never write.
+  The priority is part of the training snapshot read.
