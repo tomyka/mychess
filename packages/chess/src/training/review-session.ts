@@ -20,6 +20,7 @@ import type { QueueItem } from './queue';
 import {
   grade,
   inShortTermStep,
+  practiceLapse,
   type Outcome,
   type ReviewState,
 } from './schedule';
@@ -44,6 +45,13 @@ interface Repeat {
   readonly due: Date;
 }
 
+/**
+ * How a session counts its answers: a review grades every one; practice
+ * (R-320) checks, shows and repeats them the same way but grades only a
+ * miss, a Lapse that makes the move due now.
+ */
+export type SessionMode = 'review' | 'practice';
+
 /** How far a session goes. */
 export interface ReviewBounds {
   /**
@@ -53,6 +61,8 @@ export interface ReviewBounds {
   readonly size: number | null;
   /** When the player's day ends: a move due again before then comes back. */
   readonly dayEnd: Date;
+  /** A review when absent. */
+  readonly mode?: SessionMode;
 }
 
 /**
@@ -65,6 +75,7 @@ export interface ReviewClock {
 }
 
 export interface ReviewSessionState extends ReviewBounds {
+  readonly mode: SessionMode;
   /** The items asked once each: the first asks. */
   readonly order: readonly QueueItem[];
   /** Each item's first outcome; a repeat changes none. */
@@ -90,9 +101,12 @@ export interface ReviewEmit {
   readonly outcome: Outcome;
   /**
    * The move's Review graded with the outcome at the answer's time, for the
-   * caller to keep; null when the player has no Review of the move.
+   * caller to keep (in practice a miss's Lapse, due now); null when the
+   * player has no Review of the move.
    */
   readonly review: ReviewState | null;
+  /** Emitted by practice (R-320): only a miss is, and it is graded as practice grades it. */
+  readonly practice: boolean;
 }
 
 export interface ReviewTransition {
@@ -126,7 +140,7 @@ export interface ReviewProgress {
 /** The part of the state that outlives an ask. */
 type Asks = Pick<
   ReviewSessionState,
-  'order' | 'outcomes' | 'size' | 'dayEnd' | 'asked' | 'repeats'
+  'mode' | 'order' | 'outcomes' | 'size' | 'dayEnd' | 'asked' | 'repeats'
 >;
 
 /** The moves the session asks: its size capped at the moves it holds, or all of them with no size (R-278). */
@@ -205,6 +219,7 @@ const asking = (
   s: Asks,
   current: ReviewItemView | null,
 ): ReviewSessionState => ({
+  mode: s.mode,
   order: s.order,
   outcomes: s.outcomes,
   size: s.size,
@@ -231,7 +246,16 @@ export function startReviewSession(
   const lineOf = lineFinder(repertoires);
   const order = held(items, outcomes, lineOf);
   const { size, dayEnd } = bounds;
-  const s: Asks = { order, outcomes, size, dayEnd, asked: 0, repeats: [] };
+  const mode = bounds.mode ?? 'review';
+  const s: Asks = {
+    mode,
+    order,
+    outcomes,
+    size,
+    dayEnd,
+    asked: 0,
+    repeats: [],
+  };
   return asking(s, firstOpen(s, lineOf) ?? null);
 }
 
@@ -393,6 +417,27 @@ function comeBack(
 }
 
 /**
+ * What an answer emits: in a review, the outcome with the move's Review
+ * `graded` by it; in practice (R-320) nothing for a right answer, and a
+ * miss graded as practice grades it, a Lapse due now.
+ */
+function emitOf(
+  s: ReviewSessionState,
+  item: QueueItem,
+  answer: { readonly outcome: Outcome; readonly clock: ReviewClock },
+  graded: ReviewState | null,
+): ReviewEmit | null {
+  const { key, repertoireId } = item;
+  const { outcome, clock } = answer;
+  if (s.mode === 'review')
+    return { key, repertoireId, outcome, review: graded, practice: false };
+  if (outcome === 'pass') return null;
+  const before = clock.reviews.get(key);
+  const review = before ? practiceLapse(before, outcome, clock.now) : null;
+  return { key, repertoireId, outcome, review, practice: true };
+}
+
+/**
  * Emits the ask's outcome with the move's Review graded by it. A first
  * ask's outcome becomes the item's. A miss owes one repeat from now on,
  * young move or not, and a right repeat owes no other (R-319); a right
@@ -412,8 +457,7 @@ function record(
   const before = clock.reviews.get(item.key);
   const review = before ? grade(before, outcome, clock.now) : null;
   const repeats = outcome === 'pass' ? s.repeats : comeBack(s, item, review);
-  const { key, repertoireId } = item;
-  const emit = { key, repertoireId, outcome, review };
+  const emit = emitOf(s, item, answer, review);
   const asked = s.asked + 1;
   return {
     state: { ...s, ...change, outcomes, repeats, asked, recorded: true },

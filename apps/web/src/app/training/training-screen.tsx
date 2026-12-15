@@ -119,7 +119,8 @@ export function TrainingScreen({
         />
       ),
     });
-  const Drill = data.mode === 'review' ? ReviewDrill : LearnDrill;
+  // Practice is the review drill in its practice mode (R-320).
+  const Drill = data.mode === 'learn' ? LearnDrill : ReviewDrill;
   return (
     <Drill
       // A drill starts again from the caught-up day: its state is set once.

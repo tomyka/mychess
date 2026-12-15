@@ -13,7 +13,8 @@ import {
   type RefObject,
 } from 'react';
 import { isMessageKey } from '../../i18n/message-key';
-import { DANGER_BUTTON, SECONDARY_BUTTON } from '../buttons';
+import Link from 'next/link';
+import { COMPACT_TONAL, DANGER_BUTTON, SECONDARY_BUTTON } from '../buttons';
 import { FIELD } from '../fields';
 import { FORWARD_ICON, Icon } from '../line-icon';
 import { StandingLine } from '../standing-line';
@@ -50,6 +51,8 @@ export interface VariationRowProps {
    * nothing.
    */
   readonly learnNote?: string | null | undefined;
+  /** Practice over the variation (R-320) while it has tracked moves; null or absent: none. */
+  readonly practiceHref?: string | null | undefined;
 }
 
 /** A row that looks tappable: a tint on hover and press (UX sign-off). */
@@ -335,6 +338,33 @@ function ChooseButton({
 }
 
 /**
+ * Practice over one variation (R-320), under its row's title: tonal, as
+ * Review is the page's one filled button; named with the variation's
+ * title, as every row has one. Nothing without a link.
+ */
+function PracticeLink({
+  href,
+  title,
+}: {
+  readonly href: string | null | undefined;
+  readonly title: string;
+}): JSX.Element | null {
+  const t = useTranslations('repertoires.variations');
+  if (href === null || href === undefined) return null;
+  return (
+    <div className="px-3 pb-2">
+      <Link
+        href={href}
+        aria-label={t('practiceLabel', { title })}
+        className={COMPACT_TONAL}
+      >
+        {t('practice')}
+      </Link>
+    </div>
+  );
+}
+
+/**
  * One variation of the list: choosing it opens it (R-275); with a standing
  * it shows the variation's progress (R-225), then any learn note (the
  * variation in progress, or the variation to finish first, R-270). While
@@ -383,7 +413,9 @@ export function VariationRow(props: VariationRowProps): JSX.Element {
           onChoose(variation.id);
         }}
       />
-      {builder === undefined ? null : (
+      {builder === undefined ? (
+        <PracticeLink href={props.practiceHref} title={title} />
+      ) : (
         <RowEdits
           title={title}
           disabled={builder.disabled}

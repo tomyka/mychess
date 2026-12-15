@@ -8,6 +8,7 @@
 import {
   grade,
   playerKeys,
+  practiceLapse,
   startReview,
   type Outcome,
   type RepertoireGraph,
@@ -67,6 +68,8 @@ type Decision =
       readonly at: Date;
       readonly review: ReviewState;
       readonly outcome: Outcome;
+      /** A miss in practice (R-320): the Lapse, due now. */
+      readonly practice: boolean;
     };
 
 const answered = (status: Status): Decision => ({ kind: 'answer', status });
@@ -102,7 +105,20 @@ function decide(rec: Recording, result: TrainingResult): Decision {
   // acceptResult refuses a graded result without a Review, so a result
   // that gets here without one is a newly tracked move.
   if (kind === 'tracked' || review === undefined) return { kind: 'learn', at };
-  return { kind: 'grade', at, review, outcome: kind };
+  const practice = result.practice === true;
+  return { kind: 'grade', at, review, outcome: kind, practice };
+}
+
+/**
+ * The Review a graded result leaves: graded with its outcome, or for a
+ * practice miss (R-320) the Lapse, due now. The schema lets practice name
+ * only a miss.
+ */
+function gradedBy(decision: Extract<Decision, { kind: 'grade' }>): ReviewState {
+  const { review, outcome, at, practice } = decision;
+  return practice && outcome !== 'pass'
+    ? practiceLapse(review, outcome, at)
+    : grade(review, outcome, at);
 }
 
 const insertedSchema = z.array(z.object({ moveKey: z.string() }));
@@ -170,7 +186,7 @@ async function regrade(
   rec: Recording,
   decision: Extract<Decision, { kind: 'grade' }>,
 ): Promise<Status> {
-  const review = grade(decision.review, decision.outcome, decision.at);
+  const review = gradedBy(decision);
   await rec.tx
     .update(reviews)
     .set({ ...reviewRow(review), updatedAt: rec.now })

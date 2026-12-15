@@ -85,6 +85,19 @@ export function grade(
   };
 }
 
+/**
+ * R-320: a miss in practice grades the Lapse as a review does and makes the
+ * move due at once, so today's review asks it again.
+ */
+export function practiceLapse(
+  review: ReviewState,
+  outcome: Exclude<Outcome, 'pass'>,
+  now: Date,
+): ReviewState {
+  const lapsed = grade(review, outcome, now);
+  return { ...lapsed, fsrs: { ...lapsed.fsrs, due: now } };
+}
+
 /** The predicted probability, 0 to 1, that the player recalls the move at `now`. */
 export function retrievability(review: ReviewState, now: Date): number {
   return scheduler.get_retrievability(review.fsrs, now, false);

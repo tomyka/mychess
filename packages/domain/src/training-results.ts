@@ -29,23 +29,36 @@ const resultKindSchema = z.preprocess(
   z.enum(RESULT_KINDS, { error }),
 );
 
-/** One answer the browser queued (S6 decision 1). */
-export const trainingResultSchema = z.object(
-  {
-    resultId: z.uuid({ error }),
-    kind: resultKindSchema,
-    moveKey: z.string({ error }).min(3, { error }).max(200, { error }),
-    repertoireId: z.uuid({ error }),
-    answeredAt: z.coerce.date({ error }),
-    /** The variation whose learn pass made a move Tracked (R-270); absent on graded results. */
-    variationId: z
-      .custom<string>((id) => variationIdSchema.safeParse(id).success, {
-        error,
-      })
-      .optional(),
-  },
-  { error },
-);
+/** The kinds a practice result may have: only a miss is recorded (R-320). */
+const PRACTICE_KINDS: ReadonlySet<string> = new Set(['lapse', 'hint']);
+
+/**
+ * One answer the browser queued (S6 decision 1). A practice answer
+ * (R-320) is sent only for a miss, so `practice` with any other kind can
+ * never be recorded as sent.
+ */
+export const trainingResultSchema = z
+  .object(
+    {
+      resultId: z.uuid({ error }),
+      kind: resultKindSchema,
+      moveKey: z.string({ error }).min(3, { error }).max(200, { error }),
+      repertoireId: z.uuid({ error }),
+      answeredAt: z.coerce.date({ error }),
+      /** The variation whose learn pass made a move Tracked (R-270); absent on graded results. */
+      variationId: z
+        .custom<string>((id) => variationIdSchema.safeParse(id).success, {
+          error,
+        })
+        .optional(),
+      /** A miss in practice (R-320): graded as a Lapse due now. */
+      practice: z.literal(true, { error }).optional(),
+    },
+    { error },
+  )
+  .refine((r) => r.practice !== true || PRACTICE_KINDS.has(r.kind), {
+    error,
+  });
 export type TrainingResult = z.infer<typeof trainingResultSchema>;
 export const MAX_RESULT_BATCH = 200;
 /** The request body: 1 to 200 results; a player id in it is stripped. */

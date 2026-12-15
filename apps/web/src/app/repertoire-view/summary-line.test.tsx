@@ -154,8 +154,37 @@ describe('SummaryLine (spec, Summary row)', () => {
     expect(screen.queryByText(/due/u)).toBeNull();
   });
 
-  it('has no button with nothing due: Learn variation is the variation’s (R-272, R-275)', () => {
+  it('has no Review with nothing due, only Practice over the whole repertoire: Learn variation is the variation’s (R-272, R-275, R-320)', () => {
     renderLine({ training: trained(0) });
+    const links = screen.queryAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual([
+      MESSAGES.repertoires.summary.practice,
+    ]);
+    expect(href(MESSAGES.repertoires.summary.practice)).toBe(
+      `/training?mode=practice&r=${ID}`,
+    );
+  });
+
+  it('offers Practice beside Review while moves are due (R-320)', () => {
+    renderLine({ training: trained(4) });
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual([
+      'Review 4',
+      MESSAGES.repertoires.summary.practice,
+    ]);
+  });
+
+  it('offers no Practice with no tracked move, nor to a viewer who may not train it now (R-320, R-46)', () => {
+    const untracked = pageTraining(
+      { repertoireId: ID, counts: { due: 0 }, learning: learningOn(GRAPH) },
+      {
+        counts: { notStarted: 25, skipped: 0, due: 0, learned: 0 },
+        mastered: false,
+      },
+    );
+    renderLine({ training: untracked });
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    cleanup();
+    renderLine({ training: standingsOnly(STANDING) });
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 

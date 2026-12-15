@@ -23,6 +23,23 @@ function renderPanel(scoped: ScopedRepertoire | null): void {
 const heading = (): string | null =>
   screen.getByRole('heading', { level: 2 }).textContent;
 
+describe('EmptyPanel, practice with nothing tracked (R-320)', () => {
+  it('says there is nothing to practise yet, and why', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <EmptyPanel
+          state={{ kind: 'nothingTracked' }}
+          nextDue={null}
+          links={LINKS}
+          scoped={null}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(heading()).toBe(T.empty.nothingTracked.title);
+    expect(screen.getByText(T.empty.nothingTracked.body)).toBeDefined();
+  });
+});
+
 describe('EmptyPanel, a variation in progress (R-270)', () => {
   it('names the variation and opens it on the repertoire page', () => {
     renderPanel({ id: 'r1', kind: 'own', variationTitles: { c1: 'Najdorf' } });

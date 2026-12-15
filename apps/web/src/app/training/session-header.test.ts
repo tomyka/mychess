@@ -45,6 +45,21 @@ const scope = (
 const CARO_MAIN = { repertoireId: CARO_ID, variationId: 'main' };
 
 describe('sessionHeader (R-224)', () => {
+  it('titles practice Practice, scoped or not, its line naming the repertoire (R-320)', () => {
+    const practice = {
+      title: 'Practice',
+      context: {
+        text: 'Caro-Kann (Black) · Main line',
+        name: 'Caro-Kann',
+        side: '(Black)',
+        variation: 'Main line',
+      },
+    };
+    expect(sessionHeader(scope('practice', CARO_ID), CARO_MAIN, t)).toEqual(
+      practice,
+    );
+    expect(sessionHeader(scope('practice'), CARO_MAIN, t)).toEqual(practice);
+  });
   it('titles a session over every repertoire by its name, the item under it in parts', () => {
     expect(sessionHeader(scope('review'), CARO_MAIN, t)).toEqual({
       title: "Today's review",

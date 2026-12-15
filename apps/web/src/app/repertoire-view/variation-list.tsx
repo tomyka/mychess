@@ -32,6 +32,11 @@ export interface VariationListProps {
    */
   readonly learnStates?:
     Readonly<Record<string, VariationLearnState>> | undefined;
+  /**
+   * Each variation's Practice link (R-320), null for one with no tracked
+   * move; absent for a viewer who may not train it now.
+   */
+  readonly practiceHref?: ((variationId: string) => string | null) | undefined;
   /** The list, for focus to return to a row on the way back from a variation. */
   readonly listRef?: Ref<HTMLUListElement> | undefined;
 }
@@ -52,6 +57,7 @@ export function VariationList({
   builder,
   standings,
   learnStates,
+  practiceHref,
   listRef,
 }: VariationListProps): JSX.Element | null {
   const t = useTranslations();
@@ -77,6 +83,7 @@ export function VariationList({
               builder={builder}
               standing={standings?.[c.id]}
               learnNote={note(learnStates?.[c.id])}
+              practiceHref={practiceHref?.(c.id) ?? null}
             />
           </li>
         ))}

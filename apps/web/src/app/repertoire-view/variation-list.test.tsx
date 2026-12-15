@@ -74,6 +74,32 @@ describe('VariationList (R-275)', () => {
     expect(screen.queryByRole('button', { expanded: false })).toBeNull();
   });
 
+  it('offers Practice on each row with tracked moves, named by its title, none in builder mode (R-320)', () => {
+    const practiceHref = (id: string) =>
+      id === 'c2' ? null : `/training?mode=practice&r=r1&variation=${id}`;
+    renderList({ practiceHref });
+    const links = within(screen.getByRole('list')).getAllByRole('link');
+    expect(links.map((l) => l.getAttribute('aria-label'))).toEqual([
+      'Practice London System',
+      'Practice Variation 3',
+    ]);
+    expect(links.map((l) => l.textContent)).toEqual(['Practice', 'Practice']);
+    expect(links[1]?.getAttribute('href')).toBe(
+      '/training?mode=practice&r=r1&variation=c3',
+    );
+  });
+
+  it('offers no Practice while building, nor without links', () => {
+    const builder: VariationBuilder = {
+      disabled: false,
+      onAdd: vi.fn(),
+      onRename: vi.fn<VariationBuilder['onRename']>(),
+      onDelete: vi.fn(),
+    };
+    renderList({ builder, practiceHref: () => '/training?mode=practice' });
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+
   it('marks the variation it names current, tinting its whole row', () => {
     renderList();
     const rows = rowButtons();

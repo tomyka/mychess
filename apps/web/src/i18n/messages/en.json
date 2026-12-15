@@ -561,7 +561,9 @@
       "deleteShort": "Delete variation",
       "deleteQuestion": "Delete variation {title}? Its moves that no other variation uses are deleted with it.",
       "deleteConfirm": "Delete variation",
-      "deleteCancel": "Cancel"
+      "deleteCancel": "Cancel",
+      "practice": "Practice",
+      "practiceLabel": "Practice {title}"
     },
     "nav": {
       "start": "To the start",
@@ -621,6 +623,7 @@
     "summary": {
       "separator": " · ",
       "review": "Review {count}",
+      "practice": "Practice",
       "deadlineIn": "deadline {date} · {days, plural, one {in # day} other {in # days}}",
       "deadlineToday": "deadline today",
       "limitDone": "{count, plural, =0 {Review only: no new variations.} other {No variations left today.}}",
@@ -808,7 +811,8 @@
   "training": {
     "title": {
       "review": "Today's review",
-      "learn": "Learn new moves"
+      "learn": "Learn new moves",
+      "practice": "Practice"
     },
     "side": {
       "white": "White",
@@ -840,6 +844,10 @@
       "nothingLeft": {
         "title": "Every move is learned",
         "body": "There are no new moves left to learn."
+      },
+      "nothingTracked": {
+        "title": "Nothing to practise yet",
+        "body": "Practice asks the moves you have learned. Learn a variation first."
       },
       "variationInProgress": {
         "body": "One variation of a repertoire is learned at a time.",

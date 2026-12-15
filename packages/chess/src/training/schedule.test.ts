@@ -12,6 +12,7 @@ import {
   DAY_MS,
   grade,
   isDue,
+  practiceLapse,
   retrievability,
   startReview,
   type Outcome,
@@ -55,6 +56,18 @@ describe('schedule', () => {
     expect(repeat.fsrs.due.getTime()).toBeGreaterThanOrEqual(
       lapsed.fsrs.due.getTime() + DAY_MS,
     );
+  });
+
+  it('a practice miss is the review Lapse, due at once (R-320)', () => {
+    const review = startReview('k', now);
+    const at = new Date(now.getTime() + 3 * DAY_MS);
+    const lapsed = grade(review, 'lapse', at);
+    const practised = practiceLapse(review, 'hint', at);
+    expect(practised).toEqual({
+      ...lapsed,
+      fsrs: { ...lapsed.fsrs, due: at },
+    });
+    expect(isDue(practised, at)).toBe(true);
   });
 
   it('pushes a pass further out', () => {

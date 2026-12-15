@@ -22,6 +22,7 @@ export interface HeaderScope {
 type HeaderKey =
   | 'title.review'
   | 'title.learn'
+  | 'title.practice'
   | 'side.white'
   | 'side.black'
   | 'context.repertoire'
@@ -88,7 +89,9 @@ function contextOf(
 /**
  * The top bar's title and context line for `item`: a scoped session is
  * titled by its repertoire, so the line under it gives only the side and
- * variation. No item, or one of no known repertoire, has no context line.
+ * variation. Practice is always titled Practice (R-320), its context line
+ * naming the repertoire. No item, or one of no known repertoire, has no
+ * context line.
  */
 export function sessionHeader(
   { data, scopedId }: HeaderScope,
@@ -97,7 +100,7 @@ export function sessionHeader(
 ): SessionHeader {
   const entryOf = (id: string | null | undefined): Entry | undefined =>
     data.entries.find((e) => e.id === id);
-  const scoped = entryOf(scopedId);
+  const scoped = data.mode === 'practice' ? undefined : entryOf(scopedId);
   const title = scoped?.name ?? t(`title.${data.mode}`);
   const entry = entryOf(item?.repertoireId);
   if (entry === undefined) return { title, context: null };

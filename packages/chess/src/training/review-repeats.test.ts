@@ -200,6 +200,7 @@ describe('repeats within a review session (R-78)', () => {
       repertoireId: 'r',
       outcome: 'pass',
       review: before && grade(before, 'pass', at(0)),
+      practice: false,
     });
     expect(t.emit?.review?.fsrs.due.getTime()).toBeGreaterThan(
       DAY_END.getTime(),

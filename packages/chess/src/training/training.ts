@@ -88,7 +88,8 @@ export type {
 } from './variation-learning';
 export { buildQueue, QUEUE_LIMITS, reviewLimits } from './queue';
 export type { QueueItem } from './queue';
-export { DAY_MS, grade, startReview } from './schedule';
+export { DAY_MS, grade, practiceLapse, startReview } from './schedule';
+export { canPractise, practiceItems } from './practice';
 export {
   catchUpDays,
   forecast,
@@ -143,6 +144,7 @@ export type {
   ReviewSessionState,
   ReviewTransition,
   ReviewBounds,
+  SessionMode,
 } from './review-session';
 export {
   learnLines,

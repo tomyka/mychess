@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  canPractise,
   variationOf,
   type Variation,
   type VariationLearnState,
@@ -14,6 +15,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { practicePath } from '../../lib/routes';
 import type { VariationNames } from '../../lib/variation-label';
 import { VariationHeading } from './variation-heading';
 import { useVariationHistory } from './variation-history';
@@ -197,6 +199,27 @@ const learnStatesOf = (
     : undefined;
 
 /**
+ * Each variation's Practice (R-320) while a player who may train the
+ * repertoire now browses: its link while the variation has a tracked move,
+ * else null.
+ */
+function practiceOf(
+  state: RepertoireView['state'],
+  content: PanelContent,
+): ((variationId: string) => string | null) | undefined {
+  const trainable = content.training?.trainable ?? null;
+  const standings = content.training?.variations;
+  if (state.mode !== 'browse' || trainable === null || standings === undefined)
+    return undefined;
+  return (variationId) => {
+    const standing = standings[variationId];
+    return standing !== undefined && canPractise(standing.counts)
+      ? practicePath(trainable.repertoireId, variationId)
+      : null;
+  };
+}
+
+/**
  * What scrolls in the panel (the frame's scroller): the view's summary
  * line and any changes since the last visit, then the variation list
  * (R-275), or the open variation: "All variations", its title and progress, in
@@ -230,6 +253,7 @@ export function RepertoirePanel({
           builder={content.variationBuilder}
           standings={standingsOf(state, content)}
           learnStates={learnStatesOf(state, content)}
+          practiceHref={practiceOf(state, content)}
           listRef={focus.list}
         />
       ) : (

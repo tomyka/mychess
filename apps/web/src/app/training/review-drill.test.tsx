@@ -981,3 +981,56 @@ describe('the review drill and coach notes (#322, R-174)', () => {
 /** The label of a note marked with its coach's name. */
 const byCoach = (name: string) =>
   MESSAGES.coachNote.byCoach.replace('{name}', name);
+
+describe('the review drill in practice (R-320)', () => {
+  /** Learned an hour ago: nothing is due, and none of the budget is left. */
+  const practice = (): TrainingData =>
+    data({
+      mode: 'practice',
+      reviews: [D4, BF4].map((key) =>
+        startReview(key, new Date(NOW.getTime() - 3_600_000)),
+      ),
+      limits: { reviews: 0 },
+    });
+
+  it('asks every tracked move in line order though none is due, a right answer recording nothing', () => {
+    renderDrill(practice());
+    expect(counter()).toBe('0 / 2');
+    drag('d4');
+    expect(recorded).toEqual([]);
+    expect(counter()).toBe('1 / 2');
+    wait(FEEDBACK_MS);
+    wait(200);
+    drag('Bf4');
+    wait(FEEDBACK_MS);
+    expect(recorded).toEqual([]);
+    expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();
+    expect(counter()).toBe('2 / 2');
+  });
+
+  it('records a miss as a practice Lapse, shows its arrow and repeats it once; then offers the review it made due', () => {
+    renderDrill(practice());
+    drag('e4');
+    expect(recorded).toEqual([
+      expect.objectContaining({ kind: 'lapse', moveKey: D4, practice: true }),
+    ]);
+    wait(FEEDBACK_MS);
+    expect(arrows()).toEqual(['d2d4']);
+    drag('d4');
+    wait(FEEDBACK_MS);
+    wait(200);
+    drag('Bf4');
+    wait(FEEDBACK_MS);
+    expect(panel()).toContain(T.review.again);
+    expect(counter()).toBe('1 / 2');
+    drag('d4');
+    wait(FEEDBACK_MS);
+    expect(recorded).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();
+    expect(counter()).toBe('2 / 2');
+    expect(
+      screen.getByRole('link', { name: T.done.review }).getAttribute('href'),
+    ).toBe('/training?mode=review');
+    expect(screen.queryByRole('button', { name: T.done.continue })).toBeNull();
+  });
+});

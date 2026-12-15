@@ -83,6 +83,22 @@ describe('resultBatchSchema', () => {
     ]);
   });
 
+  it.each(['lapse', 'hint'])(
+    'keeps a practice miss of kind %s (R-320)',
+    (kind) => {
+      const missed = { ...RESULT, kind, practice: true };
+      expect(resultBatchSchema.parse([missed])[0]?.practice).toBe(true);
+    },
+  );
+
+  it.each([
+    ['a practice pass: a right answer in practice is never sent', 'pass', true],
+    ['a practice tracked result', 'tracked', true],
+    ['practice that is not true', 'lapse', false],
+  ])('refuses %s with the badBatch key (R-320)', (_, kind, practice) => {
+    expect(issuesOf([{ ...RESULT, kind, practice }])).toEqual([BAD_BATCH]);
+  });
+
   it('refuses a kind that never existed with the badBatch key', () => {
     expect(issuesOf([{ ...RESULT, kind: 'guess' }])).toEqual([BAD_BATCH]);
   });

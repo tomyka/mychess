@@ -27,6 +27,7 @@ import {
   type QueueItem,
   type QueueLimits,
 } from './queue';
+import { practiceItems } from './practice';
 import { isDue, startReview, type ReviewState } from './schedule';
 
 /** The training snapshot as plain data: what learning reads, and the rest. */
@@ -48,7 +49,8 @@ export interface TrainingDay extends LearnDay {
 
 type Held = Pick<TrainingDay, 'repertoires' | 'reviews'>;
 
-export type TrainingMode = 'review' | 'learn';
+/** Practice (R-320): the tracked moves of a scope, any time. */
+export type TrainingMode = 'review' | 'learn' | 'practice';
 
 /** The screen training opens on (docs/design/training-screen.md, States). */
 export type StartState =
@@ -57,7 +59,9 @@ export type StartState =
   /** No repertoire holds a move of the player's side: nothing to train. */
   | { readonly kind: 'noMoves' }
   /** Review with nothing due; `toLearn` new moves a learn session would teach now. */
-  | { readonly kind: 'nothingDue'; readonly toLearn: number };
+  | { readonly kind: 'nothingDue'; readonly toLearn: number }
+  /** Practice with no tracked move in its scope: every move there is still to learn. */
+  | { readonly kind: 'nothingTracked' };
 
 /** What a page shows before training starts (U1-M1-3). */
 export interface TrainingCounts {
@@ -345,6 +349,10 @@ export function startState(
 ): StartState {
   if (walkedMoves(day.repertoires).length === 0) return { kind: 'noMoves' };
   if (mode === 'learn') return learnStart(day);
+  if (mode === 'practice')
+    return practiceItems(day).length > 0
+      ? { kind: 'drill' }
+      : { kind: 'nothingTracked' };
   return dueCount(day, now) > 0
     ? { kind: 'drill' }
     : { kind: 'nothingDue', toLearn: toLearnCount(day) };

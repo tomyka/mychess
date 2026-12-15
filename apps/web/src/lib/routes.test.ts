@@ -20,6 +20,7 @@ import {
   invitePath,
   inviteTokenOf,
   learnPath,
+  practicePath,
   repertoireDeletedRoute,
   accountDeletedRoute,
   repertoireVariationRoute,
@@ -606,6 +607,22 @@ describe('query readers (#402)', () => {
       expect(
         readTrainingQuery(queryOf(learnPath(ID, { variationId: 'c1' }))).focus,
       ).toEqual({ repertoireId: ID, variationId: 'c1' });
+    });
+
+    it('reads back what practicePath writes, a variation focused or none (R-320)', () => {
+      expect(practicePath('r 1')).toBe('/training?mode=practice&r=r%201');
+      expect(practicePath('r1', 'c 1')).toBe(
+        '/training?mode=practice&r=r1&variation=c%201',
+      );
+      expect(readTrainingQuery(queryOf(practicePath(ID)))).toEqual({
+        mode: 'practice',
+        scope: { kind: 'repertoire', repertoireId: ID },
+        focus: null,
+      });
+      expect(readTrainingQuery(queryOf(practicePath(ID, 'c2'))).focus).toEqual({
+        repertoireId: ID,
+        variationId: 'c2',
+      });
     });
 
     it('is a review of every repertoire with nothing given', () => {

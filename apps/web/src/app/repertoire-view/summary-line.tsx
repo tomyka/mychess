@@ -1,11 +1,11 @@
-import { percentLearned, type Standing } from '@mychess/chess';
+import { canPractise, percentLearned, type Standing } from '@mychess/chess';
 import { assignmentBadges, deadlineNearness } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX } from 'react';
-import { ROUTES, trainingPath } from '../../lib/routes';
+import { practicePath, ROUTES, trainingPath } from '../../lib/routes';
 import { AssignmentBadges } from '../assignment-badges';
-import { COMPACT_PRIMARY } from '../buttons';
+import { COMPACT_PRIMARY, COMPACT_TONAL } from '../buttons';
 import { TEXT_LINK } from '../settings/styles';
 import { StandingLine } from '../standing-line';
 import { useShortDeadline } from '../use-deadline';
@@ -99,16 +99,21 @@ function LimitReached({ count }: { readonly count: number }): JSX.Element {
 
 /**
  * Review N for the whole repertoire (R-142) while moves are due, the
- * page's one filled button (R-264, R-275); learning starts from a variation
- * (Learn variation, R-272). Once today's variations are used while moves are
- * left, a line says so and leads to the setting (decision 11). On a phone
- * these are items of the summary's one wrapping row (`contents`); on a
- * desktop a row of their own under the learned bar (R-266).
+ * page's one filled button (R-264, R-275), then Practice over the whole
+ * repertoire while it has tracked moves (R-320), tonal; learning starts
+ * from a variation (Learn variation, R-272). Once today's variations are
+ * used while moves are left, a line says so and leads to the setting
+ * (decision 11). On a phone these are items of the summary's one wrapping
+ * row (`contents`); on a desktop a row of their own under the learned bar
+ * (R-266).
  */
 function TrainLinks({
   training,
+  practise,
 }: {
   readonly training: TrainNow;
+  /** The repertoire has tracked moves to practise (R-320). */
+  readonly practise: boolean;
 }): JSX.Element {
   const t = useTranslations('repertoires.summary');
   const { repertoireId, counts, limitReached } = training;
@@ -120,6 +125,11 @@ function TrainLinks({
           className={COMPACT_PRIMARY}
         >
           {t('review', { count: counts.due })}
+        </Link>
+      ) : null}
+      {practise ? (
+        <Link href={practicePath(repertoireId)} className={COMPACT_TONAL}>
+          {t('practice')}
         </Link>
       ) : null}
       {limitReached ? <LimitReached count={training.variationsPerDay} /> : null}
@@ -189,19 +199,15 @@ function StatusStrip({
  * daily-limit line: on one wrapping row on a phone; on a desktop the bar across the panel with
  * the words on its row, and the links on the row under it (R-266).
  */
-function SummaryRow({
-  standing,
-  links,
-}: {
-  readonly standing: Standing | undefined;
-  readonly links: TrainNow | undefined;
-}): JSX.Element {
+function SummaryRow({ standing, links, practise }: RowParts): JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 lg:flex-col lg:items-stretch lg:gap-2">
       {standing === undefined ? null : (
         <StandingLine standing={standing} due={0} bar="lg" />
       )}
-      {links === undefined ? null : <TrainLinks training={links} />}
+      {links === undefined ? null : (
+        <TrainLinks training={links} practise={practise} />
+      )}
     </div>
   );
 }
@@ -210,7 +216,21 @@ function SummaryRow({
 interface RowParts {
   readonly standing: Standing | undefined;
   readonly links: TrainNow | undefined;
+  /** The links offer Practice (R-320). */
+  readonly practise: boolean;
 }
+
+/**
+ * Practice is offered while the player may train the repertoire now and it
+ * has a tracked move (R-320): always, not only when moves are due.
+ */
+const mayPractise = (
+  trainable: TrainNow | undefined,
+  standing: Standing | undefined,
+): boolean =>
+  trainable !== undefined &&
+  standing !== undefined &&
+  canPractise(standing.counts);
 
 /**
  * The row's parts. Builder mode and an empty repertoire have no row (spec,
@@ -222,12 +242,14 @@ function rowParts(
   state: SummaryState,
 ): RowParts {
   if (state.mode === 'build' || state.graph.variations.length === 0)
-    return { standing: undefined, links: undefined };
+    return { standing: undefined, links: undefined, practise: false };
   const standing = training?.standing;
   const trainable = training?.trainable ?? undefined;
+  const practise = mayPractise(trainable, standing);
   return {
     standing: hasProgress(standing) ? standing : undefined,
-    links: hasTrainLinks(trainable) ? trainable : undefined,
+    links: practise || hasTrainLinks(trainable) ? trainable : undefined,
+    practise,
   };
 }
 
@@ -249,12 +271,12 @@ export function SummaryLine({
   /** The view's mode and graph: the builder and an empty repertoire have no row. */
   readonly state: SummaryState;
 }): JSX.Element | null {
-  const { standing: shown, links } = rowParts(training, state);
-  const row = shown !== undefined || links !== undefined;
+  const parts = rowParts(training, state);
+  const row = parts.standing !== undefined || parts.links !== undefined;
   if (!row && assignment === undefined) return null;
   return (
     <div className="flex flex-col gap-1">
-      {row ? <SummaryRow standing={shown} links={links} /> : null}
+      {row ? <SummaryRow {...parts} /> : null}
       {assignment === undefined ? null : (
         <StatusStrip assignment={assignment} />
       )}

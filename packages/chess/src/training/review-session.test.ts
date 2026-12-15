@@ -78,6 +78,7 @@ describe('reviewSession', () => {
       repertoireId: 'r',
       outcome: 'pass',
       review: null,
+      practice: false,
     });
     expect(t.state.phase).toBe('correct');
     expect(t.state.outcomes.get(item('e4').key)).toBe('pass');
@@ -212,6 +213,7 @@ describe('reviewSession', () => {
       repertoireId: 'r',
       outcome: 'lapse',
       review: null,
+      practice: false,
     });
     expect(wrong.state.phase).toBe('replay');
 
@@ -232,6 +234,7 @@ describe('reviewSession', () => {
       repertoireId: 'r',
       outcome: 'hint',
       review: null,
+      practice: false,
     });
     expect(hinted.state.hinted).toBe(true);
     expect(hinted.state.phase).toBe('ask');

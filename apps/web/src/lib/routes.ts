@@ -349,8 +349,18 @@ export const learnPath = (
 ): string =>
   `${trainingPath('learn', repertoireId)}&${VARIATION_PARAM}=${encodeURIComponent(focus.variationId)}`;
 
+/**
+ * Practice over one repertoire, or one variation of it (R-320): its
+ * tracked moves, at any time.
+ */
+export const practicePath = (
+  repertoireId: string,
+  variationId?: string,
+): string =>
+  `${trainingPath('practice', repertoireId)}${variationId === undefined ? '' : `&${VARIATION_PARAM}=${encodeURIComponent(variationId)}`}`;
+
 const trainingQuerySchema = z.object({
-  mode: z.enum(['review', 'learn']).catch('review'),
+  mode: z.enum(['review', 'learn', 'practice']).catch('review'),
   r: z.uuid().optional().catch(undefined),
   /** A variation id, as the repertoire page's `?variation=` takes one. */
   [VARIATION_PARAM]: variationIdSchema.optional().catch(undefined),
@@ -365,14 +375,17 @@ type TrainingQueryScope =
   | { readonly kind: 'all' }
   | { readonly kind: 'repertoire'; readonly repertoireId: string };
 
-/** The focus the URL names: learn only, in the scoped repertoire, with a variation. */
+/**
+ * The focus the URL names: learn or practice only, in the scoped
+ * repertoire, with a variation.
+ */
 function focusOf(
   mode: TrainingMode,
   repertoireId: string | undefined,
   variationId: string | undefined,
 ): LearnFocus | null {
   if (
-    mode !== 'learn' ||
+    mode === 'review' ||
     repertoireId === undefined ||
     variationId === undefined
   )

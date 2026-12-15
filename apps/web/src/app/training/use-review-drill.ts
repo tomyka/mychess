@@ -5,6 +5,7 @@ import {
   dueReviews,
   hintReview,
   nextDue,
+  practiceItems,
   toLearnCount,
   type BoardMove,
   type ReviewBounds,
@@ -79,7 +80,18 @@ const drillAt = (day: TrainingDay, now: Date): ReviewDrillState =>
     boundsOf(day, now),
   );
 
-/** The emitted outcome, as a result to record (R-60). */
+/**
+ * A practice session (R-320) at `now`: every tracked move of the day's
+ * scope in line order, no size, its right answers left ungraded.
+ */
+const practiceAt = (day: TrainingDay, now: Date): ReviewDrillState =>
+  startReviewDrill(practiceItems(day), day.repertoires, day.reviews, {
+    size: null,
+    dayEnd: dayEnd(now),
+    mode: 'practice',
+  });
+
+/** The emitted outcome, as a result to record (R-60); a practice miss says so. */
 const resultOf = (emit: ReviewEmit | null): DrillResult | null =>
   emit === null
     ? null
@@ -87,6 +99,7 @@ const resultOf = (emit: ReviewEmit | null): DrillResult | null =>
         kind: emit.outcome,
         moveKey: emit.key,
         repertoireId: emit.repertoireId,
+        ...(emit.practice ? { practice: true as const } : {}),
       };
 
 /** The player's `move`, answered and graded in the local Reviews at `now`. */
@@ -137,6 +150,17 @@ const REVIEW_RULES: DrillRules<ReviewDrillState> = {
 };
 
 /**
+ * How practice goes (R-320): as a review, over its own moves; once over it
+ * offers the review when moves are due (a miss makes its move due now),
+ * and no Continue: practice holds every move of its scope.
+ */
+const PRACTICE_RULES: DrillRules<ReviewDrillState> = {
+  ...REVIEW_RULES,
+  start: ({ day, now }) => practiceAt(day, now),
+  offer: ({ due }) => ({ continue: false, review: due, learn: false }),
+};
+
+/**
  * The first Review of `day`'s active repertoires due after `now`, in ms
  * from now, if a timer can wait that long.
  */
@@ -178,7 +202,8 @@ export function useReviewDrill(
   sync: ResultSync,
   clock: DrillClock = BROWSER_CLOCK,
 ): ReviewDrill {
-  const { drill, day, take } = useDrill(REVIEW_RULES, {
+  const rules = source.data.mode === 'practice' ? PRACTICE_RULES : REVIEW_RULES;
+  const { drill, day, take } = useDrill(rules, {
     ...source,
     sync,
     clock,

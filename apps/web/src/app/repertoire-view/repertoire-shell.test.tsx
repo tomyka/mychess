@@ -387,6 +387,23 @@ describe('the panel on the variation list (R-275)', () => {
     ).toBeDefined();
   });
 
+  it('offers Practice on a variation with tracked moves to a player who may train it now, on no other (R-320)', () => {
+    renderView({ training: TRAINS_C1 }, { onList: true });
+    const practice = screen.getAllByRole('link', { name: /^Practice /u });
+    expect(practice).toHaveLength(1);
+    expect(practice[0]?.getAttribute('href')).toMatch(
+      /^\/training\?mode=practice&r=[^&]+&variation=c1$/u,
+    );
+  });
+
+  it('offers no Practice on the variations while the repertoire trains nothing (R-46)', () => {
+    renderView(
+      { training: standingsOnly(TRAINS_C1.standing, TRAINS_C1.variations) },
+      { onList: true },
+    );
+    expect(screen.queryAllByRole('link', { name: /^Practice /u })).toEqual([]);
+  });
+
   it('opens a variation: All variations, its title and progress, then its moves; focus lands on the title', () => {
     renderView({ training: TRAINS_C1 }, { onList: true });
     openVariation(0);

@@ -148,7 +148,7 @@ function NoMoves({
 function Notice({
   kind,
 }: {
-  readonly kind: 'limitReached' | 'nothingLeft';
+  readonly kind: 'limitReached' | 'nothingLeft' | 'nothingTracked';
 }): JSX.Element {
   const t = useTranslations(`training.empty.${kind}`);
   return (
@@ -216,6 +216,7 @@ export function EmptyPanel({
       return <NoMoves scoped={scoped} />;
     case 'limitReached':
     case 'nothingLeft':
+    case 'nothingTracked':
       return <Notice kind={state.kind} />;
     case 'variationInProgress':
       return <VariationInProgress refusal={state.refusal} scoped={scoped} />;

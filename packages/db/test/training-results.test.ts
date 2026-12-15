@@ -310,6 +310,23 @@ describe('recordResults', () => {
     expect(due).toBeGreaterThan(hoursAgo(3).getTime());
   });
 
+  it('records a practice miss as the review Lapse, due when it was answered, and logs it (R-320)', async () => {
+    const start = await learned(D4);
+    const miss = { ...result('hint', D4, 3), practice: true as const };
+    expect(await record([miss])).toEqual([answer(miss, 'applied')]);
+    const review = await reviewOf(D4);
+    const lapsed = grade(start, 'hint', hoursAgo(3));
+    expect(review).toEqual({
+      ...lapsed,
+      fsrs: { ...lapsed.fsrs, due: hoursAgo(3) },
+    });
+    const logged = await client.query<{ kind: string; applied: boolean }>(
+      'select kind, applied from review_results where result_id = $1',
+      [miss.resultId],
+    );
+    expect(logged.rows).toEqual([{ kind: 'hint', applied: true }]);
+  });
+
   it('grades and logs an answer dated thirty days back at seven days back', async () => {
     const learn = result('tracked', D4, 30 * 24);
     expect(await record([learn])).toEqual([answer(learn, 'applied')]);
