@@ -153,7 +153,10 @@ describe('chesscomGames', () => {
   it('reads no month when every listed month is older than since', async () => {
     const fetch = fakeFetch(fullArchive());
     const result = await request(fetch, { since: Date.UTC(2027, 0, 1) });
-    expect(result).toEqual({ ok: true, value: { games: [], dropped: 0 } });
+    expect(result).toEqual({
+      ok: true,
+      value: { games: [], dropped: 0, skippedMonths: 0 },
+    });
     expect(fetch.calls.map((call) => call.url)).toEqual([ARCHIVES]);
   });
 
@@ -218,9 +221,36 @@ describe('chesscomGames', () => {
     });
   });
 
-  it('refuses a month over 10 MB as unavailable', async () => {
+  it('skips a month over 10 MB and counts it, reading on to the older months', async () => {
     const huge = JSON.stringify({ games: ['x'.repeat(11 * 1024 * 1024)] });
     const fetch = fakeFetch({ ...fullArchive(), [DEC]: json(huge) });
+    const result = await request(fetch);
+    if (!result.ok) throw new Error(result.refusal.reason);
+    expect(result.value.skippedMonths).toBe(1);
+    expect(fetch.calls.map((call) => call.url)).toEqual([
+      ARCHIVES,
+      DEC,
+      NOV,
+      DEC_2025,
+    ]);
+    // November's games, December's left out with its month.
+    expect(result.value.games.map((game) => game.url)).toEqual([
+      'https://www.chess.com/game/live/110000000004',
+      'https://www.chess.com/game/live/110000000003',
+      'https://www.chess.com/game/daily/110000000002',
+      'https://www.chess.com/game/live/110000000001',
+    ]);
+  });
+
+  it('skips no month when every month fits', async () => {
+    const result = await request(fakeFetch(fullArchive()));
+    if (!result.ok) throw new Error(result.refusal.reason);
+    expect(result.value.skippedMonths).toBe(0);
+  });
+
+  it('refuses an archive list over its cap as unavailable', async () => {
+    const huge = JSON.stringify({ archives: ['x'.repeat(300 * 1024)] });
+    const fetch = fakeFetch({ ...fullArchive(), [ARCHIVES]: json(huge) });
     expect(await request(fetch)).toEqual({
       ok: false,
       refusal: { reason: 'chesscom.unavailable' },

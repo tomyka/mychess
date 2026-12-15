@@ -57,9 +57,12 @@ async function fetchDecided(
       ...chesscomBaseUrl(),
     });
     if (!result.ok) return result;
-    const { games, dropped } = result.value;
+    const { games, dropped, skippedMonths } = result.value;
     const decision = decideChesscomBatch({ games, dropped, username, window });
-    return { ok: true, value: { decision, fetched: decision.taken } };
+    return {
+      ok: true,
+      value: { decision, fetched: decision.taken, skippedMonths },
+    };
   } catch (error) {
     if (error instanceof ChesscomUsernameError) {
       return { ok: false, refusal: { reason: NOT_LINKED } };

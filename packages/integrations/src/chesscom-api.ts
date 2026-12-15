@@ -13,6 +13,7 @@ import {
   get,
   jsonOrUndefined,
   readCappedText,
+  TooLargeError,
   type Fetch,
 } from './http';
 
@@ -75,6 +76,12 @@ export function playerBase(request: ChesscomRequest): string {
   return `${origin}/pub/player/${request.username.toLowerCase()}`;
 }
 
+/** An answer past its byte cap, for a caller that passes over it. */
+export const TOO_LARGE = { reason: 'chesscom.tooLarge' } as const;
+
+/** A refusal, or an answer past its byte cap. */
+type CappedRefusal = ChesscomRefusal | typeof TOO_LARGE;
+
 /**
  * The JSON at `url`, at most `maxBytes` of it: `chesscom.userNotFound` for a
  * 404, `chesscom.unavailable` for another status that is not 2xx (429 and
@@ -87,23 +94,51 @@ export async function chesscomJson(
   url: string,
   maxBytes: number,
 ): Promise<Result<unknown, ChesscomRefusal>> {
-  const { fetch, signal } = request;
+  const answer = await chesscomCappedJson(request, url, maxBytes);
+  if (answer.ok) return answer;
+  const { refusal } = answer;
+  return refusal.reason === TOO_LARGE.reason
+    ? UNAVAILABLE
+    : { ok: false, refusal };
+}
+
+/**
+ * The JSON at `url` as `chesscomJson` reads it, but an answer past
+ * `maxBytes` is TOO_LARGE, not unavailable.
+ */
+export async function chesscomCappedJson(
+  request: Pick<ChesscomRequest, 'fetch' | 'signal'>,
+  url: string,
+  maxBytes: number,
+): Promise<Result<unknown, CappedRefusal>> {
   try {
-    const response = await get(fetch, url, signal, {
-      Accept: 'application/json',
-    });
-    if (response.status === 404) {
-      discard(response);
-      return refuse('chesscom.userNotFound');
-    }
-    if (!response.ok) {
-      discard(response);
-      return UNAVAILABLE;
-    }
-    const text = await readCappedText(response, maxBytes, signal, 'Chess.com');
-    const json = jsonOrUndefined(text);
-    return json === undefined ? UNAVAILABLE : ok(json);
-  } catch {
+    return await readJson(request, url, maxBytes);
+  } catch (error) {
+    return error instanceof TooLargeError
+      ? { ok: false, refusal: TOO_LARGE }
+      : UNAVAILABLE;
+  }
+}
+
+/** The JSON at `url`; throws as the request or the read fails. */
+async function readJson(
+  request: Pick<ChesscomRequest, 'fetch' | 'signal'>,
+  url: string,
+  maxBytes: number,
+): Promise<Result<unknown, ChesscomRefusal>> {
+  const { fetch, signal } = request;
+  const response = await get(fetch, url, signal, {
+    Accept: 'application/json',
+  });
+  if (response.status === 404) {
+    discard(response);
+    return refuse('chesscom.userNotFound');
+  }
+  if (!response.ok) {
+    discard(response);
     return UNAVAILABLE;
   }
+  const text = await readCappedText(response, maxBytes, signal, 'Chess.com');
+  const json = jsonOrUndefined(text);
+  return json === undefined ? UNAVAILABLE : ok(json);
 }

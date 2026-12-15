@@ -310,6 +310,7 @@ describe('importFromLichess', () => {
       fetched: 2,
       ignored: 0,
       atLimit: false,
+      skippedMonths: 0,
     });
   });
 
@@ -369,6 +370,7 @@ describe('importFromLichess', () => {
       fetched: 0,
       ignored: 0,
       atLimit: false,
+      skippedMonths: 0,
     });
   });
 

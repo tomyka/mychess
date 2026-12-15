@@ -28,6 +28,7 @@ const OUTCOME: LichessImportOutcome = {
     fetched: 3,
     ignored: 0,
     atLimit: false,
+    skippedMonths: 0,
   },
 };
 

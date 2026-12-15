@@ -64,7 +64,10 @@ async function fetchDecided(
     if (!result.ok) return result;
     const { games, dropped } = result.value;
     const decision = decideLichessBatch({ games, dropped, username, window });
-    return { ok: true, value: { decision, fetched: games.length } };
+    return {
+      ok: true,
+      value: { decision, fetched: games.length, skippedMonths: 0 },
+    };
   } catch (error) {
     if (error instanceof LichessUserIdError) {
       return { ok: false, refusal: { reason: NOT_LINKED } };

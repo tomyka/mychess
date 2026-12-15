@@ -10,8 +10,10 @@
 import { ok, type Result } from '@mychess/chess';
 import { z } from 'zod';
 import {
+  chesscomCappedJson,
   chesscomJson,
   playerBase,
+  TOO_LARGE,
   type ChesscomRefusal,
   type ChesscomRequest,
 } from './chesscom-api';
@@ -41,7 +43,20 @@ export interface ChesscomGamesResult {
   readonly games: readonly ChesscomGame[];
   /** The games of the months read that did not parse. */
   readonly dropped: number;
+  /** The months passed over: each archive was larger than the most read of one month. */
+  readonly skippedMonths: number;
 }
+
+/** One month's games since `since`, and the count of those that did not parse. */
+interface MonthRead {
+  readonly games: readonly ChesscomGame[];
+  readonly dropped: number;
+  /** The month's archive was past MONTH_MAX_BYTES, so none of it was read. */
+  readonly skipped: boolean;
+}
+
+/** A month passed over. */
+const SKIPPED: MonthRead = { games: [], dropped: 0, skipped: true };
 
 export interface ChesscomGamesRequest extends ChesscomRequest {
   /** Only games that ended at or after this many ms since the epoch. */
@@ -137,28 +152,39 @@ async function walk(
 ): Promise<Result<ChesscomGamesResult, ChesscomRefusal>> {
   const games: ChesscomGame[] = [];
   let dropped = 0;
+  let skippedMonths = 0;
   for (const month of months) {
     const read = await readMonth(request, base, month);
     if (!read.ok) return read;
     games.push(...read.value.games);
     dropped += read.value.dropped;
+    if (read.value.skipped) skippedMonths += 1;
     if (games.filter(request.wanted).length >= request.max) break;
   }
   games.sort((a, b) => b.endTime - a.endTime);
-  return ok({ games, dropped });
+  return ok({ games, dropped, skippedMonths });
 }
 
 const twoDigits = (n: number): string => String(n).padStart(2, '0');
 
-/** One month's games since `since`, and the count of those that did not parse. */
+/**
+ * One month's games since `since`, and the count of those that did not
+ * parse; TOO_LARGE for an archive past MONTH_MAX_BYTES, which the walk
+ * passes over and counts rather than failing the import (#502).
+ */
 async function readMonth(
   request: ChesscomGamesRequest,
   base: string,
   month: Month,
-): Promise<Result<ChesscomGamesResult, ChesscomRefusal>> {
+): Promise<Result<MonthRead, ChesscomRefusal>> {
   const url = `${base}/games/${String(month.year)}/${twoDigits(month.month)}`;
-  const answer = await chesscomJson(request, url, MONTH_MAX_BYTES);
-  if (!answer.ok) return answer;
+  const answer = await chesscomCappedJson(request, url, MONTH_MAX_BYTES);
+  if (!answer.ok) {
+    const { refusal } = answer;
+    return refusal.reason === TOO_LARGE.reason
+      ? ok(SKIPPED)
+      : { ok: false, refusal };
+  }
   const parsed = monthSchema.safeParse(answer.value);
   if (!parsed.success) return { ok: false, refusal: UNAVAILABLE };
   const games: ChesscomGame[] = [];
@@ -168,7 +194,7 @@ async function readMonth(
     if (game === undefined) dropped += 1;
     else if (game.endTime >= request.since) games.push(game);
   }
-  return ok({ games, dropped });
+  return ok({ games, dropped, skipped: false });
 }
 
 function parseGame(raw: unknown): ChesscomGame | undefined {

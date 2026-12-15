@@ -48,6 +48,8 @@ interface AccountImportSummary extends AddGamesSummary {
   readonly ignored: number;
   /** The fetch came back full: older or newer games may remain. */
   readonly atLimit: boolean;
+  /** Months the source held too many games of to read, passed over (#502). */
+  readonly skippedMonths: number;
 }
 
 /** An import refused as a whole: a message-catalogue key, and a limit. */
@@ -64,6 +66,8 @@ export type AccountImportOutcome<R extends string> =
 export interface DecidedBatch {
   readonly decision: AccountBatchDecision;
   readonly fetched: number;
+  /** Months passed over as too large to read (Chess.com, #502); 0 for others. */
+  readonly skippedMonths: number;
 }
 
 /** How one source fetches; `R` its refusals (not linked among them). */
@@ -92,7 +96,7 @@ const refuse = <R extends string>(
 async function summarise(
   account: Account,
   source: ImportSource,
-  { decision, fetched }: DecidedBatch,
+  { decision, fetched, skippedMonths }: DecidedBatch,
   now: Date,
 ): Promise<AccountImportSummary> {
   const { ready, refused, ignored, cursor, atLimit } = decision;
@@ -111,7 +115,7 @@ async function summarise(
     refused,
     ready,
   });
-  return { ...summary, fetched, ignored, atLimit };
+  return { ...summary, fetched, ignored, atLimit, skippedMonths };
 }
 
 /**

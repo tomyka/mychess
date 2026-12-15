@@ -1175,6 +1175,7 @@
       "hint": "Brings in your rated blitz, rapid and classical games from the last 12 months.",
       "noteLimit": "Imported the newest {count} games. Older ones were not fetched.",
       "noteIgnored": "{count, plural, one {# game of another kind (bullet, Daily, unrated or variant) was left out.} other {# games of another kind (bullet, Daily, unrated or variant) were left out.}}",
+      "noteSkippedMonths": "{count, plural, one {# month held too many games to read from Chess.com, so its games were not imported.} other {# months held too many games to read from Chess.com, so their games were not imported.}}",
       "lastSynced": "Last synced {time}",
       "neverSynced": "Not synced yet"
     },

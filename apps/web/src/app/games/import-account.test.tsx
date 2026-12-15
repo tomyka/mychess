@@ -31,6 +31,7 @@ const SUMMARY = {
   fetched: 6,
   ignored: 0,
   atLimit: false,
+  skippedMonths: 0,
 };
 
 const succeed = (over: Partial<typeof SUMMARY> = {}): LichessImportOutcome => ({
@@ -256,6 +257,23 @@ describe('ImportAccount from Chess.com (#436)', () => {
     ).toBeDefined();
     expect(mocks.chesscom).toHaveBeenCalledOnce();
     expect(mocks.run).not.toHaveBeenCalled();
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [
+      1,
+      '1 month held too many games to read from Chess.com, so its games were not imported.',
+    ],
+    [
+      2,
+      '2 months held too many games to read from Chess.com, so their games were not imported.',
+    ],
+  ])('notes %i month passed over as too large (#502)', async (count, text) => {
+    mocks.chesscom.mockResolvedValue(succeed({ skippedMonths: count }));
+    show(true, null, 'chesscom');
+    pressChesscom();
+    expect(await screen.findByText(text)).toBeDefined();
     expect(mocks.refresh).toHaveBeenCalledOnce();
   });
 

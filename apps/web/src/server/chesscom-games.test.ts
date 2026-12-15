@@ -23,7 +23,14 @@ interface GamesRequest {
 }
 
 type Fetched =
-  | { ok: true; value: { games: readonly ChesscomGame[]; dropped: number } }
+  | {
+      ok: true;
+      value: {
+        games: readonly ChesscomGame[];
+        dropped: number;
+        skippedMonths: number;
+      };
+    }
   | { ok: false; refusal: { reason: 'chesscom.unavailable' } };
 
 const db = vi.hoisted(() => ({
@@ -93,9 +100,13 @@ const game = (n: number, extra: Partial<ChesscomGame> = {}): ChesscomGame => ({
   ...extra,
 });
 
-const found = (games: readonly ChesscomGame[], dropped = 0): Fetched => ({
+const found = (
+  games: readonly ChesscomGame[],
+  dropped = 0,
+  skippedMonths = 0,
+): Fetched => ({
   ok: true,
-  value: { games, dropped },
+  value: { games, dropped, skippedMonths },
 });
 
 const asked = (): GamesRequest | undefined => client.games.mock.calls[0]?.[0];
@@ -229,6 +240,7 @@ describe('importFromChesscom (R-314)', () => {
       fetched: 2,
       ignored: 1,
       atLimit: false,
+      skippedMonths: 0,
     });
     expect(db.synced).toHaveBeenCalledExactlyOnceWith(
       DB,
@@ -236,6 +248,14 @@ describe('importFromChesscom (R-314)', () => {
       'chesscom',
       NOW,
     );
+  });
+
+  it('imports the other months and counts a month passed over as too large (#502)', async () => {
+    client.games.mockResolvedValue(found([game(5)], 0, 1));
+    db.add.mockResolvedValue({ added: 1, duplicates: 0, notStored: [] });
+    const summary = summaryOf(await importFromChesscom(ACCOUNT, NOW));
+    expect(summary).toMatchObject({ added: 1, fetched: 1, skippedMonths: 1 });
+    expect(db.synced).toHaveBeenCalledOnce();
   });
 
   it('stores nothing when nothing was fetched, and still records the sync', async () => {

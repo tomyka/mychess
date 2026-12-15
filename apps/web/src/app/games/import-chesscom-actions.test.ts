@@ -28,6 +28,7 @@ const OUTCOME: ChesscomImportOutcome = {
     fetched: 3,
     ignored: 4,
     atLimit: false,
+    skippedMonths: 0,
   },
 };
 

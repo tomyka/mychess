@@ -43,7 +43,11 @@ const SOURCES = {
 
 type Namespace = (typeof SOURCES)[AccountSource]['messages'];
 
-/** The notes under a summary: the limit was hit, games were left out. */
+/**
+ * The notes under a summary: the limit was hit, games were left out, a
+ * Chess.com month too large to read was passed over (only Chess.com
+ * skips months, #502).
+ */
 function Notes({
   summary,
   messages,
@@ -52,14 +56,15 @@ function Notes({
   readonly messages: Namespace;
 }): JSX.Element | null {
   const t = useTranslations(messages);
-  if (!summary.atLimit && summary.ignored === 0) return null;
+  const chesscom = useTranslations('games.importChesscom');
+  const { atLimit, ignored, skippedMonths } = summary;
+  if (!atLimit && ignored === 0 && skippedMonths === 0) return null;
   return (
     <div className="flex flex-col gap-1 text-fg-muted">
-      {summary.atLimit ? (
-        <p>{t('noteLimit', { count: summary.fetched })}</p>
-      ) : null}
-      {summary.ignored > 0 ? (
-        <p>{t('noteIgnored', { count: summary.ignored })}</p>
+      {atLimit ? <p>{t('noteLimit', { count: summary.fetched })}</p> : null}
+      {ignored > 0 ? <p>{t('noteIgnored', { count: ignored })}</p> : null}
+      {skippedMonths > 0 ? (
+        <p>{chesscom('noteSkippedMonths', { count: skippedMonths })}</p>
       ) : null}
     </div>
   );
