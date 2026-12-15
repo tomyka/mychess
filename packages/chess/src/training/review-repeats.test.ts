@@ -1,6 +1,7 @@
 // R-78 inside one review session: a move answered wrong comes back when its
 // FSRS relearning step runs out, not at the end of the session (#338).
 import fc from 'fast-check';
+import { State } from 'ts-fsrs';
 import { describe, expect, it } from 'vitest';
 import { importPgn } from '../pgn/import-pgn';
 import {
@@ -65,8 +66,8 @@ function graduated(key: string): ReviewState {
   return { ...review, fsrs: { ...review.fsrs, due: T0 } };
 }
 
-/** A Review first due at T0, still in its learning steps (1 and 10 minutes). */
-const learning = (key: string): ReviewState =>
+/** A Review first due at T0, as its learn pass started it (R-319: in Review state). */
+const young = (key: string): ReviewState =>
   startReview(key, new Date(T0.getTime() - DAY_MS));
 
 /** Reviews of `items`, each due at T0. */
@@ -250,18 +251,44 @@ describe('repeats within a review session (R-78)', () => {
     expect(currentSan(after)).toBe('c3');
     expect(after.s.current?.repeat).toBe(true);
   });
-  it('a move still in its learning steps comes back at each step', () => {
+  it.each([
+    ['young, first due after its learn pass', young],
+    ['mature, reviewed for a while', graduated],
+  ])('a Lapse on a %s move is repeated exactly once (R-319)', (_, review) => {
     const items = [item('e4'), item('c3'), item('d3')];
-    const lapsed = answer(start(items, 20, learning), at(0), true);
-    expect(lapsed.s.repeats[0]?.due).toEqual(at(1));
-    const first = answer(lapsed, at(1));
-    expect(currentSan(first)).toBe('e4');
-    const second = answer(first, at(1));
-    expect(currentSan(second)).toBe('d3');
-    expect(second.s.repeats[0]?.due).toEqual(at(11));
-    const end = answer(second, at(2));
-    expect(currentSan(end)).toBe('e4');
-    expect(answer(end, at(11)).s.current).toBeNull();
+    const lapsed = answer(start(items, 20, review), at(0), true);
+    expect(lapsed.s.repeats.map((r) => r.item.san)).toEqual(['e4']);
+    expect(reviewProgress(lapsed.s)).toEqual({ done: 0, total: 3 });
+    const asks: string[] = [];
+    let d = lapsed;
+    for (let minute = 1; d.s.current !== null && minute < 60; minute += 5) {
+      asks.push(`${currentSan(d) ?? ''}${d.s.current.repeat ? '*' : ''}`);
+      d = answer(d, at(minute));
+    }
+    expect(asks).toEqual(['c3', 'd3', 'e4*']);
+    expect(reviewProgress(d.s)).toEqual({ done: 3, total: 3 });
+    expect(dueOf(d, 'e4')).toBeGreaterThanOrEqual(DAY_END.getTime());
+  });
+  it('counts the missed move once its one repeat is right (R-223, R-319)', () => {
+    const items = [item('e4'), item('c3')];
+    const lapsed = answer(start(items, 20, young), at(0), true);
+    const other = answer(lapsed, at(11));
+    expect(other.s.current?.repeat).toBe(true);
+    expect(reviewProgress(other.s)).toEqual({ done: 1, total: 2 });
+    const right = answerReview(other.s, 'e4', clockOf(other, at(11))).state;
+    expect(right.repeats).toEqual([]);
+    expect(reviewProgress(right)).toEqual({ done: 2, total: 2 });
+  });
+  it('a right repeat owes no other, even of a move FSRS still keeps in a learning step', () => {
+    const items = [item('e4'), item('c3')];
+    const learningStep = (key: string): ReviewState => {
+      const review = graduated(key);
+      return { ...review, fsrs: { ...review.fsrs, state: State.Learning } };
+    };
+    const lapsed = answer(start(items, 20, learningStep), at(0), true);
+    const repeat = answer(answer(lapsed, at(1)), at(2));
+    expect(repeat.s.current).toBeNull();
+    expect(reviewProgress(repeat.s)).toEqual({ done: 2, total: 2 });
   });
   it('asks the earliest due repeat first', () => {
     const one = answer(

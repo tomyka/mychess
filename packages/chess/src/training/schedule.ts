@@ -41,12 +41,24 @@ export const inShortTermStep = (review: ReviewState): boolean =>
   review.fsrs.state === State.Learning ||
   review.fsrs.state === State.Relearning;
 
-/** Starts review after the learn pass; R-58: the first review is due the next day. */
+/**
+ * Starts review after the learn pass; R-58: the first review is due the
+ * next day. R-319: the move starts in FSRS Review state, its learning steps
+ * done by the learn pass, so a Lapse relearns it in one step (one repeat)
+ * instead of restarting both learning steps: the first Good grade's
+ * stability and difficulty, scheduled one day out.
+ */
 export function startReview(key: string, now: Date): ReviewState {
   const first = scheduler.next(createEmptyCard(now), now, Rating.Good).card;
   return {
     key,
-    fsrs: { ...first, due: new Date(now.getTime() + DAY_MS) },
+    fsrs: {
+      ...first,
+      state: State.Review,
+      learning_steps: 0,
+      scheduled_days: 1,
+      due: new Date(now.getTime() + DAY_MS),
+    },
     lapses: [],
   };
 }

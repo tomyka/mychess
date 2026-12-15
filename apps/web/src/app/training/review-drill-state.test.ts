@@ -34,7 +34,7 @@ import {
 const progress = (s: ReviewDrillState) => reviewProgress(s.session);
 
 const NOW = new Date('2026-10-25T08:00:00Z');
-/** 23:59 in Vilnius: a Lapse's 1-minute step falls due exactly at midnight. */
+/** 23:59 in Vilnius: a Lapse's 10-minute relearning step falls due after midnight. */
 const MINUTE_TO_MIDNIGHT = new Date('2026-10-25T21:59:00Z');
 const DAY = 86_400_000;
 /** The clock the drill answers at; NOW unless a test moves it. */
@@ -134,10 +134,11 @@ describe('the review drill state', () => {
     const start = drill(10);
     const missed = start.session.current?.item.key;
     const afterLapse = lapse(start);
-    // Inside its 1-minute step the next due moves are asked instead.
+    // Inside its 10-minute relearning step the next due moves are asked
+    // instead.
     const inside = play(afterLapse, expected(afterLapse));
     expect(isRepeat(afterLapse) || isRepeat(inside)).toBe(false);
-    at = new Date(NOW.getTime() + 2 * 60_000);
+    at = new Date(NOW.getTime() + 11 * 60_000);
     const repeat = play(inside, expected(inside));
     expect(isRepeat(repeat)).toBe(true);
     expect(repeat.session.current?.item.key).toBe(missed);

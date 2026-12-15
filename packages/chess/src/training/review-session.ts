@@ -394,8 +394,9 @@ function comeBack(
 
 /**
  * Emits the ask's outcome with the move's Review graded by it. A first
- * ask's outcome becomes the item's; the move's repeat, if it comes back
- * today, is owed from now on (R-78).
+ * ask's outcome becomes the item's. A miss owes one repeat from now on,
+ * young move or not, and a right repeat owes no other (R-319); a right
+ * answer never owes one (R-78).
  */
 function record(
   s: ReviewSessionState,
@@ -410,7 +411,7 @@ function record(
     : new Map(s.outcomes).set(item.key, outcome);
   const before = clock.reviews.get(item.key);
   const review = before ? grade(before, outcome, clock.now) : null;
-  const repeats = comeBack(s, item, review);
+  const repeats = outcome === 'pass' ? s.repeats : comeBack(s, item, review);
   const { key, repertoireId } = item;
   const emit = { key, repertoireId, outcome, review };
   const asked = s.asked + 1;

@@ -548,14 +548,9 @@ describe('the review drill', () => {
     expect(screen.queryByRole('heading', { name: T.done.title })).toBeNull();
     drag('d4');
     expect(kinds()).toEqual(['lapse', 'pass', 'pass']);
-    // A move in its learning steps comes back once more: 1 min, then
-    // 10 min (R-78); still owed, it is not finished (R-223).
-    expect(counter()).toBe('1 / 2');
+    // R-319: one right repeat, young as the move is, and it is finished.
+    expect(counter()).toBe('2 / 2');
     wait(FEEDBACK_MS);
-    expect(panel()).toContain(T.review.again);
-    drag('d4');
-    wait(FEEDBACK_MS);
-    expect(kinds()).toEqual(['lapse', 'pass', 'pass', 'pass']);
     expect(screen.getByRole('heading', { name: T.done.title })).toBeDefined();
     expect(screen.getByText(T.done.dayDone)).toBeDefined();
     expect(screen.queryByRole('button', { name: T.done.continue })).toBeNull();
@@ -571,12 +566,12 @@ describe('the review drill', () => {
   it('starts its session by the clock, not the snapshot: a page loaded yesterday still repeats a lapse today (R-78)', () => {
     renderDrill(data({ now: new Date(NOW.getTime() - DAY) }));
     drag('e4');
-    // Today's day end: the lapse's 1-minute step falls in it, so the move
+    // Today's day end: the lapse's relearning step falls in it, so the move
     // owes a repeat and is not finished (R-223).
     expect(counter()).toBe('0 / 2');
   });
 
-  it('asks a lapsed move again once its 1-minute step has run out by the clock, before the session ends (#338, R-78)', () => {
+  it('asks a lapsed move again once its relearning step has run out by the clock, before the session ends (#338, R-78)', () => {
     const wide = graphOf(pgnWithMoves(41));
     const keys = [...new Set(playerKeys(wide))];
     renderDrill(
@@ -608,7 +603,7 @@ describe('the review drill', () => {
     // Inside the step: the next due move.
     expect(panel()).toContain(T.review.prompt);
     drag(moves()[0]?.san ?? 'no move');
-    clock.at = new Date(NOW.getTime() + 2 * 60_000);
+    clock.at = new Date(NOW.getTime() + 11 * 60_000);
     wait(FEEDBACK_MS);
     wait(200);
     expect(panel()).toContain(T.review.again);

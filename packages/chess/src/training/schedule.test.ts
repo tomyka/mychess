@@ -5,6 +5,7 @@ import {
   generatorParameters,
   get_fuzz_range,
   Rating,
+  State,
 } from 'ts-fsrs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -36,6 +37,24 @@ describe('schedule', () => {
     expect(review.key).toBe('k');
     expect(review.fsrs.due.getTime()).toBe(now.getTime() + DAY_MS);
     expect(review.lapses).toEqual([]);
+  });
+
+  it('starts a learned move in Review state, a day scheduled, so a Lapse relearns in one step (R-319)', () => {
+    const review = startReview('k', now);
+    expect(review.fsrs.state).toBe(State.Review);
+    expect(review.fsrs.learning_steps).toBe(0);
+    expect(review.fsrs.scheduled_days).toBe(1);
+    expect(review.fsrs.reps).toBe(1);
+    expect(review.fsrs.stability).toBeGreaterThan(1);
+    expect(review.fsrs.last_review).toEqual(now);
+    const at = new Date(review.fsrs.due);
+    const lapsed = grade(review, 'lapse', at);
+    expect(lapsed.fsrs.state).toBe(State.Relearning);
+    const repeat = grade(lapsed, 'pass', lapsed.fsrs.due);
+    expect(repeat.fsrs.state).toBe(State.Review);
+    expect(repeat.fsrs.due.getTime()).toBeGreaterThanOrEqual(
+      lapsed.fsrs.due.getTime() + DAY_MS,
+    );
   });
 
   it('pushes a pass further out', () => {

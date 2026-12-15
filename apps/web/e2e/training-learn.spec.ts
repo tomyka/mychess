@@ -125,9 +125,9 @@ test(
     });
     await expect(doneHeading(page, en)).toBeVisible();
     await expect(stat(page, en.training.done.lapses)).toHaveText('1');
-    // R-78 (#319): the lapsed move came back in the session until it stuck,
-    // so the day is done and nothing is left to continue.
-    expect(rest.filter((a) => a.key === lapsed.key).length).toBeGreaterThan(0);
+    // R-78, R-319: the lapsed move, young as it is, came back exactly once
+    // in the session, so the day is done and nothing is left to continue.
+    expect(rest.filter((a) => a.key === lapsed.key)).toHaveLength(1);
     await expect(page.getByText(en.training.done.dayDone)).toBeVisible();
     await expect(
       page.getByRole('button', { name: en.training.done.continue }),
