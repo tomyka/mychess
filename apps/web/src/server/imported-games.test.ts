@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { PGN_LIMITS } from '@mychess/chess';
+import type { GameSyncResult } from '@mychess/db';
 import type { Account, GameToStore } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALL_GAMES } from '../lib/routes';
@@ -45,7 +46,7 @@ const db = vi.hoisted(() => ({
   setSide: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
   setPlayed: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
   remove: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
-  trace: vi.fn<(...args: unknown[]) => Promise<number>>(),
+  trace: vi.fn<(...args: unknown[]) => Promise<GameSyncResult>>(),
 }));
 
 vi.mock('@mychess/db', () => ({
@@ -59,7 +60,7 @@ vi.mock('@mychess/db', () => ({
   playerGameSpeeds: db.speeds,
   setImportedGameSide: db.setSide,
   setImportedGamePlayed: db.setPlayed,
-  traceGames: db.trace,
+  syncGameTraining: db.trace,
 }));
 vi.mock('./db', () => ({ getDb: () => DB }));
 
@@ -116,7 +117,7 @@ beforeEach(() => {
     Promise.resolve({ added: games.length, duplicates: 0, notStored: [] }),
   );
   db.count.mockResolvedValue(10);
-  db.trace.mockResolvedValue(0);
+  db.trace.mockResolvedValue({ traced: 0, changed: 0 });
 });
 
 describe('addGames and real games in training (R-315)', () => {

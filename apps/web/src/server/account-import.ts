@@ -13,7 +13,7 @@ import {
   markGameSynced,
   readGameSync,
   readGameSyncedAt,
-  traceGames,
+  syncGameTraining,
 } from '@mychess/db';
 import {
   ACCOUNT_IMPORT_RATE_LIMIT,
@@ -104,7 +104,7 @@ async function summarise(
           cursor: { source, lastGameAt: cursor },
         });
   // The new games' mistakes are applied now (R-315), not on the next Today.
-  await traceGames(getDb(), account.id, now);
+  await syncGameTraining(getDb(), account.id, now);
   const summary = await addGamesSummary(account, {
     added,
     skipped: [],

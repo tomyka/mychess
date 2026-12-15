@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { START_KEY } from '@mychess/chess';
-import type { LinkedAccount } from '@mychess/db';
+import type { GameSyncResult, LinkedAccount } from '@mychess/db';
 import type { Account } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readLinkedQuery } from '../lib/routes';
@@ -18,6 +18,9 @@ const server = vi.hoisted(() => ({
   summary: vi.fn<(account: Account) => Promise<TodaySummary>>(),
   hint: vi.fn<(account: Account) => Promise<PaceHint | null>>(),
   coaches: vi.fn<(db: unknown, playerId: string) => Promise<LinkedAccount[]>>(),
+  sync: vi.fn<
+    (db: unknown, playerId: string, now: Date) => Promise<GameSyncResult>
+  >(),
 }));
 
 // The loaders the page joins read the session and the db.
@@ -25,7 +28,10 @@ vi.mock('./assignment-pages', () => ({ todayForkOffers: server.offers }));
 vi.mock('./repertoire-cards', () => ({ repertoireCards: server.cards }));
 vi.mock('./training', () => ({ todaySummary: server.summary }));
 vi.mock('./pace-hint', () => ({ currentPaceHint: server.hint }));
-vi.mock('@mychess/db', () => ({ playerCoaches: server.coaches }));
+vi.mock('@mychess/db', () => ({
+  playerCoaches: server.coaches,
+  syncGameTraining: server.sync,
+}));
 vi.mock('./db', () => ({ getDb: () => DB }));
 
 /** Repertoire `id`'s card; trained unless `teaching`. */
@@ -89,6 +95,22 @@ describe('todayPage', () => {
     server.hint.mockReset().mockResolvedValue(null);
     server.cards.mockReset().mockResolvedValue([]);
     server.offers.mockReset().mockResolvedValue([]);
+    server.sync.mockReset().mockResolvedValue({ traced: 0, changed: 0 });
+  });
+
+  it('brings the account’s games into training before it reads (R-315, R-318)', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    try {
+      await todayPage(ROKAS, readLinkedQuery({}));
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(server.sync).toHaveBeenCalledExactlyOnceWith(DB, 'rokas', NOW);
+    const synced = server.sync.mock.invocationCallOrder[0] ?? Infinity;
+    const read = server.summary.mock.invocationCallOrder[0] ?? -Infinity;
+    const cards = server.cards.mock.invocationCallOrder[0] ?? -Infinity;
+    expect(synced).toBeLessThan(read);
+    expect(synced).toBeLessThan(cards);
   });
 
   it('carries the pace suggestion read for the session account (R-307)', async () => {

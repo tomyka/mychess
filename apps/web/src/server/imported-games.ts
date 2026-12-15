@@ -30,7 +30,7 @@ import {
   playerGameSpeeds,
   setImportedGamePlayed,
   setImportedGameSide,
-  traceGames,
+  syncGameTraining,
   type AddedGames,
   type StoredGame,
 } from '@mychess/db';
@@ -137,7 +137,7 @@ export async function addGames(
   });
   const added = await addImportedGames(getDb(), account.id, ready, now);
   // The new games' mistakes are applied now (R-315), not on the next Today.
-  await traceGames(getDb(), account.id, now);
+  await syncGameTraining(getDb(), account.id, now);
   const summary = await addGamesSummary(account, {
     added,
     skipped,

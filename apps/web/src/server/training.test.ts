@@ -77,22 +77,11 @@ const games = vi.hoisted(() => ({
         now: Date,
       ) => Promise<ReviewPriority>
     >(),
-  trace: vi.fn<(db: unknown, playerId: string, now: Date) => Promise<number>>(),
-  recheck:
-    vi.fn<
-      (
-        db: unknown,
-        playerId: string,
-        trained: readonly unknown[],
-        now: Date,
-      ) => Promise<number>
-    >(),
 }));
 
+// No game sync among them: a read never writes (#502).
 vi.mock('@mychess/db', () => ({
   gamePriority: games.priority,
-  traceGames: games.trace,
-  recheckGames: games.recheck,
   trainingSnapshot: server.snapshot,
   accountRepertoires: server.account,
   coachNotesOn: notes.shared,
@@ -171,7 +160,7 @@ const SNAPSHOT: TrainingSnapshot = {
 
 /** The account read (accountRepertoires) gives `snapshot`; its cards are the cards' own test. */
 const everySnapshot = (snapshot: TrainingSnapshot) =>
-  server.account.mockResolvedValue({ snapshot, repertoires: [], trained: [] });
+  server.account.mockResolvedValue({ snapshot, repertoires: [] });
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
@@ -181,8 +170,6 @@ beforeEach(() => {
   notes.shared.mockReset().mockResolvedValue([]);
   notes.kept.mockReset().mockResolvedValue([]);
   games.priority.mockReset().mockResolvedValue(NO_PRIORITY);
-  games.trace.mockReset().mockResolvedValue(0);
-  games.recheck.mockReset().mockResolvedValue(0);
   return () => {
     vi.useRealTimers();
   };
@@ -407,7 +394,7 @@ describe('todaySummary (U1-M1-3)', () => {
     expect(await todaySummary(ROKAS)).toMatchObject({ due: 1, minutes: 1 });
   });
 
-  it('traces the account’s games first, then counts the due moves they set first (R-315)', async () => {
+  it('counts the due moves the account’s games set first, in one read (R-315)', async () => {
     everySnapshot(londonDue(LONDON_KEYS));
     const [first = '', second = ''] = LONDON_KEYS;
     games.priority.mockResolvedValue({
@@ -415,50 +402,7 @@ describe('todaySummary (U1-M1-3)', () => {
       frequency: new Map([[second.split('|')[0] ?? '', 2]]),
     });
     expect(await todaySummary(ROKAS)).toMatchObject({ due: 8, fromGames: 2 });
-    expect(games.trace).toHaveBeenCalledExactlyOnceWith(DB, 'rokas', NOW);
-    const traced = games.trace.mock.invocationCallOrder[0] ?? Infinity;
-    const read = server.account.mock.invocationCallOrder[0] ?? -Infinity;
-    expect(traced).toBeLessThan(read);
-  });
-
-  it('checks the traced games against what the account trains, before weighing them (#499)', async () => {
-    const trained = SNAPSHOT.entries.map((entry) => entry.repertoire);
-    server.account.mockResolvedValue({
-      snapshot: SNAPSHOT,
-      repertoires: [],
-      trained,
-    });
-    await todaySummary(ROKAS);
-    expect(games.recheck).toHaveBeenCalledExactlyOnceWith(
-      DB,
-      'rokas',
-      trained,
-      NOW,
-    );
-    const read = server.account.mock.invocationCallOrder[0] ?? Infinity;
-    const recheck = games.recheck.mock.invocationCallOrder[0] ?? -Infinity;
-    const weigh = games.priority.mock.invocationCallOrder[0] ?? -Infinity;
-    expect(read).toBeLessThan(recheck);
-    expect(recheck).toBeLessThan(weigh);
-    expect(server.account).toHaveBeenCalledOnce();
-  });
-
-  it('reads the repertoires again when a check of the games changed something (#499)', async () => {
-    server.account
-      .mockResolvedValueOnce({
-        snapshot: SNAPSHOT,
-        repertoires: [],
-        trained: [],
-      })
-      .mockResolvedValueOnce({
-        snapshot: londonDue(LONDON_KEYS),
-        repertoires: [],
-        trained: [],
-      });
-    games.recheck.mockResolvedValue(1);
-    expect(await todaySummary(ROKAS)).toMatchObject({ due: 8 });
-    expect(server.account).toHaveBeenCalledTimes(2);
-    expect(games.recheck).toHaveBeenCalledOnce();
+    expect(server.account).toHaveBeenCalledExactlyOnceWith(DB, 'rokas', NOW);
   });
 
   it('cuts today’s share at the budget left and names the backlog (R-300, R-302)', async () => {

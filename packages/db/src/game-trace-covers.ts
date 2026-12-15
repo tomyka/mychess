@@ -1,7 +1,7 @@
 /**
  * The cover each side of a Player's traced games was last checked against
- * (#499), by chess `coverFingerprint`. Package-internal: recheckGames reads
- * and saves it, traceGames forgets one its new traces no longer match.
+ * (#499), by chess `coverFingerprint`. Package-internal: the game sync
+ * reads it to find the sides to check again, and saves it once it has.
  * Every statement is scoped to `playerId`, the session account.
  */
 import {
@@ -11,13 +11,13 @@ import {
   type Side,
   type TrainingRepertoire,
 } from '@mychess/chess';
-import { and, eq, ne } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor, Tx } from './client';
 import { gameTraceCovers } from './schema';
 
 /** A fingerprint of the cover of each side. */
-export type SideFingerprints = Readonly<Record<Side, string>>;
+type SideFingerprints = Readonly<Record<Side, string>>;
 
 /** The fingerprint of the cover `repertoires` give the games of each side. */
 export function coverFingerprints(
@@ -49,7 +49,7 @@ export async function storedFingerprints(
 }
 
 /** A side's cover fingerprint, checked against at `now`. */
-export interface CheckedCover {
+interface CheckedCover {
   readonly side: Side;
   readonly fingerprint: string;
   readonly now: Date;
@@ -68,29 +68,4 @@ export async function saveFingerprint(
       target: [gameTraceCovers.playerAccountId, gameTraceCovers.side],
       set: { fingerprint, updatedAt: now },
     });
-}
-
-/**
- * Forgets the fingerprint of each of `sides` that `repertoires` no longer
- * give: games just traced against their cover were not checked against
- * the stored one, so all the side's games are checked again should the
- * cover come back to it.
- */
-export async function forgetOtherCovers(
-  tx: Tx,
-  playerId: string,
-  repertoires: readonly TrainingRepertoire[],
-  sides: ReadonlySet<Side>,
-): Promise<void> {
-  const current = coverFingerprints(repertoires);
-  for (const side of sides)
-    await tx
-      .delete(gameTraceCovers)
-      .where(
-        and(
-          eq(gameTraceCovers.playerAccountId, playerId),
-          eq(gameTraceCovers.side, side),
-          ne(gameTraceCovers.fingerprint, current[side]),
-        ),
-      );
 }

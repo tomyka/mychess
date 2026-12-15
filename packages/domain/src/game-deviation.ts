@@ -78,3 +78,39 @@ export function deviationLapse(
   if (at.getTime() < last) return refuse(DEVIATION_REFUSALS.laterAnswer);
   return ok({ at });
 }
+
+/**
+ * A game's recorded Deviations: each repertoire move it was recorded
+ * deviating from, and whether that is the game's mistake now.
+ */
+export type RecordedDeviations = ReadonlyMap<string, boolean>;
+
+/** What a game's recorded Deviations become under its first mistake now (R-318). */
+export interface DeviationChange {
+  /**
+   * The mistake's moves not recorded yet: each is recorded once, and
+   * lapsed where `deviationLapse` allows.
+   */
+  readonly fresh: readonly string[];
+  /** Whether a recorded move starts or stops being the game's mistake. */
+  readonly reflag: boolean;
+}
+
+/**
+ * The change a game's first mistake against the Repertoires the Player
+ * trains now (`mistakeKeys`, the repertoire moves at its position; none
+ * when the game shows none) makes to its `recorded` Deviations (R-318):
+ * the game has at most one mistake at a time, the earliest, so only its
+ * moves count for review priority. A recorded move is never forgotten: its
+ * lapse stays, and it is not lapsed again should it count once more.
+ */
+export function deviationChange(
+  recorded: RecordedDeviations,
+  mistakeKeys: readonly string[],
+): DeviationChange {
+  const current = new Set(mistakeKeys);
+  return {
+    fresh: mistakeKeys.filter((key) => !recorded.has(key)),
+    reflag: [...recorded].some(([key, flag]) => flag !== current.has(key)),
+  };
+}

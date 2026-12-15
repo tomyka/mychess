@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { GameSyncResult } from '@mychess/db';
 import type { LichessGame } from '@mychess/integrations';
 import {
   LICHESS_IMPORTED_PERFS,
@@ -53,7 +54,7 @@ const db = vi.hoisted(() => ({
     ) => Promise<Added>
   >(),
   synced: vi.fn<(...args: unknown[]) => Promise<void>>(),
-  trace: vi.fn<(...args: unknown[]) => Promise<number>>(),
+  trace: vi.fn<(...args: unknown[]) => Promise<GameSyncResult>>(),
   syncedAt: vi.fn<(...args: unknown[]) => Promise<Date | null>>(),
 }));
 const client = vi.hoisted(() => ({
@@ -72,7 +73,7 @@ vi.mock('@mychess/db', () => ({
   markGameSynced: db.synced,
   readGameSync: db.cursor,
   readGameSyncedAt: db.syncedAt,
-  traceGames: db.trace,
+  syncGameTraining: db.trace,
 }));
 vi.mock('@mychess/integrations', () => ({
   lichessUserGames: client.games,
@@ -147,7 +148,7 @@ beforeEach(() => {
   db.rate.mockReset().mockResolvedValue({ ok: true });
   db.cursor.mockReset().mockResolvedValue(null);
   db.count.mockReset().mockResolvedValue(3);
-  db.trace.mockReset().mockResolvedValue(0);
+  db.trace.mockReset().mockResolvedValue({ traced: 0, changed: 0 });
   db.add.mockReset().mockResolvedValue({ ...ADDED, added: 1 });
   db.synced.mockReset().mockResolvedValue(undefined);
   db.syncedAt.mockReset();

@@ -10,7 +10,7 @@ import {
 } from '../src/imported-games';
 import { exportedGameRows } from '../src/game-export';
 import { gamePriority } from '../src/game-priority';
-import { traceGames } from '../src/game-deviations';
+import { syncGameTraining } from '../src/game-training';
 import { importedGames } from '../src/schema';
 import { deleteAccount, useTestDatabase } from '../src/testing';
 import { reviewsOf } from '../src/training/reviews';
@@ -88,12 +88,16 @@ const countOf = async (table: string): Promise<number> =>
 const reviewOf = async (key: string): Promise<ReviewState | undefined> =>
   (await reviewsOf(db, 'p')).get(key)?.review;
 
+/** Syncs the player's games at `now`; how many games it traced. */
+const traced = async (playerId: string, now: Date): Promise<number> =>
+  (await syncGameTraining(db, playerId, now)).traced;
+
 async function gameIds(): Promise<string[]> {
   const rows = await db.select({ id: importedGames.id }).from(importedGames);
   return rows.map((r) => r.id);
 }
 
-describe('traceGames (R-315)', () => {
+describe('syncGameTraining: new games (R-315)', () => {
   beforeEach(async () => {
     await seedPlayer(db, 'p', 'p@example.lt');
     await newRepertoire(db, {
@@ -107,10 +111,10 @@ describe('traceGames (R-315)', () => {
 
   it('stores each game trace once and marks the game traced', async () => {
     await addImportedGames(db, 'p', [FOLLOWED], NOW);
-    expect(await traceGames(db, 'p', NOW)).toBe(1);
+    expect(await traced('p', NOW)).toBe(1);
     // White's 1. d4, 2. Bf4 and 3. e3: the game ends on Black's move.
     expect(await countOf('game_positions')).toBe(3);
-    expect(await traceGames(db, 'p', NOW)).toBe(0);
+    expect(await traced('p', NOW)).toBe(0);
     expect(await deviations()).toEqual([]);
   });
 
@@ -118,7 +122,7 @@ describe('traceGames (R-315)', () => {
     const learned = startReview(BF4, daysAgo(30));
     await writeReview(db, 'p', learned, { learnedAt: daysAgo(30) });
     await addImportedGames(db, 'p', [MISTAKE], NOW);
-    await traceGames(db, 'p', NOW);
+    await traced('p', NOW);
     const gameTime = new Date('2026-12-10T10:00:00Z');
     expect(await reviewOf(BF4)).toEqual(grade(learned, 'lapse', gameTime));
     expect(await deviations()).toEqual([
@@ -129,7 +133,7 @@ describe('traceGames (R-315)', () => {
     const [id = ''] = await gameIds();
     await setImportedGameSide(db, 'p', id, 'black');
     await setImportedGameSide(db, 'p', id, 'white');
-    expect(await traceGames(db, 'p', NOW)).toBe(1);
+    expect(await traced('p', NOW)).toBe(1);
     expect((await reviewOf(BF4))?.lapses).toEqual([gameTime]);
     expect(await deviations()).toHaveLength(1);
   });
@@ -140,7 +144,7 @@ describe('traceGames (R-315)', () => {
     const later = game(3, '1. d4 d5 2. c4 e6', '2026.12.12');
     const earlier = game(4, '1. d4 d5 2. c4 Nf6', '2026.12.08');
     await addImportedGames(db, 'p', [later, earlier], NOW);
-    expect(await traceGames(db, 'p', NOW)).toBe(2);
+    expect(await traced('p', NOW)).toBe(2);
     expect((await reviewOf(BF4))?.lapses).toEqual([
       new Date('2026-12-08T10:00:00Z'),
       new Date('2026-12-12T10:00:00Z'),
@@ -149,14 +153,14 @@ describe('traceGames (R-315)', () => {
 
   it('stops counting a mistake once the game is the other side', async () => {
     await addImportedGames(db, 'p', [MISTAKE], NOW);
-    await traceGames(db, 'p', NOW);
+    await traced('p', NOW);
     const [id = ''] = await gameIds();
     expect((await gamePriority(db, 'p', [BF4], NOW)).mistakes.size).toBe(1);
     await setImportedGameSide(db, 'p', id, 'black');
-    await traceGames(db, 'p', NOW);
+    await traced('p', NOW);
     expect((await gamePriority(db, 'p', [BF4], NOW)).mistakes.size).toBe(0);
     await setImportedGameSide(db, 'p', id, 'white');
-    await traceGames(db, 'p', NOW);
+    await traced('p', NOW);
     expect((await gamePriority(db, 'p', [BF4], NOW)).mistakes.size).toBe(1);
   });
 
@@ -168,12 +172,12 @@ describe('traceGames (R-315)', () => {
       (await db.select({ at: importedGames.playedAt }).from(importedGames))[0]
         ?.at;
     expect(await playedAt()).toBeNull();
-    await traceGames(db, 'p', NOW);
+    await traced('p', NOW);
     const gameTime = new Date('2026-12-10T10:00:00Z');
     expect(await playedAt()).toEqual(gameTime);
     // As the played_at migration leaves every game: to be traced again.
     await client.query('update imported_games set traced_at = null');
-    expect(await traceGames(db, 'p', NOW)).toBe(1);
+    expect(await traced('p', NOW)).toBe(1);
     expect((await reviewOf(BF4))?.lapses).toEqual([gameTime]);
     expect(await deviations()).toEqual([
       { move_key: BF4, played_san: 'c4', lapsed: true },
@@ -182,7 +186,7 @@ describe('traceGames (R-315)', () => {
 
   it('records a mistake on a move not yet learned without a lapse', async () => {
     await addImportedGames(db, 'p', [MISTAKE], NOW);
-    await traceGames(db, 'p', NOW);
+    await traced('p', NOW);
     expect(await reviewOf(BF4)).toBeUndefined();
     expect(await deviations()).toEqual([
       { move_key: BF4, played_san: 'c4', lapsed: false },
@@ -197,20 +201,20 @@ describe('traceGames (R-315)', () => {
     );
     await writeReview(db, 'p', answered, { learnedAt: daysAgo(30) });
     await addImportedGames(db, 'p', [MISTAKE], NOW);
-    await traceGames(db, 'p', NOW);
+    await traced('p', NOW);
     expect(await reviewOf(BF4)).toEqual(answered);
     expect((await deviations())[0]?.lapsed).toBe(false);
   });
 
   it('goes with its game and with the account', async () => {
     await addImportedGames(db, 'p', [MISTAKE], NOW);
-    await traceGames(db, 'p', NOW);
+    await traced('p', NOW);
     const [id = ''] = await gameIds();
     expect(await deleteImportedGame(db, 'p', id)).toBe(true);
     expect(await countOf('game_positions')).toBe(0);
     expect(await countOf('game_deviations')).toBe(0);
     await addImportedGames(db, 'p', [game(3, '1. d4 d5 2. c4')], NOW);
-    await traceGames(db, 'p', NOW);
+    await traced('p', NOW);
     await deleteAccount(db, 'p', NOW);
     expect(await countOf('game_positions')).toBe(0);
     expect(await countOf('game_deviations')).toBe(0);
@@ -218,7 +222,7 @@ describe('traceGames (R-315)', () => {
 
   it('hands the applied mistakes over in the export', async () => {
     await addImportedGames(db, 'p', [MISTAKE], NOW);
-    await traceGames(db, 'p', NOW);
+    await traced('p', NOW);
     const rows = [];
     for await (const row of exportedGameRows(db, 'p')) rows.push(row);
     expect(rows[0]?.deviations).toEqual([
@@ -258,8 +262,8 @@ describe('gamePriority (R-315)', () => {
       graph: QUEENS,
       now: NOW,
     });
-    await traceGames(db, 'p', NOW);
-    await traceGames(db, 'q', NOW);
+    await traced('p', NOW);
+    await traced('q', NOW);
     const priority = await gamePriority(db, 'p', [D4, BF4], NOW);
     // Each game counts from its time (10:00 UTC): today's is two hours
     // old, the September one 90 days more; last year's is out of the period.

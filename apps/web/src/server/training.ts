@@ -37,8 +37,6 @@ import {
   type AccountRepertoire,
   trainingSnapshot,
   gamePriority,
-  recheckGames,
-  traceGames,
   type TrainingScope,
   type TrainingSnapshot,
 } from '@mychess/db';
@@ -232,17 +230,6 @@ export async function loadTraining(
 }
 
 /**
- * The session account's every repertoire, its traced games checked against
- * what it trains now (#499); read again when that applied a mistake, so
- * Today has the moves it lapsed due.
- */
-async function checkedRead(account: Account, now: Date) {
-  const read = await accountRepertoires(getDb(), account.id, now);
-  const changed = await recheckGames(getDb(), account.id, read.trained, now);
-  return changed > 0 ? accountRepertoires(getDb(), account.id, now) : read;
-}
-
-/**
  * The session account's every repertoire (accountRepertoires) and its
  * all-repertoire training snapshot, one db read, with its training day,
  * built once per request: Today's summary, the repertoire cards and the
@@ -250,14 +237,12 @@ async function checkedRead(account: Account, now: Date) {
  * learn outlook (each repertoire's learn plan) once for all of them.
  * `cache` matches arguments by identity, which holds: `getAccount`
  * (server/session.ts) is itself request-cached, so every caller in a
- * request passes the same Account object.
+ * request passes the same Account object. A read only: Today's page
+ * brings the player's games into training first (`syncGameTraining`).
  */
 export const trainingDay = cache(async (account: Account): Promise<DayRead> => {
   const now = new Date();
-  // Games stored before #498, or not yet read, are traced first (R-315):
-  // a query that finds none on most requests.
-  await traceGames(getDb(), account.id, now);
-  const read = await checkedRead(account, now);
+  const read = await accountRepertoires(getDb(), account.id, now);
   const priority = await gamesPriority(account, read.snapshot, now);
   return {
     ...read,

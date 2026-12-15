@@ -158,8 +158,7 @@ export {
   type AddedGames,
   type StoredGame,
 } from './imported-games';
-export { traceGames } from './game-deviations';
-export { recheckGames } from './game-recheck';
+export { syncGameTraining, type GameSyncResult } from './game-training';
 export { gamePriority } from './game-priority';
 export {
   saveAnalysis,

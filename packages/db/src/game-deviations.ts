@@ -1,140 +1,84 @@
 /**
- * Real games in training (#498, R-315). `traceGames` reads the player's
- * games not yet traced: it stores each game's trace (chess `gameTrace`),
- * finds its first mistake against the repertoires the player trains (chess
- * `firstMistake`) and applies it once per game and move: a row in
- * game_deviations, and a lapse when the domain allows one
- * (`deviationLapse`). An upload and an account import call it; Today calls
- * it too, which passes over the games stored before #498 once. Every
- * statement is scoped to `playerId`, the session account.
+ * A traced game's mistake applied (#498, R-315, R-318): its first mistake
+ * against the repertoires the player trains now (chess `firstMistake`) is
+ * its one mistake for review priority. Each repertoire move it deviates
+ * from is recorded once in game_deviations, lapsed when the domain allows
+ * (`deviationLapse`), and stays recorded: when a later repertoire change
+ * makes another point of the game its mistake, the rows are only marked
+ * (`deviationChange`), so a lapse is never undone nor applied twice.
+ * Package-internal: the game sync (`syncGameTraining`) settles games under
+ * the player's training lock. Every statement is scoped to `playerId`, the
+ * session account, through the games the caller read for it.
  */
 import {
   coverOf,
   firstMistake,
-  gameTrace,
   grade,
-  pgnGameTime,
-  readSingleGame,
   SIDES,
+  type Cover,
   type GameMistake,
+  type GameTrace,
   type ReviewState,
+  type Side,
   type TrainingRepertoire,
 } from '@mychess/chess';
-import { deviationLapse, gameReviewTime } from '@mychess/domain';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import {
+  deviationChange,
+  deviationLapse,
+  type RecordedDeviations,
+} from '@mychess/domain';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import type { Executor, Tx } from './client';
-import { forgetOtherCovers } from './game-trace-covers';
-import { ownedBy } from './imported-games';
-import { gameDeviations, gamePositions, importedGames } from './schema';
-import { trainingEntries } from './training/entries';
+import type { Tx } from './client';
+import { gameDeviations } from './schema';
 import { lockReviews, reviewRow } from './training/reviews';
-import { serialiseTraining } from './training/serialise';
 import { reviews } from './training-schema';
 
-/** The most games one call traces: an upload's worth, so a page stays quick. */
-const TRACE_BATCH = 200;
-
-const storedRowsSchema = z.array(
-  z.object({
-    id: z.uuid(),
-    pgn: z.string(),
-    side: z.enum(SIDES),
-    playedOn: z.iso.date().nullable(),
-    createdAt: z.date(),
-  }),
-);
-/** A stored game, with what tracing it reads. */
-type TraceableGame = z.infer<typeof storedRowsSchema>[number];
-
-const storedColumns = {
-  id: importedGames.id,
-  pgn: importedGames.pgn,
-  side: importedGames.side,
-  playedOn: importedGames.playedOn,
-  createdAt: importedGames.createdAt,
-};
-
-/** The player's games not yet traced, oldest stored first, at most `limit`. */
-async function untraced(
-  tx: Tx,
-  playerId: string,
-  limit: number,
-): Promise<TraceableGame[]> {
-  return storedRowsSchema.parse(
-    await tx
-      .select(storedColumns)
-      .from(importedGames)
-      .where(and(ownedBy(playerId), isNull(importedGames.tracedAt)))
-      .orderBy(asc(importedGames.createdAt), asc(importedGames.id))
-      .limit(limit),
-  );
-}
-
-/** The times of the player's traced games of `ids`, oldest first. Package-internal. */
-export async function playedTimes(
-  tx: Tx,
-  playerId: string,
-  ids: readonly string[],
-): Promise<{ readonly id: string; readonly playedAt: Date }[]> {
-  if (ids.length === 0) return [];
-  return playedRowsSchema.parse(
-    await tx
-      .select({ id: importedGames.id, playedAt: importedGames.playedAt })
-      .from(importedGames)
-      .where(and(ownedBy(playerId), inArray(importedGames.id, [...ids])))
-      .orderBy(asc(importedGames.playedAt), asc(importedGames.id)),
-  );
-}
-
-/** A traced game has its time (the imported_games_played_at_check). */
-const playedRowsSchema = z.array(
-  z.object({ id: z.uuid(), playedAt: z.date() }),
-);
-
-/** A stored game's main line and when it was played, as its PGN says. */
-function readStored(
-  game: TraceableGame,
-  now: Date,
-): { moves: readonly string[]; at: Date } {
-  const read = readSingleGame(game.pgn, 1);
-  const moves = read.ok ? read.value.moves : [];
-  const pgnTime = read.ok ? pgnGameTime(read.value.headers) : null;
-  const at = gameReviewTime(
-    { pgnTime, playedOn: game.playedOn, storedAt: game.createdAt },
-    now,
-  );
-  return { moves, at };
-}
-
-/** A stored game read: its main line and when it was played. */
-interface ReadGame {
-  readonly game: TraceableGame;
-  readonly moves: readonly string[];
-  readonly at: Date;
-}
-
-/**
- * `games` read, the oldest game time first (then by id), so the lapses a
- * batch applies do not depend on the order the games were stored in: a
- * lapse at a later game's time would refuse an earlier game's.
- */
-function oldestFirst(games: readonly TraceableGame[], now: Date): ReadGame[] {
-  return games
-    .map((game) => ({ game, ...readStored(game, now) }))
-    .sort(
-      (a, b) =>
-        a.at.getTime() - b.at.getTime() ||
-        (a.game.id < b.game.id ? -1 : a.game.id > b.game.id ? 1 : 0),
-    );
-}
-
-/** What a pass works against, inside its transaction. Package-internal. */
+/** What a sync works against, inside its transaction. */
 export interface Pass {
   readonly tx: Tx;
   readonly playerId: string;
   readonly now: Date;
   readonly repertoires: readonly TrainingRepertoire[];
+}
+
+/** A traced game to settle: its side, its stored time and trace. */
+export interface TracedGame {
+  readonly id: string;
+  readonly side: Side;
+  readonly playedAt: Date;
+  readonly trace: GameTrace;
+}
+
+const recordedRowsSchema = z.array(
+  z.object({ gameId: z.uuid(), moveKey: z.string(), current: z.boolean() }),
+);
+
+/** The deviations recorded for the games of `ids`, by game. */
+async function recordedOf(
+  tx: Tx,
+  ids: readonly string[],
+): Promise<Map<string, Map<string, boolean>>> {
+  const rows = recordedRowsSchema.parse(
+    await tx
+      .select({
+        gameId: gameDeviations.gameId,
+        moveKey: gameDeviations.moveKey,
+        current: gameDeviations.current,
+      })
+      .from(gameDeviations)
+      .where(inArray(gameDeviations.gameId, [...ids])),
+  );
+  const recorded = new Map<string, Map<string, boolean>>();
+  for (const { gameId, moveKey, current } of rows)
+    recorded.set(
+      gameId,
+      (recorded.get(gameId) ?? new Map<string, boolean>()).set(
+        moveKey,
+        current,
+      ),
+    );
+  return recorded;
 }
 
 /** Lapses a locked Review at `at`, storing its new FSRS columns. */
@@ -148,29 +92,28 @@ async function lapse(pass: Pass, review: ReviewState, at: Date) {
     );
 }
 
-/**
- * Records `mistake` of game `gameId` once per move, lapsing the moves the
- * domain allows. Package-internal.
- */
-export async function applyMistake(
+const insertedRowsSchema = z.array(z.object({ moveKey: z.string() }));
+
+/** Records `game`'s mistake on each of `fresh`, lapsing what the domain allows. */
+async function record(
   pass: Pass,
-  gameId: string,
+  game: TracedGame,
   mistake: GameMistake,
-  at: Date,
+  fresh: readonly string[],
 ): Promise<void> {
-  const locked = await lockReviews(pass.tx, pass.playerId, mistake.expected);
-  for (const moveKey of mistake.expected) {
+  const locked = await lockReviews(pass.tx, pass.playerId, fresh);
+  for (const moveKey of fresh) {
     const review = locked.get(moveKey);
     const decision = deviationLapse(
       review && { lastReview: review.fsrs.last_review ?? null },
-      at,
+      game.playedAt,
       pass.now,
     );
     const inserted = insertedRowsSchema.parse(
       await pass.tx
         .insert(gameDeviations)
         .values({
-          gameId,
+          gameId: game.id,
           moveKey,
           playedSan: mistake.played,
           lapsed: decision.ok,
@@ -182,88 +125,61 @@ export async function applyMistake(
     if (inserted.length > 0 && decision.ok && review !== undefined)
       await lapse(pass, review, decision.value.at);
   }
-  // A row kept from before (the game's side changed back) counts again.
-  await pass.tx
-    .update(gameDeviations)
-    .set({ current: true })
-    .where(
-      and(
-        eq(gameDeviations.gameId, gameId),
-        inArray(gameDeviations.moveKey, [...mistake.expected]),
-      ),
-    );
 }
 
-const insertedRowsSchema = z.array(z.object({ moveKey: z.string() }));
-
-/** Traces one game: its positions, its first mistake applied, marked traced. */
-async function traceOne(
+/** Marks the game's rows of `keys` its mistake now, and the others not. */
+async function reflag(
   pass: Pass,
-  { game, moves, at }: ReadGame,
+  gameId: string,
+  keys: readonly string[],
 ): Promise<void> {
-  const trace = gameTrace(moves, game.side);
-  await pass.tx.delete(gamePositions).where(eq(gamePositions.gameId, game.id));
-  if (trace.length > 0)
-    await pass.tx.insert(gamePositions).values(
-      trace.map((position, step) => ({
-        gameId: game.id,
-        step,
-        positionKey: position.key,
-        san: position.san,
-      })),
-    );
-  const mistake = firstMistake(trace, coverOf(pass.repertoires, game.side));
-  if (mistake !== null) await applyMistake(pass, game.id, mistake, at);
-  await pass.tx
-    .update(importedGames)
-    .set({ tracedAt: pass.now, playedAt: at })
-    .where(and(ownedBy(pass.playerId), eq(importedGames.id, game.id)));
+  const ofGame = eq(gameDeviations.gameId, gameId);
+  await pass.tx.update(gameDeviations).set({ current: false }).where(ofGame);
+  if (keys.length > 0)
+    await pass.tx
+      .update(gameDeviations)
+      .set({ current: true })
+      .where(and(ofGame, inArray(gameDeviations.moveKey, [...keys])));
+}
+
+/** Settles one game against `cover`; whether its deviations changed. */
+async function settleOne(
+  pass: Pass,
+  game: TracedGame,
+  cover: Cover,
+  recorded: RecordedDeviations,
+): Promise<boolean> {
+  const mistake = firstMistake(game.trace, cover);
+  const keys = mistake?.expected ?? [];
+  const { fresh, reflag: flags } = deviationChange(recorded, keys);
+  if (mistake !== null && fresh.length > 0)
+    await record(pass, game, mistake, fresh);
+  if (flags) await reflag(pass, game.id, keys);
+  return fresh.length > 0 || flags;
 }
 
 /**
- * Traces up to `limit` of the player's games not yet traced and applies
- * their mistakes (R-315), under the player's training lock, so a training
- * batch and a pass never grade the same Review at once. Idempotent: a
- * traced game is not read again, and a mistake is applied once per game
- * and move. Returns how many games it traced.
+ * Settles `games`, in the order given (the caller's: oldest game time
+ * first, so a lapse at a later game's time never refuses an earlier
+ * game's), against the cover of their side; returns how many games' deviations changed.
  */
-export async function traceGames(
-  db: Executor,
-  playerId: string,
-  now: Date,
-  limit: number = TRACE_BATCH,
+export async function settleGames(
+  pass: Pass,
+  games: readonly TracedGame[],
 ): Promise<number> {
-  // Most calls (Today) find nothing to trace: no lock, no transaction.
-  if (!(await hasUntracedGames(db, playerId))) return 0;
-  return db.transaction(async (tx) => {
-    await serialiseTraining(tx, playerId);
-    const games = await untraced(tx, playerId, limit);
-    if (games.length === 0) return 0;
-    const entries = await trainingEntries(tx, playerId);
-    const pass: Pass = {
-      tx,
-      playerId,
-      now,
-      repertoires: entries.map((e) => e.repertoire),
-    };
-    for (const read of oldestFirst(games, now)) await traceOne(pass, read);
-    const sides = new Set(games.map((game) => game.side));
-    await forgetOtherCovers(tx, playerId, pass.repertoires, sides);
-    return games.length;
-  });
-}
-
-/** Whether the player has a game not yet traced. */
-async function hasUntracedGames(
-  db: Executor,
-  playerId: string,
-): Promise<boolean> {
-  const rows = z.array(z.object({ id: z.uuid() })).parse(
-    await db
-      .select({ id: importedGames.id })
-      .from(importedGames)
-      .where(and(ownedBy(playerId), isNull(importedGames.tracedAt)))
-      .limit(1),
+  if (games.length === 0) return 0;
+  const covers = new Map(
+    SIDES.map((side) => [side, coverOf(pass.repertoires, side)]),
   );
-  return rows.length > 0;
+  const recorded = await recordedOf(
+    pass.tx,
+    games.map((game) => game.id),
+  );
+  let changed = 0;
+  for (const game of games) {
+    const cover = covers.get(game.side) ?? new Map<string, never>();
+    const known = recorded.get(game.id) ?? new Map<string, boolean>();
+    if (await settleOne(pass, game, cover, known)) changed += 1;
+  }
+  return changed;
 }

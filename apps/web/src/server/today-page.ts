@@ -3,7 +3,7 @@ import 'server-only';
 // player trains (R-244, R-251), the open fork offers, and the linked notice
 // after accepting an invite (R-234).
 import type { PaceHint } from '@mychess/chess';
-import { playerCoaches } from '@mychess/db';
+import { playerCoaches, syncGameTraining } from '@mychess/db';
 import { trainsToday, type Account } from '@mychess/domain';
 import { todayForkOffers, type TodayForkOffer } from './assignment-pages';
 import type { LinkedQuery } from '../lib/routes';
@@ -50,15 +50,19 @@ async function linkedFact(
 }
 
 /**
- * The session account's Today page. The summary and the cards share one
- * request-cached snapshot read; the cards come in Today's order, only
- * those the domain says Today lists (trainsToday, R-221, R-230).
- * Every part is read for `account`, the session account the page holds.
+ * The session account's Today page. Their games are brought into training
+ * first (R-315, R-318: traced, and checked again after a repertoire
+ * change), so the read that follows has the moves a mistake lapsed due.
+ * The summary and the cards share one request-cached snapshot read; the
+ * cards come in Today's order, only those the domain says Today lists
+ * (trainsToday, R-221, R-230). Every part is read for `account`, the
+ * session account the page holds.
  */
 export async function todayPage(
   account: Account,
   linkedQuery: LinkedQuery,
 ): Promise<TodayPage> {
+  await syncGameTraining(getDb(), account.id, new Date());
   const [summary, paceHint, cards, offers, linked] = await Promise.all([
     todaySummary(account),
     currentPaceHint(account),

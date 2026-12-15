@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEVIATION_REFUSALS,
+  deviationChange,
   deviationLapse,
   gameReviewTime,
   gamesSince,
@@ -91,5 +92,50 @@ describe('deviationLapse (R-315)', () => {
         NOW,
       ).ok,
     ).toBe(true);
+  });
+});
+
+describe('deviationChange (R-318)', () => {
+  it('records a first mistake as it is', () => {
+    expect(deviationChange(new Map(), ['a', 'b'])).toEqual({
+      fresh: ['a', 'b'],
+      reflag: false,
+    });
+  });
+
+  it('records nothing again for the mistake recorded now', () => {
+    expect(deviationChange(new Map([['a', true]]), ['a'])).toEqual({
+      fresh: [],
+      reflag: false,
+    });
+  });
+
+  it('makes an earlier mistake the game one, the later stopping', () => {
+    expect(deviationChange(new Map([['late', true]]), ['early'])).toEqual({
+      fresh: ['early'],
+      reflag: true,
+    });
+  });
+
+  it('counts a kept row again when its mistake is the game one again', () => {
+    const recorded = new Map([
+      ['late', false],
+      ['early', true],
+    ]);
+    expect(deviationChange(recorded, ['late'])).toEqual({
+      fresh: [],
+      reflag: true,
+    });
+  });
+
+  it('stops every row when the game has no mistake now', () => {
+    expect(deviationChange(new Map([['a', true]]), [])).toEqual({
+      fresh: [],
+      reflag: true,
+    });
+    expect(deviationChange(new Map([['a', false]]), [])).toEqual({
+      fresh: [],
+      reflag: false,
+    });
   });
 });
