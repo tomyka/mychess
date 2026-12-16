@@ -73,11 +73,28 @@ export async function newDevice(browser: Browser): Promise<BrowserContext> {
 }
 
 /** Every test's browser context sends from its own client address. */
-export const test = base.extend<{ freshAddress: undefined }>({
+export const test = base.extend<{
+  freshAddress: undefined;
+  noCspViolation: undefined;
+}>({
   freshAddress: [
     async ({ context }, use) => {
       await useFreshAddress(context);
       await use(undefined);
+    },
+    { auto: true },
+  ],
+  // The Content-Security-Policy (#509) blocks nothing the app needs: any
+  // violation a page reports fails the journey that met it.
+  noCspViolation: [
+    async ({ context }, use) => {
+      const violations: string[] = [];
+      context.on('console', (message) => {
+        if (message.text().includes('Content Security Policy'))
+          violations.push(message.text());
+      });
+      await use(undefined);
+      expect(violations).toEqual([]);
     },
     { auto: true },
   ],

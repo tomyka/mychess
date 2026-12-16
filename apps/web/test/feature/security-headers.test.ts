@@ -9,8 +9,22 @@ describe('the security headers on every page', () => {
         headers: [
           {
             key: 'Content-Security-Policy',
-            value:
-              "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+            // Every load and fetch from this site only (#509); images also
+            // from data: (the board), WebAssembly for the engine. No
+            // 'unsafe-eval' outside `next dev`.
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+              "style-src 'self' 'unsafe-inline'",
+              "img-src 'self' data:",
+              "font-src 'self'",
+              "connect-src 'self'",
+              "worker-src 'self'",
+              "frame-ancestors 'self'",
+              "object-src 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
+            ].join('; '),
           },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           // An invite link carries its token in the path (/invite/<token>): a

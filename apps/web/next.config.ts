@@ -16,7 +16,24 @@ const workspaceRoot = path.resolve(process.cwd(), '../..');
 // form-action 'self' leaves the Google and Lichess sign-in alone: Better
 // Auth's client starts it with fetch and then navigates by script, which
 // no form submission governs.
+// Everything else loads from this site only (#509): scripts, styles,
+// fonts (next/font serves them), workers (the engine, the service worker)
+// and every fetch, so an injected script could neither load more code nor
+// send anything to another site. Images also from data: URLs (the board's
+// pieces and squares are inline SVG). Scripts may be inline because Next
+// streams the page's data in inline scripts; nonces would need a proxy and
+// every page rendered per request, so that is a later step.
+// 'wasm-unsafe-eval' lets the engine compile its WebAssembly (ADR 0011);
+// `next dev` alone also needs 'unsafe-eval' for React's development build.
+const DEV_EVAL = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
 const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${DEV_EVAL}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "worker-src 'self'",
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",
