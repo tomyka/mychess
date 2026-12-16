@@ -13,6 +13,7 @@
 import {
   dayStanding,
   forecast,
+  FORECAST_DAYS,
   reviewedToday,
   reviewLimits,
   trainingProgress,
@@ -195,9 +196,6 @@ function useDrillTimers<S extends DrillCore>(
   );
   return onward;
 }
-
-/** How many days ahead the done screen forecasts (R-303). */
-const FORECAST_DAYS = 7;
 
 /**
  * The Reviews left in today's budget once `reviews` are graded at `now`

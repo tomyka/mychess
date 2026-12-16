@@ -85,6 +85,9 @@ export interface AheadBudget {
   readonly daily: number;
 }
 
+/** The days a forecast covers (R-303, R-311): Today's is today and the next six; the done screen's the seven days after today. */
+export const FORECAST_DAYS = 7;
+
 /**
  * The Reviews of `today` and the `days - 1` days after it (Today's
  * forecast, R-303, R-311): today at the budget it has left, the days after

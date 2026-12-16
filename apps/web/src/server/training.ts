@@ -6,13 +6,7 @@ import 'server-only';
 // scope, and the snapshot query checks it is a repertoire the player trains.
 import {
   dayToPlain,
-  catchUpDays,
-  forecastAhead,
-  learningHeld,
-  type PaceChoice,
   reviewLimits,
-  nextDue,
-  nextLearn,
   progressOf,
   repertoireLearning,
   standingOf,
@@ -20,12 +14,9 @@ import {
   trackedReviews,
   trainingCounts,
   type LearnFocus,
-  type NextLearn,
   type RepertoireProgress,
   type TodayRow,
-  type TrainingCounts,
   type TrainingDay,
-  fromGamesCount,
   type TrainingMode,
 } from '@mychess/chess';
 import {
@@ -38,12 +29,10 @@ import {
   type TrainingSnapshot,
 } from '@mychess/db';
 import {
-  dayEnd,
-  dayStart,
-  estimatedMinutes,
-  paceOfSettings,
+  todaySummary as summaryOf,
   type Account,
   type OwnCoachNote,
+  type TodaySummary,
 } from '@mychess/domain';
 import { cache } from 'react';
 import type { RepertoireTraining, TrainNow } from '../lib/repertoire-training';
@@ -218,74 +207,17 @@ interface DayRead extends SnapshotRead {
   readonly day: TrainingDay;
 }
 
-/** Today's summary (U1-M1-3): what is due and to learn, before starting. */
-export interface TodaySummary extends TrainingCounts {
-  /**
-   * Every Review due now (R-300): `due` is today's share of them, cut at
-   * the Review budget left, so `waiting` is the backlog behind it.
-   */
-  readonly waiting: number;
-  /** Whole days to clear `waiting` at the Review budget a day (R-302). */
-  readonly catchUpDays: number;
-  /** The pace the player's settings sit on (R-301). */
-  readonly pace: PaceChoice;
-  /** Starting a new variation is held back: too many Reviews wait (R-302). */
-  readonly learningHeld: boolean;
-  /** The estimated minutes the due moves take, rounded up. */
-  readonly minutes: number;
-  /** The earliest Review due after now, or null. */
-  readonly nextDue: Date | null;
-  /** The repertoire and variation the hero's Learn teaches (R-239, R-273), or null when none may learn. */
-  readonly learn: NextLearn | null;
-  /** The Reviews of today and each of the next six days (R-303, R-311). */
-  readonly forecast: readonly number[];
-  /** Of today's due moves, those the player's games set first (R-315). */
-  readonly fromGames: number;
-}
-
-/** The days Today's forecast covers: today and the next six (R-311). */
-const FORECAST_DAYS = 7;
-
-/**
- * The Reviews of today and the next six days (chess's forecastAhead):
- * today at the budget left (the snapshot day's limit), the days after at
- * the whole `budget`.
- */
-const weekAhead = (day: TrainingDay, budget: number, now: Date): number[] =>
-  forecastAhead(
-    day.reviews.values(),
-    { left: day.limits.reviews, daily: budget },
-    { start: dayStart(now), end: dayEnd(now) },
-    FORECAST_DAYS,
-  );
+export type { TodaySummary } from '@mychess/domain';
 
 /**
  * The session account's Today summary over every repertoire they train
- * (R-142): every due move, not a session's worth, and the variation the next
- * repertoire that may learn one teaches today, with its new moves and that
- * repertoire (R-239, R-273). Cheap enough for the shell's badge on every
- * page: it computes no rows.
+ * (R-142, domain's todaySummary): every due move, not a session's worth,
+ * and the variation the next repertoire that may learn one teaches today
+ * (R-239, R-273).
  */
 async function loadTodaySummary(account: Account): Promise<TodaySummary> {
   const { day, now, snapshot } = await trainingDay(account);
-  const { due: waiting } = trainingCounts(day, now);
-  const { reviewBudget, learningHold } = snapshot.settings;
-  const due = Math.min(waiting, day.limits.reviews);
-  return {
-    due,
-    waiting,
-    catchUpDays: catchUpDays(waiting, reviewBudget),
-    learningHeld: learningHeld(waiting, learningHold),
-    pace: paceOfSettings({
-      ...snapshot.settings,
-      variationsPerDay: snapshot.allowance.variationsPerDay,
-    }),
-    minutes: estimatedMinutes(due),
-    nextDue: nextDue(day, now),
-    learn: nextLearn(day),
-    forecast: weekAhead(day, reviewBudget, now),
-    fromGames: fromGamesCount(day, now),
-  };
+  return summaryOf(day, snapshot.settings, now);
 }
 
 /** todaySummary once per request: Today and the shell's badge share it. */

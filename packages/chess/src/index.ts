@@ -194,6 +194,7 @@ export {
   DAY_MS,
   catchUpDays,
   forecast,
+  FORECAST_DAYS,
   forecastAhead,
   learningHeld,
   reviewedToday,

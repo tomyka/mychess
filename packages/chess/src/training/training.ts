@@ -93,6 +93,7 @@ export { canPractise, practiceItems } from './practice';
 export {
   catchUpDays,
   forecast,
+  FORECAST_DAYS,
   forecastAhead,
   learningHeld,
   reviewedToday,
