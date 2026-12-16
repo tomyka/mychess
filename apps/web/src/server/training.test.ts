@@ -294,18 +294,6 @@ describe('loadTraining', () => {
     ]);
   });
 
-  it('refuses an assigned entry the snapshot gives no coach name: a programmer error', async () => {
-    const [assigned, own] = SNAPSHOT.entries;
-    if (assigned === undefined || own === undefined) throw new Error('two');
-    server.snapshot.mockResolvedValue({
-      ...SNAPSHOT,
-      entries: [{ ...assigned, coachName: null }, own],
-    });
-    await expect(
-      loadTraining(ROKAS, 'review', { kind: 'all' }),
-    ).rejects.toThrow('an assigned training entry names its coach');
-  });
-
   it('is undefined for a scope the player does not train', async () => {
     server.snapshot.mockResolvedValue(undefined);
     expect(

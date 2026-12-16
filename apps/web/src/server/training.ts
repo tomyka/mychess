@@ -132,11 +132,7 @@ const snapshotDay = (snapshot: TrainingSnapshot): TrainingDay => ({
 
 type SnapshotEntry = TrainingSnapshot['entries'][number];
 
-/**
- * A snapshot entry as plain data. The snapshot names the coach of every
- * assigned entry (it throws otherwise), so a missing name is a programmer
- * error here too.
- */
+/** A snapshot entry as plain data; an assigned one names its coach. */
 function dataEntry(entry: SnapshotEntry): TrainingData['entries'][number] {
   const { repertoire, name, side } = entry;
   const base = {
@@ -148,8 +144,6 @@ function dataEntry(entry: SnapshotEntry): TrainingData['entries'][number] {
     variationTitles: variationTitlesOf(repertoire.graph),
   };
   if (entry.kind === 'own') return { ...base, kind: 'own' };
-  if (entry.coachName === null)
-    throw new Error('an assigned training entry names its coach');
   return { ...base, kind: 'assigned', coachName: entry.coachName };
 }
 

@@ -53,20 +53,26 @@ function coachOf(names: ReadonlyMap<string, string>, ownerId: string): string {
   return name;
 }
 
-/** One repertoire the player trains, as home and the training page list it. */
-export interface TrainingRepertoireEntry extends TrainingEntry {
+interface EntryFields extends Omit<TrainingEntry, 'kind'> {
   readonly repertoire: TrainingRepertoire;
   readonly name: string;
   readonly side: Side;
-  /**
-   * An assigned repertoire's coach, its owner's display name (#338), so a
-   * drill names the coach of a move's comment (R-102); null for one's own.
-   */
-  readonly coachName: string | null;
 }
 
+/**
+ * One repertoire the player trains, as home and the training page list it.
+ * An assigned one names its coach, its owner's display name (#338), so a
+ * drill names the coach of a move's comment (R-102); one's own names none.
+ */
+export type TrainingRepertoireEntry =
+  | (EntryFields & { readonly kind: 'own'; readonly coachName: null })
+  | (EntryFields & { readonly kind: 'assigned'; readonly coachName: string });
+
+type OwnPlace = TrainingEntry & { readonly kind: 'own' };
+type AssignedPlace = TrainingEntry & { readonly kind: 'assigned' };
+
 /** Where an own repertoire stands in the learn order: own ones go oldest first. */
-const ownPlace = (position: number): TrainingEntry => ({
+const ownPlace = (position: number): OwnPlace => ({
   kind: 'own',
   deadline: null,
   position,
@@ -76,7 +82,7 @@ const ownPlace = (position: number): TrainingEntry => ({
 const assignedPlace = (
   assignment: AssignmentFacts,
   position: number,
-): TrainingEntry => ({
+): AssignedPlace => ({
   kind: 'assigned',
   deadline: assignmentDeadline(assignment),
   position,
