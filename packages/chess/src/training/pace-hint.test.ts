@@ -1,6 +1,65 @@
 import { describe, expect, it } from 'vitest';
-import { hintQuiet, paceHint, type WeekDay } from './pace-hint';
-import type { PaceChoice } from './pace';
+import {
+  hintQuiet,
+  PACE_WEEK_DAYS,
+  paceHint,
+  restartsPaceWeek,
+  weekDays,
+  type WeekDay,
+} from './pace-hint';
+import { PACES, type PaceChoice } from './pace';
+
+describe('weekDays (R-307)', () => {
+  it('places each answer on its day, oldest first, counting the passes apart', () => {
+    expect(PACE_WEEK_DAYS).toBe(7);
+    expect(
+      weekDays([
+        { kind: 'pass', daysAgo: 7 },
+        { kind: 'lapse', daysAgo: 7 },
+        { kind: 'hint', daysAgo: 3 },
+        { kind: 'pass', daysAgo: 1 },
+        { kind: 'pass', daysAgo: 1 },
+      ]),
+    ).toEqual([
+      { answers: 2, passes: 1 },
+      { answers: 0, passes: 0 },
+      { answers: 0, passes: 0 },
+      { answers: 0, passes: 0 },
+      { answers: 1, passes: 0 },
+      { answers: 0, passes: 0 },
+      { answers: 2, passes: 2 },
+    ]);
+  });
+
+  it('leaves out answers of today and of more than a week ago', () => {
+    const empty = Array.from({ length: 7 }, () => ({ answers: 0, passes: 0 }));
+    expect(
+      weekDays([
+        { kind: 'pass', daysAgo: 0 },
+        { kind: 'pass', daysAgo: 8 },
+        { kind: 'pass', daysAgo: -1 },
+      ]),
+    ).toEqual(empty);
+    expect(weekDays([])).toEqual(empty);
+  });
+});
+
+describe('restartsPaceWeek (R-307)', () => {
+  const steady = PACES.steady;
+
+  it('is false when the four numbers a pace sets are as they were', () => {
+    expect(restartsPaceWeek(steady, { ...steady })).toBe(false);
+  });
+
+  it.each([
+    ['reviewBudget', { reviewBudget: steady.reviewBudget + 1 }],
+    ['breakEvery', { breakEvery: steady.breakEvery + 1 }],
+    ['learningHold', { learningHold: null }],
+    ['variationsPerDay', { variationsPerDay: steady.variationsPerDay + 1 }],
+  ])('is true when %s changed', (_, change) => {
+    expect(restartsPaceWeek(steady, { ...steady, ...change })).toBe(true);
+  });
+});
 
 /** Seven days of `answers` each, `right` of them right. */
 const week = (answers: number, right: number, days = 7): WeekDay[] =>

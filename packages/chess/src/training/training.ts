@@ -108,8 +108,15 @@ export {
   paceOf,
   settingsOf,
 } from './pace';
-export { hintQuiet, paceHint } from './pace-hint';
-export type { PaceHint, WeekDay } from './pace-hint';
+export {
+  hintQuiet,
+  PACE_ANSWER_KINDS,
+  PACE_WEEK_DAYS,
+  paceHint,
+  restartsPaceWeek,
+  weekDays,
+} from './pace-hint';
+export type { PaceAnswer, PaceHint, WeekDay } from './pace-hint';
 export type { PaceChoice, PaceId } from './pace';
 export type { Outcome, ReviewState } from './schedule';
 export { repertoireKeys } from './scope';

@@ -4,7 +4,7 @@
  * it aside, and nothing changes the numbers by itself (R-301). The week is
  * the seven days before today, read from the player's own answers.
  */
-import type { PaceChoice, PaceId } from './pace';
+import type { PaceChoice, PaceId, PaceSettings } from './pace';
 import { DAY_MS } from './schedule';
 
 /** What the player answered on one day: all answers, and the right ones. */
@@ -12,6 +12,52 @@ export interface WeekDay {
   readonly answers: number;
   readonly passes: number;
 }
+
+/** The days the week covers: the seven before today. */
+export const PACE_WEEK_DAYS = 7;
+
+/**
+ * The results that answer a Review: a pass is right, a lapse or a hint is
+ * not. Other results (a learn pass, "I know this") are not answers.
+ */
+export const PACE_ANSWER_KINDS = ['pass', 'lapse', 'hint'] as const;
+
+/** One answer of the player's, `daysAgo` calendar days before today. */
+export interface PaceAnswer {
+  readonly kind: (typeof PACE_ANSWER_KINDS)[number];
+  readonly daysAgo: number;
+}
+
+/**
+ * The week's days, oldest first, from the player's answers: one 1 to 7
+ * days ago counts on its day, today's and older ones do not.
+ */
+export function weekDays(answers: Iterable<PaceAnswer>): WeekDay[] {
+  const days = Array.from({ length: PACE_WEEK_DAYS }, () => ({
+    answers: 0,
+    passes: 0,
+  }));
+  for (const { kind, daysAgo } of answers) {
+    const day = days[PACE_WEEK_DAYS - daysAgo];
+    if (day === undefined) continue;
+    day.answers += 1;
+    if (kind === 'pass') day.passes += 1;
+  }
+  return days;
+}
+
+/**
+ * Whether a settings change starts a new week for the suggestion (R-307):
+ * any of the four numbers a pace sets changed. The arrows do not count.
+ */
+export const restartsPaceWeek = (
+  before: PaceSettings,
+  after: PaceSettings,
+): boolean =>
+  before.reviewBudget !== after.reviewBudget ||
+  before.breakEvery !== after.breakEvery ||
+  before.learningHold !== after.learningHold ||
+  before.variationsPerDay !== after.variationsPerDay;
 
 /** Why a pace is suggested. */
 type PaceHintReason = 'easy' | 'accuracy' | 'backlog';

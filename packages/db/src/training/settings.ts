@@ -5,7 +5,7 @@
  * Settings and one atomic save; the acting player is always the session
  * account.
  */
-import type { Side } from '@mychess/chess';
+import { restartsPaceWeek, type Side } from '@mychess/chess';
 import {
   DEFAULT_TRAINING_SETTINGS,
   trainingSettingsSchema,
@@ -150,13 +150,6 @@ async function writeNumber(
     });
 }
 
-/** Whether the four numbers a pace sets are as they were. */
-const sameNumbers = (a: TrainingSettings, b: PlayerTrainingSettings): boolean =>
-  a.reviewBudget === b.reviewBudget &&
-  a.breakEvery === b.breakEvery &&
-  a.learningHold === b.learningHold &&
-  a.variationsPerDay === b.variationsPerDay;
-
 /**
  * Stores the player's settings, already parsed with parseTrainingSettings,
  * in one transaction: the limits and the arrows on the account, and each
@@ -176,7 +169,7 @@ export async function saveTrainingSettings(
       .update(accounts)
       .set({
         // New numbers start a new week for the suggestion to move a pace (R-307).
-        ...(sameNumbers(before, settings) ? {} : { paceHintAt: now }),
+        ...(restartsPaceWeek(before, settings) ? { paceHintAt: now } : {}),
         reviewBudget: settings.reviewBudget,
         breakEvery: settings.breakEvery,
         learningHold: settings.learningHold,

@@ -3,7 +3,13 @@
  * answers on each of the seven days before today, from the log of their own
  * results, and when they last answered or set aside a suggestion.
  */
-import { DAY_MS, type WeekDay } from '@mychess/chess';
+import {
+  DAY_MS,
+  PACE_ANSWER_KINDS,
+  PACE_WEEK_DAYS,
+  weekDays,
+  type WeekDay,
+} from '@mychess/chess';
 import { daysBetween, dayStart } from '@mychess/domain';
 import { and, eq, gte, inArray, lt } from 'drizzle-orm';
 import { z } from 'zod';
@@ -11,11 +17,8 @@ import type { Executor } from '../client';
 import { accounts } from '../schema';
 import { reviewResults } from '../training-schema';
 
-/** The days of the week the suggestion looks at. */
-const WEEK_DAYS = 7;
-
 const weekRowsSchema = z.array(
-  z.object({ kind: z.enum(['pass', 'lapse', 'hint']), answeredAt: z.date() }),
+  z.object({ kind: z.enum(PACE_ANSWER_KINDS), answeredAt: z.date() }),
 );
 
 const hintAtSchema = z.array(z.object({ hintAt: z.date().nullable() }));
@@ -28,10 +31,11 @@ export interface PaceWeek {
 }
 
 /**
- * The answers of each of the seven days before today (the player's day,
- * R-146), right ones counted apart: a pass is right, a lapse or a hint is
- * not. Only results that were applied count, as a duplicate or a held move's
- * is not an answer to a Review of the player's.
+ * The week's days (chess's weekDays) from the player's answers before
+ * today, each placed on its calendar day in the player's day (R-146). Only
+ * results that were applied count, as a duplicate or a held move's is not
+ * an answer to a Review of the player's. The window reaches a day further
+ * back than the week so no answer of the week's first day is missed.
  */
 async function weekOf(
   db: Executor,
@@ -50,27 +54,21 @@ async function weekOf(
         and(
           eq(reviewResults.playerId, playerId),
           eq(reviewResults.applied, true),
-          inArray(reviewResults.kind, ['pass', 'lapse', 'hint']),
+          inArray(reviewResults.kind, [...PACE_ANSWER_KINDS]),
           gte(
             reviewResults.answeredAt,
-            new Date(today.getTime() - (WEEK_DAYS + 1) * DAY_MS),
+            new Date(today.getTime() - (PACE_WEEK_DAYS + 1) * DAY_MS),
           ),
           lt(reviewResults.answeredAt, today),
         ),
       ),
   );
-  const answers = new Array<number>(WEEK_DAYS).fill(0);
-  const passes = new Array<number>(WEEK_DAYS).fill(0);
-  for (const { kind, answeredAt } of rows) {
-    const index = WEEK_DAYS - daysBetween(answeredAt, now);
-    if (index < 0 || index >= WEEK_DAYS) continue;
-    answers[index] = (answers[index] ?? 0) + 1;
-    if (kind === 'pass') passes[index] = (passes[index] ?? 0) + 1;
-  }
-  return answers.map((count, i) => ({
-    answers: count,
-    passes: passes[i] ?? 0,
-  }));
+  return weekDays(
+    rows.map(({ kind, answeredAt }) => ({
+      kind,
+      daysAgo: daysBetween(answeredAt, now),
+    })),
+  );
 }
 
 /** The week behind a suggestion, and when the last one was dealt with. */
