@@ -2,8 +2,12 @@ name: Dependabot auto-merge
 
 # Lets a Dependabot pull request merge itself, but only the smallest kind: a
 # patch version update (semver-patch) of development dependencies only, a
-# security update included. A patch to a production dependency (what the
-# image runs), a GitHub Action or the Docker base is left for a person, as is
+# security update included, and only of test, lint and type-only tools (the
+# allowlist below, #511): a development dependency that runs in the image
+# build (tailwindcss, @tailwindcss/postcss, typescript, esbuild, drizzle-kit)
+# could change what ships, so it waits for a person. A patch to a production
+# dependency (what the image runs), a GitHub Action or the Docker base is left
+# for a person, as is
 # a minor or major update even when it is a security update (the owner reads
 # those); so are Next.js majors (also ignored in dependabot.yml).
 #
@@ -12,7 +16,8 @@ name: Dependabot auto-merge
 # e2e; deploy is main's only). It merges the open Dependabot pull request
 # whose head is exactly the commit that run tested (--match-head-commit), when
 # every update-type in its commits' metadata is semver-patch and every
-# dependency-type is direct:development. A merge made with GITHUB_TOKEN starts
+# dependency-type is direct:development and every dependency-name is on the
+# allowlist. A merge made with GITHUB_TOKEN starts
 # no push run, so it then dispatches CI/CD on main, which tests the merge
 # commit and deploys it. The workflow file that runs is
 # main's, never the branch's.
@@ -63,6 +68,16 @@ jobs:
           deps="$(grep -oE 'dependency-type: [a-z:]+' <<<"$metadata" | sort -u || true)"
           if [ "$deps" != "dependency-type: direct:development" ]; then
             echo "pull request #$pr is not only development dependencies (${deps:-no metadata}): left for the owner"
+            exit 0
+          fi
+          # Test, lint and type-only tools, which never reach the image (#511).
+          allowed='^(eslint|eslint-config-prettier|eslint-plugin-[a-z-]+|@eslint/[a-z-]+|@eslint-community/[a-z-]+|@next/eslint-plugin-next|typescript-eslint|@vitest/[a-z-]+|globals|prettier|knip|dependency-cruiser|@stryker-mutator/[a-z-]+|@testing-library/[a-z-]+|@playwright/test|jsdom|fast-check|@testcontainers/[a-z-]+|@types/[a-z0-9.-]+|@vitejs/plugin-react)$'
+          # Dependabot quotes scoped names ("@types/node") in its YAML.
+          names="$(grep -oE 'dependency-name: [^[:space:]]+' <<<"$metadata" | sed -E 's/^dependency-name: "?([^"]*)"?$/\1/' | sort -u || true)"
+          [ -n "$names" ] || { echo "pull request #$pr names no dependency: left for the owner"; exit 0; }
+          others="$(grep -vE "$allowed" <<<"$names" || true)"
+          if [ -n "$others" ]; then
+            echo "pull request #$pr updates tools outside the allowlist ($(tr '\n' ' ' <<<"$others")): left for the owner"
             exit 0
           fi
           gh pr merge "$pr" --repo "$REPO" --squash --match-head-commit "$SHA"

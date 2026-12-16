@@ -2,7 +2,8 @@
 # instead of dozens. Minor and patch bumps are grouped; a major is never
 # grouped, so it arrives alone and is merged by hand. What may merge itself
 # is decided by .github/workflows/dependabot-automerge.yml (patches of
-# development dependencies only, and only after CI/CD is green). Dependabot
+# development dependencies only, of test, lint and type-only tools on its
+# allowlist (#511), and only after CI/CD is green). Dependabot
 # leaves pnpm-lock.yaml stale in the development group, so
 # .github/workflows/dependabot-lockfile.yml completes those pull requests.
 #
