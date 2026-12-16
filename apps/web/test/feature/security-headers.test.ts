@@ -2,30 +2,13 @@ import { describe, expect, it } from 'vitest';
 import config from '../../next.config';
 
 describe('the security headers on every page', () => {
-  it('forbid framing, plugins, a foreign base or form target and type sniffing, keep URLs off other sites and hold to https', async () => {
+  // The Content-Security-Policy is the proxy's (src/proxy.ts, #512): a
+  // page's carries a fresh nonce, which a static header cannot.
+  it('forbid type sniffing, keep URLs off other sites and hold to https', async () => {
     expect(await config.headers?.()).toEqual([
       {
         source: '/:path*',
         headers: [
-          {
-            key: 'Content-Security-Policy',
-            // Every load and fetch from this site only (#509); images also
-            // from data: (the board), WebAssembly for the engine. No
-            // 'unsafe-eval' outside `next dev`.
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
-              "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data:",
-              "font-src 'self'",
-              "connect-src 'self'",
-              "worker-src 'self'",
-              "frame-ancestors 'self'",
-              "object-src 'none'",
-              "base-uri 'self'",
-              "form-action 'self'",
-            ].join('; '),
-          },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           // An invite link carries its token in the path (/invite/<token>): a
           // link followed from that page must not send it on.

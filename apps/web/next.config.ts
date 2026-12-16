@@ -5,43 +5,14 @@ import createNextIntlPlugin from 'next-intl/plugin';
 // `next build` runs in apps/web; the workspace root is two levels up.
 const workspaceRoot = path.resolve(process.cwd(), '../..');
 
-// On every page in every environment: no other site may frame one
-// (clickjacking), no plugin object loads, no injected <base> or form sends
-// a page's links or fields to another site, no browser may guess a
+// On every response in every environment: no browser may guess a
 // response's type, no URL is sent to another site as the referrer (an
 // invite link carries its token in the path, /invite/<token>), and a
 // browser that has seen the site keeps to https for a year (this host only:
 // includeSubDomains would bind every subdomain for that year, and browsers
-// cannot be told to forget it).
-// form-action 'self' leaves the Google and Lichess sign-in alone: Better
-// Auth's client starts it with fetch and then navigates by script, which
-// no form submission governs.
-// Everything else loads from this site only (#509): scripts, styles,
-// fonts (next/font serves them), workers (the engine, the service worker)
-// and every fetch, so an injected script could neither load more code nor
-// send anything to another site. Images also from data: URLs (the board's
-// pieces and squares are inline SVG). Scripts may be inline because Next
-// streams the page's data in inline scripts; nonces would need a proxy and
-// every page rendered per request, so that is a later step.
-// 'wasm-unsafe-eval' lets the engine compile its WebAssembly (ADR 0011);
-// `next dev` alone also needs 'unsafe-eval' for React's development build.
-const DEV_EVAL = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
-const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${DEV_EVAL}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "worker-src 'self'",
-  "frame-ancestors 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-].join('; ');
-
+// cannot be told to forget it). The Content-Security-Policy is set by
+// src/proxy.ts, as a page's carries a fresh nonce (#512).
 const SECURITY_HEADERS = [
-  { key: 'Content-Security-Policy', value: CONTENT_SECURITY_POLICY },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'same-origin' },
   {
