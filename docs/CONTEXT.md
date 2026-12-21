@@ -238,6 +238,16 @@ One time a review session puts a Move's position to the Player. A Move's **first
 A later Ask, in the same review session, of a Move answered in it, because its FSRS learning or relearning step (1 or 10 minutes) brings it back before the end of the training day (R-78, R-59). It is asked once its step has run out, before the next first ask, and asked early when nothing else is left. Repeats count toward the session size and are never cut by it; each records its own outcome.
 _Avoid_: Round, retry, relearn
 
+**Practice**:
+A session over the Tracked Moves of a Repertoire or Variation, any time, even with nothing Due (R-320). Answers are checked, shown and repeated as in Review; a right one changes no date and a miss is a Lapse. Not the retired v1 practice pool.
+
+**Self-test**:
+The Player's own check of a Repertoire or Variation before a game: every own-side Move of it is asked, Tracked or not, and the session ends with a score and the missed Moves (R-321). It changes nothing: no Review, Lapse, Allowance or Review budget is touched, nothing is stored and no Coach sees it. Shown to the Player as "Test yourself".
+_Avoid_: Test out, quiz, exam, "I know this" (retired, R-274)
+
+**Mastered share**:
+Of a Repertoire's own-side Moves, the share that are learned (Move state, R-151) with retrievability at 90% or more today (R-322). Per Move, unlike the Mastered badge of a Line or Variation (R-56).
+
 **Free play**:
 A second training mode where the Player plays against their Repertoire from the start rather than drilling Due Moves.
 _Avoid_: Sparring, practice
@@ -372,7 +382,7 @@ These come from v1 (`archive/v1/mychess/CONTEXT.md`) and are not used in v2. FSR
 
 - **Learn unit**: replaced by the per-Move **Learn pass**.
 - **Band** (Bronze/Silver/Gold/Platinum): retired; there is no depth gating. Do not confuse with **Tier**.
-- **Practice pool** / **Practice**: replaced by **Review** (FSRS schedule).
+- **Practice pool**: replaced by **Review** (FSRS schedule). **Practice** is now R-320's session over Tracked Moves.
 - **v1 Variation** (as the identified, addressable unit, before this word named a part of a Repertoire): replaced by **Move** for storage and scheduling; use **Line** in prose.
 - **Solved / learned / mastered plies**: replaced by Review state.
 - **Attempt**: no longer a domain unit; a drill outcome is either a pass or a **Lapse**.
