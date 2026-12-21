@@ -89,6 +89,39 @@ describe('VariationList (R-275)', () => {
     );
   });
 
+  it('offers Test yourself on each row with own moves, beside Practice, named by its title (R-321)', () => {
+    const practiceHref = (id: string) =>
+      id === 'c1' ? `/training?mode=practice&r=r1&variation=${id}` : null;
+    const selfTestHref = (id: string) =>
+      id === 'c3' ? null : `/training?mode=test&r=r1&variation=${id}`;
+    renderList({ practiceHref, selfTestHref });
+    const links = within(screen.getByRole('list')).getAllByRole('link');
+    expect(links.map((l) => l.getAttribute('aria-label'))).toEqual([
+      'Practice London System',
+      'Test yourself on London System',
+      'Test yourself on Prieš karaliaus indą',
+    ]);
+    expect(links.map((l) => l.textContent)).toEqual([
+      'Practice',
+      'Test yourself',
+      'Test yourself',
+    ]);
+    expect(links[2]?.getAttribute('href')).toBe(
+      '/training?mode=test&r=r1&variation=c2',
+    );
+  });
+
+  it('offers no Test yourself while building', () => {
+    const builder: VariationBuilder = {
+      disabled: false,
+      onAdd: vi.fn(),
+      onRename: vi.fn<VariationBuilder['onRename']>(),
+      onDelete: vi.fn(),
+    };
+    renderList({ builder, selfTestHref: () => '/training?mode=test' });
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+
   it('offers no Practice while building, nor without links', () => {
     const builder: VariationBuilder = {
       disabled: false,

@@ -2,7 +2,9 @@
 
 import {
   canPractise,
+  canSelfTest,
   variationOf,
+  type ProgressCounts,
   type Variation,
   type VariationLearnState,
   type Standing,
@@ -15,7 +17,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { practicePath } from '../../lib/routes';
+import { practicePath, selfTestPath } from '../../lib/routes';
 import type { VariationNames } from '../../lib/variation-label';
 import { VariationHeading } from './variation-heading';
 import { useVariationHistory } from './variation-history';
@@ -198,14 +200,27 @@ const learnStatesOf = (
     ? content.training?.trainable?.learnStates
     : undefined;
 
+/** A session over one variation: whether its counts allow it, and its link. */
+interface VariationSession {
+  readonly may: (counts: ProgressCounts) => boolean;
+  readonly path: (repertoireId: string, variationId: string) => string;
+}
+
+/** Practice over a variation with a tracked move (R-320). */
+const PRACTICE: VariationSession = { may: canPractise, path: practicePath };
+
+/** A self-test of a variation with an own move, tracked or not (R-321). */
+const SELF_TEST: VariationSession = { may: canSelfTest, path: selfTestPath };
+
 /**
- * Each variation's Practice (R-320) while a player who may train the
- * repertoire now browses: its link while the variation has a tracked move,
+ * Each variation's link to `session` while a player who may train the
+ * repertoire now browses: its link while the variation's counts allow it,
  * else null.
  */
-function practiceOf(
+function sessionOf(
   state: RepertoireView['state'],
   content: PanelContent,
+  session: VariationSession,
 ): ((variationId: string) => string | null) | undefined {
   const trainable = content.training?.trainable ?? null;
   const standings = content.training?.variations;
@@ -213,8 +228,8 @@ function practiceOf(
     return undefined;
   return (variationId) => {
     const standing = standings[variationId];
-    return standing !== undefined && canPractise(standing.counts)
-      ? practicePath(trainable.repertoireId, variationId)
+    return standing !== undefined && session.may(standing.counts)
+      ? session.path(trainable.repertoireId, variationId)
       : null;
   };
 }
@@ -253,7 +268,8 @@ export function RepertoirePanel({
           builder={content.variationBuilder}
           standings={standingsOf(state, content)}
           learnStates={learnStatesOf(state, content)}
-          practiceHref={practiceOf(state, content)}
+          practiceHref={sessionOf(state, content, PRACTICE)}
+          selfTestHref={sessionOf(state, content, SELF_TEST)}
           listRef={focus.list}
         />
       ) : (

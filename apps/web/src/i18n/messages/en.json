@@ -563,7 +563,9 @@
       "deleteConfirm": "Delete variation",
       "deleteCancel": "Cancel",
       "practice": "Practice",
-      "practiceLabel": "Practice {title}"
+      "practiceLabel": "Practice {title}",
+      "selfTest": "Test yourself",
+      "selfTestLabel": "Test yourself on {title}"
     },
     "nav": {
       "start": "To the start",
@@ -624,6 +626,7 @@
       "separator": " · ",
       "review": "Review {count}",
       "practice": "Practice",
+      "selfTest": "Test yourself",
       "deadlineIn": "deadline {date} · {days, plural, one {in # day} other {in # days}}",
       "deadlineToday": "deadline today",
       "limitDone": "{count, plural, =0 {Review only: no new variations.} other {No variations left today.}}",
@@ -812,7 +815,8 @@
     "title": {
       "review": "Today's review",
       "learn": "Learn new moves",
-      "practice": "Practice"
+      "practice": "Practice",
+      "test": "Test"
     },
     "side": {
       "white": "White",
@@ -1019,6 +1023,16 @@
     },
     "twoAnswers": {
       "other": "Your other repertoire {name} plays {move} here."
+    },
+    "test": {
+      "title": "Test done",
+      "score": "{right} of {answered} right",
+      "none": "You ended the test before answering a move.",
+      "allRight": "No moves missed.",
+      "missed": "Missed moves",
+      "end": "End test",
+      "again": "Test the missed moves again",
+      "done": "Done"
     }
   },
   "repertoireCard": {

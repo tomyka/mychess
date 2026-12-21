@@ -84,6 +84,17 @@ export interface DrillShellProps extends Pick<DrillProps, 'links' | 'frame'> {
   readonly forecastBudget?: number;
   /** The live panel's tools, under the status: a review's Hint. */
   readonly tools?: ReactNode;
+  /**
+   * A self-test's End (R-321): it finishes the session on this screen, to
+   * its done panel; absent, End session leaves for where the player came
+   * from.
+   */
+  readonly onEnd?: () => void;
+  /**
+   * The done frame's panel and buttons in place of the Done summary and
+   * its steps: a self-test's score (R-321).
+   */
+  readonly finish?: { readonly panel: ReactNode; readonly actions: ReactNode };
   /** The line so far, from its root. */
   readonly line: {
     readonly moves: readonly RepertoireMove[];
@@ -182,7 +193,9 @@ function doneParts(
   board: ReactNode,
   offer: NonNullable<Drill<unknown>['done']>,
 ): FrameParts {
-  const { drill, links, progress, forecastBudget } = props;
+  const { drill, links, progress, forecastBudget, finish } = props;
+  if (finish !== undefined)
+    return { progress, board, finished: true, ...finish };
   return {
     progress,
     board,
@@ -203,6 +216,28 @@ function doneParts(
       <DoneActions offer={offer} links={links} onContinue={drill.restart} />
     ),
   };
+}
+
+/** End: the session over on this screen (a self-test's), or the way back. */
+function EndAction({
+  onEnd,
+  back,
+}: {
+  readonly onEnd: (() => void) | undefined;
+  readonly back: string;
+}): JSX.Element {
+  const t = useTranslations();
+  if (onEnd !== undefined)
+    return (
+      <button type="button" onClick={onEnd} className={QUIET_ACTION}>
+        {t('training.test.end')}
+      </button>
+    );
+  return (
+    <Link href={back} className={QUIET_ACTION}>
+      {t('training.drill.end')}
+    </Link>
+  );
 }
 
 /** A drill's screen: live until its session is over, then its Done summary. */
@@ -230,9 +265,7 @@ export function DrillShell(props: DrillShellProps): JSX.Element {
     actions: (
       <>
         {drill.next === null ? null : <NextButton onNext={drill.next} />}
-        <Link href={links.back} className={QUIET_ACTION}>
-          {t('training.drill.end')}
-        </Link>
+        <EndAction onEnd={props.onEnd} back={links.back} />
       </>
     ),
   });

@@ -364,6 +364,18 @@ describe('the training screen with something to drill', () => {
     expect(sync.retry).toHaveBeenCalledOnce();
     expect(screen.getByRole('status').textContent).toContain('2 results');
   });
+
+  it('hands a self-test to the review drill, titled Test, with no sync banner though results wait (R-321)', () => {
+    sync.unsynced = 2;
+    renderScreen(data({ mode: 'test' }));
+    expect(
+      screen.getByText(`review drill, test, back to /repertoires/${ID}`),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('heading', { level: 1, name: T.title.test }),
+    ).toBeDefined();
+    expect(screen.queryByRole('button', { name: T.sync.retry })).toBeNull();
+  });
 });
 
 describe('the header: the session named, the item under it (R-224)', () => {

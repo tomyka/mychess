@@ -99,12 +99,15 @@ export function TrainingScreen({
       backHref={links.back}
       side={scoped?.side ?? 'white'}
       banner={
-        <SyncBanner
-          unsynced={sync.unsynced}
-          onRetry={() => {
-            sync.retry();
-          }}
-        />
+        // A self-test sends nothing (R-321): it has no sync to report.
+        data.mode === 'test' ? null : (
+          <SyncBanner
+            unsynced={sync.unsynced}
+            onRetry={() => {
+              sync.retry();
+            }}
+          />
+        )
       }
     />
   );
@@ -119,7 +122,8 @@ export function TrainingScreen({
         />
       ),
     });
-  // Practice is the review drill in its practice mode (R-320).
+  // Practice and a self-test are the review drill in their modes (R-320,
+  // R-321).
   const Drill = data.mode === 'learn' ? LearnDrill : ReviewDrill;
   return (
     <Drill

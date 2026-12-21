@@ -60,6 +60,12 @@ describe('sessionHeader (R-224)', () => {
     );
     expect(sessionHeader(scope('practice'), CARO_MAIN, t)).toEqual(practice);
   });
+  it('titles a self-test Test, scoped or not, its line naming the repertoire (R-321)', () => {
+    const header = sessionHeader(scope('test', CARO_ID), CARO_MAIN, t);
+    expect(header.title).toBe('Test');
+    expect(header.context?.name).toBe('Caro-Kann');
+    expect(sessionHeader(scope('test'), CARO_MAIN, t)).toEqual(header);
+  });
   it('titles a session over every repertoire by its name, the item under it in parts', () => {
     expect(sessionHeader(scope('review'), CARO_MAIN, t)).toEqual({
       title: "Today's review",

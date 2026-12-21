@@ -1034,3 +1034,100 @@ describe('the review drill in practice (R-320)', () => {
     expect(screen.queryByRole('button', { name: T.done.continue })).toBeNull();
   });
 });
+
+describe('the review drill in a self-test (R-321)', () => {
+  /** 1. d4 d5 2. Bf4 Nf6 3. e3: three own moves, one variation. */
+  const short = graphOf('1. d4 d5 2. Bf4 Nf6 3. e3 *');
+  const mainId = short.variations[0]?.id ?? '';
+  /** Only 1. d4 learned, an hour ago: nothing due, none of the budget left. */
+  const selfTest = (): TrainingData => {
+    const base = data();
+    return {
+      ...base,
+      mode: 'test',
+      entries: base.entries.map((e) => ({
+        ...e,
+        graph: short,
+        variationTitles: { [mainId]: 'Main line' },
+      })),
+      reviews: [startReview(D4, new Date(NOW.getTime() - 3_600_000))],
+      tracked: [D4],
+      limits: { reviews: 0 },
+      // A review would offer a break after every move: a self-test has none.
+      breakEvery: 1,
+    };
+  };
+  const button = (name: string) => screen.getByRole('button', { name });
+  const MISSED_LINE = '1. d4 d5 2. Bf4';
+
+  /** The right move, after its flash and the reply sliding in. */
+  const right = (san: string): void => {
+    drag(san);
+    wait(FEEDBACK_MS);
+    wait(200);
+  };
+
+  it('asks every own move, learned or not, sends nothing, and does not repeat a miss', () => {
+    renderDrill(selfTest());
+    expect(counter()).toBe('0 / 3');
+    right('d4');
+    expect(panel()).not.toContain(T.done.title);
+    drag('e3');
+    wait(FEEDBACK_MS);
+    expect(arrows()).toEqual(['c1f4']);
+    right('Bf4');
+    expect(counter()).toBe('2 / 3');
+    drag('e3');
+    wait(FEEDBACK_MS);
+    expect(recorded).toEqual([]);
+    expect(counter()).toBe('3 / 3');
+    expect(screen.getByRole('heading', { name: T.test.title })).toBeDefined();
+    expect(panel()).toContain('2 of 3 right');
+    const missed = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(missed.map((li) => li.textContent)).toEqual([
+      `${MISSED_LINE}Main line`,
+    ]);
+    expect(
+      screen.getByRole('link', { name: T.test.done }).getAttribute('href'),
+    ).toBe('/repertoires/x');
+    expect(screen.queryByRole('link', { name: T.done.review })).toBeNull();
+  });
+
+  it('tests the missed moves again, only them, in the same page', () => {
+    renderDrill(selfTest());
+    right('d4');
+    drag('e3');
+    wait(FEEDBACK_MS);
+    right('Bf4');
+    drag('e3');
+    wait(FEEDBACK_MS);
+    fireEvent.click(button(T.test.again));
+    expect(counter()).toBe('0 / 1');
+    expect(lastWith('fen')).toBe(fenOf(afterD5));
+    drag('Bf4');
+    wait(FEEDBACK_MS);
+    expect(panel()).toContain('1 of 1 right');
+    expect(panel()).toContain(T.test.allRight);
+    expect(screen.queryByRole('button', { name: T.test.again })).toBeNull();
+    expect(recorded).toEqual([]);
+  });
+
+  it('ends early on End, scoring what was answered; a hint is a miss', () => {
+    renderDrill(selfTest());
+    expect(screen.queryByRole('link', { name: T.drill.end })).toBeNull();
+    right('d4');
+    fireEvent.click(button(T.review.hint));
+    fireEvent.click(button(T.test.end));
+    expect(panel()).toContain('1 of 2 right');
+    expect(panel()).toContain(MISSED_LINE);
+    expect(recorded).toEqual([]);
+  });
+
+  it('says so when ended before any answer, offering only Done', () => {
+    renderDrill(selfTest());
+    fireEvent.click(button(T.test.end));
+    expect(panel()).toContain(T.test.none);
+    expect(screen.queryByRole('button', { name: T.test.again })).toBeNull();
+    expect(screen.getByRole('link', { name: T.test.done })).toBeDefined();
+  });
+});

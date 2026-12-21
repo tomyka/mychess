@@ -48,9 +48,10 @@ interface Repeat {
 /**
  * How a session counts its answers: a review grades every one; practice
  * (R-320) checks, shows and repeats them the same way but grades only a
- * miss, a Lapse that makes the move due now.
+ * miss, a Lapse that makes the move due now; a self-test (R-321) checks
+ * and shows them but grades none, emits none and repeats none.
  */
-export type SessionMode = 'review' | 'practice';
+export type SessionMode = 'review' | 'practice' | 'test';
 
 /** How far a session goes. */
 export interface ReviewBounds {
@@ -419,7 +420,8 @@ function comeBack(
 /**
  * What an answer emits: in a review, the outcome with the move's Review
  * `graded` by it; in practice (R-320) nothing for a right answer, and a
- * miss graded as practice grades it, a Lapse due now.
+ * miss graded as practice grades it, a Lapse due now; in a self-test
+ * (R-321) nothing at all.
  */
 function emitOf(
   s: ReviewSessionState,
@@ -429,6 +431,7 @@ function emitOf(
 ): ReviewEmit | null {
   const { key, repertoireId } = item;
   const { outcome, clock } = answer;
+  if (s.mode === 'test') return null;
   if (s.mode === 'review')
     return { key, repertoireId, outcome, review: graded, practice: false };
   if (outcome === 'pass') return null;
@@ -441,7 +444,7 @@ function emitOf(
  * Emits the ask's outcome with the move's Review graded by it. A first
  * ask's outcome becomes the item's. A miss owes one repeat from now on,
  * young move or not, and a right repeat owes no other (R-319); a right
- * answer never owes one (R-78).
+ * answer never owes one (R-78), nor does any answer in a self-test (R-321).
  */
 function record(
   s: ReviewSessionState,
@@ -456,7 +459,10 @@ function record(
     : new Map(s.outcomes).set(item.key, outcome);
   const before = clock.reviews.get(item.key);
   const review = before ? grade(before, outcome, clock.now) : null;
-  const repeats = outcome === 'pass' ? s.repeats : comeBack(s, item, review);
+  const repeats =
+    outcome === 'pass' || s.mode === 'test'
+      ? s.repeats
+      : comeBack(s, item, review);
   const emit = emitOf(s, item, answer, review);
   const asked = s.asked + 1;
   return {
@@ -493,3 +499,10 @@ export function hintReview(
   if (view === null || s.recorded) return still(s);
   return record(s, view, { outcome: 'hint', clock }, { hinted: true });
 }
+
+/**
+ * The session ended early by the player (R-321): nothing more is asked,
+ * and what was answered stands.
+ */
+export const endReviewSession = (s: ReviewSessionState): ReviewSessionState =>
+  asking({ ...s, repeats: [] }, null);

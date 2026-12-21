@@ -3,6 +3,7 @@ import {
   learnPath,
   practicePath,
   readTrainingQuery,
+  selfTestPath,
   trainingPath,
   trainingResultsRoute,
 } from './training';
@@ -69,6 +70,22 @@ describe('query readers (#402)', () => {
         focus: null,
       });
       expect(readTrainingQuery(queryOf(practicePath(ID, 'c2'))).focus).toEqual({
+        repertoireId: ID,
+        variationId: 'c2',
+      });
+    });
+
+    it('reads back what selfTestPath writes, a variation focused or none (R-321)', () => {
+      expect(selfTestPath('r 1')).toBe('/training?mode=test&r=r%201');
+      expect(selfTestPath('r1', 'c 1')).toBe(
+        '/training?mode=test&r=r1&variation=c%201',
+      );
+      expect(readTrainingQuery(queryOf(selfTestPath(ID)))).toEqual({
+        mode: 'test',
+        scope: { kind: 'repertoire', repertoireId: ID },
+        focus: null,
+      });
+      expect(readTrainingQuery(queryOf(selfTestPath(ID, 'c2'))).focus).toEqual({
         repertoireId: ID,
         variationId: 'c2',
       });

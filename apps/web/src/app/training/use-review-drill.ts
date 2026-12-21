@@ -6,8 +6,11 @@ import {
   hintReview,
   nextDue,
   practiceItems,
+  selfTestItems,
+  selfTestScore,
   toLearnCount,
   type BoardMove,
+  type QueueItem,
   type ReviewBounds,
   type ReviewEmit,
   type TrainingDay,
@@ -15,6 +18,7 @@ import {
 import { dayEnd } from '@mychess/domain';
 import { useEffect, useMemo, useState } from 'react';
 import { MOVE_DURATION } from '../board/board-config';
+import { NOTHING_MORE } from './done-offer';
 import type { DrillResult, Step } from './drill-core';
 import { BROWSER_CLOCK, type DrillClock } from './drill-input';
 import { REPLAY_STEP_MS } from './line-replay';
@@ -28,6 +32,7 @@ import {
   afterHint,
   answeredMove,
   canHint,
+  endedEarly,
   frameOf,
   isDone,
   startReviewDrill,
@@ -51,6 +56,10 @@ export interface ReviewDrill extends Drill<ReviewDrillState> {
   readonly skip: () => void;
   /** The item's line replayed again from its root, as after a break (R-308). */
   readonly replayAgain: () => void;
+  /** A self-test's End (R-321): the session is over, scored as far as it went. */
+  readonly end: () => void;
+  /** A self-test over only the moves this one missed (R-321). */
+  readonly retest: () => void;
 }
 
 /** A step that records nothing. */
@@ -89,6 +98,40 @@ const practiceAt = (day: TrainingDay, now: Date): ReviewDrillState =>
     size: null,
     dayEnd: dayEnd(now),
     mode: 'practice',
+  });
+
+/**
+ * A self-test (R-321) at `now` over `items`: every one asked once, none
+ * graded, no size and no repeat.
+ */
+const testOver = (
+  items: readonly QueueItem[],
+  day: TrainingDay,
+  now: Date,
+): ReviewDrillState =>
+  startReviewDrill(items, day.repertoires, day.reviews, {
+    size: null,
+    dayEnd: dayEnd(now),
+    mode: 'test',
+  });
+
+/**
+ * A self-test of the moves the finished one missed, from `day`, at a new
+ * revision so the board takes its position. It is the drill started again
+ * in the browser over those moves: the page and its URL stay as they are.
+ */
+const retested =
+  (day: TrainingDay) =>
+  (s: ReviewDrillState, now: Date): Step<ReviewDrillState> => ({
+    state: {
+      ...testOver(
+        selfTestScore(s.session, day.repertoires).missed.map((m) => m.item),
+        day,
+        now,
+      ),
+      revision: s.revision + 1,
+    },
+    result: null,
   });
 
 /** The emitted outcome, as a result to record (R-60); a practice miss says so. */
@@ -161,6 +204,24 @@ const PRACTICE_RULES: DrillRules<ReviewDrillState> = {
 };
 
 /**
+ * How a self-test goes (R-321): as a review, over every own move of its
+ * scope, nothing graded or sent; once over it offers nothing but its own
+ * steps (the missed moves again, Done).
+ */
+const TEST_RULES: DrillRules<ReviewDrillState> = {
+  ...REVIEW_RULES,
+  start: ({ day, now }) => testOver(selfTestItems(day), day, now),
+  offer: () => NOTHING_MORE,
+};
+
+/** Each review-drill mode's rules. */
+const RULES = {
+  review: REVIEW_RULES,
+  practice: PRACTICE_RULES,
+  test: TEST_RULES,
+} as const;
+
+/**
  * The first Review of `day`'s active repertoires due after `now`, in ms
  * from now, if a timer can wait that long.
  */
@@ -202,7 +263,8 @@ export function useReviewDrill(
   sync: ResultSync,
   clock: DrillClock = BROWSER_CLOCK,
 ): ReviewDrill {
-  const rules = source.data.mode === 'practice' ? PRACTICE_RULES : REVIEW_RULES;
+  const { mode } = source.data;
+  const rules = mode === 'learn' ? REVIEW_RULES : RULES[mode];
   const { drill, day, take } = useDrill(rules, {
     ...source,
     sync,
@@ -226,6 +288,12 @@ export function useReviewDrill(
     skip,
     replayAgain() {
       take(quietly(replayedAgain));
+    },
+    end() {
+      take(quietly(endedEarly));
+    },
+    retest() {
+      take(retested(day));
     },
   };
 }

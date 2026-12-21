@@ -6,6 +6,7 @@
 // when a move comes back today (R-78), is chess's; this keeps the answers
 // and draws them.
 import {
+  endReviewSession,
   nextReview,
   numbering,
   reviewCounts,
@@ -145,6 +146,19 @@ export const skipped = (s: ReviewDrillState): ReviewDrillState => ({
 export const replayedAgain = (s: ReviewDrillState): ReviewDrillState => ({
   ...s,
   replay: replayOf(s.session.current),
+});
+
+/**
+ * The session ended by the player (a self-test's End, R-321): nothing more
+ * is asked, the board shows the last item, its line as far as it was
+ * played.
+ */
+export const endedEarly = (s: ReviewDrillState): ReviewDrillState => ({
+  ...s,
+  session: endReviewSession(s.session),
+  replying: false,
+  replay: null,
+  flash: null,
 });
 
 export const isDone = (s: ReviewDrillState): boolean =>

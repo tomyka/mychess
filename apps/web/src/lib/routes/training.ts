@@ -22,6 +22,14 @@ export const learnPath = (
 ): string =>
   `${trainingPath('learn', repertoireId)}&${VARIATION_PARAM}=${encodeURIComponent(focus.variationId)}`;
 
+/** A session in `mode` over one repertoire, or one variation of it. */
+const scopedPath = (
+  mode: TrainingMode,
+  repertoireId: string,
+  variationId: string | undefined,
+): string =>
+  `${trainingPath(mode, repertoireId)}${variationId === undefined ? '' : `&${VARIATION_PARAM}=${encodeURIComponent(variationId)}`}`;
+
 /**
  * Practice over one repertoire, or one variation of it (R-320): its
  * tracked moves, at any time.
@@ -29,11 +37,19 @@ export const learnPath = (
 export const practicePath = (
   repertoireId: string,
   variationId?: string,
-): string =>
-  `${trainingPath('practice', repertoireId)}${variationId === undefined ? '' : `&${VARIATION_PARAM}=${encodeURIComponent(variationId)}`}`;
+): string => scopedPath('practice', repertoireId, variationId);
+
+/**
+ * A self-test of one repertoire, or one variation of it (R-321): every
+ * own move, learned or not, changing nothing.
+ */
+export const selfTestPath = (
+  repertoireId: string,
+  variationId?: string,
+): string => scopedPath('test', repertoireId, variationId);
 
 const trainingQuerySchema = z.object({
-  mode: z.enum(['review', 'learn', 'practice']).catch('review'),
+  mode: z.enum(['review', 'learn', 'practice', 'test']).catch('review'),
   r: z.uuid().optional().catch(undefined),
   /** A variation id, as the repertoire page's `?variation=` takes one. */
   [VARIATION_PARAM]: variationIdSchema.optional().catch(undefined),
@@ -49,8 +65,8 @@ type TrainingQueryScope =
   | { readonly kind: 'repertoire'; readonly repertoireId: string };
 
 /**
- * The focus the URL names: learn or practice only, in the scoped
- * repertoire, with a variation.
+ * The focus the URL names: learn, practice or a self-test only, in the
+ * scoped repertoire, with a variation.
  */
 function focusOf(
   mode: TrainingMode,

@@ -31,14 +31,14 @@ const variationsOf = (
     ? [focus.variationId]
     : repertoire.graph.variations.map((v) => v.id);
 
-/** The tracked player moves of `repertoire`'s practised variations, in line order. */
-function trackedMoves(
+/** The player moves of `repertoire`'s practised variations, in line order. */
+function playerMoves(
   repertoire: TrainingRepertoire,
-  day: PracticeDay,
+  focus: LearnFocus | undefined,
 ): QueueItem[] {
   const { graph, id } = repertoire;
   const walks = variationWalks(graph);
-  return variationsOf(repertoire, day.focus)
+  return variationsOf(repertoire, focus)
     .flatMap((variationId) => walks(variationId).moves())
     .filter((m) => isPlayerMove(graph, m))
     .map((m) => ({
@@ -46,8 +46,28 @@ function trackedMoves(
       repertoireId: id,
       fromKey: m.from,
       san: m.san,
-    }))
-    .filter((item) => day.reviews.has(item.key));
+    }));
+}
+
+/**
+ * The player moves of a scope's active repertoires, or of its focused
+ * variation, that `asked` keeps, each key once, in line order. A paused
+ * assignment trains nothing (R-46). Practice keeps the tracked moves; a
+ * self-test (R-321) keeps them all.
+ */
+export function scopeItems(
+  day: Omit<PracticeDay, 'reviews'>,
+  asked: (key: string) => boolean,
+): QueueItem[] {
+  const seen = new Set<string>();
+  return day.repertoires
+    .filter((r) => !r.paused)
+    .flatMap((r) => playerMoves(r, day.focus))
+    .filter((item) => {
+      if (seen.has(item.key) || !asked(item.key)) return false;
+      seen.add(item.key);
+      return true;
+    });
 }
 
 /**
@@ -55,17 +75,8 @@ function trackedMoves(
  * tracked moves of the active repertoires, or of the focused variation. A
  * paused assignment trains nothing (R-46), practice included.
  */
-export function practiceItems(day: PracticeDay): QueueItem[] {
-  const seen = new Set<string>();
-  return day.repertoires
-    .filter((r) => !r.paused)
-    .flatMap((r) => trackedMoves(r, day))
-    .filter((item) => {
-      if (seen.has(item.key)) return false;
-      seen.add(item.key);
-      return true;
-    });
-}
+export const practiceItems = (day: PracticeDay): QueueItem[] =>
+  scopeItems(day, (key) => day.reviews.has(key));
 
 /** Whether a scope with these counts has a tracked move to practise (R-320). */
 export const canPractise = (counts: ProgressCounts): boolean =>

@@ -28,6 +28,7 @@ import {
   type QueueLimits,
 } from './queue';
 import { practiceItems } from './practice';
+import { selfTestItems } from './self-test';
 import { isDue, startReview, type ReviewState } from './schedule';
 
 /** The training snapshot as plain data: what learning reads, and the rest. */
@@ -49,8 +50,11 @@ export interface TrainingDay extends LearnDay {
 
 type Held = Pick<TrainingDay, 'repertoires' | 'reviews'>;
 
-/** Practice (R-320): the tracked moves of a scope, any time. */
-export type TrainingMode = 'review' | 'learn' | 'practice';
+/**
+ * Practice (R-320): the tracked moves of a scope, any time. Test
+ * (R-321): every own move of a scope, a self-test that changes nothing.
+ */
+export type TrainingMode = 'review' | 'learn' | 'practice' | 'test';
 
 /** The screen training opens on (docs/design/training-screen.md, States). */
 export type StartState =
@@ -340,7 +344,8 @@ export const trainingCounts = (
 
 /**
  * What training opens on for `mode` at `now`. A paused repertoire still
- * holds its moves, so it is not "no moves", but it offers nothing to drill.
+ * holds its moves, so it is not "no moves", but it offers nothing to drill;
+ * a self-test over no active own move has no moves to test (R-321).
  */
 export function startState(
   day: TrainingDay,
@@ -349,6 +354,10 @@ export function startState(
 ): StartState {
   if (walkedMoves(day.repertoires).length === 0) return { kind: 'noMoves' };
   if (mode === 'learn') return learnStart(day);
+  if (mode === 'test')
+    return selfTestItems(day).length > 0
+      ? { kind: 'drill' }
+      : { kind: 'noMoves' };
   if (mode === 'practice')
     return practiceItems(day).length > 0
       ? { kind: 'drill' }

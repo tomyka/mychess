@@ -154,26 +154,31 @@ describe('SummaryLine (spec, Summary row)', () => {
     expect(screen.queryByText(/due/u)).toBeNull();
   });
 
-  it('has no Review with nothing due, only Practice over the whole repertoire: Learn variation is the variation’s (R-272, R-275, R-320)', () => {
+  it('has no Review with nothing due, only Practice and Test yourself over the whole repertoire: Learn variation is the variation’s (R-272, R-275, R-320, R-321)', () => {
     renderLine({ training: trained(0) });
     const links = screen.queryAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual([
       MESSAGES.repertoires.summary.practice,
+      MESSAGES.repertoires.summary.selfTest,
     ]);
     expect(href(MESSAGES.repertoires.summary.practice)).toBe(
       `/training?mode=practice&r=${ID}`,
     );
+    expect(href(MESSAGES.repertoires.summary.selfTest)).toBe(
+      `/training?mode=test&r=${ID}`,
+    );
   });
 
-  it('offers Practice beside Review while moves are due (R-320)', () => {
+  it('offers Practice and Test yourself beside Review while moves are due (R-320, R-321)', () => {
     renderLine({ training: trained(4) });
     expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual([
       'Review 4',
       MESSAGES.repertoires.summary.practice,
+      MESSAGES.repertoires.summary.selfTest,
     ]);
   });
 
-  it('offers no Practice with no tracked move, nor to a viewer who may not train it now (R-320, R-46)', () => {
+  it('offers Test yourself but no Practice with no tracked move, neither to a viewer who may not train it now (R-320, R-321, R-46)', () => {
     const untracked = pageTraining(
       { repertoireId: ID, counts: { due: 0 }, learning: learningOn(GRAPH) },
       {
@@ -182,7 +187,12 @@ describe('SummaryLine (spec, Summary row)', () => {
       },
     );
     renderLine({ training: untracked });
-    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual([
+      MESSAGES.repertoires.summary.selfTest,
+    ]);
+    expect(href(MESSAGES.repertoires.summary.selfTest)).toBe(
+      `/training?mode=test&r=${ID}`,
+    );
     cleanup();
     renderLine({ training: standingsOnly(STANDING) });
     expect(screen.queryAllByRole('link')).toHaveLength(0);

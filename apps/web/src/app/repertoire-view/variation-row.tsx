@@ -53,6 +53,8 @@ export interface VariationRowProps {
   readonly learnNote?: string | null | undefined;
   /** Practice over the variation (R-320) while it has tracked moves; null or absent: none. */
   readonly practiceHref?: string | null | undefined;
+  /** A self-test of the variation (R-321) while it has own moves; null or absent: none. */
+  readonly selfTestHref?: string | null | undefined;
 }
 
 /** A row that looks tappable: a tint on hover and press (UX sign-off). */
@@ -337,29 +339,61 @@ function ChooseButton({
   );
 }
 
-/**
- * Practice over one variation (R-320), under its row's title: tonal, as
- * Review is the page's one filled button; named with the variation's
- * title, as every row has one. Nothing without a link.
- */
-function PracticeLink({
+/** A session link's words: its text, and its name with the variation's title. */
+type SessionWords =
+  | readonly ['practice', 'practiceLabel']
+  | readonly ['selfTest', 'selfTestLabel'];
+
+/** One session link of a row, or nothing without a link. */
+function SessionLink({
   href,
   title,
+  words: [text, label],
 }: {
   readonly href: string | null | undefined;
   readonly title: string;
+  readonly words: SessionWords;
 }): JSX.Element | null {
   const t = useTranslations('repertoires.variations');
   if (href === null || href === undefined) return null;
   return (
-    <div className="px-3 pb-2">
-      <Link
-        href={href}
-        aria-label={t('practiceLabel', { title })}
-        className={COMPACT_TONAL}
-      >
-        {t('practice')}
-      </Link>
+    <Link
+      href={href}
+      aria-label={t(label, { title })}
+      className={COMPACT_TONAL}
+    >
+      {t(text)}
+    </Link>
+  );
+}
+
+/**
+ * Practice (R-320) and Test yourself (R-321) over one variation, under its
+ * row's title: tonal, as Review is the page's one filled button; named
+ * with the variation's title, as every row has them. Nothing without a
+ * link.
+ */
+function SessionLinks({
+  practiceHref,
+  selfTestHref,
+  title,
+}: Pick<
+  VariationRowProps,
+  'practiceHref' | 'selfTestHref' | 'title'
+>): JSX.Element | null {
+  if ((practiceHref ?? selfTestHref ?? null) === null) return null;
+  return (
+    <div className="flex flex-wrap gap-2 px-3 pb-2">
+      <SessionLink
+        href={practiceHref}
+        title={title}
+        words={['practice', 'practiceLabel']}
+      />
+      <SessionLink
+        href={selfTestHref}
+        title={title}
+        words={['selfTest', 'selfTestLabel']}
+      />
     </div>
   );
 }
@@ -414,7 +448,11 @@ export function VariationRow(props: VariationRowProps): JSX.Element {
         }}
       />
       {builder === undefined ? (
-        <PracticeLink href={props.practiceHref} title={title} />
+        <SessionLinks
+          practiceHref={props.practiceHref}
+          selfTestHref={props.selfTestHref}
+          title={title}
+        />
       ) : (
         <RowEdits
           title={title}
