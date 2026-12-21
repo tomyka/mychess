@@ -49,6 +49,7 @@ const row = (repertoireId: string, over: Partial<TodayRow> = {}): TodayRow => ({
   due: 0,
   action: null,
   standing: STANDING,
+  masteredShare: null,
   ...over,
 });
 
@@ -148,7 +149,12 @@ describe('cardsOf', () => {
         forkCoachName: 'R. Vaitkus',
         assignedTo: 0,
       },
-      training: { standing: STANDING, due: 0, action: null },
+      training: {
+        standing: STANDING,
+        masteredShare: null,
+        due: 0,
+        action: null,
+      },
     });
   });
 
@@ -201,13 +207,15 @@ describe('cardsOf', () => {
     expect(seen).toEqual(['x']);
   });
 
-  it('carries a row’s standing, due and action as the card’s training, nothing else (R-273)', () => {
+  it('carries a row’s standing, mastered share, due and action as the card’s training, nothing else (R-273, R-322)', () => {
     const learn = row('a', {
       action: { kind: 'learn', variationId: 'c1' },
+      masteredShare: 8,
     });
     const [card] = cardsOf([own('a', 'Alpha')], [learn]);
     expect(card?.training).toEqual({
       standing: STANDING,
+      masteredShare: 8,
       due: 0,
       action: { kind: 'learn', variationId: 'c1' },
     });

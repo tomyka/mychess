@@ -179,7 +179,11 @@ export function RepertoireCard({
       </div>
       {progress ? (
         <div className="col-start-2 row-start-2 min-w-0">
-          <StateProgress id={standingId} standing={training.standing} />
+          <StateProgress
+            id={standingId}
+            standing={training.standing}
+            masteredShare={training.masteredShare}
+          />
         </div>
       ) : null}
       {training === null ? null : (

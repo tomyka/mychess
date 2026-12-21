@@ -34,6 +34,7 @@ const CARD: RepertoireCardData = {
       counts: { notStarted: 0, skipped: 0, due: 3, learned: 7 },
       mastered: false,
     },
+    masteredShare: null,
     due: 3,
     action: { kind: 'review', count: 3 },
   },

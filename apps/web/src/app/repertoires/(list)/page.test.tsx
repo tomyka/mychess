@@ -33,6 +33,7 @@ const LONDON: RepertoireCardData = {
   },
   training: {
     standing: STANDING,
+    masteredShare: null,
     due: 3,
     action: { kind: 'review', count: 3 },
   },
@@ -54,7 +55,7 @@ const CARO: RepertoireCardData = {
     badges: { overdue: false, paused: false, updated: true },
     late: null,
   },
-  training: { standing: STANDING, due: 0, action: null },
+  training: { standing: STANDING, masteredShare: null, due: 0, action: null },
 };
 
 const server = vi.hoisted(() => ({

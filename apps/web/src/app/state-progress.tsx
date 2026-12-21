@@ -22,13 +22,16 @@ const TONES = { due: 'text-due', neutral: '' } as const;
 /**
  * The counts under the bar, in words: only those above zero, joined by
  * " · " ("20 learned · 51 due · 54 to learn"); the due one in its tone.
+ * Then the mastered share when there is one (R-322): "· 8% mastered".
  */
 function CountsLine({
   id,
   counts,
+  masteredShare,
 }: {
   readonly id: string | undefined;
   readonly counts: ProgressCounts;
+  readonly masteredShare: number | null;
 }): JSX.Element {
   const t = useTranslations('stateProgress');
   const shown = PARTS.filter(([part]) => counts[part] > 0);
@@ -42,6 +45,12 @@ function CountsLine({
           </span>
         </Fragment>
       ))}
+      {masteredShare === null ? null : (
+        <>
+          {t('separator')}
+          <span>{t('mastered', { percent: masteredShare })}</span>
+        </>
+      )}
     </span>
   );
 }
@@ -51,15 +60,19 @@ function CountsLine({
  * (R-151, R-281) at full width with the learned share in mono at its right
  * (R-177), then the counts in words under it, or the Mastered pill instead
  * (R-178). The bar is decorative: the share and the counts carry the
- * values, and `id` marks the words, for a link they describe. Nothing for
- * a set without own moves.
+ * values, and `id` marks the words, for a link they describe. A
+ * repertoire's row adds its mastered share to the counts (R-322); the
+ * coach's lists give none. Nothing for a set without own moves.
  */
 export function StateProgress({
   standing,
   id,
+  masteredShare = null,
 }: {
   readonly standing: Standing;
   readonly id?: string;
+  /** The repertoire's mastered share (R-322); null or absent shows none. */
+  readonly masteredShare?: number | null;
 }): JSX.Element | null {
   const t = useTranslations('stateProgress');
   const percent = percentLearned(standing.counts);
@@ -83,7 +96,11 @@ export function StateProgress({
           <MasteredBadge />
         </span>
       ) : (
-        <CountsLine id={id} counts={standing.counts} />
+        <CountsLine
+          id={id}
+          counts={standing.counts}
+          masteredShare={masteredShare}
+        />
       )}
     </div>
   );

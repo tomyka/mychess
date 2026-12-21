@@ -1042,12 +1042,15 @@
   "standing": {
     "learned": "{percent}% learned",
     "learnedDue": "{percent}% learned · {due} due",
-    "new": "New · {count, plural, one {# move} other {# moves}}"
+    "new": "New · {count, plural, one {# move} other {# moves}}",
+    "separator": " · ",
+    "mastered": "{percent}% mastered"
   },
   "stateProgress": {
     "percent": "{percent}%",
     "percentLabel": "{percent}% learned",
     "separator": " · ",
+    "mastered": "{percent}% mastered",
     "part": {
       "learned": "{count} learned",
       "skipped": "{count} marked as known",

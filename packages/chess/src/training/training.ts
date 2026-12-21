@@ -49,7 +49,7 @@
  * The ts-fsrs scheduler stays behind this interface (`schedule.ts`).
  */
 export { askLearn, learnStep, startLearn } from './learn';
-export { allTracked, mastered } from './progress';
+export { allTracked, mastered, masteredShare } from './progress';
 export { skippedLearnPass } from './move-state';
 export type { TrackedReview } from './move-state';
 export {

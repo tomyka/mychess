@@ -6,7 +6,7 @@ import {
   playerKeys,
   type RepertoireGraph,
 } from '../repertoire/graph';
-import { allTracked, MASTERY_RETENTION } from './progress';
+import { allTracked, MASTERY_RETENTION, masteredShare } from './progress';
 import {
   DAY_MS,
   grade,
@@ -90,6 +90,75 @@ describe('mastered (R-56, R-178)', () => {
     const reviews = tracked(['a', review]);
     expect(mastered(moves('a'), reviews, last)).toBe(true);
     expect(mastered(moves('a'), reviews, at)).toBe(false);
+  });
+});
+
+describe('masteredShare (R-322)', () => {
+  const [a = '', b = '', c = '', d = '', e = ''] = playerKeys(italian);
+  /** Learned and never due, so only recall decides. */
+  const recalled = (key: string): ReviewState => neverDue(fresh(key));
+  /** Due an hour ago with recall still high (R-58). */
+  const due = (key: string): ReviewState =>
+    startReview(key, new Date(now.getTime() - 25 * 3_600_000));
+  /** The first whole hour after `now` at which `review`'s recall drops below 0.9. */
+  function firstHourBelow(review: ReviewState): Date {
+    let at = now;
+    while (retrievability(review, at) >= MASTERY_RETENTION) {
+      at = new Date(at.getTime() + 3_600_000);
+    }
+    return at;
+  }
+
+  it('is null while no own move is learned: nothing to show', () => {
+    expect(masteredShare(italian, tracked(), now)).toBeNull();
+    expect(masteredShare(italian, tracked([a, due(a)]), now)).toBeNull();
+    expect(masteredShare(emptyGraph('white'), tracked(), now)).toBeNull();
+  });
+
+  it('counts a learned move at 0.9 recall and not one just under it', () => {
+    const review = recalled(a);
+    const below = firstHourBelow(review);
+    const atThreshold = new Date(below.getTime() - 3_600_000);
+    const reviews = tracked([a, review]);
+    expect(retrievability(review, atThreshold)).toBeGreaterThanOrEqual(
+      MASTERY_RETENTION,
+    );
+    expect(masteredShare(italian, reviews, atThreshold)).toBe(20);
+    expect(retrievability(review, below)).toBeLessThan(MASTERY_RETENTION);
+    expect(masteredShare(italian, reviews, below)).toBe(0);
+  });
+
+  it('leaves due, skipped and untracked moves out of the share but in the whole', () => {
+    const skipped = new Map(tracked([a, recalled(a)], [b, due(b)]));
+    skipped.set(c, { review: fresh(c), skippedLearnPass: true });
+    // a mastered; b due, c skipped, d and e untracked: 1 of 5.
+    expect(masteredShare(italian, skipped, now)).toBe(20);
+  });
+
+  it('rounds down, so 100 means every own move', () => {
+    const four = tracked(
+      [a, recalled(a)],
+      [b, recalled(b)],
+      [c, recalled(c)],
+      [d, recalled(d)],
+    );
+    expect(masteredShare(italian, four, now)).toBe(80);
+    const all = new Map(four).set(e, viaLearn(recalled(e)));
+    expect(masteredShare(italian, all, now)).toBe(100);
+    const twoOfThree = graphOf('1. e4 e5 2. Nf3 Nc6 3. Bc4 *');
+    const [x = '', y = ''] = playerKeys(twoOfThree);
+    expect(
+      masteredShare(
+        twoOfThree,
+        tracked([x, recalled(x)], [y, recalled(y)]),
+        now,
+      ),
+    ).toBe(66);
+  });
+
+  it('ignores opponent moves and Reviews the repertoire does not hold', () => {
+    const reviews = tracked([a, recalled(a)], ['x|y', recalled('x|y')]);
+    expect(masteredShare(italian, reviews, now)).toBe(20);
   });
 });
 

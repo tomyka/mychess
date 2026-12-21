@@ -12,6 +12,7 @@ const row = (repertoireId: string, due = 0): TodayRow => ({
   due,
   action: due > 0 ? { kind: 'review', count: due } : null,
   standing: STANDING,
+  masteredShare: null,
 });
 
 const named = (id: string, name: string) => ({ id, name, extra: id });

@@ -3,11 +3,13 @@
  * the ones with due moves first (R-207's order), then the rest in learn
  * order (R-145), each with its due count, the button it shows (R-243,
  * R-273), and its R-151 standing for the learned
- * percentage (R-177) and Mastered (R-178).
+ * percentage (R-177) and Mastered (R-178), with its mastered share (R-322).
  */
+import type { RepertoireGraph } from '../repertoire/graph';
 import { repertoireStanding, type Standing } from './coach-progress';
 import { repertoireLearning } from './learn-outlook';
 import type { TrackedReview } from './move-state';
+import { masteredShare } from './progress';
 import type { TrainingRepertoire } from './scope';
 import { dueByRepertoire, type TrainingDay } from './training-day';
 
@@ -30,6 +32,23 @@ export interface TodayRow {
   readonly action: TodayAction;
   /** Its moves' R-151 states and whether it is mastered. */
   readonly standing: Standing;
+  /** Its own moves mastered, as a rounded-down percentage (R-322); null with none learned. */
+  readonly masteredShare: number | null;
+}
+
+/** What a row says of where the player stands on its repertoire. */
+type RowProgress = Pick<TodayRow, 'standing' | 'masteredShare'>;
+
+/** The standing and mastered share of `graph` as of `now`. */
+function rowProgress(
+  graph: RepertoireGraph,
+  tracked: ReadonlyMap<string, TrackedReview>,
+  now: Date,
+): RowProgress {
+  return {
+    standing: repertoireStanding(graph, tracked, now),
+    masteredShare: masteredShare(graph, tracked, now),
+  };
 }
 
 /**
@@ -79,7 +98,7 @@ function rowOf(
   day: TrainingDay,
   repertoire: TrainingRepertoire,
   due: number,
-  standing: Standing,
+  progress: RowProgress,
 ): TodayRow {
   return {
     repertoireId: repertoire.id,
@@ -88,7 +107,7 @@ function rowOf(
       Math.min(due, day.limits.reviews),
       variationToStart(day, repertoire.id),
     ),
-    standing,
+    ...progress,
   };
 }
 
@@ -107,7 +126,7 @@ export function todayRows(day: TrainingDay, now: Date): TodayRow[] {
         day,
         repertoire,
         dueOf.get(repertoire.id) ?? 0,
-        repertoireStanding(repertoire.graph, tracked, now),
+        rowProgress(repertoire.graph, tracked, now),
       ),
     );
 }

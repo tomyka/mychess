@@ -214,11 +214,21 @@ function StatusStrip({
  * daily-limit line: on one wrapping row on a phone; on a desktop the bar across the panel with
  * the words on its row, and the links on the row under it (R-266).
  */
-function SummaryRow({ standing, links, offers }: RowParts): JSX.Element {
+function SummaryRow({
+  standing,
+  masteredShare,
+  links,
+  offers,
+}: RowParts): JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 lg:flex-col lg:items-stretch lg:gap-2">
       {standing === undefined ? null : (
-        <StandingLine standing={standing} due={0} bar="lg" />
+        <StandingLine
+          standing={standing}
+          due={0}
+          bar="lg"
+          masteredShare={masteredShare}
+        />
       )}
       {links === undefined ? null : (
         <TrainLinks training={links} offers={offers} />
@@ -237,9 +247,19 @@ interface Offers {
 
 const NO_OFFERS: Offers = { practise: false, selfTest: false };
 
+/** The parts of no row: the builder and an empty repertoire. */
+const NO_ROW: RowParts = {
+  standing: undefined,
+  masteredShare: null,
+  links: undefined,
+  offers: NO_OFFERS,
+};
+
 /** What the row shows: the share learned and the train links, each if any. */
 interface RowParts {
   readonly standing: Standing | undefined;
+  /** The repertoire's mastered share (R-322); null when it has none. */
+  readonly masteredShare: number | null;
   readonly links: TrainNow | undefined;
   readonly offers: Offers;
 }
@@ -269,14 +289,19 @@ function rowParts(
   training: RepertoireTraining | undefined,
   state: SummaryState,
 ): RowParts {
-  if (state.mode === 'build' || state.graph.variations.length === 0)
-    return { standing: undefined, links: undefined, offers: NO_OFFERS };
-  const standing = training?.standing;
-  const trainable = training?.trainable ?? undefined;
+  if (
+    training === undefined ||
+    state.mode === 'build' ||
+    state.graph.variations.length === 0
+  )
+    return NO_ROW;
+  const { standing, masteredShare } = training;
+  const trainable = training.trainable ?? undefined;
   const offers = offersOf(trainable, standing);
   const offered = offers.practise || offers.selfTest;
   return {
     standing: hasProgress(standing) ? standing : undefined,
+    masteredShare,
     links: offered || hasTrainLinks(trainable) ? trainable : undefined,
     offers,
   };

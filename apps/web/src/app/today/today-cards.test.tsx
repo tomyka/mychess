@@ -19,6 +19,7 @@ const IDLE: CardTraining = {
     counts: { notStarted: 30, skipped: 0, due: 0, learned: 70 },
     mastered: false,
   },
+  masteredShare: null,
   due: 0,
   action: null,
 };

@@ -43,6 +43,28 @@ export function mastered(
 }
 
 /**
+ * R-322: the repertoire's own-side moves mastered at `now` (learned, R-151,
+ * and recalled at MASTERY_RETENTION or more, per move) as a whole
+ * percentage of all its own-side moves, rounded down so 100 means every
+ * move. Null while no own-side move is learned: there is nothing to show.
+ */
+export function masteredShare(
+  graph: RepertoireGraph,
+  reviews: ReadonlyMap<string, TrackedReview>,
+  now: Date,
+): number | null {
+  const keys = [...new Set(playerKeys(graph))];
+  const learned = keys.filter(
+    (key) => moveState(reviews.get(key), now) === 'learned',
+  );
+  if (learned.length === 0) return null;
+  const masteredCount = learned.filter((key) =>
+    masteredMove(reviews.get(key), now),
+  ).length;
+  return Math.floor((masteredCount / keys.length) * 100);
+}
+
+/**
  * Whether every player move of `graph` is tracked (R-129, R-181: an
  * Assignment is done). `tracked` holds the keys with a Review: the learn
  * pass passed or "I know this" (R-58, before R-274). Nothing to track

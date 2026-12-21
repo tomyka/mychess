@@ -56,6 +56,7 @@ const card = (id: string, teaching = false): RepertoireCardData => ({
           counts: { notStarted: 1, skipped: 0, due: 0, learned: 0 },
           mastered: false,
         },
+        masteredShare: null,
         due: 0,
         action: { kind: 'learn', variationId: 'c1' },
       },

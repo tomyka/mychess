@@ -7,6 +7,7 @@ import 'server-only';
 import {
   dayToPlain,
   reviewLimits,
+  masteredShare,
   progressOf,
   repertoireLearning,
   standingOf,
@@ -281,13 +282,11 @@ export async function repertoireTraining(
   const entry = read?.snapshot.entries[0];
   if (read === undefined || entry === undefined) return null;
   const day = snapshotDay(read.snapshot);
-  const progress = progressOf(
-    entry.repertoire.graph,
-    trackedReviews(day),
-    read.now,
-  );
+  const tracked = trackedReviews(day);
+  const { graph } = entry.repertoire;
   return {
-    ...standingsOf(progress),
+    ...standingsOf(progressOf(graph, tracked, read.now)),
+    masteredShare: masteredShare(graph, tracked, read.now),
     trainable: entry.repertoire.paused ? null : trainNow(entry, day, read.now),
     late: lateDeadline(day, repertoireId, deadline, read.now),
   };

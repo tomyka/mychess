@@ -149,6 +149,26 @@ describe('SummaryLine (spec, Summary row)', () => {
     expect(screen.queryByText(/learned/u)).toBeNull();
   });
 
+  it('ends the share learned with the mastered share, on the words’ row (R-322)', () => {
+    renderLine({ training: { ...trained(4), masteredShare: 8 } });
+    const words = screen.getByText('64% learned · 8% mastered');
+    expect(words.className).toContain('text-fg-muted');
+    expect(screen.getByRole('link', { name: 'Review 4' })).toBeDefined();
+  });
+
+  it('says no mastered share while none is learned (R-322)', () => {
+    renderLine({ training: trained(4) });
+    expect(screen.getByText('64% learned')).toBeDefined();
+    expect(screen.queryByText(/mastered/u)).toBeNull();
+  });
+
+  it('keeps the mastered share while paused (R-222)', () => {
+    renderLine({
+      training: { ...standingsOnly(STANDING), masteredShare: 40 },
+    });
+    expect(screen.getByText('64% learned · 40% mastered')).toBeDefined();
+  });
+
   it('never says the due count beside the share learned: Review says it', () => {
     renderLine({ training: trained(4) });
     expect(screen.queryByText(/due/u)).toBeNull();

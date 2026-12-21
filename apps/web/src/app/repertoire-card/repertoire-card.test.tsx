@@ -25,6 +25,7 @@ const standing = (
 
 const IDLE: CardTraining = {
   standing: standing(82, 0, 18),
+  masteredShare: null,
   due: 0,
   action: null,
 };
@@ -206,6 +207,37 @@ describe('RepertoireCard', () => {
       '20 learned · 2 marked as known · 51 due',
     );
     expect(within(cardItem()).getByText('51 due').dataset['tone']).toBe('due');
+  });
+
+  it('ends the counts with the mastered share, in the counts’ muted words (R-322)', () => {
+    show(
+      card({
+        training: training({ standing: standing(82, 3, 15), masteredShare: 8 }),
+      }),
+    );
+    expect(descriptionOf(nameLink())[1]).toBe(
+      '82 learned · 3 due · 15 to learn · 8% mastered',
+    );
+    const share = within(cardItem()).getByText('8% mastered');
+    expect(share.dataset['tone']).toBeUndefined();
+  });
+
+  it('says no mastered share while none is learned (R-322)', () => {
+    show(card({ training: training({ standing: standing(0, 3, 15) }) }));
+    expect(descriptionOf(nameLink())[1]).toBe('3 due · 15 to learn');
+    expect(within(cardItem()).queryByText(/mastered/u)).toBeNull();
+  });
+
+  it('shows the Mastered pill alone, without the share, once all is mastered', () => {
+    show(
+      card({
+        training: training({
+          standing: standing(25, 0, 0, true),
+          masteredShare: 100,
+        }),
+      }),
+    );
+    expect(within(cardItem()).queryByText(/% mastered/u)).toBeNull();
   });
 
   it('shows no progress for a repertoire without own moves', () => {

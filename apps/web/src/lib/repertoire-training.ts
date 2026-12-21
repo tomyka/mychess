@@ -40,6 +40,8 @@ export interface TrainNow extends RepertoireLearning {
  */
 export interface RepertoireTraining {
   readonly standing: Standing;
+  /** Its own moves mastered, as a rounded-down percentage (R-322); null with none learned. */
+  readonly masteredShare: number | null;
   /** Each variation's standing by variation id. */
   readonly variations: Readonly<Record<string, Standing>>;
   readonly trainable: TrainNow | null;

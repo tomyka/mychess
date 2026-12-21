@@ -97,7 +97,13 @@ export function pageTraining(
   standing: Standing = NO_STANDING,
   variations: VariationStandings = {},
 ): RepertoireTraining {
-  return { standing, variations, trainable: trainNow(overrides), late: null };
+  return {
+    standing,
+    masteredShare: null,
+    variations,
+    trainable: trainNow(overrides),
+    late: null,
+  };
 }
 
 /**
@@ -109,6 +115,7 @@ export const standingsOnly = (
   variations: VariationStandings = {},
 ): RepertoireTraining => ({
   standing,
+  masteredShare: null,
   variations,
   trainable: null,
   late: null,

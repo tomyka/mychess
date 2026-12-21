@@ -44,11 +44,20 @@ type LateOf = (repertoire: AccountRepertoire) => LateDeadline | null;
  * parts of its Today row the standing line and the button (R-243, R-273)
  * read, and nothing more reaches the browser.
  */
-export type CardTraining = Pick<TodayRow, 'standing' | 'due' | 'action'>;
+export type CardTraining = Pick<
+  TodayRow,
+  'standing' | 'masteredShare' | 'due' | 'action'
+>;
 
 /** The parts of `row` a card shows. */
-const cardTraining = ({ standing, due, action }: TodayRow): CardTraining => ({
+const cardTraining = ({
   standing,
+  masteredShare,
+  due,
+  action,
+}: TodayRow): CardTraining => ({
+  standing,
+  masteredShare,
   due,
   action,
 });

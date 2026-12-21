@@ -151,6 +151,7 @@ export {
   leadOf,
   allowanceOf,
   allTracked,
+  masteredShare,
   answerReview,
   VARIATION_REFUSALS,
   variationOpenedBy,

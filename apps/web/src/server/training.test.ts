@@ -507,6 +507,7 @@ describe('trainedRows (R-221)', () => {
           counts: { notStarted: 0, skipped: 0, due: 8, learned: 0 },
           mastered: false,
         },
+        masteredShare: null,
       },
     ]);
   });
@@ -624,6 +625,8 @@ describe('repertoireTraining', () => {
       counts: { notStarted: 6, skipped: 1, due: 0, learned: 1 },
       mastered: false,
     });
+    // R-322: the one learned move, recalled well, of 8 own moves.
+    expect(training?.masteredShare).toBe(12);
     expect(training?.variations).toEqual({
       [first?.id ?? 'first']: {
         counts: { notStarted: 3, skipped: 1, due: 0, learned: 1 },

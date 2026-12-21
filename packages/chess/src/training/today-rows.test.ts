@@ -200,6 +200,7 @@ describe('todayRows', () => {
           counts: { notStarted: 2, skipped: 0, due: 1, learned: 0 },
           mastered: false,
         },
+        masteredShare: null,
       },
     ]);
   });
@@ -253,7 +254,16 @@ describe('todayRows', () => {
           counts: { notStarted: 0, skipped: 0, due: 0, learned: 0 },
           mastered: false,
         },
+        masteredShare: null,
       },
+    ]);
+  });
+
+  it('gives each row its mastered share beside its standing (R-322)', () => {
+    const rows = todayRows(day([W, B], [fresh(E4), dueNow(NF3)]), NOW);
+    expect(rows.map((r) => [r.repertoireId, r.masteredShare])).toEqual([
+      ['w', 33],
+      ['b', null],
     ]);
   });
 
