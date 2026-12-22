@@ -19,6 +19,7 @@ import {
   GapsSection,
   RepertoireShell,
   RepertoireTopBar,
+  shownGapCount,
   SummaryLine,
   useNotes,
   useRepertoireBuilder,
@@ -124,7 +125,7 @@ function ownerPanel(
         <SummaryLine
           training={props.training ?? undefined}
           state={builder.view.state}
-          gaps={props.gaps?.length ?? 0}
+          gaps={shownGapCount(builder.view.state.graph, props.gaps ?? [])}
         />
       ),
     },

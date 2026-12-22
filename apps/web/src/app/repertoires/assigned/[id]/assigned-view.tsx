@@ -19,6 +19,7 @@ import {
   PersonalNote,
   RepertoireShell,
   RepertoireTopBar,
+  shownGapCount,
   SummaryLine,
   useBrowseView,
   useNotes,
@@ -104,7 +105,7 @@ function AssignedSummary({
       <SummaryLine
         training={training ?? undefined}
         state={state}
-        gaps={gaps?.length ?? 0}
+        gaps={shownGapCount(data.graph, gaps ?? [])}
         assignment={{
           coachName: data.coachName,
           deadline: data.deadline,

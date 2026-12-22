@@ -32,6 +32,7 @@ export { SummaryLine } from './summary-line';
 
 // The gaps from the player's own games, under the variation list (R-323).
 export { GapsSection } from './gaps-section';
+export { shownGapCount } from './gap-rows';
 
 // Notes on moves: the viewer's Personal note, the coaches' notes, and notes
 // kept by move key.

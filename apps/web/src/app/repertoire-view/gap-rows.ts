@@ -19,6 +19,15 @@ export interface GapRow {
 }
 
 /**
+ * How many gaps the list shows: those with a row, so the summary's count
+ * and the list are the same gaps (#520).
+ */
+export const shownGapCount = (
+  graph: RepertoireGraph,
+  gaps: readonly RepertoireGap[],
+): number => gapRows(graph, gaps).length;
+
+/**
  * The rows of `gaps` in their order, each with the line to its position in
  * `graph`; a gap no own line of `graph` reaches (edited away since the
  * page loaded) has no row.

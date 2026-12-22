@@ -1,7 +1,7 @@
 import { positionKey, type RepertoireGraph } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import { graphOf, LONDON } from '../../../test/fixtures/repertoires';
-import { gapRows } from './gap-rows';
+import { gapRows, shownGapCount } from './gap-rows';
 
 const GRAPH = graphOf(LONDON);
 
@@ -38,5 +38,22 @@ describe('gapRows', () => {
 
   it('is empty without gaps', () => {
     expect(gapRows(GRAPH, [])).toEqual([]);
+  });
+});
+
+describe('shownGapCount (#520)', () => {
+  it('counts the gaps the list shows, leaving out one no own line reaches', () => {
+    const gaps = [
+      gap(AFTER_D4, 'f5'),
+      gap(AFTER_BF4, 'c5'),
+      gap('nowhere', 'e5'),
+    ];
+    expect(shownGapCount(GRAPH, gaps)).toBe(gapRows(GRAPH, gaps).length);
+    expect(shownGapCount(GRAPH, gaps)).toBe(2);
+  });
+
+  it('is 0 once no line reaches any gap', () => {
+    const edited: RepertoireGraph = { ...GRAPH, moves: [], variations: [] };
+    expect(shownGapCount(edited, [gap(AFTER_D4, 'f5')])).toBe(0);
   });
 });
