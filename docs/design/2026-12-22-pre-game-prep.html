@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pre-game prep</title>
+    <meta
+      name="claude:search"
+      content="Spec mockups for a chess app's pre-game preparation, each on a phone and a desktop frame: a Prepare panel on an opponent search result listing their openings against your side with checkboxes and flags, the case with no games found, and the score screen at the end of a one-off check. Like an app design review sheet."
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f7f9, #0e1116);
+        --surface: light-dark(#fff, #161a21);
+        --border: light-dark(#d5dae2, #2c323d);
+        --strong: light-dark(#7c8494, #6b7385);
+        --fg: light-dark(#12161f, #e8eaef);
+        --muted: light-dark(#586173, #9ba3b2);
+        --accent: light-dark(#006a44, #4cc38a);
+        --accent-fg: light-dark(#fff, #05241a);
+        --subtle: light-dark(#e3f1ea, #12291f);
+        --frame: light-dark(#e9ecf1, #090b0f);
+        --bar: light-dark(#c9d3df, #39414e);
+        --warn: light-dark(#8a5a00, #e0a43a);
+        --miss: light-dark(#b3261e, #f08a80);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.5 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        overflow-x: clip;
+      }
+      .band {
+        padding: clamp(24px, 4vw, 48px) max(5vw, 16px);
+        max-width: 1400px;
+        margin: auto;
+      }
+      h1 {
+        font-size: clamp(26px, 4vw, 36px);
+        line-height: 1.15;
+        margin: 0 0 8px;
+      }
+      .lede {
+        color: var(--muted);
+        max-width: 76ch;
+        margin: 0;
+      }
+      .opt {
+        border-top: 1px solid var(--border);
+        padding-top: 28px;
+        margin-top: 28px;
+      }
+      .opt h2 {
+        font-size: 21px;
+        margin: 0 0 4px;
+      }
+      .opt h2 span {
+        color: var(--accent);
+      }
+      .opt > p {
+        color: var(--muted);
+        margin: 0 0 16px;
+        max-width: 80ch;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .pair {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .lab {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 0 0 6px;
+        font-weight: 600;
+      }
+      .frame {
+        background: var(--frame);
+        border-radius: 20px;
+        padding: 12px;
+      }
+      .phone {
+        max-width: 380px;
+      }
+      .scr {
+        background: var(--bg);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .top {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        padding: 10px 14px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        font-size: 14px;
+        color: var(--muted);
+        flex-wrap: wrap;
+      }
+      .top b {
+        color: var(--fg);
+        font-size: 15px;
+        margin-right: auto;
+      }
+      .top .on {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .body {
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 14px;
+      }
+      .card h3 {
+        margin: 0 0 4px;
+        font-size: 17px;
+      }
+      .mut {
+        color: var(--muted);
+        font-size: 14px;
+        margin: 0;
+      }
+      .btn {
+        display: inline-block;
+        border-radius: 10px;
+        padding: 9px 14px;
+        font-size: 14px;
+        font-weight: 600;
+        background: var(--accent);
+        color: var(--accent-fg);
+      }
+      .btn2 {
+        display: inline-block;
+        border-radius: 10px;
+        padding: 8px 13px;
+        font-size: 14px;
+        font-weight: 600;
+        border: 1px solid var(--strong);
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 10px 0;
+        border-top: 1px solid var(--border);
+      }
+      .cb {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        margin-top: 2px;
+        border-radius: 4px;
+        border: 2px solid var(--strong);
+        display: grid;
+        place-items: center;
+        color: var(--accent-fg);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .cb.on {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .cb.on::after {
+        content: '\2713';
+      }
+      .cb.off {
+        opacity: 0.35;
+      }
+      .grow {
+        flex: 1;
+      }
+      .t {
+        font-size: 15px;
+        font-weight: 500;
+      }
+      .d {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .d b {
+        color: var(--fg);
+        font-weight: 500;
+      }
+      .meter {
+        height: 6px;
+        border-radius: 3px;
+        background: var(--bar);
+        overflow: hidden;
+        margin: 4px 0 2px;
+      }
+      .meter i {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+      }
+      .flag {
+        display: inline-block;
+        font-size: 12px;
+        border: 1px solid var(--warn);
+        color: var(--warn);
+        border-radius: 999px;
+        padding: 0 8px;
+        margin-top: 3px;
+      }
+      .chips {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin: 8px 0 4px;
+      }
+      .chip {
+        border: 1px solid var(--strong);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .chip.on {
+        background: var(--subtle);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        gap: 14px;
+        align-items: start;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      details {
+        border-top: 1px solid var(--border);
+        padding: 8px 0;
+      }
+      summary {
+        font-size: 15px;
+        font-weight: 500;
+      }
+      .score {
+        font-size: 28px;
+        font-weight: 700;
+        margin: 4px 0;
+      }
+      .miss {
+        color: var(--miss);
+        font-weight: 600;
+      }
+      .foot {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 24px;
+      }
+      .actions {
+        margin: 12px 0 0;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="band">
+      <h1>Pre-game prep (R-326, R-327)</h1>
+      <p class="lede">
+        Spec mockups for #522: prepare from the opponent on Players, the case
+        with no games found, and the end of a prep check. The repertoire keeps
+        Learn, Review and Practice; Test yourself leaves it.
+      </p>
+      <div id="opts"></div>
+      <p class="foot">
+        Sample content: players, openings, shares and moves are illustrative.
+      </p>
+    </div>
+    <script>
+      {
+        const top = (wide) =>
+          `<div class="top"><b>mychess</b>${[
+            'Today',
+            'Repertoires',
+            'Games',
+            'Players',
+          ]
+            .filter((n) => wide || n === 'Today' || n === 'Players')
+            .map(
+              (n) => `<span class="${n === 'Players' ? 'on' : ''}">${n}</span>`,
+            )
+            .join('')}</div>`;
+        const cb = (s) => `<span class="cb ${s}" aria-hidden="true"></span>`;
+        const head = `<div class="card"><h3>J. Jonaitis</h3><p class="mut">LTU · 1940 · 63 games found</p></div>`;
+
+        const fams = [
+          [
+            'on',
+            'Sicilian Defense',
+            46,
+            'you: <b>Alapin 2. c3</b>, <b>Open Sicilian</b>',
+            '',
+          ],
+          ['on', 'French Defense', 28, 'you: <b>Advance 3. e5</b>', ''],
+          ['off', 'Caro-Kann Defense', 18, '', 'no line after 1. e4 c6'],
+          ['', 'Other', 8, '', ''],
+        ];
+        const famRows = fams
+          .map(
+            ([s, n, p, mine, flag]) =>
+              `<div class="row">${n === 'Other' ? '<span style="width:20px"></span>' : cb(s === 'off' ? '' : s)}<div class="grow"><div class="t">${n}</div><div class="meter"><i style="width:${p}%"></i></div><div class="d">${p}% of their games as Black${mine ? ' · ' + mine : ''}</div>${flag ? `<span class="flag">${flag}</span>` : ''}</div></div>`,
+          )
+          .join('');
+        const prep = `<div class="card"><h3>Prepare for this game</h3><div class="chips"><span class="chip on">I play White</span><span class="chip">I play Black</span></div><p class="mut">What they play against White, from their games</p>${famRows}<p class="actions"><span class="btn">Check 2 openings</span></p><p class="d" style="margin:8px 0 0">A one-off check: nothing is saved and your training is not touched.</p></div>`;
+        const games = `<div class="card"><h3>Their games</h3><details open><summary>As Black</summary><p class="d">Sicilian Defense (29) · French Defense (18) · Caro-Kann (11)</p></details><details><summary>As White</summary></details></div>`;
+        const A_ph = `<div class="scr">${top(false)}<div class="body">${head}${prep}${games}</div></div>`;
+        const A_dk = `<div class="scr">${top(true)}<div class="body"><div class="cols"><div class="stack">${head}${games}</div>${prep}</div></div></div>`;
+
+        const mine = [
+          ['on', 'Sicilian Defense', 'your lines: Najdorf, Taimanov'],
+          ['', 'French Defense', 'your line: Winawer'],
+          ['', "Queen's Gambit Declined", 'your lines: Orthodox, Tartakower'],
+        ];
+        const mineRows = mine
+          .map(
+            ([s, n, d]) =>
+              `<div class="row">${cb(s)}<div class="grow"><div class="t">${n}</div><div class="d">${d}</div></div></div>`,
+          )
+          .join('');
+        const none = `<div class="card"><h3>Prepare for this game</h3><div class="chips"><span class="chip">I play White</span><span class="chip on">I play Black</span></div><p class="mut">No games found for this player. Pick the openings you expect from your repertoires.</p>${mineRows}<p class="actions"><span class="btn">Check 1 opening</span></p></div>`;
+        const head2 = `<div class="card"><h3>R. Petrauskas</h3><p class="mut">LTU · 1610 · no games found</p></div>`;
+        const B_ph = `<div class="scr">${top(false)}<div class="body">${head2}${none}</div></div>`;
+        const B_dk = `<div class="scr">${top(true)}<div class="body"><div class="cols"><div class="stack">${head2}</div>${none}</div></div></div>`;
+
+        const done = `<div class="card"><p class="mut">Prep check · you play White</p><div class="score">39 of 41 right</div><p class="mut">Missed</p>
+<div class="row"><div class="grow"><div class="t">Alapin: 1. e4 c5 2. c3 d5 3. exd5 Qxd5</div><div class="d">you played <span class="miss">4. Nf3</span>, the line has <b>4. d4</b></div></div></div>
+<div class="row"><div class="grow"><div class="t">French: 1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6</div><div class="d">you played <span class="miss">6. Bd3</span>, the line has <b>6. a3</b></div></div></div>
+<p class="actions"><span class="btn">Test the 2 missed moves again</span><span class="btn2">Done</span></p><p class="d" style="margin:8px 0 0">Done goes back to your search on Players. Nothing was saved.</p></div>`;
+        const C_ph = `<div class="scr"><div class="top"><b>Prep check</b></div><div class="body">${done}</div></div>`;
+        const C_dk = `<div class="scr"><div class="top"><b>Prep check</b></div><div class="body" style="max-width:640px;margin:auto">${done}</div></div>`;
+
+        const O = [
+          [
+            '1',
+            'Prepare from the opponent',
+            'On the search result. The side defaults to the one they have more games against. Prepared families are ticked; a family where you have no line is flagged and not ticked.',
+            A_ph,
+            A_dk,
+          ],
+          [
+            '2',
+            'No games found (R-327)',
+            'The same panel lists the opening families your repertoires cover for the chosen side. All start unticked; here the player has ticked the Sicilian.',
+            B_ph,
+            B_dk,
+          ],
+          [
+            '3',
+            'End of the prep check',
+            'The R-321 end screen: a score and the missed moves, a retry of the missed ones, and Done back to the search (restored in this tab).',
+            C_ph,
+            C_dk,
+          ],
+        ];
+        document.getElementById('opts').innerHTML = O.map(
+          ([n, t, p, ph, dk]) =>
+            `<section class="opt"><h2><span>${n}</span> ${t}</h2><p>${p}</p><div class="pair"><div><p class="lab">Phone</p><div class="frame phone">${ph}</div></div><div><p class="lab">Desktop</p><div class="frame">${dk}</div></div></div></section>`,
+        ).join('');
+      }
+    </script>
+  </body>
+</html>
