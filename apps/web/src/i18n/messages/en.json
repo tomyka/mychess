@@ -703,7 +703,6 @@
       "gameGroupToggle": "{group}: {selected} of {count} selected",
       "gameMoves": "{count, plural, one {# move} other {# moves}}",
       "gameWithin": "as in game {game}",
-      "variationsTitle": "Variations",
       "variationsAdded": "Variations it adds",
       "renamedTitle": "Existing variations that will be renamed",
       "renamedItem": "“{from}” will be called “{to}”",

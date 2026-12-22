@@ -53,23 +53,21 @@ function CountsLine({
 }
 
 /**
- * The variations it brings. Merged into a repertoire they are only those the
- * merge adds, fewer than the stats line's (the file's), and the title says
- * so (sign-off #381 part 4).
+ * The variations a merge adds, fewer than the stats line's (the file's),
+ * and the title says so (sign-off #381 part 4). A new repertoire shows none:
+ * its games list says the same (R-325).
  */
 function VariationNames({
   names,
-  merge,
 }: {
   readonly names: readonly string[];
-  readonly merge: boolean;
 }): JSX.Element {
   const t = useTranslations('repertoires.import');
   const titleId = useId();
   return (
     <div className="flex flex-col gap-2">
       <h3 id={titleId} className={SUBTITLE}>
-        {t(merge ? 'variationsAdded' : 'variationsTitle')}
+        {t('variationsAdded')}
       </h3>
       <ol aria-labelledby={titleId} className="list-decimal space-y-1 pl-6">
         {names.map((name, index) => (
@@ -269,11 +267,8 @@ function Accepted({
   const t = useTranslations('repertoires.import');
   return (
     <>
-      {preview.variations.length === 0 ? null : (
-        <VariationNames
-          names={preview.variations}
-          merge={preview.target !== null}
-        />
+      {preview.variations.length === 0 || preview.target === null ? null : (
+        <VariationNames names={preview.variations} />
       )}
       {preview.renamed.length === 0 ? null : (
         <RenamedVariations renamed={preview.renamed} />

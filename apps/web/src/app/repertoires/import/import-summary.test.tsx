@@ -93,17 +93,15 @@ describe('ImportSummary', () => {
     ).toBeDefined();
   });
 
-  it('lists the variations, translating an untitled one', () => {
+  it('lists no variations for a new repertoire: the games list says it (R-325)', () => {
     renderSummary(PREVIEW);
-    const list = screen.getByRole('list', { name: i.variationsTitle });
+    expect(screen.queryByRole('list', { name: i.variationsAdded })).toBeNull();
     expect(
-      within(list)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual(['Sicilian Defense: Taimanov Variation', 'Variation 2']);
+      screen.queryByText('Sicilian Defense: Taimanov Variation'),
+    ).toBeNull();
   });
 
-  it('titles the list as what a merge adds, the stats line being the file’s', () => {
+  it('lists what a merge adds, translating an untitled one, the stats line being the file’s', () => {
     renderSummary({
       ...PREVIEW,
       target: {
@@ -113,8 +111,12 @@ describe('ImportSummary', () => {
         added: { variations: 2, moves: 41, annotated: 0 },
       },
     });
-    expect(screen.getByRole('list', { name: i.variationsAdded })).toBeDefined();
-    expect(screen.queryByRole('list', { name: i.variationsTitle })).toBeNull();
+    const list = screen.getByRole('list', { name: i.variationsAdded });
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Sicilian Defense: Taimanov Variation', 'Variation 2']);
   });
 
   it('lists the existing variations a merge renames, old title and new (R-159)', () => {
@@ -184,9 +186,18 @@ describe('ImportSummary', () => {
     expect(screen.queryByText('All 2 games are valid')).toBeNull();
   });
 
-  it('leaves out an empty variation list', () => {
-    renderSummary({ ...PREVIEW, variations: [] });
-    expect(screen.queryByRole('list', { name: i.variationsTitle })).toBeNull();
+  it('leaves out an empty variation list on a merge', () => {
+    renderSummary({
+      ...PREVIEW,
+      variations: [],
+      target: {
+        id: 'r-1',
+        name: 'Sicilijos gynyba',
+        version: 3,
+        added: { variations: 0, moves: 0, annotated: 0 },
+      },
+    });
+    expect(screen.queryByRole('list', { name: i.variationsAdded })).toBeNull();
   });
 
   it('shows what the file holds and its skipped games when nothing can be added (R-115)', () => {
@@ -199,7 +210,7 @@ describe('ImportSummary', () => {
     expect(
       screen.getByText('6 variations · 13 lines · 123 moves · 1 transposition'),
     ).toBeDefined();
-    expect(screen.queryByRole('list', { name: i.variationsTitle })).toBeNull();
+    expect(screen.queryByRole('list', { name: i.variationsAdded })).toBeNull();
     expect(
       screen.getByText('Game 1: a second answer in the same position, 2... d6'),
     ).toBeDefined();
@@ -514,7 +525,7 @@ describe('ImportSummary games to import (R-324, R-325)', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(4);
     expect(toggle(JOBAVA).getAttribute('aria-expanded')).toBe('false');
     expect(
-      screen.queryByRole('heading', { name: i.variationsTitle }),
+      screen.queryByRole('heading', { name: i.variationsAdded }),
     ).toBeNull();
   });
 

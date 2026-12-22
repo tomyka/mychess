@@ -332,9 +332,6 @@ test('R-101, R-115, R-117: a PGN is added to an existing repertoire only where i
       .getByRole('listitem'),
   ).toHaveCount(2);
   await expect(
-    page.getByRole('heading', { name: t.import.variationsTitle, exact: true }),
-  ).toHaveCount(0);
-  await expect(
     page.getByText(
       plural(t.import.added, {
         variations: 2,
