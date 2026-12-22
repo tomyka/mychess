@@ -474,6 +474,8 @@
     "tooManyPreviews": "Too many previews: at most {limit} a minute. Wait a minute and try again.",
     "noValidGames": "No valid game was found in the file.",
     "nothingToAdd": "Nothing new to add from this file: each of its games is already in the repertoire or answers a position differently.",
+    "noGameSelected": "Select at least one game to import.",
+    "gameNotInFile": "The games chosen are not all in this file. Show what is inside again.",
     "fileNameFallback": "repertoire"
   },
   "game": {
@@ -690,6 +692,13 @@
         "transpositions": "{count, plural, one {# transposition} other {# transpositions}}",
         "moves": "{count, plural, one {# move} other {# moves}}"
       },
+      "gamesTitle": "Games to import",
+      "gamesSelected": "{selected} of {count, plural, one {# game} other {# games}} selected",
+      "gamesAll": "Select all",
+      "gamesNone": "Select none",
+      "gameUnnamed": "Game {game}",
+      "gameTest": "Test",
+      "gamePlayed": "Game",
       "variationsTitle": "Variations",
       "variationsAdded": "Variations it adds",
       "renamedTitle": "Existing variations that will be renamed",

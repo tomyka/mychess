@@ -8,7 +8,7 @@
 import { DEFAULT_POSITION } from 'chess.js';
 import { ok, refuse, type Result } from '../result';
 import { checkLimits, PGN_LIMITS } from './limits';
-import { replay, type ReplayedMove, type ReplayRefusal } from './replay';
+import { mainLine, replay, type ReplayRefusal } from './replay';
 import type { ImportRefusal, Skipped } from './skipped';
 import type { PgnHeaders, RawGame } from './split-games';
 import { textChunks, type TextChunk } from './text-games';
@@ -44,23 +44,6 @@ const skip = (
   game: number,
   reason: 'pgn.unreadable' | 'pgn.noMoves' | 'game.customStart',
 ): Read => ({ ok: false, refusal: { game, reason } });
-
-/**
- * The main line of replayed moves: from the root, the first move with each
- * parent. A sideline's first move shares its parent with the main move it
- * replaces and comes after it, so the first is always the main one.
- */
-function mainLine(moves: readonly ReplayedMove[]): string[] {
-  const line: string[] = [];
-  let parent: number | null = null;
-  for (;;) {
-    const at: number = moves.findIndex((m) => m.parent === parent);
-    const move = moves[at];
-    if (move === undefined) return line;
-    line.push(move.san);
-    parent = at;
-  }
-}
 
 const startsFromTheStandardPosition = (headers: PgnHeaders): boolean => {
   const fen = headers['FEN']?.trim();

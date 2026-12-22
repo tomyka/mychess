@@ -23,6 +23,7 @@ import {
   initialFlow,
   nameRefused,
   NEW,
+  previewSelection,
   reduceFlow,
   shownRefusal,
   unsent,
@@ -144,15 +145,28 @@ interface FlowActions {
    * preview suggests (#364, R-214).
    */
   readonly switchSide: (side: Side) => void;
+  /**
+   * Selects the file's games numbered (R-324) and, once the Player pauses,
+   * previews them; quick changes send one preview (R-208 counts them).
+   */
+  readonly select: (selected: readonly number[]) => void;
   readonly confirm: () => void;
   /** Back to step 1 ("Change"). */
   readonly change: () => void;
 }
 
-/** Runs a preview of what `read` gives against `choice`. */
+/**
+ * Runs a preview of what `read` gives against `choice`, of the games
+ * `selected` (R-324); null sends none, for the default selection.
+ */
 const previewer =
   (dispatch: Dispatch<FlowEvent>, start: Start) =>
-  (busy: Busy, read: () => Promise<Upload>, choice: TargetChoice): void => {
+  (
+    busy: Busy,
+    read: () => Promise<Upload>,
+    choice: TargetChoice,
+    selected: readonly number[] | null,
+  ): void => {
     dispatch({ type: 'start', busy });
     start(async () => {
       const upload = await read();
@@ -161,6 +175,7 @@ const previewer =
         side: upload.side,
         into: choice.kind === 'existing' ? choice.id : undefined,
         fileName: upload.name ?? undefined,
+        selected: selected ?? undefined,
       });
       dispatch(
         outcome.ok
@@ -173,13 +188,13 @@ const previewer =
 function flowActions(
   state: FlowState,
   dispatch: Dispatch<FlowEvent>,
-  start: Start,
+  { start, later }: { readonly start: Start; readonly later: Later },
 ): FlowActions {
   const preview = previewer(dispatch, start);
-  const { upload, side, target } = state;
-  const again = (choice: TargetChoice): void => {
+  const { upload, side, target, selected } = state;
+  const again = (choice: TargetChoice, games = selected): void => {
     if (upload !== null)
-      preview('updating', () => Promise.resolve(upload), choice);
+      preview('updating', () => Promise.resolve(upload), choice, games);
   };
   return {
     submitFile: () => {
@@ -187,20 +202,32 @@ function flowActions(
       const refused = unsent(state);
       if (refused !== null) dispatch({ type: 'notSent', message: refused });
       else if (source !== null)
-        preview('reading', () => readSource(source, side), target);
+        preview('reading', () => readSource(source, side), target, null);
     },
     chooseTarget: (choice) => {
       dispatch({ type: 'target', target: choice });
+      later.cancel();
       again(choice);
     },
     previewAgain: () => {
+      later.cancel();
       again(target);
+    },
+    select: (games) => {
+      dispatch({ type: 'select', selected: games });
+      later.run(() => {
+        again(target, games);
+      });
     },
     switchSide: (to) => {
       if (upload === null) return;
-      preview('updating', () => Promise.resolve({ ...upload, side: to }), NEW);
+      later.cancel();
+      const read = (): Promise<Upload> =>
+        Promise.resolve({ ...upload, side: to });
+      preview('updating', read, NEW, selected);
     },
     change: () => {
+      later.cancel();
       dispatch({ type: 'change' });
     },
     confirm: () => {
@@ -238,7 +265,10 @@ interface Later {
   readonly cancel: () => void;
 }
 
-/** `Later` after PASTE_SETTLE_MS, dropped when the flow unmounts. */
+/**
+ * `Later` after PASTE_SETTLE_MS, dropped when the flow unmounts: for pasted
+ * text, and for a change of the games selected.
+ */
 function useLater(): Later {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancel = (): void => {
@@ -351,6 +381,10 @@ function previewedOf(parts: Parts): PreviewedView | null {
       ...(sideFixed ? {} : { onSwitchSide: actions.switchSide }),
       busy: pending && state.busy === 'updating',
       headingRef: parts.focus.headingRef,
+      selection: {
+        selected: state.selected ?? previewSelection(preview),
+        onSelect: actions.select,
+      },
     },
     target: {
       options: importTargets(parts.options, upload.side),
@@ -385,8 +419,12 @@ export function useImportFlow(
   const slow = useSlow(pending);
   const focus = useStepFocus(state.upload);
   const later = useLater();
+  const selectLater = useLater();
   const actions = {
-    ...flowActions(state, dispatch, startTransition),
+    ...flowActions(state, dispatch, {
+      start: startTransition,
+      later: selectLater,
+    }),
     ...sourceActions(dispatch, names, { fileRef: focus.fileRef, later }),
     name: (name: string) => {
       dispatch({ type: 'name', name });

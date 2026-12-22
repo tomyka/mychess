@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { VariationTitles } from '../pgn/export-pgn';
-import type { ImportedRepertoire } from '../pgn/import-pgn';
+import { importPgn, type ImportedRepertoire } from '../pgn/import-pgn';
 import { imported } from '../pgn/test-support';
 import type { Side } from './graph';
-import { importPreview, type ImportPreviewBody } from './import-preview';
+import {
+  importPreview,
+  unselectedPreview,
+  type ImportPreviewBody,
+} from './import-preview';
 import { mergeInto } from './merge';
 import { summarize } from './summary';
 
@@ -61,6 +65,7 @@ describe('importPreview of a new repertoire (R-64)', () => {
       skipped: [],
       annotations: [],
       added: null,
+      games: imported(file, 'black').games,
       refusal: null,
     });
   });
@@ -203,5 +208,50 @@ describe('importPreview added comments and NAGs (R-175, R-176)', () => {
       added: { variations: 0, moves: 0, annotated: 0 },
     });
     expect(preview.summary.moves).toBe(8);
+  });
+});
+
+describe('importPreview of a selection of the file (R-324)', () => {
+  const FILE = games(
+    `[Event "Advance"]\n\n${ADVANCE}`,
+    `[Event "Test 1"]\n\n${CLASSICAL}`,
+  );
+
+  it('lists the file’s games, each as selected or not, for a new repertoire and a merge', () => {
+    const selected = importPgn(FILE, 'black', 'default');
+    if (!selected.ok) throw new Error(selected.refusal.reason);
+    const preview = importPreview({
+      imported: selected.value,
+      merge: null,
+      title: BY_ID,
+    });
+    expect(preview.games.map((g) => [g.game, g.selected])).toEqual([
+      [1, true],
+      [2, false],
+    ]);
+    const merged = merging(TWO_KNIGHTS, FILE);
+    expect(merged.games.map((g) => [g.game, g.selected])).toEqual([
+      [1, true],
+      [2, true],
+    ]);
+  });
+
+  it('shows a selection of no game as nothing held, every game listed, and refused', () => {
+    const none = importPgn(games(FILE, '1. e4 c6 2. Ke3 *'), 'white', []);
+    if (none.ok || none.refusal.reason !== 'pgn.noGameSelected') {
+      throw new Error('expected no game selected');
+    }
+    const preview = unselectedPreview(none.refusal, 'white');
+    expect(preview).toEqual({
+      summary: summarize({ side: 'white', variations: [], moves: [] }),
+      variations: [],
+      renamed: [],
+      skipped: [{ game: 3, reason: 'pgn.illegalMove', moveText: 'Ke3' }],
+      annotations: [],
+      added: null,
+      games: none.refusal.games,
+      refusal: 'pgn.noGameSelected',
+    });
+    expect(preview.games).toHaveLength(2);
   });
 });

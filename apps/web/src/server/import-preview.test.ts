@@ -3,6 +3,7 @@ import { importPgn, type RepertoireGraph } from '@mychess/chess';
 import type { Account } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  confirmImport,
   previewImport,
   type ImportPreview,
   type PreviewOutcome,
@@ -17,12 +18,14 @@ const DB = { name: 'the db' };
 const server = vi.hoisted(() => ({
   own: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   mayAdd: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  create: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  edit: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
 }));
 
 vi.mock('@mychess/db', () => ({
   countRateLimited: () => Promise.resolve({ ok: true }),
-  createRepertoire: vi.fn(),
-  editRepertoire: vi.fn(),
+  createRepertoire: server.create,
+  editRepertoire: server.edit,
   mayAddRepertoire: server.mayAdd,
 }));
 vi.mock('./db', () => ({ getDb: () => DB }));
@@ -298,5 +301,129 @@ describe('previewImport side check (#364, R-214)', () => {
   it('checks the file alone when merging into a repertoire', async () => {
     ownsRepertoireOf(ADVANCE);
     expect(await suggestedFor('black', INTO)).toBeNull();
+  });
+});
+
+describe('the games to import (R-324)', () => {
+  /**
+   * A line and a test of it that answers 3. e5 differently: imported, the
+   * test's 3... c5 is a second answer to the line's 3... Bf5.
+   */
+  const TEST = '[Event "Test 1"]\n\n1. e4 c6 2. d4 d5 3. e5 c5 *';
+  const FILE = [`[Event "Advance"]\n\n${ADVANCE}`, TEST].join('\n\n');
+
+  const previewOf = async (selected?: unknown): Promise<PreviewOutcome> =>
+    previewImport(ACCOUNT, { text: FILE, side: 'black', selected }, NOW);
+
+  async function shown(selected?: unknown, into?: string) {
+    const outcome = await previewImport(
+      ACCOUNT,
+      { text: FILE, side: 'black', selected, into },
+      NOW,
+    );
+    if (!outcome.ok) throw new Error(outcome.refusal.reason);
+    return outcome.preview;
+  }
+
+  it('leaves a test out by default, and its second answer with it', async () => {
+    const p = await shown();
+    expect(p.games.map((g) => [g.game, g.name, g.kind, g.selected])).toEqual([
+      [1, 'Advance', 'line', true],
+      [2, 'Test 1', 'test', false],
+    ]);
+    expect(p.summary).toMatchObject({ variations: 1, moves: 8 });
+    expect(p.skipped).toEqual([]);
+  });
+
+  it('imports the games selected, with what they bring and leave out', async () => {
+    const p = await shown([1, 2]);
+    expect(p.games.every((g) => g.selected)).toBe(true);
+    // The test is a variation of the moves it shares, up to 3. e5.
+    expect(p.summary).toMatchObject({ variations: 2, moves: 8 });
+    expect(p.skipped).toEqual([
+      { game: 2, reason: 'pgn.secondAnswer', moveText: '3... c5' },
+    ]);
+    expect((await shown([2])).summary).toMatchObject({
+      variations: 1,
+      moves: 6,
+    });
+  });
+
+  it('previews a selection of no game as nothing to import, every game listed', async () => {
+    ownsRepertoireOf(CLASSICAL);
+    for (const into of [undefined, INTO]) {
+      const p = await shown([], into);
+      expect(p.refusal).toBe('pgn.noGameSelected');
+      expect(p.games.map((g) => g.selected)).toEqual([false, false]);
+      expect(p.summary.variations).toBe(0);
+      expect(p.variations).toEqual([]);
+      expect(p.target).toBeNull();
+      expect(p.suggestedSide).toBeNull();
+      // The games' Events differ and pasted text has no file name.
+      expect(p.suggestedName).toBe('');
+    }
+  });
+
+  it.each([[[3]], [[0]], [[1.5]], [['1']], [[201]], ['all'], [1]])(
+    'refuses a selection %j that names no game of the file',
+    async (selected) => {
+      expect(await previewOf(selected)).toEqual({
+        ok: false,
+        refusal: { reason: 'pgn.gameNotInFile' },
+      });
+    },
+  );
+
+  it('creates a new repertoire of the games selected only', async () => {
+    server.create.mockResolvedValue({ ok: true, value: 'new-id' });
+    const done = await confirmImport(
+      ACCOUNT,
+      {
+        text: FILE,
+        side: 'black',
+        target: { kind: 'new', name: 'Karo-Kan' },
+        selected: [2],
+      },
+      NOW,
+    );
+    expect(done).toEqual({ ok: true, id: 'new-id', variationId: 'c1' });
+    const [, saved] = server.create.mock.lastCall ?? [];
+    expect(saved).toMatchObject({ name: 'Karo-Kan', side: 'black' });
+    expect(saved).toHaveProperty('graph.moves', graphOf(TEST).moves);
+  });
+
+  it('adds the default selection to an existing repertoire when none is sent', async () => {
+    server.edit.mockResolvedValue({
+      ok: true,
+      value: { firstVariationId: 'c2' },
+    });
+    await confirmImport(
+      ACCOUNT,
+      {
+        text: FILE,
+        side: 'black',
+        target: { kind: 'existing', id: INTO, version: 3 },
+      },
+      NOW,
+    );
+    const [, edit] = server.edit.mock.lastCall ?? [];
+    expect(edit).toHaveProperty('change.imported.pgnGames', { c1: 1 });
+  });
+
+  it('refuses to import a selection of no game, and saves nothing', async () => {
+    server.create.mockClear();
+    expect(
+      await confirmImport(
+        ACCOUNT,
+        {
+          text: FILE,
+          side: 'black',
+          target: { kind: 'new', name: 'Karo-Kan' },
+          selected: [],
+        },
+        NOW,
+      ),
+    ).toEqual({ ok: false, refusal: { reason: 'pgn.noGameSelected' } });
+    expect(server.create).not.toHaveBeenCalled();
   });
 });

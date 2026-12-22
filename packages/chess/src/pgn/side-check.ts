@@ -28,7 +28,8 @@ const gamesRead = (
 /**
  * The other side, when `imported` (`text` imported for `side`) lost second
  * answers in most of its games and the other side would lose them in fewer;
- * otherwise null. The other side is imported only when the first test holds.
+ * otherwise null. The other side is imported only when the first test holds,
+ * with the games `imported` took.
  */
 export function suggestedSide(
   text: string,
@@ -38,7 +39,10 @@ export function suggestedSide(
   const losing = gamesLosingAnswers(imported.skipped);
   if (losing.size * 2 <= gamesRead(imported, losing)) return null;
   const other = otherSide(side);
-  const asOther = importPgn(text, other);
+  // The same games as `imported` took (R-324), so a left-out test or played
+  // game never sways the side.
+  const selected = imported.games.filter((g) => g.selected).map((g) => g.game);
+  const asOther = importPgn(text, other, selected);
   return asOther.ok &&
     gamesLosingAnswers(asOther.value.skipped).size < losing.size
     ? other

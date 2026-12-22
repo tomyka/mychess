@@ -22,8 +22,13 @@ import type {
 import { RepertoireMoves, type DraftMove } from '../repertoire/moves';
 import { taxonomyNamed } from '../repertoire/naming';
 import { variationWalks } from '../repertoire/walk';
-import type { Result } from '../result';
-import { gameNames } from './game-names';
+import { ok, refuse, type Result } from '../result';
+import {
+  listGames,
+  outsideFile,
+  type FileGame,
+  type GameSelection,
+} from './game-list';
 import { checkLimits, PGN_LIMITS } from './limits';
 import { markKey } from './marks';
 import { replay, type ReplayedMove, type ReplayedMovetext } from './replay';
@@ -36,6 +41,8 @@ export interface ImportedRepertoire {
   readonly skipped: readonly Skipped[];
   /** Each variation's PGN game: its 1-based number among the file's games (R-64). */
   readonly pgnGames: Readonly<Record<string, number>>;
+  /** The file's valid games, each marked as the import took it (R-324). */
+  readonly games: readonly FileGame[];
 }
 
 /** A game that replayed: what becomes a variation. */
@@ -174,50 +181,88 @@ class RepertoireBuilder {
   }
 }
 
-function build(side: Side, replayed: readonly Replayed[]): ImportedRepertoire {
-  const good = replayed.flatMap((r) => (r.ok ? [r.value] : []));
-  const names = gameNames(good.map((game) => game.headers));
+/**
+ * Builds the selected games of `replayed` as a repertoire for `side`, after
+ * `games`, the file's valid games as listed. An unselected game is left out
+ * before any of its moves is put, so it claims no position and loses no
+ * second answer (R-324); a game that could not be used is skipped whether
+ * or not it would have been selected.
+ */
+function build(
+  side: Side,
+  replayed: readonly Replayed[],
+  games: readonly FileGame[],
+): ImportedRepertoire {
+  const chosen = new Map(
+    games.filter((g) => g.selected).map((g) => [g.game, g] as const),
+  );
   const builder = new RepertoireBuilder(side);
-  let index = 0;
   for (const result of replayed) {
-    if (result.ok) {
-      builder.addGame(result.value, names[index] ?? null);
-      index += 1;
-    } else {
-      builder.skipped.push(result.refusal);
+    if (!result.ok) builder.skipped.push(result.refusal);
+    else {
+      const listed = chosen.get(result.value.game);
+      if (listed !== undefined) builder.addGame(result.value, listed.name);
     }
   }
   return {
     graph: builder.freeze(),
     skipped: builder.skipped,
     pgnGames: builder.pgnGames,
+    games,
   };
 }
 
 /**
+ * The selection selects none of the file's valid games (R-324): with the
+ * games to choose from and the games skipped, so a preview can still list
+ * them.
+ */
+export interface NoGameSelected {
+  readonly reason: 'pgn.noGameSelected';
+  readonly games: readonly FileGame[];
+  readonly skipped: readonly Skipped[];
+}
+
+/** Why a selection of the file's games is refused (R-324). */
+export type SelectionRefusal =
+  NoGameSelected | { readonly reason: 'pgn.gameNotInFile' };
+
+/** The repertoire `replayed` builds for `side` with `selection`, or why not. */
+function selectedRepertoire(
+  side: Side,
+  replayed: readonly Replayed[],
+  selection: GameSelection,
+): Result<ImportedRepertoire, ImportRefusal | SelectionRefusal> {
+  const good = replayed.flatMap((r) => (r.ok ? [r.value] : []));
+  if (good.length === 0) return refuse('pgn.noValidGames');
+  const games = listGames(good, selection);
+  const imported = build(side, replayed, games);
+  if (imported.graph.variations.length > 0) return ok(imported);
+  const skipped = imported.skipped;
+  return refuse('pgn.noGameSelected', { games, skipped });
+}
+
+/**
  * Imports untrusted PGN text as a repertoire for `side`: one variation per
- * valid game, moves merged by position across variations, with arrows,
- * circles and each variation's intro kept. Games and moves that cannot be
- * used are listed in `skipped`; the file is refused only over the upload
- * limits or when no game is usable.
+ * valid game `selection` takes (all by default), moves merged by position
+ * across variations, with arrows, circles and each variation's intro kept.
+ * Games and moves that cannot be used are listed in `skipped`, and the
+ * file's valid games in `games`. The file is refused over the upload limits
+ * or when no game is usable; the selection when it names a game the file
+ * does not have or takes none of its valid games.
  */
 export function importPgn(
   text: string,
   side: Side,
-): Result<ImportedRepertoire, ImportRefusal> {
+  selection: GameSelection = 'all',
+): Result<ImportedRepertoire, ImportRefusal | SelectionRefusal> {
   const limits = checkLimits(text);
   if (!limits.ok) return limits;
   const games = rawGames(text);
   if (games.length > PGN_LIMITS.games) {
-    const limit = PGN_LIMITS.games;
-    return { ok: false, refusal: { reason: 'pgn.tooManyGames', limit } };
+    return refuse('pgn.tooManyGames', { limit: PGN_LIMITS.games });
   }
-  const imported = build(
-    side,
-    games.map((raw, i) => replayRaw(raw, i + 1)),
-  );
-  if (imported.graph.variations.length === 0) {
-    return { ok: false, refusal: { reason: 'pgn.noValidGames' } };
-  }
-  return { ok: true, value: imported };
+  if (outsideFile(selection, games.length)) return refuse('pgn.gameNotInFile');
+  const replayed = games.map((raw, i) => replayRaw(raw, i + 1));
+  return selectedRepertoire(side, replayed, selection);
 }

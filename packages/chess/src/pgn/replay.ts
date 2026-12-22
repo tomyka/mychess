@@ -209,6 +209,27 @@ class Replay {
   }
 }
 
+/**
+ * The main line of replayed moves in SAN: from the root, the first move with
+ * each parent. A sideline's first move shares its parent with the main move
+ * it replaces and comes after it, so the first is always the main one.
+ */
+export function mainLine(moves: readonly ReplayedMove[]): string[] {
+  const first = new Map<number | null, number>();
+  for (const [index, move] of moves.entries()) {
+    if (!first.has(move.parent)) first.set(move.parent, index);
+  }
+  const line: string[] = [];
+  let at = first.get(null);
+  while (at !== undefined) {
+    const move = moves[at];
+    if (move === undefined) return line;
+    line.push(move.san);
+    at = first.get(at);
+  }
+  return line;
+}
+
 /** Replays one game's movetext from `rootFen`, which must be a valid FEN. */
 export function replay(
   rootFen: string,

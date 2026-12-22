@@ -1,5 +1,11 @@
 import type { SkippedGame } from '@mychess/chess';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '../../../i18n/catalogue';
@@ -24,11 +30,15 @@ const PREVIEW: ImportPreview = {
     { game: 9, reason: 'pgn.noMoves', moveText: null },
   ],
   annotations: [],
+  games: [],
   target: null,
   refusal: null,
   suggestedSide: null,
   suggestedName: '',
 };
+
+/** No game list to choose from: PREVIEW lists none. */
+const NO_SELECTION = { selected: [], onSelect: () => undefined };
 
 /** An existing variation a merge tells apart from a namesake (R-159). */
 const RENAMED = {
@@ -39,7 +49,7 @@ const RENAMED = {
 function renderSummary(preview: ImportPreview): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <ImportSummary preview={preview} busy={false} />
+      <ImportSummary preview={preview} busy={false} selection={NO_SELECTION} />
     </NextIntlClientProvider>,
   );
 }
@@ -225,7 +235,7 @@ describe('ImportSummary', () => {
   it('marks itself busy while the preview re-runs', () => {
     render(
       <NextIntlClientProvider locale="en" messages={MESSAGES}>
-        <ImportSummary preview={PREVIEW} busy />
+        <ImportSummary preview={PREVIEW} busy selection={NO_SELECTION} />
       </NextIntlClientProvider>,
     );
     expect(
@@ -302,6 +312,7 @@ describe('ImportSummary side check (#364, R-214)', () => {
           preview={SUGGESTS_WHITE}
           busy={false}
           onSwitchSide={(side) => switched.push(side)}
+          selection={NO_SELECTION}
         />
       </NextIntlClientProvider>,
     );
@@ -323,5 +334,110 @@ describe('ImportSummary side check (#364, R-214)', () => {
   it('says nothing of the side when it fits', () => {
     renderSummary(PREVIEW);
     expect(screen.queryByText(/Did you mean/)).toBeNull();
+  });
+});
+
+describe('ImportSummary games to import (R-324)', () => {
+  const GAMES: ImportPreview['games'] = [
+    {
+      game: 1,
+      name: null,
+      opening: 'Rapport-Jobava System',
+      kind: 'line',
+      selected: true,
+    },
+    { game: 2, name: 'Test 1', opening: null, kind: 'test', selected: false },
+    {
+      game: 4,
+      name: 'Linares',
+      opening: null,
+      kind: 'played',
+      selected: false,
+    },
+    { game: 5, name: null, opening: null, kind: 'line', selected: true },
+  ];
+
+  function renderGames(
+    selected: readonly number[],
+    preview: ImportPreview = { ...PREVIEW, games: GAMES },
+  ): (readonly number[])[] {
+    const chosen: (readonly number[])[] = [];
+    render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES}>
+        <ImportSummary
+          preview={preview}
+          busy={false}
+          selection={{ selected, onSelect: (games) => chosen.push(games) }}
+        />
+      </NextIntlClientProvider>,
+    );
+    return chosen;
+  }
+
+  const box = (name: RegExp) =>
+    screen.getByRole<HTMLInputElement>('checkbox', { name });
+
+  it('lists every game with its number, name, opening or number, and why it is left out', () => {
+    renderGames([1, 5]);
+    const group = screen.getByRole('group', { name: i.gamesTitle });
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(4);
+    // The number, the title and the tag are spans of one label.
+    expect(box(/^1\s*Rapport-Jobava System$/u).checked).toBe(true);
+    expect(box(/^2\s*Test 1\s*Test$/u).checked).toBe(false);
+    expect(box(/^4\s*Linares\s*Game$/u).checked).toBe(false);
+    expect(box(/^5\s*Game 5$/u).checked).toBe(true);
+    expect(within(group).getByText('2 of 4 games selected')).toBeDefined();
+  });
+
+  it('selects a game in file order, and unselects one', () => {
+    const chosen = renderGames([1, 5]);
+    fireEvent.click(box(/Test 1/u));
+    fireEvent.click(box(/Rapport/u));
+    expect(chosen).toEqual([[1, 2, 5], [5]]);
+  });
+
+  it('selects all and none', () => {
+    const chosen = renderGames([1, 5]);
+    fireEvent.click(screen.getByRole('button', { name: i.gamesAll }));
+    fireEvent.click(screen.getByRole('button', { name: i.gamesNone }));
+    expect(chosen).toEqual([[1, 2, 4, 5], []]);
+  });
+
+  it('offers no Select all when all are selected, nor Select none when none are', () => {
+    const all = renderGames([1, 2, 4, 5]);
+    const selectAll = screen.getByRole('button', { name: i.gamesAll });
+    expect(selectAll.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(selectAll);
+    expect(all).toEqual([]);
+    cleanup();
+    const none = renderGames([]);
+    const selectNone = screen.getByRole('button', { name: i.gamesNone });
+    expect(selectNone.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(selectNone);
+    expect(none).toEqual([]);
+    expect(
+      screen
+        .getByRole('button', { name: i.gamesAll })
+        .getAttribute('aria-disabled'),
+    ).toBeNull();
+  });
+
+  it('still lists the games when the selection takes none', () => {
+    renderGames([], {
+      ...PREVIEW,
+      games: GAMES,
+      skipped: [],
+      variations: [],
+      refusal: 'pgn.noGameSelected',
+    });
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+    expect(
+      screen.queryByRole('heading', { name: i.variationsTitle }),
+    ).toBeNull();
+  });
+
+  it('shows no game list for a preview without games', () => {
+    renderSummary(PREVIEW);
+    expect(screen.queryByRole('group', { name: i.gamesTitle })).toBeNull();
   });
 });

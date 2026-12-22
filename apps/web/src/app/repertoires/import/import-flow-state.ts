@@ -60,6 +60,11 @@ export interface FlowState {
   /** Set once the file is previewed: step 1 then collapses. */
   readonly upload: Upload | null;
   readonly preview: ImportPreview | null;
+  /**
+   * The numbers of the file's games the Player selected (R-324), in file
+   * order; null until the first preview gives the default selection.
+   */
+  readonly selected: readonly number[] | null;
   readonly target: TargetChoice;
   readonly name: string;
   /**
@@ -78,6 +83,8 @@ export type FlowEvent =
   | { readonly type: 'name'; readonly name: string }
   /** The player chose where the upload goes. */
   | { readonly type: 'target'; readonly target: TargetChoice }
+  /** The player changed which of the file's games to import (R-324). */
+  | { readonly type: 'select'; readonly selected: readonly number[] }
   /** The browser refused step 1 before sending it. */
   | { readonly type: 'notSent'; readonly message: FlowMessage }
   /** The player chose a side. */
@@ -121,6 +128,7 @@ export function initialFlow(fixed: ImportOption | null): FlowState {
     pasted: '',
     upload: null,
     preview: null,
+    selected: null,
     target: fixed === null ? NEW : { kind: 'existing', id: fixed.id },
     name: '',
     suggested: '',
@@ -163,10 +171,16 @@ function named(state: FlowState, preview: ImportPreview): Partial<FlowState> {
   return { name, suggested: name };
 }
 
+/** The numbers of the games `preview` was made of, in file order. */
+export const previewSelection = (preview: ImportPreview): number[] =>
+  preview.games.filter((game) => game.selected).map((game) => game.game);
+
 /**
  * The flow once `upload` is previewed. A preview as the other side
  * (switchSide) takes that side only now, so a refused one leaves the side
- * and the target as they were; once taken, the side counts as chosen.
+ * and the target as they were; once taken, the side counts as chosen. The
+ * first preview of an upload gives the default selection (R-324); after it
+ * the selection is the Player's.
  */
 function previewed(
   state: FlowState,
@@ -177,6 +191,7 @@ function previewed(
     ...named(state, preview),
     upload,
     preview,
+    selected: state.selected ?? previewSelection(preview),
     side: upload.side,
     sideChosen: state.sideChosen || upload.side !== state.side,
   });
@@ -193,7 +208,10 @@ const refusedBy = (state: FlowState, refused: ImportRefused): FlowState => ({
 /** The player's choices in the steps. */
 type InputEvent = Extract<
   FlowEvent,
-  { readonly type: 'name' | 'target' | 'side' | 'source' | 'sideFound' }
+  {
+    readonly type:
+      'name' | 'target' | 'select' | 'side' | 'source' | 'sideFound';
+  }
 >;
 
 /** The requests' progress and outcomes. */
@@ -202,6 +220,7 @@ type RequestEvent = Exclude<FlowEvent, InputEvent>;
 const INPUT_TYPES: ReadonlySet<FlowEvent['type']> = new Set([
   'name',
   'target',
+  'select',
   'side',
   'source',
   'sideFound',
@@ -216,6 +235,8 @@ function reduceInput(state: FlowState, event: InputEvent): FlowState {
       return { ...state, name: event.name };
     case 'target':
       return { ...state, target: event.target };
+    case 'select':
+      return { ...state, selected: event.selected };
     case 'side':
       return patched(state, { side: event.side, sideChosen: true });
     case 'source':
@@ -236,7 +257,13 @@ function reduceRequest(state: FlowState, event: RequestEvent): FlowState {
     case 'refused':
       return refusedBy(state, event.refused);
     case 'change':
-      return { ...state, ...CLEARED, upload: null, preview: null };
+      return {
+        ...state,
+        ...CLEARED,
+        upload: null,
+        preview: null,
+        selected: null,
+      };
   }
 }
 
@@ -279,18 +306,31 @@ function confirmedTarget(
 }
 
 /**
+ * Whether `preview` is of the games `selected`: while the preview of a new
+ * selection is on its way, Import would send games the summary does not
+ * show.
+ */
+const showsSelection = (
+  preview: ImportPreview,
+  selected: readonly number[] | null,
+): boolean =>
+  selected === null || previewSelection(preview).join() === selected.join();
+
+/**
  * The request Import sends, or null when it is refused: nothing previewed,
- * the preview refuses this target (R-115), or the shown preview is not of
- * the chosen target.
+ * the preview refuses this target (R-115) or selects no game (R-324), the
+ * shown preview is not of the chosen target, or not of the games selected.
  */
 export function confirmRequest(state: FlowState): ConfirmRequest | null {
-  const { upload, preview } = state;
+  const { upload, preview, selected } = state;
   if (upload === null || preview === null) return null;
-  if (preview.refusal !== null) return null;
+  if (preview.refusal !== null || !showsSelection(preview, selected)) {
+    return null;
+  }
   const target = confirmedTarget(state.target, state.name, preview);
-  return target === null
-    ? null
-    : { text: upload.text, side: upload.side, target };
+  if (target === null) return null;
+  const request = { text: upload.text, side: upload.side, target };
+  return selected === null ? request : { ...request, selected: [...selected] };
 }
 
 /**

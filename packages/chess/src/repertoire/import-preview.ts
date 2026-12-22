@@ -6,7 +6,8 @@
  * the caller titles the variations (`VariationTitles`, as `exportPgn` takes).
  */
 import type { VariationTitles } from '../pgn/export-pgn';
-import type { ImportedRepertoire } from '../pgn/import-pgn';
+import type { FileGame } from '../pgn/game-list';
+import type { ImportedRepertoire, NoGameSelected } from '../pgn/import-pgn';
 import type { Skipped, SkipReason } from '../pgn/skipped';
 import type { RepertoireGraph, Side } from './graph';
 import type { AddedAnnotation, MergedRepertoire, NothingToAdd } from './merge';
@@ -70,8 +71,13 @@ export interface ImportPreviewBody {
   readonly annotations: readonly ShownAnnotation[];
   /** What a merge adds; null for a new repertoire. */
   readonly added: ImportAddition | null;
-  /** Why Import is refused (R-115), or null. */
-  readonly refusal: NothingToAdd['reason'] | null;
+  /** The file's valid games, each marked as selected or not (R-324). */
+  readonly games: readonly FileGame[];
+  /**
+   * Why Import is refused: nothing to add (R-115), or no game selected
+   * (R-324); null when it is not.
+   */
+  readonly refusal: NothingToAdd['reason'] | NoGameSelected['reason'] | null;
 }
 
 /** An import merged into an existing repertoire, `before` the merge. */
@@ -162,7 +168,27 @@ const newPreview = (
   skipped: listedSkips(imported.skipped, imported.graph.side),
   annotations: [],
   added: null,
+  games: imported.games,
   refusal: null,
+});
+
+/**
+ * The preview of a selection that takes none of the file's games (R-324):
+ * nothing held, nothing brought, the games skipped, and every game listed
+ * so the Player can select again; Import is refused.
+ */
+export const unselectedPreview = (
+  { games, skipped, reason }: NoGameSelected,
+  side: Side,
+): ImportPreviewBody => ({
+  summary: summarize({ side, variations: [], moves: [] }),
+  variations: [],
+  renamed: [],
+  skipped: listedSkips(skipped, side),
+  annotations: [],
+  added: null,
+  games,
+  refusal: reason,
 });
 
 /** The preview of merging `imported` into `merge.before`. */
@@ -189,6 +215,7 @@ function mergedPreview(
       moves: addition.ok ? addition.value.moves : 0,
       annotated: annotations.length,
     },
+    games: imported.games,
     refusal: addition.ok ? null : addition.refusal.reason,
   };
 }

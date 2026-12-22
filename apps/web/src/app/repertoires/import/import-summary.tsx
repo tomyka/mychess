@@ -13,6 +13,7 @@ import type { ImportPreview } from '../../../server/import-preview';
 import { SECONDARY_BUTTON } from '../../buttons';
 import { SECTION_TITLE } from '../../settings/styles';
 import { StatusLine } from '../../status-line';
+import { GameChoice, type GameChoiceProps } from './game-choice';
 import { StepNumber } from './step-number';
 
 /** Skipped games shown before "Show all" (docs/design/repertoire-screen.md). */
@@ -249,6 +250,11 @@ export interface ImportSummaryProps {
   readonly busy: boolean;
   /** Focused after a preview so the summary is read next. */
   readonly headingRef?: RefObject<HTMLHeadingElement | null>;
+  /**
+   * The games the Player selected and how they change it (R-324): the
+   * file's games are listed to choose from.
+   */
+  readonly selection: Omit<GameChoiceProps, 'games'>;
 }
 
 /**
@@ -289,7 +295,9 @@ function Accepted({
 
 /**
  * Step 2: what the file holds (R-64), the same for a new repertoire and a
- * merge, and what the merge with the chosen repertoire brings. When nothing
+ * merge, the file's games to choose from (R-324; the counts and skipped
+ * games are of those chosen), and what the merge with the chosen repertoire
+ * brings. When nothing
  * can be added (R-115) it shows the counts and the games left out and why;
  * the refusal itself is step 3's status line.
  */
@@ -298,6 +306,7 @@ export function ImportSummary({
   onSwitchSide,
   busy,
   headingRef,
+  selection,
 }: ImportSummaryProps): JSX.Element {
   const t = useTranslations('repertoires.import');
   const titleId = useId();
@@ -318,6 +327,9 @@ export function ImportSummary({
         />
       )}
       <CountsLine summary={preview.summary} />
+      {preview.games.length === 0 ? null : (
+        <GameChoice games={preview.games} {...selection} />
+      )}
       {preview.refusal === null ? <Accepted preview={preview} /> : null}
       {preview.skipped.length === 0 ? null : (
         <SkippedGames skipped={preview.skipped} />

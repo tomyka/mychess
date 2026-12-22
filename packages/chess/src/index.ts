@@ -3,7 +3,14 @@ export {
   sourceVariationTitles,
   type VariationTitles,
 } from './pgn/export-pgn';
-export { importPgn, type ImportedRepertoire } from './pgn/import-pgn';
+export {
+  importPgn,
+  type ImportedRepertoire,
+  type NoGameSelected,
+  type SelectionRefusal,
+} from './pgn/import-pgn';
+export type { FileGame, GameSelection } from './pgn/game-list';
+export type { GameKind } from './pgn/game-kind';
 export type { ImportRefusal, Skipped, SkipReason } from './pgn/skipped';
 export {
   readGames,
@@ -90,6 +97,7 @@ export {
 } from './repertoire/merge';
 export {
   importPreview,
+  unselectedPreview,
   type ImportAddition,
   type ImportPreviewBody,
   type RenamedVariation,

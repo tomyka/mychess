@@ -66,3 +66,22 @@ describe('suggestedSide (#364, R-214)', () => {
     expect(suggested(text, 'black')).toBeNull();
   });
 });
+
+describe('suggestedSide of a selection (R-324)', () => {
+  it('weighs the other side on the games selected only', () => {
+    // As White the three lines lose two first moves: most of the games
+    // taken. As Black they lose none, while the left-out tests would each
+    // lose a second answer to 1. e4 c5.
+    const text = [
+      '1. e4 c5 *',
+      '1. d4 d5 *',
+      '1. c4 e5 *',
+      '[Event "Test A"]\n\n1. e4 e5 *',
+      '[Event "Test B"]\n\n1. e4 e6 *',
+      '[Event "Test C"]\n\n1. e4 d5 *',
+    ].join('\n\n');
+    const imported = importPgn(text, 'white', 'default');
+    if (!imported.ok) throw new Error('the test file must import');
+    expect(suggestedSide(text, 'white', imported.value)).toBe('black');
+  });
+});

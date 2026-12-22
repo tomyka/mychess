@@ -56,6 +56,15 @@ const PREVIEW: ImportPreview = {
   renamed: [],
   skipped: [],
   annotations: [],
+  games: [
+    {
+      game: 1,
+      name: 'Taimanov',
+      opening: 'Sicilian Defense',
+      kind: 'line',
+      selected: true,
+    },
+  ],
   target: null,
   refusal: null,
   suggestedSide: null,
@@ -286,6 +295,7 @@ describe('ImportFlow', () => {
         side: 'black',
         into: 'r-black',
         fileName: 'taimanov.pgn',
+        selected: [1],
       });
     });
     expect(
@@ -408,6 +418,7 @@ describe('ImportFlow', () => {
         text: PGN,
         side: 'black',
         target: { kind: 'new', name: 'Taimanovas' },
+        selected: [1],
       });
     });
   });
@@ -437,6 +448,7 @@ describe('ImportFlow', () => {
         text: PGN,
         side: 'black',
         target: { kind: 'existing', id: 'r-black', version: 4 },
+        selected: [1],
       });
     });
     const again = await screen.findByRole('button', { name: i.previewAgain });
@@ -452,6 +464,7 @@ describe('ImportFlow', () => {
         side: 'black',
         into: 'r-black',
         fileName: 'taimanov.pgn',
+        selected: [1],
       });
     });
     await waitFor(() => {
@@ -526,6 +539,7 @@ describe('ImportFlow', () => {
         text: PGN,
         side: 'black',
         target: { kind: 'existing', id: 'r-black', version: 4 },
+        selected: [1],
       });
     });
   });
@@ -606,6 +620,7 @@ describe('ImportFlow', () => {
         text: PGN,
         side: 'black',
         target: { kind: 'existing', id: 'r-black', version: 4 },
+        selected: [1],
       });
     });
   });
@@ -640,6 +655,7 @@ describe('ImportFlow', () => {
         text: PGN,
         side: 'black',
         target: { kind: 'new', name: 'Taimanov' },
+        selected: [1],
       });
     });
   });
@@ -716,6 +732,7 @@ describe('pasted PGN (R-209, #330 decision 10)', () => {
         text: PGN,
         side: 'white',
         target: { kind: 'new', name: 'Įklijuotas' },
+        selected: [1],
       });
     });
   });
@@ -939,6 +956,7 @@ describe('ImportFlow side check (#364, R-214)', () => {
       side: 'black',
       into: undefined,
       fileName: 'taimanov.pgn',
+      selected: [1],
     });
     // The side is now Black: the chosen-file line says so.
     expect(screen.getByText(`taimanov.pgn · ${c.black}`)).toBeDefined();
@@ -964,5 +982,129 @@ describe('ImportFlow side check (#364, R-214)', () => {
     await previewAsWhite(LONDONAS);
     expect(warning()).not.toBeNull();
     expect(screen.queryByRole('button', { name: SWITCH })).toBeNull();
+  });
+});
+
+describe('ImportFlow games to import (R-324)', () => {
+  /** A line, selected by default, and a test, left out by default. */
+  const GAMES: ImportPreview['games'] = [
+    { game: 1, name: 'Taimanov', opening: null, kind: 'line', selected: true },
+    { game: 2, name: 'Test 1', opening: null, kind: 'test', selected: false },
+  ];
+
+  const selectedOf = (input: unknown): readonly number[] | undefined =>
+    typeof input === 'object' &&
+    input !== null &&
+    'selected' in input &&
+    Array.isArray(input.selected)
+      ? input.selected.filter((n): n is number => typeof n === 'number')
+      : undefined;
+
+  /** The server's preview of the games a request selects (none: the default). */
+  function previewOf(input: unknown): ImportPreview {
+    const selected = selectedOf(input) ?? [1];
+    const games = GAMES.map((g) => ({
+      ...g,
+      selected: selected.includes(g.game),
+    }));
+    return {
+      ...PREVIEW,
+      summary: { ...PREVIEW.summary, variations: selected.length },
+      games,
+      refusal: selected.length === 0 ? 'pgn.noGameSelected' : null,
+    };
+  }
+
+  beforeEach(() => {
+    server.preview.mockImplementation((input) =>
+      Promise.resolve({ ok: true, preview: previewOf(input) }),
+    );
+  });
+
+  const box = (name: RegExp) =>
+    screen.getByRole<HTMLInputElement>('checkbox', { name });
+
+  it('shows the default selection the first preview gives, asking for none', async () => {
+    renderFlow();
+    await previewAsBlack();
+    expect(selectedOf(server.preview.mock.calls[0]?.[0])).toBeUndefined();
+    expect(box(/Taimanov/u).checked).toBe(true);
+    expect(box(/Test 1/u).checked).toBe(false);
+  });
+
+  it('previews the games selected once, after the changes settle, and imports them', async () => {
+    renderFlow();
+    await previewAsBlack();
+    fireEvent.click(box(/Test 1/u));
+    fireEvent.click(box(/Taimanov/u));
+    fireEvent.click(box(/Taimanov/u));
+    expect(box(/Test 1/u).checked).toBe(true);
+    await waitFor(() => {
+      expect(server.preview).toHaveBeenCalledTimes(2);
+    });
+    expect(selectedOf(server.preview.mock.lastCall?.[0])).toEqual([1, 2]);
+    expect(
+      await screen.findByText('2 variations · 1 line · 2 moves'),
+    ).toBeDefined();
+    fireEvent.click(await enabledConfirm());
+    await waitFor(() => {
+      expect(server.confirm).toHaveBeenCalledWith({
+        text: PGN,
+        side: 'black',
+        target: { kind: 'new', name: 'Taimanov' },
+        selected: [1, 2],
+      });
+    });
+  });
+
+  it('holds Import while the preview of a new selection is on its way', async () => {
+    renderFlow();
+    await previewAsBlack();
+    await enabledConfirm();
+    fireEvent.click(box(/Test 1/u));
+    const confirm = screen.getByRole('button', { name: i.confirm });
+    expect(confirm.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(confirm);
+    expect(server.confirm).not.toHaveBeenCalled();
+    await enabledConfirm();
+  });
+
+  it('refuses Import and says why when no game is selected, keeping the list', async () => {
+    renderFlow();
+    await previewAsBlack();
+    fireEvent.click(screen.getByRole('button', { name: i.gamesNone }));
+    expect(await screen.findByText(MESSAGES.pgn.noGameSelected)).toBeDefined();
+    expect(selectedOf(server.preview.mock.lastCall?.[0])).toEqual([]);
+    expect(
+      screen.getByRole('button', { name: i.confirm }).hasAttribute('disabled'),
+    ).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: i.gamesAll }));
+    await waitFor(() => {
+      expect(screen.queryByText(MESSAGES.pgn.noGameSelected)).toBeNull();
+    });
+    expect(selectedOf(server.preview.mock.lastCall?.[0])).toEqual([1, 2]);
+  });
+
+  it('keeps the selection for another target, and forgets it for another file', async () => {
+    renderFlow();
+    await previewAsBlack();
+    fireEvent.click(box(/Test 1/u));
+    await waitFor(() => {
+      expect(server.preview).toHaveBeenCalledTimes(2);
+    });
+    fireEvent.click(screen.getByRole('radio', { name: i.targetExisting }));
+    await waitFor(() => {
+      expect(server.preview).toHaveBeenCalledTimes(3);
+    });
+    expect(server.preview.mock.lastCall?.[0]).toMatchObject({
+      into: 'r-black',
+      selected: [1, 2],
+    });
+    fireEvent.click(screen.getByRole('button', { name: i.change }));
+    fireEvent.click(await screen.findByRole('button', { name: i.preview }));
+    await waitFor(() => {
+      expect(server.preview).toHaveBeenCalledTimes(4);
+    });
+    expect(selectedOf(server.preview.mock.lastCall?.[0])).toBeUndefined();
   });
 });

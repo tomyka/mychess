@@ -14,6 +14,9 @@ import 'server-only';
 // The account's repertoire limits (R-162) refuse a new repertoire past 50
 // and a graph past 5,000 moves: the preview asks the domain up front, and
 // createRepertoire or editRepertoire decide again at the confirm.
+// Both import only the games the request selects (R-324; the default
+// selection when it sends none): a preview of no game lists the file's games
+// with Import refused, and a confirm of none is refused.
 import {
   importPgn,
   importPreview,
@@ -27,7 +30,10 @@ import {
   type LimitRefusal,
   type MergedRepertoire,
   type NothingToAdd,
+  PGN_LIMITS,
+  type SelectionRefusal,
   type Side,
+  unselectedPreview,
 } from '@mychess/chess';
 import {
   countRateLimited,
@@ -87,6 +93,7 @@ export interface ImportPreview extends Omit<ImportPreviewBody, 'added'> {
 }
 
 const PGN_UNREADABLE = 'pgn.unreadable';
+const GAME_NOT_IN_FILE = 'pgn.gameNotInFile';
 
 /** The previews (R-208) or the confirms (R-119) a minute, refused. */
 type RateKey =
@@ -98,6 +105,7 @@ export type ImportRefusalKey =
   | RateKey
   | 'pgn.noValidGames'
   | NothingToAdd['reason']
+  | SelectionRefusal['reason']
   | typeof PGN_UNREADABLE
   | 'repertoire.sideMismatch'
   | (typeof REPERTOIRE_REFUSALS)[keyof typeof REPERTOIRE_REFUSALS]
@@ -155,15 +163,32 @@ export type ConfirmOutcome = Imported | ImportRefused;
 
 const REQUEST_KEYS: readonly PlainKey[] = [
   PGN_UNREADABLE,
+  GAME_NOT_IN_FILE,
   REPERTOIRE_ISSUES.nameBlank,
   REPERTOIRE_ISSUES.nameTooLong,
   REPERTOIRE_ISSUES.sideInvalid,
   REPERTOIRE_REFUSALS.stale,
 ];
 
+/** A game of the file by its 1-based number, within the R-66 game limit. */
+const gameNumber = z
+  .number(GAME_NOT_IN_FILE)
+  .int(GAME_NOT_IN_FILE)
+  .min(1, GAME_NOT_IN_FILE)
+  .max(PGN_LIMITS.games, GAME_NOT_IN_FILE);
+
 const fileFields = {
   text: z.string(PGN_UNREADABLE),
   side: z.enum(SIDES, REPERTOIRE_ISSUES.sideInvalid),
+  /**
+   * The games to import by number (R-324); none sent is the default
+   * selection, every game but tests and played games. A number past the
+   * file's games is refused by the import.
+   */
+  selected: z
+    .array(gameNumber, GAME_NOT_IN_FILE)
+    .max(PGN_LIMITS.games, GAME_NOT_IN_FILE)
+    .optional(),
 };
 
 const repertoireId = z.uuid(REPERTOIRE_REFUSALS.notFound);
@@ -245,10 +270,32 @@ async function withinRateLimit(
 type ImportedFile =
   { readonly ok: true; readonly value: ImportedRepertoire } | ImportRefused;
 
-/** The uploaded text imported for `side`, or the R-66 / R-64 refusal. */
-function importFile(file: z.infer<typeof previewRequestSchema>): ImportedFile {
-  const imported = importPgn(file.text, file.side);
-  return imported.ok ? imported : refused(imported.refusal);
+type FileRequest = Pick<
+  z.infer<typeof previewRequestSchema>,
+  'text' | 'side' | 'selected'
+>;
+
+/**
+ * The uploaded text imported for `side`, with the games selected (the
+ * default selection when none is sent, R-324), or the import's result
+ * refusal as is.
+ */
+const importSelected = (file: FileRequest): ReturnType<typeof importPgn> =>
+  importPgn(file.text, file.side, file.selected ?? 'default');
+
+/**
+ * The uploaded text imported, or the R-66 / R-64 / R-324 refusal by its
+ * reason alone.
+ */
+function importFile(file: FileRequest): ImportedFile {
+  const imported = importSelected(file);
+  if (imported.ok) return imported;
+  const { refusal } = imported;
+  return refused(
+    refusal.reason === 'pgn.noGameSelected'
+      ? { reason: refusal.reason }
+      : refusal,
+  );
 }
 
 /**
@@ -346,21 +393,46 @@ export async function previewImport(
   if (limited !== null) return limited;
   const request = previewRequestSchema.safeParse(input);
   if (!request.success) return requestRefused(request.error);
-  const imported = importFile(request.data);
-  if (!imported.ok) return imported;
-  const { text, side, into, fileName } = request.data;
-  const body = await previewBody(account, into, imported.value);
+  const { text, fileName } = request.data;
+  const body = await previewFile(account, request.data);
   if (!body.ok) return body;
-  const suggestedSide = sideToSuggest(text, side, imported.value);
   const suggestedName = suggestedRepertoireName(
     text,
     fileName ?? null,
     REPERTOIRE_NAME_MAX,
   );
-  return {
-    ok: true,
-    preview: { ...body.preview, suggestedSide, suggestedName },
-  };
+  return { ok: true, preview: { ...body.preview, suggestedName } };
+}
+
+/** A preview before the suggested name. */
+type SidedOutcome =
+  | {
+      readonly ok: true;
+      readonly preview: Omit<ImportPreview, 'suggestedName'>;
+    }
+  | ImportRefused;
+
+/**
+ * The preview of the request's selected games, with the side they suggest
+ * (R-214). A selection of no game is still previewed (R-324): the file's
+ * games listed, nothing to import, and Import refused, so the Player can
+ * select again.
+ */
+async function previewFile(
+  account: Account,
+  file: z.infer<typeof previewRequestSchema>,
+): Promise<SidedOutcome> {
+  const imported = importSelected(file);
+  if (!imported.ok) {
+    const { refusal } = imported;
+    if (refusal.reason !== 'pgn.noGameSelected') return refused(refusal);
+    const body = withTarget(unselectedPreview(refusal, file.side), null);
+    return { ok: true, preview: { ...body, suggestedSide: null } };
+  }
+  const body = await previewBody(account, file.into, imported.value);
+  if (!body.ok) return body;
+  const suggestedSide = sideToSuggest(file.text, file.side, imported.value);
+  return { ok: true, preview: { ...body.preview, suggestedSide } };
 }
 
 /** The preview of `imported` as a new repertoire, or merged `into` one. */
