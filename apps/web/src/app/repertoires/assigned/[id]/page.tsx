@@ -2,6 +2,7 @@ import { vilniusDay } from '@mychess/domain';
 import type { JSX } from 'react';
 import { readRepertoireQuery, type SearchParams } from '../../../../lib/routes';
 import { assignedRepertoireData } from '../../../../server/assignment-pages';
+import { repertoireGaps } from '../../../../server/game-gaps';
 import { requireOnboarded } from '../../../../server/session';
 import { repertoireTraining } from '../../../../server/training';
 import { AssignedView } from './assigned-view';
@@ -14,7 +15,8 @@ import { AssignedView } from './assigned-view';
 // It opens on the variation list (R-275); `?variation=` opens that variation
 // instead (the training screen's "Finish <variation> first", R-270).
 // Today is read here, so the server and the browser count the same days
-// left to the deadline.
+// left to the deadline. Under the variation list, the gaps from the
+// player's own games, read-only (R-323, R-21).
 export default async function AssignedRepertoirePage({
   params,
   searchParams,
@@ -25,8 +27,9 @@ export default async function AssignedRepertoirePage({
   const { id } = await params;
   const { variationId } = readRepertoireQuery(await searchParams);
   const data = await assignedRepertoireData(id);
+  const account = await requireOnboarded();
   const training = await repertoireTraining(
-    await requireOnboarded(),
+    account,
     data.repertoire.id,
     data.deadline,
   );
@@ -37,6 +40,7 @@ export default async function AssignedRepertoirePage({
       today={vilniusDay(new Date())}
       training={training}
       variationId={variationId}
+      gaps={await repertoireGaps(account.id, data.graph)}
     />
   );
 }

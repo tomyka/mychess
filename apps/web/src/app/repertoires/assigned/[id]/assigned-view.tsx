@@ -10,10 +10,12 @@ import {
   ROUTES,
 } from '../../../../lib/routes';
 import type { AssignedRepertoirePage } from '../../../../server/assignment-pages';
+import type { RepertoireGap } from '../../../../lib/repertoire-gaps';
 import type { RepertoireTraining } from '../../../../lib/repertoire-training';
 import { SECONDARY_BUTTON } from '../../../buttons';
 import { DeadlineLate } from '../../../deadline-late';
 import {
+  GapsSection,
   PersonalNote,
   RepertoireShell,
   RepertoireTopBar,
@@ -77,6 +79,11 @@ interface AssignedViewProps {
   readonly training?: RepertoireTraining | null;
   /** The variation it opens on (`?variation=`); none, or one it lacks, opens the list. */
   readonly variationId?: string | null;
+  /**
+   * Its gaps from the player's own games, ranked (R-323): read-only, as the
+   * player cannot change it (R-21); none by default.
+   */
+  readonly gaps?: readonly RepertoireGap[];
 }
 
 /**
@@ -85,7 +92,7 @@ interface AssignedViewProps {
  * learning it after the deadline, how late and the raise (R-317).
  */
 function AssignedSummary({
-  props: { data, today, training },
+  props: { data, today, training, gaps },
   state,
 }: {
   readonly props: AssignedViewProps;
@@ -97,6 +104,7 @@ function AssignedSummary({
       <SummaryLine
         training={training ?? undefined}
         state={state}
+        gaps={gaps?.length ?? 0}
         assignment={{
           coachName: data.coachName,
           deadline: data.deadline,
@@ -114,8 +122,9 @@ function AssignedSummary({
 
 /**
  * What the player sees in the panel: the summary line, what changed since
- * the last visit, the coach's comments as coach notes (R-102) and the
- * player's own note under each (R-21).
+ * the last visit, the coach's comments as coach notes (R-102), the
+ * player's own note under each (R-21), and the gaps from the player's own
+ * games, read-only (R-323).
  */
 function useAssignedPanel(
   props: AssignedViewProps,
@@ -136,6 +145,7 @@ function useAssignedPanel(
       ),
     },
     training: props.training,
+    gaps: <GapsSection graph={data.graph} gaps={props.gaps ?? []} />,
     empty: (
       <p className="text-fg-muted">{t('repertoires.panel.emptyBrowse')}</p>
     ),

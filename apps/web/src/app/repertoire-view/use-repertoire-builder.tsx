@@ -6,7 +6,7 @@
 // builder row. The owner gives it the repertoire and its save; whether the
 // builder's own parts show (the row, the fields, adding a move) is decided
 // here, once.
-import type { RepertoireGraph, Side } from '@mychess/chess';
+import { gapLines, type RepertoireGraph, type Side } from '@mychess/chess';
 import {
   useReducer,
   useState,
@@ -25,6 +25,7 @@ import {
   removalTarget,
   removeMove,
 } from './builder-edits';
+import { gapOpener, type GapTarget } from './gap-open';
 import type { PanelContent } from './repertoire-panel';
 import {
   editsBlocked,
@@ -67,6 +68,11 @@ export interface RepertoireBuilder {
   readonly toolbar: ReactNode;
   /** The panel's builder fields; absent while browsing. */
   readonly panel: Pick<PanelContent, 'variationBuilder' | 'comment'>;
+  /**
+   * "Add a line" at a gap from the player's games (R-323): the builder at
+   * its position with the opponent move played.
+   */
+  readonly openGap: (gap: GapTarget) => void;
 }
 
 type Dispatch = ActionDispatch<[action: ScreenAction]>;
@@ -153,5 +159,8 @@ export function useRepertoireBuilder(
     },
     drawing,
     ...builderParts(state, dispatch, edit),
+    openGap: gapOpener(state, dispatch, edit, (fromKey) =>
+      gapLines(state.graph)(fromKey),
+    ),
   };
 }

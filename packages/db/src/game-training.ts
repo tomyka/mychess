@@ -96,13 +96,16 @@ const positionRowsSchema = z.array(
   }),
 );
 
-/** The traces of the games `where` names, by game, in game order. */
-async function tracesOf(
-  tx: Tx,
+/**
+ * The traces of the games `where` names (a condition on imported_games,
+ * scoped by the caller to the player), by game, in game order.
+ */
+export async function tracesOf(
+  db: Executor,
   where: SQL | undefined,
 ): Promise<Map<string, TracePosition[]>> {
   const rows = positionRowsSchema.parse(
-    await tx
+    await db
       .select({
         gameId: gamePositions.gameId,
         positionKey: gamePositions.positionKey,

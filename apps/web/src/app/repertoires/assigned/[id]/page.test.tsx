@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react';
+import { positionKey } from '@mychess/chess';
+import { act, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,6 +25,12 @@ const NEW_STANDING = {
 const loader = vi.hoisted(() => ({
   data: vi.fn<(id: unknown) => Promise<AssignedRepertoirePage>>(),
   training: vi.fn<(account: unknown, id: string) => Promise<unknown>>(),
+  gaps: vi.fn<(accountId: string, graph: unknown) => Promise<unknown[]>>(),
+}));
+
+// Which games it reads is the db feature suite's.
+vi.mock('../../../../server/game-gaps', () => ({
+  repertoireGaps: loader.gaps,
 }));
 
 // The session account; requireOnboarded's redirects are session.ts's own.
@@ -93,6 +100,38 @@ describe('the assigned repertoire page', () => {
       .mockResolvedValue(
         pageTraining({ repertoireId: ID, counts: { due: 3 } }, NEW_STANDING),
       );
+    loader.gaps.mockReset().mockResolvedValue([]);
+  });
+
+  it('lists the gaps from the player’s own games read-only, with no Add a line (R-323, R-21)', async () => {
+    const data = london(false);
+    loader.data.mockResolvedValue(data);
+    loader.gaps.mockResolvedValue([
+      {
+        fromKey: positionKey(
+          'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1',
+        ),
+        san: 'f5',
+        games: 1,
+        lastGameId: 'g-1',
+      },
+    ]);
+    renderLt(
+      await AssignedRepertoirePageView({
+        params: Promise.resolve({ id: ID }),
+        searchParams: NO_QUERY,
+      }),
+    );
+    expect(loader.gaps).toHaveBeenCalledExactlyOnceWith('rokas', data.graph);
+    const section = screen.getByRole('region', {
+      name: 'Gaps from your games',
+    });
+    expect(section.textContent).toContain('1. d4 1... f5');
+    expect(within(section).getByText('1 game')).toBeDefined();
+    expect(
+      within(section).queryByRole('button', { name: 'Add a line' }),
+    ).toBeNull();
+    expect(screen.getByText('1 gap from your games')).toBeDefined();
   });
 
   it('opens on the variation the query names, else on the variation list (R-270, R-275)', async () => {

@@ -12,9 +12,11 @@ import {
   ROUTES,
 } from '../../../lib/routes';
 import type { ForkNote, OwnerCoachNote } from '../../../server/repertoires';
+import type { RepertoireGap } from '../../../lib/repertoire-gaps';
 import type { RepertoireTraining } from '../../../lib/repertoire-training';
 import { SECONDARY_BUTTON } from '../../buttons';
 import {
+  GapsSection,
   RepertoireShell,
   RepertoireTopBar,
   SummaryLine,
@@ -52,6 +54,8 @@ export interface RepertoireScreenProps {
   readonly forkNotes: readonly ForkNote[];
   /** The owner's training of it (R-142); null when they do not train it. */
   readonly training?: RepertoireTraining | null;
+  /** Its gaps from the owner's own games, ranked (R-323); none by default. */
+  readonly gaps?: readonly RepertoireGap[];
 }
 
 /** A repertoire without variations: play the first move, or add games from PGN. */
@@ -104,7 +108,8 @@ function coachNotesOn(
 
 /**
  * What the owner puts in the panel: the builder's variation and comment
- * fields, and the coaches' notes and the Personal note under each move.
+ * fields, the coaches' notes and the Personal note under each move, and
+ * the gaps from their games, each with Add a line (R-323).
  * The repertoire's actions are on its Repertoire screen (R-226).
  */
 function ownerPanel(
@@ -119,9 +124,17 @@ function ownerPanel(
         <SummaryLine
           training={props.training ?? undefined}
           state={builder.view.state}
+          gaps={props.gaps?.length ?? 0}
         />
       ),
     },
+    gaps: (
+      <GapsSection
+        graph={builder.view.state.graph}
+        gaps={props.gaps ?? []}
+        onAdd={builder.openGap}
+      />
+    ),
     empty: (
       <EmptyRepertoire
         id={props.repertoire.id}

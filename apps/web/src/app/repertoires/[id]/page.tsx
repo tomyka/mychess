@@ -11,6 +11,7 @@ import { RepertoireScreen } from './repertoire-screen';
 // have leaves it on the list. The owner trains it:
 // the summary line has Review and Learn with its counts (R-142). Sharing,
 // assigning and the other actions are on its Repertoire screen (R-226).
+// Under the variation list, the gaps from the owner's own games (R-323).
 export default async function RepertoirePage({
   params,
   searchParams,
@@ -20,8 +21,16 @@ export default async function RepertoirePage({
 }): Promise<JSX.Element> {
   const { id } = await params;
   const { variationId } = readRepertoireQuery(await searchParams);
-  const { repertoire, graph, notes, names, coachNotes, forkNotes, training } =
-    await repertoirePageData(id);
+  const {
+    repertoire,
+    graph,
+    notes,
+    names,
+    coachNotes,
+    forkNotes,
+    training,
+    gaps,
+  } = await repertoirePageData(id);
   return (
     <RepertoireScreen
       key={repertoire.version}
@@ -33,6 +42,7 @@ export default async function RepertoirePage({
       coachNotes={coachNotes}
       forkNotes={forkNotes}
       training={training}
+      gaps={gaps}
     />
   );
 }

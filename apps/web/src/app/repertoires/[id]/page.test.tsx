@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react';
+import { positionKey } from '@mychess/chess';
+import { act, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { graphOf, LONDON } from '../../../../test/fixtures/repertoires';
@@ -58,6 +59,17 @@ const LONDON_DATA: RepertoirePageData = {
       mastered: false,
     },
   ),
+  gaps: [],
+};
+
+/** A gap from Rokas's games: 1... f5, where the London answers d5 and Nf6. */
+const GAP = {
+  fromKey: positionKey(
+    'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1',
+  ),
+  san: 'f5',
+  games: 2,
+  lastGameId: 'g-1',
 };
 
 const NO_QUERY = Promise.resolve({});
@@ -131,6 +143,43 @@ describe('the repertoire page', () => {
     ).toBe(`/training?mode=review&r=${ID}`);
     // Learning starts from a variation (R-272).
     expect(screen.queryByRole('link', { name: /today/u })).toBeNull();
+  });
+
+  it('lists the gaps from the owner’s games under the variations, each with Add a line (R-323)', async () => {
+    loader.data.mockResolvedValue({ ...LONDON_DATA, gaps: [GAP] });
+    renderIn(
+      await RepertoirePage({
+        params: Promise.resolve({ id: ID }),
+        searchParams: NO_QUERY,
+      }),
+    );
+    const section = screen.getByRole('region', {
+      name: 'Gaps from your games',
+    });
+    expect(section.textContent).toContain('1. d4 1... f5');
+    expect(within(section).getByText('2 games')).toBeDefined();
+    expect(
+      within(section)
+        .getByRole('link', { name: 'Latest game' })
+        .getAttribute('href'),
+    ).toBe('/games/g-1');
+    expect(
+      within(section).getByRole('button', { name: 'Add a line' }),
+    ).toBeDefined();
+    expect(screen.getByText('1 gap from your games')).toBeDefined();
+  });
+
+  it('shows no gaps section without gaps', async () => {
+    renderIn(
+      await RepertoirePage({
+        params: Promise.resolve({ id: ID }),
+        searchParams: NO_QUERY,
+      }),
+    );
+    expect(
+      screen.queryByRole('region', { name: 'Gaps from your games' }),
+    ).toBeNull();
+    expect(screen.queryByText(/from your games/u)).toBeNull();
   });
 
   it('leaves assigning and sharing to its Repertoire screen (R-226)', async () => {

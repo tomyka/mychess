@@ -36,7 +36,9 @@ import {
   type VersionedRepertoireForViewer,
 } from './repertoire-for-viewer';
 import { requireOnboarded } from './session';
+import type { RepertoireGap } from '../lib/repertoire-gaps';
 import type { RepertoireTraining } from '../lib/repertoire-training';
+import { repertoireGaps } from './game-gaps';
 import { repertoireTraining } from './training';
 
 type Own = Result<LoadedRepertoire, RepertoireAccessRefusal>;
@@ -145,6 +147,8 @@ export interface RepertoirePageData extends VersionedRepertoireForViewer {
   readonly forkNotes: readonly ForkNote[];
   /** Its standing and what the owner may train now (R-142); null untrained. */
   readonly training: RepertoireTraining | null;
+  /** Its gaps from the owner's own games, ranked (R-323). */
+  readonly gaps: readonly RepertoireGap[];
 }
 
 /** The owner's coaches and shares of repertoire `id`. */
@@ -215,7 +219,9 @@ export async function repertoireManageData(
 
 /**
  * One repertoire's page, everything it shows read for the session account
- * authenticated once; anything the account may not view is 404.
+ * authenticated once; anything the account may not view is 404. The page
+ * is its owner's only (the read filters by owner), so its gaps are the
+ * owner's own games' (R-323, R-283).
  */
 export async function repertoirePageData(
   rawId: unknown,
@@ -231,5 +237,6 @@ export async function repertoirePageData(
     coachNotes: await ownerCoachNotes(account.id, id),
     forkNotes: await forkCoachNotesOn(db, account.id, id),
     training: await repertoireTraining(account, id),
+    gaps: await repertoireGaps(account.id, loaded.graph),
   };
 }

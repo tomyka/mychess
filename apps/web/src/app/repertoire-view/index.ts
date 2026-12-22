@@ -30,6 +30,9 @@ export { PANEL_LABEL } from './panel-styles';
 export { RepertoireTopBar } from './top-bar';
 export { SummaryLine } from './summary-line';
 
+// The gaps from the player's own games, under the variation list (R-323).
+export { GapsSection } from './gaps-section';
+
 // Notes on moves: the viewer's Personal note, the coaches' notes, and notes
 // kept by move key.
 export { PersonalNote, type NoteOutcome } from './personal-note';

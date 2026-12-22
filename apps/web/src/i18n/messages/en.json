@@ -632,6 +632,15 @@
       "limitDone": "{count, plural, =0 {Review only: no new variations.} other {No variations left today.}}",
       "limitChange": "Change"
     },
+    "gaps": {
+      "title": "Gaps from your games",
+      "intro": "Opponent moves from your games of the last 12 months that this repertoire does not answer.",
+      "games": "{count, plural, one {# game} other {# games}}",
+      "latestGame": "Latest game",
+      "addLine": "Add a line",
+      "showAll": "Show all {count}",
+      "count": "{count, plural, one {# gap from your games} other {# gaps from your games}}"
+    },
     "mode": {
       "build": "Edit",
       "toBuild": "Start building"

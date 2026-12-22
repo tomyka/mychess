@@ -177,6 +177,9 @@ export type {
   GameTrace,
   TracePosition,
 } from './game-trace';
+export { gameGaps, gapLines } from './game-gaps';
+export type { GameGap, GapGame, GapMistake } from './game-gaps';
+export type { LineTo } from './line-to';
 export { NO_PRIORITY, weightedCounts } from './game-priority';
 export type { GameCount, ReviewPriority } from './game-priority';
 export {

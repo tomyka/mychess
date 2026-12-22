@@ -307,10 +307,18 @@ function rowParts(
   };
 }
 
+/** "3 gaps from your games" (R-323); nothing without one. */
+function GapCount({ count }: { readonly count: number }): JSX.Element | null {
+  const t = useTranslations('repertoires.gaps');
+  if (count === 0) return null;
+  return <p className="text-sm text-fg-muted">{t('count', { count })}</p>;
+}
+
 /**
  * The summary row, first in the panel (spec, Summary row): the share
  * learned, then Review for a player who trains it, on one
- * wrapping row; on an assignment, the status strip as a second line. Side
+ * wrapping row; while browsing, how many gaps the player's own games show
+ * (R-323); on an assignment, the status strip as a last line. Side
  * and variations are not repeated: the board and "Ch 1/6" say them. Nothing
  * when there is nothing to say, so the panel has no empty gap.
  */
@@ -318,19 +326,24 @@ export function SummaryLine({
   training,
   assignment,
   state,
+  gaps = 0,
 }: {
   /** The viewer's training as its page loaded; absent where they do not train it. */
   readonly training?: RepertoireTraining | undefined;
   readonly assignment?: SummaryAssignment | undefined;
   /** The view's mode and graph: the builder and an empty repertoire have no row. */
   readonly state: SummaryState;
+  /** How many gaps from the viewer's own games it lists (R-323); none by default. */
+  readonly gaps?: number;
 }): JSX.Element | null {
   const parts = rowParts(training, state);
   const row = parts.standing !== undefined || parts.links !== undefined;
-  if (!row && assignment === undefined) return null;
+  const gapCount = state.mode === 'build' ? 0 : gaps;
+  if (!row && assignment === undefined && gapCount === 0) return null;
   return (
     <div className="flex flex-col gap-1">
       {row ? <SummaryRow {...parts} /> : null}
+      <GapCount count={gapCount} />
       {assignment === undefined ? null : (
         <StatusStrip assignment={assignment} />
       )}

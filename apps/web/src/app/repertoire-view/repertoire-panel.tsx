@@ -92,6 +92,8 @@ export interface PanelContent {
    * where the viewer does not train it.
    */
   readonly training?: RepertoireTraining | null | undefined;
+  /** Under the variation list: the gaps from the player's own games (R-323). */
+  readonly gaps?: ReactNode;
 }
 
 interface RepertoirePanelProps {
@@ -237,7 +239,8 @@ function sessionOf(
 /**
  * What scrolls in the panel (the frame's scroller): the view's summary
  * line and any changes since the last visit, then the variation list
- * (R-275), or the open variation: "All variations", its title and progress, in
+ * (R-275) and under it the gaps from the player's games (R-323), or the
+ * open variation: "All variations", its title and progress, in
  * builder mode the intro or the comment field, the moves, then below `lg`
  * Learn variation and the move's notes. While browsing a variation the comment strip
  * shows the intro and the comment just above this scroller, at every
@@ -258,20 +261,23 @@ export function RepertoirePanel({
       {content.summary?.line}
       {content.summary?.changes}
       {state.view === 'list' ? (
-        <VariationList
-          variations={state.graph.variations}
-          variationId={opened ? state.variationId : null}
-          names={names}
-          onSelect={(variationId) => {
-            dispatch({ type: 'variation', variationId });
-          }}
-          builder={content.variationBuilder}
-          standings={standingsOf(state, content)}
-          learnStates={learnStatesOf(state, content)}
-          practiceHref={sessionOf(state, content, PRACTICE)}
-          selfTestHref={sessionOf(state, content, SELF_TEST)}
-          listRef={focus.list}
-        />
+        <>
+          <VariationList
+            variations={state.graph.variations}
+            variationId={opened ? state.variationId : null}
+            names={names}
+            onSelect={(variationId) => {
+              dispatch({ type: 'variation', variationId });
+            }}
+            builder={content.variationBuilder}
+            standings={standingsOf(state, content)}
+            learnStates={learnStatesOf(state, content)}
+            practiceHref={sessionOf(state, content, PRACTICE)}
+            selfTestHref={sessionOf(state, content, SELF_TEST)}
+            listRef={focus.list}
+          />
+          {content.gaps}
+        </>
       ) : (
         <OpenVariation
           view={view}

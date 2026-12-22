@@ -51,6 +51,7 @@ function renderLine(
     readonly assignment?: SummaryAssignment;
     readonly mode?: 'browse' | 'build';
     readonly graph?: RepertoireGraph;
+    readonly gaps?: number;
   } = {},
 ): void {
   render(
@@ -63,6 +64,7 @@ function renderLine(
         training={props.training}
         assignment={props.assignment}
         state={{ mode: props.mode ?? 'browse', graph: props.graph ?? GRAPH }}
+        {...(props.gaps === undefined ? {} : { gaps: props.gaps })}
       />
     </NextIntlClientProvider>,
   );
@@ -349,6 +351,23 @@ describe('SummaryLine: the assigned status strip', () => {
     expect(screen.getByText('64% learned')).toBeDefined();
     expect(screen.getByText(a.badge.paused)).toBeDefined();
     expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('says how many gaps the player’s games show while browsing, even with nothing else to say (R-323)', () => {
+    renderLine({ gaps: 3 });
+    expect(screen.getByText('3 gaps from your games')).toBeDefined();
+    cleanup();
+    renderLine({ gaps: 1, training: trained(4) });
+    expect(screen.getByText('1 gap from your games')).toBeDefined();
+    expect(screen.getByText('64% learned')).toBeDefined();
+  });
+
+  it('says nothing of gaps without one, or in the builder', () => {
+    renderLine({ gaps: 0 });
+    expect(screen.queryByText(/from your games/u)).toBeNull();
+    cleanup();
+    renderLine({ gaps: 2, mode: 'build' });
+    expect(screen.queryByText(/from your games/u)).toBeNull();
   });
 
   it('keeps the status strip in a repertoire without variations, with no row', () => {

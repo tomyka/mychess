@@ -34,6 +34,7 @@ const server = vi.hoisted(() => ({
   forkNotes:
     vi.fn<(db: unknown, ownerId: string, id: string) => Promise<unknown>>(),
   training: vi.fn<(account: unknown, id: string) => Promise<unknown>>(),
+  gaps: vi.fn<(accountId: string, graph: unknown) => Promise<unknown>>(),
 }));
 
 // The owner-filtered read: the db returns nothing for a repertoire the
@@ -50,6 +51,8 @@ vi.mock('@mychess/db', () => ({
 }));
 // Which counts it reads, and for whom, is the training loader's own test.
 vi.mock('./training', () => ({ repertoireTraining: server.training }));
+// The gaps read itself is the db feature suite's.
+vi.mock('./game-gaps', () => ({ repertoireGaps: server.gaps }));
 vi.mock('./db', () => ({ getDb: () => DB }));
 // The session account; requireOnboarded's redirects are session.ts's own.
 vi.mock('./session', () => ({ requireOnboarded: server.account }));
@@ -162,6 +165,7 @@ describe('repertoireManageData', () => {
 describe('repertoirePageData', () => {
   const ROKAS = { id: 'rokas', coachSince: null };
   const TRAINING = { standing: { kind: 'notStarted' }, trainable: null };
+  const GAP = { fromKey: 'k', san: 'c5', games: 2, lastGameId: 'g-1' };
   const NOTE = {
     coachId: 'c-1',
     coachName: 'Dovydas',
@@ -178,6 +182,13 @@ describe('repertoirePageData', () => {
       .mockResolvedValue([{ ...NOTE, updatedAt: NOW }]);
     server.forkNotes.mockReset().mockResolvedValue([]);
     server.training.mockReset().mockResolvedValue(TRAINING);
+    server.gaps.mockReset().mockResolvedValue([GAP]);
+  });
+
+  it('gives the gaps of the session account’s own games in this repertoire (R-323)', async () => {
+    const data = await repertoirePageData(LONDON);
+    expect(data.gaps).toEqual([GAP]);
+    expect(server.gaps).toHaveBeenCalledExactlyOnceWith('rokas', OWN.graph);
   });
 
   it('gives the page all it shows, the session account’s training of it included, authenticating once (R-142)', async () => {
@@ -194,5 +205,6 @@ describe('repertoirePageData', () => {
     server.load.mockResolvedValue(undefined);
     await expect(repertoirePageData(LONDON)).rejects.toBeInstanceOf(NotFound);
     expect(server.training).not.toHaveBeenCalled();
+    expect(server.gaps).not.toHaveBeenCalled();
   });
 });
