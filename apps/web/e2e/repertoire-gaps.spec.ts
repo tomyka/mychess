@@ -52,7 +52,8 @@ test('an opponent move from the player’s games that the repertoire does not an
   await addGames(page, { paste: yesterdaysGames() }, 'white');
   await expectCounts(page, { added: 2, duplicates: 0 });
 
-  await page.goto(repertoire);
+  // The import lands on its variation; the gaps sit under the variation list.
+  await page.goto(new URL(repertoire).pathname);
   await expect(
     page.getByText(plural(t.count, 1), { exact: true }),
   ).toBeVisible();
