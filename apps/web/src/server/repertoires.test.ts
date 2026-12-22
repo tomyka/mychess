@@ -34,7 +34,14 @@ const server = vi.hoisted(() => ({
   forkNotes:
     vi.fn<(db: unknown, ownerId: string, id: string) => Promise<unknown>>(),
   training: vi.fn<(account: unknown, id: string) => Promise<unknown>>(),
-  gaps: vi.fn<(accountId: string, graph: unknown) => Promise<unknown>>(),
+  gaps: vi.fn<
+    (read: {
+      accountId: string;
+      repertoireId: string;
+      version: number;
+      graph: unknown;
+    }) => Promise<unknown>
+  >(),
 }));
 
 // The owner-filtered read: the db returns nothing for a repertoire the
@@ -188,7 +195,13 @@ describe('repertoirePageData', () => {
   it('gives the gaps of the session account’s own games in this repertoire (R-323)', async () => {
     const data = await repertoirePageData(LONDON);
     expect(data.gaps).toEqual([GAP]);
-    expect(server.gaps).toHaveBeenCalledExactlyOnceWith('rokas', OWN.graph);
+    // At the version read with the graph: the gaps are kept per version (#521).
+    expect(server.gaps).toHaveBeenCalledExactlyOnceWith({
+      accountId: 'rokas',
+      repertoireId: LONDON,
+      version: 2,
+      graph: OWN.graph,
+    });
   });
 
   it('gives the page all it shows, the session account’s training of it included, authenticating once (R-142)', async () => {

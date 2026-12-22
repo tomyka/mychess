@@ -159,7 +159,7 @@ export {
   type StoredGame,
 } from './imported-games';
 export { syncGameTraining, type GameSyncResult } from './game-training';
-export { ownGameGaps } from './game-gaps';
+export { gapGamesStamp, ownGameGaps } from './game-gaps';
 export {
   saveAnalysis,
   savedAnalysis,

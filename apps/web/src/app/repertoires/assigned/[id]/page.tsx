@@ -40,7 +40,12 @@ export default async function AssignedRepertoirePage({
       today={vilniusDay(new Date())}
       training={training}
       variationId={variationId}
-      gaps={await repertoireGaps(account.id, data.graph)}
+      gaps={await repertoireGaps({
+        accountId: account.id,
+        repertoireId: data.repertoire.id,
+        version: data.repertoire.version,
+        graph: data.graph,
+      })}
     />
   );
 }

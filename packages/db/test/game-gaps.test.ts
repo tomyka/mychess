@@ -7,9 +7,9 @@ import {
 import type { GameToStore } from '@mychess/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { ownGameGaps } from '../src/game-gaps';
+import { gapGamesStamp, ownGameGaps } from '../src/game-gaps';
 import { syncGameTraining } from '../src/game-training';
-import { addImportedGames } from '../src/imported-games';
+import { addImportedGames, deleteImportedGame } from '../src/imported-games';
 import { useTestDatabase } from '../src/testing';
 import { seedPlayer } from './support/coaching';
 import { graphOf, newRepertoire } from './support/repertoires';
@@ -200,5 +200,120 @@ describe('ownGameGaps (R-323)', () => {
         games: 1,
       }),
     ]);
+  });
+});
+
+describe('gapGamesStamp (#521)', () => {
+  const LATER = new Date('2026-12-14T13:00:00Z');
+  const stamp = (player = 'p', now = NOW) =>
+    gapGamesStamp(db, player, 'white', now);
+
+  beforeEach(async () => {
+    await seedPlayer(db, 'p', 'p@example.lt');
+    await seedPlayer(db, 'q', 'q@example.lt');
+    await newRepertoire(db, {
+      ownerId: 'p',
+      side: 'white',
+      name: 'Reti',
+      graph: RETI,
+      now: NOW,
+    });
+    await addImportedGames(
+      db,
+      'p',
+      [game('P', 1, { moves: '1. d4 Nf6 2. Nf3 d5', date: '2026.12.10' })],
+      NOW,
+    );
+    await syncGameTraining(db, 'p', NOW);
+  });
+
+  it('stays the same while nothing the gaps read changes', async () => {
+    expect(await stamp()).toBe(await stamp());
+    expect(await stamp('p', LATER)).toBe(await stamp());
+  });
+
+  it('changes when a traced game is added', async () => {
+    const before = await stamp();
+    await addImportedGames(
+      db,
+      'p',
+      [game('P', 2, { moves: '1. Nf3 d5', date: '2026.12.11' })],
+      LATER,
+    );
+    // Not traced yet: the gaps do not read it.
+    expect(await stamp()).toBe(before);
+    await syncGameTraining(db, 'p', LATER);
+    expect(await stamp()).not.toBe(before);
+  });
+
+  it('changes when a traced game is removed', async () => {
+    const before = await stamp();
+    expect(await deleteImportedGame(db, 'p', await gameId('p', 'Opp 1'))).toBe(
+      true,
+    );
+    expect(await stamp()).not.toBe(before);
+  });
+
+  it('changes when a game is traced again, as after a side change', async () => {
+    const id = await gameId('p', 'Opp 1');
+    const before = await stamp();
+    await client.query(
+      'update imported_games set traced_at = $2 where id = $1',
+      [id, LATER],
+    );
+    expect(await stamp()).not.toBe(before);
+  });
+
+  it('changes when the game mistake moves, even with as many current mistakes', async () => {
+    const id = await gameId('p', 'Opp 1');
+    // A later repertoire change only marks the rows (deviationChange): the
+    // count of current rows and every timestamp stay as they were.
+    await client.query(
+      `insert into game_deviations (game_id, move_key, played_san, lapsed, current, created_at)
+       values ($1, 'another-move', 'd4', false, false, $2)`,
+      [id, NOW],
+    );
+    const before = await stamp();
+    await client.query(
+      'update game_deviations set current = not current where game_id = $1',
+      [id],
+    );
+    expect(await stamp()).not.toBe(before);
+    await client.query('update game_deviations set current = false');
+    const none = await stamp();
+    expect(none).not.toBe(before);
+    await client.query('update game_deviations set current = true');
+    expect(await stamp()).not.toBe(none);
+  });
+
+  it('is unchanged by another player games and by games of the other side', async () => {
+    const before = await stamp();
+    await addImportedGames(
+      db,
+      'q',
+      [game('Q', 1, { moves: '1. Nf3 c5', date: '2026.12.12' })],
+      LATER,
+    );
+    await syncGameTraining(db, 'q', LATER);
+    await addImportedGames(
+      db,
+      'p',
+      [
+        game('P', 3, {
+          moves: '1. e4 Nf6 2. Nf3 d5',
+          date: '2026.12.12',
+          side: 'black',
+        }),
+      ],
+      LATER,
+    );
+    await syncGameTraining(db, 'p', LATER);
+    expect(await stamp()).toBe(before);
+    expect(await stamp('q')).not.toBe(await stamp('nobody'));
+  });
+
+  it('drops a game once it is older than twelve months', async () => {
+    const before = await stamp();
+    expect(await stamp('p', new Date('2027-12-11T12:00:00Z'))).not.toBe(before);
   });
 });

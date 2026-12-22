@@ -237,6 +237,11 @@ export async function repertoirePageData(
     coachNotes: await ownerCoachNotes(account.id, id),
     forkNotes: await forkCoachNotesOn(db, account.id, id),
     training: await repertoireTraining(account, id),
-    gaps: await repertoireGaps(account.id, loaded.graph),
+    gaps: await repertoireGaps({
+      accountId: account.id,
+      repertoireId: id,
+      version: loaded.repertoire.version,
+      graph: loaded.graph,
+    }),
   };
 }

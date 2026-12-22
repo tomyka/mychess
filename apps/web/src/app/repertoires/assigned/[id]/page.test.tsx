@@ -25,7 +25,14 @@ const NEW_STANDING = {
 const loader = vi.hoisted(() => ({
   data: vi.fn<(id: unknown) => Promise<AssignedRepertoirePage>>(),
   training: vi.fn<(account: unknown, id: string) => Promise<unknown>>(),
-  gaps: vi.fn<(accountId: string, graph: unknown) => Promise<unknown[]>>(),
+  gaps: vi.fn<
+    (read: {
+      accountId: string;
+      repertoireId: string;
+      version: number;
+      graph: unknown;
+    }) => Promise<unknown[]>
+  >(),
 }));
 
 // Which games it reads is the db feature suite's.
@@ -122,7 +129,12 @@ describe('the assigned repertoire page', () => {
         searchParams: NO_QUERY,
       }),
     );
-    expect(loader.gaps).toHaveBeenCalledExactlyOnceWith('rokas', data.graph);
+    expect(loader.gaps).toHaveBeenCalledExactlyOnceWith({
+      accountId: 'rokas',
+      repertoireId: data.repertoire.id,
+      version: data.repertoire.version,
+      graph: data.graph,
+    });
     const section = screen.getByRole('region', {
       name: 'Gaps from your games',
     });

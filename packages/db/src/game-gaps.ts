@@ -13,9 +13,21 @@ import {
   type GapGame,
   type GapMistake,
   type RepertoireGraph,
+  type Side,
 } from '@mychess/chess';
 import { gamesSince } from '@mychess/domain';
-import { and, asc, eq, gte, isNotNull, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  countDistinct,
+  eq,
+  gte,
+  isNotNull,
+  max,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { z } from 'zod';
 import type { Executor } from './client';
 import { tracesOf } from './game-training';
@@ -28,15 +40,11 @@ const mistakeRowsSchema = z.array(
   z.object({ gameId: z.uuid(), moveKey: z.string(), playedSan: z.string() }),
 );
 
-/** The player's traced games of `graph`'s side played since twelve months before `now`. */
-const gapGamesOf = (
-  playerId: string,
-  graph: RepertoireGraph,
-  now: Date,
-): SQL | undefined =>
+/** The player's traced games of `side` played since twelve months before `now`. */
+const gapGamesOf = (playerId: string, side: Side, now: Date): SQL | undefined =>
   and(
     ownedBy(playerId),
-    eq(importedGames.side, graph.side),
+    eq(importedGames.side, side),
     isNotNull(importedGames.tracedAt),
     gte(importedGames.playedAt, gamesSince(now)),
   );
@@ -102,5 +110,57 @@ export async function ownGameGaps(
   graph: RepertoireGraph,
   now: Date,
 ): Promise<GameGap[]> {
-  return gameGaps(graph, await gapGames(db, gapGamesOf(playerId, graph, now)));
+  return gameGaps(
+    graph,
+    await gapGames(db, gapGamesOf(playerId, graph.side, now)),
+  );
+}
+
+/** An aggregate without a group by: exactly one row. */
+const stampRowsSchema = z.tuple([
+  z.object({
+    games: z.number().int(),
+    tracedAt: z.date().nullable(),
+    mistakes: z.number().int(),
+    mistakeDigest: z.string(),
+  }),
+]);
+
+/**
+ * A stamp of what `ownGameGaps` reads besides the repertoire (#521): the
+ * player's games it counts (how many, and the latest time one was traced:
+ * a trace and the time a game was played are only written together with
+ * `traced_at`) and their mistakes now (how many, and a digest of which:
+ * a later repertoire change only marks the rows, so no timestamp moves).
+ * The same stamp for the same repertoire means the same gaps. Scoped to
+ * `playerId`, the session account, like the gaps themselves.
+ */
+export async function gapGamesStamp(
+  db: Executor,
+  playerId: string,
+  side: Side,
+  now: Date,
+): Promise<string> {
+  const current = and(
+    eq(gameDeviations.gameId, importedGames.id),
+    eq(gameDeviations.current, true),
+  );
+  const [row] = stampRowsSchema.parse(
+    await db
+      .select({
+        games: countDistinct(importedGames.id),
+        tracedAt: max(importedGames.tracedAt),
+        mistakes: count(gameDeviations.gameId),
+        mistakeDigest: sql<string>`md5(coalesce(string_agg(${gameDeviations.gameId}::text || ' ' || ${gameDeviations.moveKey}, ',' order by ${gameDeviations.gameId}, ${gameDeviations.moveKey}), ''))`,
+      })
+      .from(importedGames)
+      .leftJoin(gameDeviations, current)
+      .where(gapGamesOf(playerId, side, now)),
+  );
+  return [
+    row.games,
+    row.tracedAt?.toISOString() ?? '-',
+    row.mistakes,
+    row.mistakeDigest,
+  ].join('|');
 }
