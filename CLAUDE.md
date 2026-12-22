@@ -35,7 +35,8 @@ it, ask the owner.
   on its files (owner picks follow-ups), `retro`.
 - Every visual shown to the owner (mockups, design directions, screenshots of
   a change) comes in a mobile AND a desktop version, side by side (owner,
-  2026-12-13).
+  2026-12-13). UI or UX options proposed to the owner always come with
+  such a visual, unasked; never as text only (owner, 2026-12-22).
 
 ## Code rules
 
