@@ -61,8 +61,10 @@ const PREVIEW: ImportPreview = {
       game: 1,
       name: 'Taimanov',
       opening: 'Sicilian Defense',
+      eco: 'B20',
       kind: 'line',
       selected: true,
+      line: { lead: '1. e4', move: '1... c5', within: null, fullMoves: 1 },
     },
   ],
   target: null,
@@ -986,10 +988,27 @@ describe('ImportFlow side check (#364, R-214)', () => {
 });
 
 describe('ImportFlow games to import (R-324)', () => {
+  const LINE = { lead: '1. e4', move: '1... c5', within: null, fullMoves: 1 };
   /** A line, selected by default, and a test, left out by default. */
   const GAMES: ImportPreview['games'] = [
-    { game: 1, name: 'Taimanov', opening: null, kind: 'line', selected: true },
-    { game: 2, name: 'Test 1', opening: null, kind: 'test', selected: false },
+    {
+      game: 1,
+      name: 'Taimanov',
+      opening: null,
+      eco: null,
+      kind: 'line',
+      selected: true,
+      line: LINE,
+    },
+    {
+      game: 2,
+      name: 'Test 1',
+      opening: null,
+      eco: null,
+      kind: 'test',
+      selected: false,
+      line: LINE,
+    },
   ];
 
   const selectedOf = (input: unknown): readonly number[] | undefined =>
@@ -1024,21 +1043,40 @@ describe('ImportFlow games to import (R-324)', () => {
   const box = (name: RegExp) =>
     screen.getByRole<HTMLInputElement>('checkbox', { name });
 
+  /** The test's row, its group (Tests, closed at first: R-325) opened. */
+  function testBox(): HTMLInputElement {
+    const tests = screen.getByRole('button', { name: /^Tests:/u });
+    if (tests.getAttribute('aria-expanded') === 'false') fireEvent.click(tests);
+    return box(/Test 1/u);
+  }
+
   it('shows the default selection the first preview gives, asking for none', async () => {
     renderFlow();
     await previewAsBlack();
     expect(selectedOf(server.preview.mock.calls[0]?.[0])).toBeUndefined();
     expect(box(/Taimanov/u).checked).toBe(true);
-    expect(box(/Test 1/u).checked).toBe(false);
+    expect(testBox().checked).toBe(false);
+  });
+
+  it('previews a whole group selected from its checkbox as the games’ numbers', async () => {
+    renderFlow();
+    await previewAsBlack();
+    fireEvent.click(box(/^Tests$/u));
+    await waitFor(() => {
+      expect(server.preview).toHaveBeenCalledTimes(2);
+    });
+    expect(server.preview.mock.lastCall?.[0]).toMatchObject({
+      selected: [1, 2],
+    });
   });
 
   it('previews the games selected once, after the changes settle, and imports them', async () => {
     renderFlow();
     await previewAsBlack();
-    fireEvent.click(box(/Test 1/u));
+    fireEvent.click(testBox());
     fireEvent.click(box(/Taimanov/u));
     fireEvent.click(box(/Taimanov/u));
-    expect(box(/Test 1/u).checked).toBe(true);
+    expect(testBox().checked).toBe(true);
     await waitFor(() => {
       expect(server.preview).toHaveBeenCalledTimes(2);
     });
@@ -1061,7 +1099,7 @@ describe('ImportFlow games to import (R-324)', () => {
     renderFlow();
     await previewAsBlack();
     await enabledConfirm();
-    fireEvent.click(box(/Test 1/u));
+    fireEvent.click(testBox());
     const confirm = screen.getByRole('button', { name: i.confirm });
     expect(confirm.hasAttribute('disabled')).toBe(true);
     fireEvent.click(confirm);
@@ -1088,7 +1126,7 @@ describe('ImportFlow games to import (R-324)', () => {
   it('keeps the selection for another target, and forgets it for another file', async () => {
     renderFlow();
     await previewAsBlack();
-    fireEvent.click(box(/Test 1/u));
+    fireEvent.click(testBox());
     await waitFor(() => {
       expect(server.preview).toHaveBeenCalledTimes(2);
     });

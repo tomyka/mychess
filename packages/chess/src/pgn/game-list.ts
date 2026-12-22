@@ -3,14 +3,16 @@
  * from (R-324), each with its number, name, opening and kind, and whether the
  * import took it.
  */
-import { classify } from '../openings/classify';
+import { classifyKeys } from '../openings/classify';
+import type { EcoEntry } from '../openings/data/eco';
 import { START_KEY } from '../position-key';
 import { gameKind, selectedByDefault, type GameKind } from './game-kind';
+import { gameLines, type GameLine, type LinedGame } from './game-line';
 import { gameNames } from './game-names';
-import { mainLine, type ReplayedMove } from './replay';
+import { mainLineMoves, type ReplayedMove } from './replay';
 import type { PgnHeaders } from './split-games';
 
-/** A valid game of the file, as the import lists it (R-324). */
+/** A valid game of the file, as the import lists it (R-324, R-325). */
 export interface FileGame {
   /** Its 1-based number among the file's games, as skipped games cite it. */
   readonly game: number;
@@ -18,12 +20,16 @@ export interface FileGame {
   readonly name: string | null;
   /**
    * The named line its main line reaches from the standard start (R-216),
-   * to tell games without a name apart; null for none.
+   * which groups the list (R-325); null for none.
    */
   readonly opening: string | null;
+  /** That named line's ECO code, or null. */
+  readonly eco: string | null;
   readonly kind: GameKind;
   /** Whether this import took it. */
   readonly selected: boolean;
+  /** How the list tells it apart within its group (R-325). */
+  readonly line: GameLine;
 }
 
 /**
@@ -53,11 +59,12 @@ function takes(
   return selection.includes(game);
 }
 
-/** The named line `game`'s main line reaches from the standard start. */
-const openingOf = (game: ListedGame): string | null =>
-  game.root === START_KEY
-    ? (classify(mainLine(game.moves))?.name ?? null)
-    : null;
+/** The named line a main line from `root` reaches from the standard start. */
+const openingOf = (
+  root: string,
+  line: readonly ReplayedMove[],
+): EcoEntry | null =>
+  root === START_KEY ? classifyKeys(line.map((move) => move.to)) : null;
 
 /**
  * Whether `selection` names a game the file does not have: a number below 1
@@ -70,22 +77,34 @@ export const outsideFile = (selection: GameSelection, count: number): boolean =>
 /**
  * The file's valid games, `good`, in file order, each named as the import
  * names it (over all of them, so a selection never renames a game) and
- * marked as `selection` takes it.
+ * marked as `selection` takes it, and told apart within its group (R-325).
  */
 export function listGames(
   good: readonly ListedGame[],
   selection: GameSelection,
 ): FileGame[] {
   const names = gameNames(good.map((game) => game.headers));
-  return good.map((game, index) => {
+  const lined = good.map((game, index): LinedGame & { name: string | null } => {
     const name = names[index] ?? null;
-    const kind = gameKind(game.headers, name);
+    const line = mainLineMoves(game.moves);
+    const opening = openingOf(game.root, line);
     return {
       game: game.game,
       name,
-      opening: openingOf(game),
-      kind,
-      selected: takes(selection, game.game, kind),
+      kind: gameKind(game.headers, name),
+      opening: opening?.name ?? null,
+      eco: opening?.code ?? null,
+      root: game.root,
+      line,
     };
   });
+  return gameLines(lined).map(({ game, told }): FileGame => ({
+    game: game.game,
+    name: game.name,
+    opening: game.opening,
+    eco: game.eco,
+    kind: game.kind,
+    selected: takes(selection, game.game, game.kind),
+    line: told,
+  }));
 }

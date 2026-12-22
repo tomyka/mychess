@@ -337,24 +337,36 @@ describe('ImportSummary side check (#364, R-214)', () => {
   });
 });
 
-describe('ImportSummary games to import (R-324)', () => {
+describe('ImportSummary games to import (R-324, R-325)', () => {
+  type Game = ImportPreview['games'][number];
+  const JOBAVA = 'Rapport-Jobava System';
+  const jobava = (game: number, line: Partial<Game['line']>): Game => ({
+    game,
+    name: null,
+    opening: JOBAVA,
+    eco: 'D01',
+    kind: 'line',
+    selected: true,
+    line: { lead: '', move: null, within: null, fullMoves: 5, ...line },
+  });
+  const LEAD = '… 2. Nc3 Nf6 3. Bf4';
+  const other = (game: number, fields: Partial<Game>): Game => ({
+    ...jobava(game, { lead: '1. d4 d5', move: '2. Nc3', fullMoves: 2 }),
+    opening: null,
+    eco: null,
+    ...fields,
+  });
+  /**
+   * Three Rapport-Jobava lines (the last held by the first), a test, a
+   * played game and a line reaching no opening, in file order.
+   */
   const GAMES: ImportPreview['games'] = [
-    {
-      game: 1,
-      name: null,
-      opening: 'Rapport-Jobava System',
-      kind: 'line',
-      selected: true,
-    },
-    { game: 2, name: 'Test 1', opening: null, kind: 'test', selected: false },
-    {
-      game: 4,
-      name: 'Linares',
-      opening: null,
-      kind: 'played',
-      selected: false,
-    },
-    { game: 5, name: null, opening: null, kind: 'line', selected: true },
+    jobava(1, { lead: LEAD, move: '3... e6' }),
+    other(2, { name: 'Test 1', kind: 'test', selected: false }),
+    jobava(3, { lead: LEAD, move: '3... c5', fullMoves: 4 }),
+    other(4, { name: 'Linares', kind: 'played', selected: false }),
+    other(5, {}),
+    jobava(7, { lead: '… 4. e3 Bd6 5. Nb5', within: 1 }),
   ];
 
   function renderGames(
@@ -377,34 +389,102 @@ describe('ImportSummary games to import (R-324)', () => {
   const box = (name: RegExp) =>
     screen.getByRole<HTMLInputElement>('checkbox', { name });
 
-  it('lists every game with its number, name, opening or number, and why it is left out', () => {
+  /** The button showing or hiding group `title`'s games. */
+  const toggle = (title: string) =>
+    screen.getByRole('button', { name: new RegExp(`^${title}:`, 'u') });
+
+  const GROUP_BOXES = [`${JOBAVA}\\s*D01`, 'Other lines', 'Tests', 'Games'];
+
+  it('groups the games by opening with its ECO code, in file order, tests and played games last', () => {
+    renderGames([1, 3, 5, 7]);
+    const list = screen.getByRole('group', { name: i.gamesTitle });
+    const toggles = within(list)
+      .getAllByRole('button')
+      .filter((b) => b.hasAttribute('aria-expanded'));
+    expect(toggles.map((b) => b.getAttribute('aria-label'))).toEqual([
+      `${JOBAVA}: 3 of 3 selected`,
+      'Other lines: 1 of 1 selected',
+      'Tests: 0 of 1 selected',
+      'Games: 0 of 1 selected',
+    ]);
+    expect(toggles.map((b) => b.textContent)).toEqual([
+      '3 of 3',
+      '1 of 1',
+      '0 of 1',
+      '0 of 1',
+    ]);
+    for (const name of GROUP_BOXES) {
+      expect(box(new RegExp(`^${name}$`, 'u'))).toBeDefined();
+    }
+    expect(within(list).getByText('4 of 6 games selected')).toBeDefined();
+  });
+
+  it('opens the groups with a selected game and closes the others, until toggled', () => {
     renderGames([1, 5]);
-    const group = screen.getByRole('group', { name: i.gamesTitle });
-    expect(within(group).getAllByRole('checkbox')).toHaveLength(4);
-    // The number, the title and the tag are spans of one label.
-    expect(box(/^1\s*Rapport-Jobava System$/u).checked).toBe(true);
-    expect(box(/^2\s*Test 1\s*Test$/u).checked).toBe(false);
-    expect(box(/^4\s*Linares\s*Game$/u).checked).toBe(false);
-    expect(box(/^5\s*Game 5$/u).checked).toBe(true);
-    expect(within(group).getByText('2 of 4 games selected')).toBeDefined();
+    expect(toggle(JOBAVA).getAttribute('aria-expanded')).toBe('true');
+    expect(toggle('Tests').getAttribute('aria-expanded')).toBe('false');
+    expect(box(/^3(?!\d)/u)).toBeDefined();
+    expect(screen.queryByRole('checkbox', { name: /Test 1/u })).toBeNull();
+    fireEvent.click(toggle('Tests'));
+    expect(toggle('Tests').getAttribute('aria-expanded')).toBe('true');
+    expect(box(/Test 1/u).checked).toBe(false);
+    fireEvent.click(toggle(JOBAVA));
+    expect(toggle(JOBAVA).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('checkbox', { name: /^3(?!\d)/u })).toBeNull();
+  });
+
+  it('tells each game by the moves before its divergence, that move in bold, and its length', () => {
+    renderGames([1, 3, 7]);
+    expect(
+      box(/^3\s*… 2\. Nc3 Nf6 3\. Bf4\s*3\.\.\. c5\s*4 moves$/u).checked,
+    ).toBe(true);
+    const row = box(/^3(?!\d)/u).closest('label');
+    expect(row?.querySelector('strong')?.textContent).toBe('3... c5');
+    expect(box(/^7\s*… 4\. e3 Bd6 5\. Nb5\s*as in game 1\s*5 moves$/u)).toBe(
+      box(/^7(?!\d)/u),
+    );
+    fireEvent.click(toggle('Games'));
+    expect(box(/^4\s*Linares\s*1\. d4 d5\s*2\. Nc3\s*2 moves$/u)).toBeDefined();
+  });
+
+  it('shows a group checkbox as mixed while some of its games are selected', () => {
+    renderGames([1, 5]);
+    const mixed = box(new RegExp(`^${GROUP_BOXES[0] ?? ''}$`, 'u'));
+    expect(mixed.getAttribute('aria-checked')).toBe('mixed');
+    expect(mixed.indeterminate).toBe(true);
+    expect(mixed.checked).toBe(false);
+    const all = box(/^Other lines$/u);
+    expect([all.checked, all.indeterminate]).toEqual([true, false]);
+    expect(all.getAttribute('aria-checked')).toBeNull();
+    const none = box(/^Tests$/u);
+    expect([none.checked, none.indeterminate]).toEqual([false, false]);
+    expect(toggle(JOBAVA).textContent).toBe('1 of 3');
+  });
+
+  it('selects a whole group from its checkbox, and unselects a fully selected one, in file order', () => {
+    const chosen = renderGames([1, 5]);
+    fireEvent.click(box(new RegExp(`^${GROUP_BOXES[0] ?? ''}$`, 'u')));
+    fireEvent.click(box(/^Other lines$/u));
+    fireEvent.click(box(/^Tests$/u));
+    expect(chosen).toEqual([[1, 3, 5, 7], [1], [1, 2, 5]]);
   });
 
   it('selects a game in file order, and unselects one', () => {
     const chosen = renderGames([1, 5]);
-    fireEvent.click(box(/Test 1/u));
-    fireEvent.click(box(/Rapport/u));
-    expect(chosen).toEqual([[1, 2, 5], [5]]);
+    fireEvent.click(box(/^3(?!\d)/u));
+    fireEvent.click(box(/^1(?!\d)/u));
+    expect(chosen).toEqual([[1, 3, 5], [5]]);
   });
 
   it('selects all and none', () => {
     const chosen = renderGames([1, 5]);
     fireEvent.click(screen.getByRole('button', { name: i.gamesAll }));
     fireEvent.click(screen.getByRole('button', { name: i.gamesNone }));
-    expect(chosen).toEqual([[1, 2, 4, 5], []]);
+    expect(chosen).toEqual([[1, 2, 3, 4, 5, 7], []]);
   });
 
   it('offers no Select all when all are selected, nor Select none when none are', () => {
-    const all = renderGames([1, 2, 4, 5]);
+    const all = renderGames([1, 2, 3, 4, 5, 7]);
     const selectAll = screen.getByRole('button', { name: i.gamesAll });
     expect(selectAll.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(selectAll);
@@ -422,7 +502,7 @@ describe('ImportSummary games to import (R-324)', () => {
     ).toBeNull();
   });
 
-  it('still lists the games when the selection takes none', () => {
+  it('still lists the games when the selection takes none, every group closed', () => {
     renderGames([], {
       ...PREVIEW,
       games: GAMES,
@@ -430,7 +510,9 @@ describe('ImportSummary games to import (R-324)', () => {
       variations: [],
       refusal: 'pgn.noGameSelected',
     });
+    // One checkbox per group: none is open.
     expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+    expect(toggle(JOBAVA).getAttribute('aria-expanded')).toBe('false');
     expect(
       screen.queryByRole('heading', { name: i.variationsTitle }),
     ).toBeNull();

@@ -11,6 +11,12 @@ export {
 } from './pgn/import-pgn';
 export type { FileGame, GameSelection } from './pgn/game-list';
 export type { GameKind } from './pgn/game-kind';
+export {
+  gameGroups,
+  type GameGroup,
+  type GameGroupKind,
+} from './pgn/game-groups';
+export type { GameLine } from './pgn/game-line';
 export type { ImportRefusal, Skipped, SkipReason } from './pgn/skipped';
 export {
   readGames,

@@ -1,0 +1,590 @@
+<title>Import game choice options</title>
+<meta
+  name="claude:search"
+  content="Three mockups of the PGN import step where a player chooses which games of a file become repertoire variations. Each option is shown on a phone and a desktop frame side by side: a detail line per game, games grouped by opening with group checkboxes, and a tap-to-preview row with a small board. Like an app design review sheet."
+/>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+  rel="stylesheet"
+/>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f6f7f9, #0e1116);
+    --surface: light-dark(#fff, #161a21);
+    --border: light-dark(#d5dae2, #2c323d);
+    --strong: light-dark(#7c8494, #6b7385);
+    --fg: light-dark(#12161f, #e8eaef);
+    --muted: light-dark(#586173, #9ba3b2);
+    --accent: light-dark(#006a44, #4cc38a);
+    --accent-fg: light-dark(#fff, #05241a);
+    --subtle: light-dark(#e3f1ea, #12291f);
+    --frame: light-dark(#e9ecf1, #090b0f);
+    --sq-l: light-dark(#eeeed2, #c9c9ad);
+    --sq-d: light-dark(#769656, #5f7a45);
+  }
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font:
+      16px/1.5 Inter,
+      system-ui,
+      sans-serif;
+    overflow-x: clip;
+  }
+  .band {
+    padding-block: clamp(24px, 4vw, 48px);
+    padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+    padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+    max-width: 1400px;
+    margin: auto;
+  }
+  h1 {
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.1;
+    margin: 0 0 8px;
+  }
+  .lede {
+    color: var(--muted);
+    max-width: 70ch;
+    margin: 0;
+  }
+  .opt {
+    border-top: 1px solid var(--border);
+    padding-top: 28px;
+    margin-top: 28px;
+  }
+  .opt h2 {
+    font-size: 22px;
+    margin: 0 0 4px;
+  }
+  .opt h2 span {
+    color: var(--accent);
+  }
+  .opt > p {
+    color: var(--muted);
+    margin: 0 0 16px;
+    max-width: 75ch;
+  }
+  .rec {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 999px;
+    padding: 1px 10px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .lab {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 6px;
+    font-weight: 600;
+  }
+  .frame {
+    background: var(--frame);
+    border-radius: 20px;
+    padding: 12px;
+  }
+  .phone {
+    max-width: 380px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .card h3 {
+    margin: 0 0 4px;
+    font-size: 18px;
+  }
+  .card h3 b {
+    color: var(--muted);
+    margin-right: 8px;
+  }
+  .counts {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 12px;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .bar strong {
+    font-size: 15px;
+    width: 100%;
+  }
+  .bar small {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .btns {
+    display: flex;
+    gap: 6px;
+  }
+  .btn {
+    border: 1px solid var(--strong);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    background: none;
+    color: var(--fg);
+  }
+  .list {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+  .row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 9px 12px;
+    border-top: 1px solid var(--border);
+    min-height: 44px;
+  }
+  .row:first-child {
+    border-top: 0;
+  }
+  .cb {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: 2px solid var(--strong);
+    margin-top: 2px;
+    display: grid;
+    place-items: center;
+    color: var(--accent-fg);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .cb.on {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .cb.on::after {
+    content: '\2713';
+  }
+  .cb.part {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .cb.part::after {
+    content: '\2013';
+  }
+  .num {
+    flex: none;
+    width: 22px;
+    text-align: right;
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 1px;
+    font-variant-numeric: tabular-nums;
+  }
+  .txt {
+    flex: 1;
+  }
+  .t {
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .d {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .d b,
+  .line b {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .tag {
+    flex: none;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0 8px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .off .t {
+    color: var(--muted);
+  }
+  .grp {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 10px 12px;
+    background: var(--subtle);
+    border-top: 1px solid var(--border);
+    min-height: 44px;
+  }
+  .grp:first-child {
+    border-top: 0;
+  }
+  .grp .t {
+    font-weight: 600;
+  }
+  .grp small {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .chev {
+    flex: none;
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  .line {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .open {
+    background: var(--subtle);
+  }
+  .prev {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 4px 12px 12px 42px;
+    background: var(--subtle);
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    width: 144px;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    overflow: hidden;
+    flex: none;
+  }
+  .board i {
+    display: grid;
+    place-items: center;
+    font-style: normal;
+    font-size: 15px;
+    line-height: 1;
+    color: #111;
+  }
+  .board i.l {
+    background: var(--sq-l);
+  }
+  .board i.k {
+    background: var(--sq-d);
+  }
+  .moves {
+    font-size: 13px;
+    flex: 1 1 160px;
+  }
+  .desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 16px;
+  }
+  .desk .side {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .desk .side .board {
+    width: 100%;
+  }
+  .foot {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 24px;
+  }
+</style>
+
+<div class="band">
+  <h1>Telling the games apart</h1>
+  <p class="lede">
+    Step 2 of a PGN import, three ways to tell the games apart. Each option is
+    shown on a phone and a desktop. The file follows your screenshot: 29 games,
+    15 repertoire lines selected, 14 tests left out.
+  </p>
+  <div id="opts"></div>
+  <p class="foot">
+    Sample content: game names, ECO codes and moves are illustrative, not read
+    from your file.
+  </p>
+</div>
+
+<script>
+  {
+    const G = [
+      [
+        2,
+        'Rapport-Jobava System',
+        'D01',
+        '1. d4 d5 2. Nc3 Nf6 3. Bf4 e6 4. e3 Bd6 5. Nb5 Na6 6. a3 O-O',
+        '7. Ne5',
+        14,
+        'line',
+      ],
+      [
+        3,
+        'Rapport-Jobava System',
+        'D01',
+        '1. d4 d5 2. Nc3 Nf6 3. Bf4 e6 4. e3 Bd6 5. Nb5 Na6 6. a3 O-O',
+        '7. h3',
+        11,
+        'line',
+      ],
+      [
+        4,
+        'Rapport-Jobava System',
+        'D01',
+        '1. d4 d5 2. Nc3 Nf6 3. Bf4',
+        '3... c5',
+        12,
+        'line',
+      ],
+      [
+        5,
+        'Rapport-Jobava System',
+        'D01',
+        '1. d4 d5 2. Nc3 Nf6 3. Bf4',
+        '3... Bf5',
+        10,
+        'line',
+      ],
+      [
+        6,
+        'Rapport-Jobava System',
+        'D01',
+        '1. d4 d5 2. Nc3 Nf6 3. Bf4 e6 4. e3',
+        '4... c5',
+        13,
+        'line',
+      ],
+      [7, "Queen's Pawn Game", 'A40', '1. d4', '1... g6', 8, 'line'],
+      [8, "Queen's Pawn Game", 'A40', '1. d4', '1... e6', 9, 'line'],
+      [
+        9,
+        'London System',
+        'D02',
+        '1. d4 d5 2. Nf3 Nf6 3. Bf4 c5 4. e3 Nc6 5. Nbd2 e6 6. c3 Bd6',
+        '7. Rb1',
+        15,
+        'line',
+      ],
+      [
+        10,
+        'London System',
+        'D02',
+        '1. d4 d5 2. Nf3 Nf6 3. Bf4',
+        '3... Bf5',
+        11,
+        'line',
+      ],
+      [
+        11,
+        'London System',
+        'D02',
+        '1. d4 d5 2. Nf3 Nf6 3. Bf4',
+        '3... e6',
+        12,
+        'line',
+      ],
+      [
+        12,
+        'London System',
+        'D02',
+        '1. d4 d5 2. Nf3 Nf6 3. Bf4 c5 4. e3',
+        '4... Qb6',
+        10,
+        'line',
+      ],
+      [13, 'London System', 'D02', '1. d4 d5 2. Nf3', '2... c5', 9, 'line'],
+      [14, 'London System', 'D02', '1. d4 d5 2. Nf3', '2... Bf5', 9, 'line'],
+      [
+        15,
+        'London System',
+        'D02',
+        '1. d4 d5 2. Nf3 Nf6 3. Bf4 c5 4. e3 Nc6 5. Nbd2',
+        '5... Bg4',
+        12,
+        'line',
+      ],
+      [16, "Queen's Pawn Game", 'A40', '1. d4', '1... b6', 7, 'line'],
+    ];
+    for (let i = 1; i <= 14; i++)
+      G.push([16 + i, 'Test ' + i, 'D01', '1. d4 d5 2. Nc3', '', 6, 'test']);
+    const on = (g) => g[6] === 'line';
+    const cb = (c) =>
+      `<span class="cb ${c ? 'on' : ''}" aria-hidden="true"></span>`;
+    const head = `<h3><b>2</b>What the file holds</h3><p class="counts">15 variations · 60 lines · 372 moves · 3 transpositions</p>
+<div class="bar"><strong>Games to import</strong><small>15 of 29 games selected</small><span class="btns"><button class="btn">Select all</button><button class="btn">Select none</button></span></div>`;
+    const tag = (g) => (g[6] === 'test' ? '<span class="tag">Test</span>' : '');
+    const detail = (g) =>
+      g[6] === 'test'
+        ? `${g[2]} · ${g[5]} moves`
+        : `${g[2]} · differs at <b>${g[4]}</b> · ${g[5]} moves`;
+
+    /* Option 1 */
+    const row1 = (g) =>
+      `<div class="row ${on(g) ? '' : 'off'}">${cb(on(g))}<span class="num">${g[0]}</span><span class="txt"><div class="t">${g[1]}</div><div class="d">${detail(g)}</div></span>${tag(g)}</div>`;
+    const o1 = (w) =>
+      `<div class="card">${head}<div class="list">${G.slice(0, w ? 12 : 7)
+        .map(row1)
+        .join('')}</div></div>`;
+
+    /* Option 2 */
+    const groups = [
+      ['Rapport-Jobava System', 'D01'],
+      ['London System', 'D02'],
+      ["Queen's Pawn Game", 'A40'],
+    ];
+    const own = (g, wide) => {
+      const m = g[3] + ' ' + g[4];
+      const parts = m.split(' ');
+      return wide
+        ? `${g[3].split(' ').slice(-4).join(' ')} <b>${g[4]}</b>`
+        : `… <b>${g[4]}</b>`;
+    };
+    const row2 = (g, wide) =>
+      `<div class="row">${cb(on(g))}<span class="num">${g[0]}</span><span class="txt"><div class="line">${wide ? '' : '<span class="t" style="color:var(--fg)">' + g[4] + '</span><br>'}${wide ? own(g, true) : g[3].split(' ').slice(-3).join(' ') + ' · ' + g[5] + ' moves'}</div></span>${wide ? `<span class="d">${g[5]} moves</span>` : ''}</div>`;
+    const grp = (name, eco, list, state, wide, open) =>
+      `<div class="grp"><span class="cb ${state}" aria-hidden="true"></span><span class="t">${name} <span class="d">${eco}</span></span><small>${state === 'on' ? list.length + ' of ' + list.length : '0 of ' + list.length} ${open ? '▾' : '▸'}</small></div>${open ? list.map((g) => row2(g, wide)).join('') : ''}`;
+    const o2 = (w) =>
+      `<div class="card">${head}<div class="list">${groups
+        .map(([n, e], i) =>
+          grp(
+            n,
+            e,
+            G.filter((g) => g[1] === n),
+            'on',
+            w,
+            i === 0 || (w && i === 1),
+          ),
+        )
+        .join('')}${grp(
+        'Tests',
+        '',
+        G.filter((g) => g[6] === 'test'),
+        '',
+        w,
+        false,
+      )}</div></div>`;
+
+    /* Option 3 */
+    const fen = 'rnbqk2r/ppp2ppp/3bpn2/3p4/3P1B2/2N1P3/PPP2PPP/R2QKBNR';
+    const P = {
+      K: '♔',
+      Q: '♕',
+      R: '♖',
+      B: '♗',
+      N: '♘',
+      P: '♙',
+      k: '♚',
+      q: '♛',
+      r: '♜',
+      b: '♝',
+      n: '♞',
+      p: '♟',
+    };
+    const board = () => {
+      let c = [];
+      fen.split('/').forEach((r, y) => {
+        let x = 0;
+        for (const ch of r) {
+          if (/\d/.test(ch)) {
+            for (let k = 0; k < +ch; k++, x++)
+              c.push(`<i class="${(x + y) % 2 ? 'k' : 'l'}"></i>`);
+          } else {
+            c.push(`<i class="${(x + y) % 2 ? 'k' : 'l'}">${P[ch]}</i>`);
+            x++;
+          }
+        }
+      });
+      return `<div class="board" role="img" aria-label="Board at the end of the line">${c.join('')}</div>`;
+    };
+    const g2 = G[0];
+    const mv = `<div class="moves"><div class="t">${g2[1]} · ${g2[2]}</div><div class="line">${g2[3]} <b>${g2[4]}</b> Nxe5 8. dxe5 Nd7</div></div>`;
+    const row3 = (g, open) =>
+      `<div class="row ${open ? 'open' : ''} ${on(g) ? '' : 'off'}">${cb(on(g))}<span class="num">${g[0]}</span><span class="txt"><div class="t">${g[1]}</div><div class="d">${detail(g)}</div></span>${tag(g)}<span class="chev">${open ? '▴' : '▾'}</span></div>`;
+    const o3p = `<div class="card">${head}<div class="list">${row3(G[0], true)}<div class="prev">${board()}${mv}</div>${G.slice(
+      1,
+      5,
+    )
+      .map((g) => row3(g, false))
+      .join('')}</div></div>`;
+    const o3d = `<div class="card">${head}<div class="desk"><div class="list">${row3(G[0], true).replace('▴', '›')}${G.slice(
+      1,
+      10,
+    )
+      .map((g) => row3(g, false).replace('▾', '›'))
+      .join(
+        '',
+      )}</div><div class="side">${board()}<div style="margin-top:10px">${mv}</div></div></div></div>`;
+
+    const O = [
+      [
+        '1',
+        'A detail line per game',
+        'Each row keeps its title and adds a muted line: the ECO code, the move where this game leaves the one before it, and its length. Smallest change; uses data the import already has.',
+        o1(false),
+        o1(true),
+        false,
+      ],
+      [
+        '2',
+        'Grouped by opening',
+        'One heading per opening with its own checkbox and count; Tests are their own group, unselected. Inside a group each game shows its own part of the line. A whole opening, or all the tests, is one tap.',
+        o2(false),
+        o2(true),
+        true,
+      ],
+      [
+        '3',
+        'Tap a row to preview',
+        'Rows as in option 1; tapping one opens a small board at the end of its line and the full move list. On a desktop the preview sits beside the list and follows the row in focus.',
+        o3p,
+        o3d,
+        false,
+      ],
+    ];
+    document.getElementById('opts').innerHTML = O.map(
+      ([n, t, p, ph, dk, r]) =>
+        `<section class="opt"><h2><span>${n}</span> ${t}${r ? '<span class="rec">Recommended</span>' : ''}</h2><p>${p}</p><div class="pair"><div><p class="lab">Phone</p><div class="frame phone">${ph}</div></div><div><p class="lab">Desktop</p><div class="frame">${dk}</div></div></div></section>`,
+    ).join('');
+  }
+</script>

@@ -115,7 +115,16 @@ describe('importPgn with a selection of games (R-324)', () => {
   it('gives a game from a set-up position no opening', () => {
     const { games } = mustImport(`${AFTER_E4_E5_TAG}\n\n2. Nf3 Nc6 *`, 'white');
     expect(games).toEqual([
-      { game: 1, name: null, opening: null, kind: 'line', selected: true },
+      {
+        game: 1,
+        name: null,
+        opening: null,
+        eco: null,
+        kind: 'line',
+        selected: true,
+        // A position key has no move counter: numbered from its root (R-268).
+        line: { lead: '1. Nf3', move: '1... Nc6', within: null, fullMoves: 1 },
+      },
     ]);
   });
 
