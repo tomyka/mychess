@@ -417,9 +417,13 @@ describe('GameViewer analysis (R-286)', () => {
     engineSwitch().focus();
     await analyse();
     expect(analysisSaid()).toBe(g.announce.done);
-    expect(document.activeElement).toBe(
-      screen.getByRole('region', { name: g.summary.title }),
-    );
+    // The focus moves in an effect after the announcement: wait for it, as a
+    // loaded CI shard can assert before the effect runs (#519).
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('region', { name: g.summary.title }),
+      );
+    });
   });
 
   it('leaves the focus on a move the Player went to during the run', async () => {

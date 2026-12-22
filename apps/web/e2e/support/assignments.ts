@@ -41,7 +41,12 @@ export function shortDay(day: string): string {
 export const deadlineText = (messages: Messages, day: string): string =>
   format(messages.repertoires.list.deadline, { date: shortDay(day) });
 
-/** Imports `file` as a new repertoire `name`; returns its page URL. */
+/**
+ * Imports `file` as a new repertoire `name`; returns the URL the import
+ * lands on, which names its first variation (`?variation=`), so going to it
+ * opens the variation view. For the variation list (and what sits under it,
+ * such as the gaps from your games), go to `new URL(url).pathname` (#519).
+ */
 export async function importRepertoire(
   page: Page,
   messages: Messages,
