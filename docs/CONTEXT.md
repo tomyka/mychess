@@ -242,8 +242,17 @@ _Avoid_: Round, retry, relearn
 A session over the Tracked Moves of a Repertoire or Variation, any time, even with nothing Due (R-320). Answers are checked, shown and repeated as in Review; a right one changes no date and a miss is a Lapse. Not the retired v1 practice pool.
 
 **Self-test**:
-The Player's own check of a Repertoire or Variation before a game: every own-side Move of it is asked, Tracked or not, and the session ends with a score and the missed Moves (R-321). It changes nothing: no Review, Lapse, Allowance or Review budget is touched, nothing is stored and no Coach sees it. Shown to the Player as "Test yourself".
+The Player's own check of a Repertoire or Variation before a game: every own-side Move of it is asked, Tracked or not, and the session ends with a score and the missed Moves (R-321). It changes nothing: no Review, Lapse, Allowance or Review budget is touched, nothing is stored and no Coach sees it. Since R-326 it runs only as the Prep check; "Test yourself" left the repertoire page.
 _Avoid_: Test out, quiz, exam, "I know this" (retired, R-274)
+
+**Pre-game prep**:
+Preparing for one game against one opponent, from the opponent's search result on Players (R-326): the opponent's opening families against the Player's side, matched to the Player's lines, ticked and checked once. Not Repertoire training: nothing is stored. With no games found, the Player picks families from their own Repertoires (R-327).
+
+**Prep check**:
+The temporary check of Pre-game prep: a Self-test over the own-side Moves on the Player's lines through the Meeting points of the ticked families (R-326).
+
+**Meeting point**:
+The deepest position the Player's Repertoires of a side reach along a named opening line from the taxonomy (R-216), walked by position key. Prepared when the Player is to move there or the line ends; otherwise the opponent's next move has no reply and the family is flagged "no line".
 
 **Mastered share**:
 Of a Repertoire's own-side Moves, the share that are learned (Move state, R-151) with retrievability at 90% or more today (R-322). Per Move, unlike the Mastered badge of a Line or Variation (R-56).
