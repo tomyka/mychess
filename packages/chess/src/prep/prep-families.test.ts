@@ -1,0 +1,235 @@
+// Pre-game prep's families (R-326, R-327): the opponent's games by opening
+// family against the Player's lines, and the families the Player's own
+// repertoires cover when no game was found.
+import { Chess } from 'chess.js';
+import { describe, expect, it } from 'vitest';
+import { importPgn } from '../pgn/import-pgn';
+import { positionKey, START_KEY } from '../position-key';
+import type { Side } from '../repertoire/graph';
+import type { TrainingRepertoire } from '../training/scope';
+import { ecoEntryId, openingOfGame } from './opening-of';
+import {
+  coveredFamilies,
+  prepFamilies,
+  prepMeetings,
+  type PrepGame,
+} from './prep-families';
+
+function rep(
+  pgn: string,
+  side: Side,
+  id = 'r',
+  paused = false,
+): TrainingRepertoire {
+  const imported = importPgn(pgn, side);
+  if (!imported.ok) throw new Error(imported.refusal.reason);
+  return { id, graph: imported.value.graph, paused };
+}
+
+function keyAfter(...moves: string[]): string {
+  const chess = new Chess();
+  for (const san of moves) chess.move(san);
+  return positionKey(chess.fen());
+}
+
+function idOf(eco: string, name: string | null): number {
+  const entry = openingOfGame(eco, name);
+  if (entry === null) throw new Error(eco);
+  return ecoEntryId(entry);
+}
+
+const WHITE = rep(
+  '1. e4 c5 2. c3 d5 3. exd5 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 *',
+  'white',
+);
+
+const NAJDORF: PrepGame = {
+  eco: 'B90',
+  opening: 'Sicilian Defense: Najdorf Variation',
+};
+const SICILIAN: PrepGame = { eco: 'B20', opening: null };
+const CARO_KANN: PrepGame = { eco: 'B10', opening: 'Caro-Kann Defense' };
+const FRENCH: PrepGame = { eco: 'C00', opening: 'French Defense' };
+const UNKNOWN: PrepGame = { eco: 'Z99', opening: 'Nowhere Opening' };
+const NO_CODE: PrepGame = { eco: null, opening: null };
+
+describe('prepFamilies (R-326)', () => {
+  const games = [
+    NAJDORF,
+    CARO_KANN,
+    UNKNOWN,
+    SICILIAN,
+    FRENCH,
+    CARO_KANN,
+    NO_CODE,
+  ];
+  const rows = prepFamilies(games, [WHITE], 'white');
+
+  it('orders families largest first, ties by name, "Other" last', () => {
+    expect(rows.map((r) => [r.family, r.games])).toEqual([
+      ['Caro-Kann Defense', 2],
+      ['Sicilian Defense', 2],
+      ['French Defense', 1],
+      [null, 2],
+    ]);
+    expect(rows.map((r) => r.share)).toEqual([2 / 7, 2 / 7, 1 / 7, 2 / 7]);
+  });
+  it("gives a prepared family its entries, meeting points and the Player's variations", () => {
+    expect(rows[1]).toEqual({
+      family: 'Sicilian Defense',
+      games: 2,
+      share: 2 / 7,
+      entries: [
+        idOf('B90', 'Sicilian Defense: Najdorf Variation'),
+        idOf('B20', null),
+      ],
+      meetings: [keyAfter('e4', 'c5')],
+      lines: [{ repertoireId: 'r', variationId: 'c1' }],
+      noLine: null,
+      checkable: true,
+      ticked: true,
+    });
+  });
+  it('flags a family with no line, naming the move, unticked', () => {
+    expect(rows[0]).toEqual({
+      family: 'Caro-Kann Defense',
+      games: 2,
+      share: 2 / 7,
+      entries: [],
+      meetings: [],
+      lines: [],
+      noLine: {
+        key: keyAfter('e4'),
+        move: { san: 'c6', ply: 1, line: ['e4', 'c6'] },
+      },
+      checkable: false,
+      ticked: false,
+    });
+  });
+  it('counts games no entry matches under "Other", never checkable', () => {
+    expect(rows[3]).toMatchObject({
+      family: null,
+      entries: [],
+      noLine: null,
+      checkable: false,
+      ticked: false,
+    });
+  });
+  it('keeps a family with prepared and flagged games tickable, with its flag', () => {
+    const black = rep('1. e4 c5 2. Nf3 d6 3. d4 cxd4 *', 'black');
+    const [row] = prepFamilies(
+      [SICILIAN, NAJDORF, { eco: 'B22', opening: null }],
+      [black],
+      'black',
+    );
+    expect(row).toMatchObject({
+      family: 'Sicilian Defense',
+      games: 3,
+      entries: [idOf('B20', null)],
+      meetings: [keyAfter('e4', 'c5')],
+      checkable: true,
+      ticked: true,
+    });
+    // The Najdorf line stops at 4. Nxd4, which has no reply; the Alapin
+    // at 2. c3. The first flagged game names its move.
+    expect(row?.noLine?.move?.line).toEqual([
+      'e4',
+      'c5',
+      'Nf3',
+      'd6',
+      'd4',
+      'cxd4',
+      'Nxd4',
+    ]);
+  });
+  it('flags every family when the Player has no repertoire of the side', () => {
+    const [row] = prepFamilies([NAJDORF], [WHITE], 'black');
+    expect(row?.noLine).toEqual({
+      key: START_KEY,
+      move: { san: 'e4', ply: 0, line: ['e4'] },
+    });
+    expect(row?.checkable).toBe(false);
+  });
+  it('meets through an assigned repertoire and not a paused one', () => {
+    const caro = '1. e4 c6 2. d4 d5 *';
+    const assigned = prepFamilies(
+      [CARO_KANN],
+      [WHITE, rep(caro, 'white', 'a')],
+      'white',
+    );
+    expect(assigned[0]).toMatchObject({
+      checkable: true,
+      lines: [{ repertoireId: 'a', variationId: 'c1' }],
+    });
+    const paused = prepFamilies(
+      [CARO_KANN],
+      [WHITE, rep(caro, 'white', 'a', true)],
+      'white',
+    );
+    expect(paused[0]?.checkable).toBe(false);
+  });
+  it('gives no rows for no games', () => {
+    expect(prepFamilies([], [WHITE], 'white')).toEqual([]);
+  });
+});
+
+describe('coveredFamilies (R-327)', () => {
+  const own = rep(
+    '1. e4 c5 2. c3 d5 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 *\n\n1. e4 e6 2. d4 d5 *',
+    'white',
+  );
+  const assigned = rep('1. e4 c5 2. c3 d5 3. exd5 Qxd5 *', 'white', 'a');
+  const queens = rep('1. d4 d5 2. c4 *', 'white', 'q');
+
+  it("names the Player's variations by their main line, grouped by family, none ticked", () => {
+    const rows = coveredFamilies([own, assigned, queens], 'white');
+    expect(rows.map((r) => [r.family, r.variations, r.ticked])).toEqual([
+      ['Sicilian Defense', 2, false],
+      ['French Defense', 1, false],
+      ["Queen's Gambit", 1, false],
+      ['Ruy Lopez', 1, false],
+    ]);
+    expect(rows.every((r) => r.checkable)).toBe(true);
+  });
+  it('gives each family the entries and meeting points a prep check asks through', () => {
+    const [sicilian] = coveredFamilies([own, assigned], 'white');
+    expect(sicilian?.entries).toHaveLength(2);
+    expect(sicilian?.meetings).toEqual([
+      // The Alapin (2. c3) and its Barmen Defense (3... Qxd5).
+      keyAfter('e4', 'c5', 'c3'),
+      keyAfter('e4', 'c5', 'c3', 'd5', 'exd5', 'Qxd5'),
+    ]);
+    expect(sicilian?.lines).toEqual([
+      { repertoireId: 'r', variationId: 'c1' },
+      { repertoireId: 'a', variationId: 'c1' },
+    ]);
+    expect(
+      prepMeetings(sicilian?.entries ?? [], [own, assigned], 'white'),
+    ).toEqual(new Set(sicilian?.meetings));
+  });
+  it('leaves out paused repertoires, the other side and unnamed variations', () => {
+    const bare = rep(
+      '[FEN "8/8/8/4k3/8/8/4K3/8 w - - 0 1"]\n\n1. Kf2 Kf4 *',
+      'white',
+      'e',
+    );
+    const pausedRep = rep('1. d4 d5 2. c4 *', 'white', 'p', true);
+    const black = rep('1. e4 c5 *', 'black', 'b');
+    expect(coveredFamilies([bare, pausedRep, black], 'white')).toEqual([]);
+  });
+});
+
+describe('prepMeetings', () => {
+  it('recomputes the meeting points of entry ids from the repertoires as they are', () => {
+    const ids = [
+      idOf('B90', 'Sicilian Defense: Najdorf Variation'),
+      idOf('B20', null),
+      idOf('B10', 'Caro-Kann Defense'),
+      -1,
+    ];
+    expect(prepMeetings(ids, [WHITE], 'white')).toEqual(
+      new Set([keyAfter('e4', 'c5')]),
+    );
+    expect(prepMeetings(ids, [], 'white')).toEqual(new Set());
+  });
+});

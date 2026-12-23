@@ -157,6 +157,31 @@ export {
 } from './repertoire/edit';
 export { classify, ecoName } from './openings/classify';
 export { openingFamily, openingVariation } from './openings/family';
+export type { EcoEntry } from './openings/data/eco';
+export {
+  ECO_ENTRY_COUNT,
+  ecoEntryById,
+  ecoEntryId,
+  openingOfGame,
+} from './prep/opening-of';
+export {
+  meetingPoint,
+  sideLines,
+  type Meeting,
+  type PrepMove,
+  type SideLines,
+  type VariationRef,
+} from './prep/meeting';
+export {
+  coveredFamilies,
+  prepFamilies,
+  prepMeetings,
+  type CoveredFamily,
+  type FamilyScope,
+  type NoLine,
+  type PrepFamily,
+  type PrepGame,
+} from './prep/prep-families';
 export {
   advanceLearn,
   autoplaying,
@@ -245,6 +270,7 @@ export {
   practiceLapse,
   practiceItems,
   canPractise,
+  prepCheckItems,
   selfTestItems,
   selfTestScore,
   canSelfTest,

@@ -90,7 +90,12 @@ export { buildQueue, QUEUE_LIMITS, reviewLimits } from './queue';
 export type { QueueItem } from './queue';
 export { DAY_MS, grade, practiceLapse, startReview } from './schedule';
 export { canPractise, practiceItems } from './practice';
-export { canSelfTest, selfTestItems, selfTestScore } from './self-test';
+export {
+  canSelfTest,
+  prepCheckItems,
+  selfTestItems,
+  selfTestScore,
+} from './self-test';
 export type { MissedMove, SelfTestScore } from './self-test';
 export {
   catchUpDays,

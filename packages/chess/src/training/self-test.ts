@@ -11,6 +11,8 @@ import { scopeItems, type PracticeDay } from './practice';
 import type { QueueItem } from './queue';
 import type { ReviewSessionState } from './review-session';
 import type { TrainingRepertoire } from './scope';
+import { movesThrough } from './through';
+import type { Side } from '../repertoire/graph';
 
 /** What a self-test reads of a training day: no Review, as nothing is graded. */
 export type SelfTestDay = Omit<PracticeDay, 'reviews'>;
@@ -19,10 +21,36 @@ export type SelfTestDay = Omit<PracticeDay, 'reviews'>;
  * The moves a self-test asks: every player move of the scope's active
  * repertoires, or of its focused variation, tracked or not, each key once
  * in line order. A paused assignment has nothing to test, as with
- * Practice (R-46).
+ * Practice (R-46). With `through`, only the moves on a line through one
+ * of those positions: the moves leading to it and every continuation.
  */
-export const selfTestItems = (day: SelfTestDay): QueueItem[] =>
-  scopeItems(day, () => true);
+export function selfTestItems(
+  day: SelfTestDay,
+  through?: ReadonlySet<string>,
+): QueueItem[] {
+  if (through === undefined) return scopeItems(day, () => true);
+  const active = day.repertoires.filter((r) => !r.paused);
+  const asked = movesThrough(
+    active.map((r) => r.graph),
+    through,
+  );
+  return scopeItems(day, (key) => asked.has(key));
+}
+
+/**
+ * The moves a prep check asks (R-326): the self-test of the Player's
+ * repertoires of `side` through the meeting points `meetings`, the whole
+ * repertoires and not one focused variation.
+ */
+export const prepCheckItems = (
+  day: SelfTestDay,
+  side: Side,
+  meetings: ReadonlySet<string>,
+): QueueItem[] =>
+  selfTestItems(
+    { repertoires: day.repertoires.filter((r) => r.graph.side === side) },
+    meetings,
+  );
 
 /** Whether a scope with these counts has an own move to test, tracked or not (R-321). */
 export const canSelfTest = (counts: ProgressCounts): boolean =>
