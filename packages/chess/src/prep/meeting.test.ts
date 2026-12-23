@@ -95,6 +95,12 @@ describe('meetingPoint', () => {
       move: { san: 'e4', ply: 0, line: ['e4'] },
     });
   });
+  it("does not meet an opening the Player of White's own first move avoids", () => {
+    const queens = rep('1. d4 d5 2. c4 *', 'white');
+    expect(meetingPoint(NAJDORF, sideLines([queens], 'white'))).toEqual({
+      kind: 'notMet',
+    });
+  });
   it('flags the start with no move when the Player of White has no repertoire', () => {
     expect(meetingPoint(NAJDORF, sideLines([], 'white'))).toEqual({
       kind: 'noLine',

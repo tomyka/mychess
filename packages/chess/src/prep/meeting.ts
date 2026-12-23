@@ -82,10 +82,13 @@ export interface PrepMove {
  * the Player is to move (their own choice may leave the entry) or at the
  * entry's end. No line: it stops where the opponent is to move and the
  * Player holds no reply to `move`; `move` is null only when the Player of
- * White has no line at all, so no opponent move comes first.
+ * White has no line at all, so no opponent move comes first. Not met: the
+ * Player of White's own first move leaves the entry at the start, so the
+ * opponent's opening never arises in their games (lead decision, #523).
  */
 export type Meeting =
   | { readonly kind: 'prepared'; readonly key: string }
+  | { readonly kind: 'notMet' }
   | {
       readonly kind: 'noLine';
       readonly key: string;
@@ -126,7 +129,10 @@ export function meetingPoint(entry: EcoEntry, lines: SideLines): Meeting {
   const { at, key, held } = deepest(lineKeys(entry.moves), lines.positions);
   const san = entry.moves[at];
   const ownMove = sideToMove(key) === SIDE_LETTER[lines.side];
-  if (san === undefined || (ownMove && held)) return { kind: 'prepared', key };
+  if (san === undefined) return { kind: 'prepared', key };
+  if (ownMove && held) {
+    return at === 0 ? { kind: 'notMet' } : { kind: 'prepared', key };
+  }
   const move = ownMove
     ? null
     : { san, ply: at, line: entry.moves.slice(0, at + 1) };

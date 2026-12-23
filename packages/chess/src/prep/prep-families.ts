@@ -58,6 +58,11 @@ export interface PrepFamily extends FamilyScope {
   readonly share: number;
   /** Null when no game of the family is flagged. */
   readonly noLine: NoLine | null;
+  /**
+   * True when the Player's own first move avoids every game of the family
+   * (`Meeting` 'notMet'): nothing to check and nothing flagged.
+   */
+  readonly notMet: boolean;
 }
 
 /** One family the Player's repertoires cover (R-327). */
@@ -74,6 +79,8 @@ interface Gathered {
   readonly entries: Set<number>;
   readonly meetings: Set<string>;
   noLine: NoLine | null;
+  /** Games whose opening the Player's own first move avoids. */
+  notMet: number;
 }
 
 /** An entry's opening family (R-189): its name before the first `:`. */
@@ -93,6 +100,7 @@ function groupOf<F extends string | null>(
     entries: new Set<number>(),
     meetings: new Set<string>(),
     noLine: null,
+    notMet: 0,
   };
   groups.set(family, made);
   return made;
@@ -100,13 +108,22 @@ function groupOf<F extends string | null>(
 
 /** Adds `entry`, met at `meeting`, to `group`. */
 function gather(group: Gathered, entry: EcoEntry, meeting: Meeting): void {
-  if (meeting.kind === 'prepared') {
-    group.entries.add(ecoEntryId(entry));
-    group.meetings.add(meeting.key);
-  } else {
-    group.noLine ??= { key: meeting.key, move: meeting.move };
+  switch (meeting.kind) {
+    case 'prepared':
+      group.entries.add(ecoEntryId(entry));
+      group.meetings.add(meeting.key);
+      return;
+    case 'notMet':
+      group.notMet += 1;
+      return;
+    case 'noLine':
+      group.noLine ??= { key: meeting.key, move: meeting.move };
   }
 }
+
+/** Whether every matched game of `group` is one the Player's lines never meet. */
+const onlyNotMet = (group: Gathered): boolean =>
+  group.notMet > 0 && group.entries.size === 0 && group.noLine === null;
 
 /** Most first, ties by family name; "Other" last (R-189). */
 function largestFirst(
@@ -148,6 +165,7 @@ function meetingsWith(lines: SideLines): (entry: EcoEntry) => Meeting {
  * assigned, not paused) and the variations that hold them, and its first
  * "no line". A family is checkable, and ticked, when one of its games is
  * prepared; games no taxonomy entry matches are "Other", never checkable.
+ * A game the Player's own first move avoids counts in the share only.
  */
 export function prepFamilies(
   games: readonly PrepGame[],
@@ -169,6 +187,7 @@ export function prepFamilies(
       games: group.count,
       share: group.count / games.length,
       noLine: group.noLine,
+      notMet: onlyNotMet(group),
     }))
     .sort((a, b) =>
       largestFirst({ ...a, size: a.games }, { ...b, size: b.games }),

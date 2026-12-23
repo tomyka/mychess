@@ -86,6 +86,7 @@ describe('prepFamilies (R-326)', () => {
       meetings: [keyAfter('e4', 'c5')],
       lines: [{ repertoireId: 'r', variationId: 'c1' }],
       noLine: null,
+      notMet: false,
       checkable: true,
       ticked: true,
     });
@@ -102,6 +103,7 @@ describe('prepFamilies (R-326)', () => {
         key: keyAfter('e4'),
         move: { san: 'c6', ply: 1, line: ['e4', 'c6'] },
       },
+      notMet: false,
       checkable: false,
       ticked: false,
     });
@@ -111,6 +113,7 @@ describe('prepFamilies (R-326)', () => {
       family: null,
       entries: [],
       noLine: null,
+      notMet: false,
       checkable: false,
       ticked: false,
     });
@@ -140,6 +143,49 @@ describe('prepFamilies (R-326)', () => {
       'd4',
       'cxd4',
       'Nxd4',
+    ]);
+  });
+  it("marks a family the Player's own first move avoids as not met: counted, not checkable, no lines", () => {
+    const queens = rep('1. d4 d5 2. c4 *', 'white', 'q');
+    const rows = prepFamilies([NAJDORF, SICILIAN, FRENCH], [queens], 'white');
+    expect(rows[0]).toEqual({
+      family: 'Sicilian Defense',
+      games: 2,
+      share: 2 / 3,
+      entries: [],
+      meetings: [],
+      lines: [],
+      noLine: null,
+      notMet: true,
+      checkable: false,
+      ticked: false,
+    });
+    expect(prepMeetings([idOf('B20', null)], [queens], 'white')).toEqual(
+      new Set(),
+    );
+  });
+  it('keeps a family with not-met and prepared games checkable, the not-met games counted', () => {
+    // The Borg Defense is 1. e4 g5 (avoided by 1. d4) and 1. d4 g5 (met).
+    const queens = rep('1. d4 d5 2. c4 *\n\n1. d4 g5 2. Bxg5 *', 'white', 'q');
+    const borgGambit = { eco: 'A40', opening: 'Borg Defense: Borg Gambit' };
+    const rows = prepFamilies(
+      [{ eco: 'B00', opening: 'Borg Defense' }, borgGambit],
+      [queens],
+      'white',
+    );
+    expect(rows).toEqual([
+      {
+        family: 'Borg Defense',
+        games: 2,
+        share: 1,
+        entries: [idOf('A40', 'Borg Defense: Borg Gambit')],
+        meetings: [keyAfter('d4', 'g5')],
+        lines: [{ repertoireId: 'q', variationId: 'c2' }],
+        noLine: null,
+        notMet: false,
+        checkable: true,
+        ticked: true,
+      },
     ]);
   });
   it('flags every family when the Player has no repertoire of the side', () => {
