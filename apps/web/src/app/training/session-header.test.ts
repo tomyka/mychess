@@ -66,6 +66,18 @@ describe('sessionHeader (R-224)', () => {
     expect(header.context?.name).toBe('Caro-Kann');
     expect(sessionHeader(scope('test'), CARO_MAIN, t)).toEqual(header);
   });
+  it('titles a prep check Prep check, its line naming the repertoire (R-326)', () => {
+    const header = sessionHeader(
+      {
+        data: { mode: 'test', entries, prep: { side: 'black', items: [] } },
+        scopedId: null,
+      },
+      CARO_MAIN,
+      t,
+    );
+    expect(header.title).toBe('Prep check');
+    expect(header.context?.name).toBe('Caro-Kann');
+  });
   it('titles a session over every repertoire by its name, the item under it in parts', () => {
     expect(sessionHeader(scope('review'), CARO_MAIN, t)).toEqual({
       title: "Today's review",

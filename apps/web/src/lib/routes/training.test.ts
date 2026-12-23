@@ -1,12 +1,14 @@
+import { ECO_ENTRY_COUNT } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import {
   learnPath,
   practicePath,
-  readTrainingQuery,
+  prepCheckPath,
   selfTestPath,
   trainingPath,
   trainingResultsRoute,
 } from './training';
+import { readTrainingQuery } from './training-query';
 import { ROUTES } from './paths';
 
 describe('trainingPath', () => {
@@ -133,6 +135,60 @@ describe('query readers (#402)', () => {
         expect(
           readTrainingQuery({ mode: 'learn', r: ID, variation }).focus,
         ).toBeNull();
+    });
+
+    it('reads back what prepCheckPath writes: a self-test over the side and the entries (R-326)', () => {
+      expect(prepCheckPath('black', [12, 0, 345])).toBe(
+        '/training?mode=prep&side=black&o=12,0,345',
+      );
+      expect(
+        readTrainingQuery(queryOf(prepCheckPath('black', [12, 0, 345]))),
+      ).toEqual({
+        mode: 'test',
+        scope: { kind: 'prep', side: 'black', entries: [12, 0, 345] },
+        focus: null,
+      });
+    });
+
+    it('takes 1 to 50 entry ids, each within the opening table', () => {
+      const ids = (count: number) => Array.from({ length: count }, (_, i) => i);
+      expect(
+        readTrainingQuery(queryOf(prepCheckPath('white', ids(50)))).scope,
+      ).toEqual({ kind: 'prep', side: 'white', entries: ids(50) });
+      expect(
+        readTrainingQuery(
+          queryOf(prepCheckPath('white', [ECO_ENTRY_COUNT - 1])),
+        ).scope,
+      ).toEqual({
+        kind: 'prep',
+        side: 'white',
+        entries: [ECO_ENTRY_COUNT - 1],
+      });
+    });
+
+    it('asks nothing for a malformed prep address: a bad side, no ids, too many, or one out of range', () => {
+      const nothing = { kind: 'prep', side: 'white', entries: [] };
+      for (const params of [
+        { mode: 'prep', side: 'red', o: '1' },
+        { mode: 'prep', side: 'black' },
+        { mode: 'prep', side: 'black', o: '' },
+        { mode: 'prep', side: 'black', o: '1,,2' },
+        { mode: 'prep', side: 'black', o: '-1' },
+        { mode: 'prep', side: 'black', o: '1.5' },
+        { mode: 'prep', side: 'black', o: '0x1' },
+        { mode: 'prep', side: 'black', o: String(ECO_ENTRY_COUNT) },
+        { mode: 'prep', side: 'black', o: ['1', '2'] },
+        {
+          mode: 'prep',
+          side: 'black',
+          o: Array.from({ length: 51 }, (_, i) => i).join(','),
+        },
+      ])
+        expect(readTrainingQuery(params)).toEqual({
+          mode: 'test',
+          scope: nothing,
+          focus: null,
+        });
     });
 
     it('ignores a line, as learning starts at variation scope only (R-272)', () => {

@@ -5,40 +5,74 @@ import { useTranslations } from 'next-intl';
 import { useId, type JSX } from 'react';
 import type { SearchProgress, StartedSearch } from '../../server/fide-search';
 import { FoundGames } from './found-games';
+import { PreparePanel } from './prepare-panel';
+import { saveSearch, type PrepChoice } from './saved-search';
 import { useSearchProgress } from './use-search-progress';
+
+/**
+ * Two columns from lg: the header and the games on the left, the Prepare
+ * panel beside them, over both rows (the games' row takes the extra
+ * height). On a phone one column: header, panel, games (R-326).
+ */
+const WITH_PANEL =
+  'grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[auto_1fr] lg:items-start';
 
 /**
  * A started search: the player's header when Lichess gave one, how many
  * months are ready, the games found so far and, while a month is still
- * waiting, the polling that brings the rest in (spec decision 5).
+ * waiting, the polling that brings the rest in (spec decision 5). Once it
+ * has games, or has nothing more to wait for, the Prepare panel (R-326,
+ * R-327); a restored search (`prep`) brings its panel's choice back.
  */
 export function SearchResult({
   search,
   truncatedLimit,
+  prep = null,
 }: {
   readonly search: StartedSearch;
   /** The most games a search lists (the index's cap). */
   readonly truncatedLimit: number;
+  /** The panel's choice when a prep check left this search, restored. */
+  readonly prep?: PrepChoice | null;
 }): JSX.Element {
   const t = useTranslations('fide');
   const titleId = useId();
   const { snapshot, expired } = useSearchProgress(search);
   const { progress, games, truncated } = snapshot;
   const id = String(search.fideId);
+  const panel = games.length > 0 || progress.waiting === 0 || expired;
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <PlayerHeader titleId={titleId} id={id} player={search.player} />
-      <Progress progress={progress} expired={expired} />
-      {truncated ? (
-        <p className="text-fg-muted">
-          {t('truncated', { limit: truncatedLimit })}
-        </p>
+    <section
+      aria-labelledby={titleId}
+      className={panel ? WITH_PANEL : 'flex flex-col gap-4'}
+    >
+      <div className="flex flex-col gap-4">
+        <PlayerHeader titleId={titleId} id={id} player={search.player} />
+        <Progress progress={progress} expired={expired} />
+        {truncated ? (
+          <p className="text-fg-muted">
+            {t('truncated', { limit: truncatedLimit })}
+          </p>
+        ) : null}
+      </div>
+      {panel ? (
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <PreparePanel
+            games={games}
+            initial={prep}
+            onCheck={(choice) => {
+              saveSearch({ search: { ...search, snapshot }, prep: choice });
+            }}
+          />
+        </div>
       ) : null}
-      {games.length > 0 ? (
-        <FoundGames games={games} />
-      ) : (
-        <NoGames progress={progress} />
-      )}
+      <div className="lg:col-start-1">
+        {games.length > 0 ? (
+          <FoundGames games={games} />
+        ) : (
+          <NoGames progress={progress} />
+        )}
+      </div>
     </section>
   );
 }

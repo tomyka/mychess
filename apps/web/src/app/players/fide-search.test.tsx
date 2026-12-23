@@ -10,6 +10,7 @@ import type {
   SearchSnapshot,
   StartedSearch,
 } from '../../server/fide-search';
+import type { PrepRowsState } from '../../server/prep';
 import { outOfOrder } from '../../../test/dom-order';
 import { FideSearch } from './fide-search';
 import { POLL_MS } from './use-search-progress';
@@ -20,11 +21,13 @@ const server = vi.hoisted(() => ({
   start:
     vi.fn<(previous: unknown, form: FormData) => Promise<FideSearchState>>(),
   poll: vi.fn<(token: unknown) => Promise<FidePollState>>(),
+  prep: vi.fn<(input: unknown) => Promise<PrepRowsState>>(),
 }));
 
 vi.mock('./actions', () => ({
   startFideSearchAction: server.start,
   pollFideSearchAction: server.poll,
+  prepRowsAction: server.prep,
 }));
 
 type Game = SearchSnapshot['games'][number];
@@ -76,10 +79,10 @@ const started = (search: Partial<StartedSearch> = {}): FideSearchState => ({
   search: { ...SEARCH, ...search },
 });
 
-function renderPage(): void {
+function renderPage(restore = false): void {
   render(
     <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <FideSearch truncatedLimit={1000} />
+      <FideSearch truncatedLimit={1000} restore={restore} />
     </NextIntlClientProvider>,
   );
 }
@@ -98,6 +101,13 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   server.start.mockReset().mockResolvedValue(started());
   server.poll.mockReset();
+  // The Prepare panel's rows have their own tests (prepare-panel.test.tsx).
+  server.prep.mockReset().mockResolvedValue({
+    kind: 'rows',
+    side: 'white',
+    source: 'games',
+    rows: [],
+  });
 });
 
 afterEach(() => {
@@ -479,8 +489,13 @@ describe('the games grouped for preparation (#348, R-189, R-190)', () => {
     await search('13400002');
   }
 
-  const sectionTitles = () =>
-    screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+  /** The colour groups' headings: the Prepare panel's beside them is not one. */
+  const groupHeadings = () =>
+    screen
+      .getAllByRole('heading', { level: 3 })
+      .filter((h) => h.textContent !== en.prep.title);
+
+  const sectionTitles = () => groupHeadings().map((h) => h.textContent);
 
   /**
    * Each disclosure's summary, in page order, as its lines: the family,
@@ -507,9 +522,9 @@ describe('the games grouped for preparation (#348, R-189, R-190)', () => {
       found({ colour: 'white' }),
     ]);
     expect(sectionTitles()).toEqual([en.asWhite, en.asBlack]);
-    const [white, black] = screen
-      .getAllByRole('heading', { level: 3 })
-      .map((h) => within(h.closest('section') ?? document.body));
+    const [white, black] = groupHeadings().map((h) =>
+      within(h.closest('section') ?? document.body),
+    );
     expect(white?.getByText(en.win)).toBeDefined();
     expect(white?.queryByText(en.loss)).toBeNull();
     expect(black?.getByText(en.loss)).toBeDefined();
@@ -871,5 +886,116 @@ describe('the FIDE search by name (R-305)', () => {
       ),
     ).toBeDefined();
     expect(screen.queryByRole('button', { name: en.pick })).toBeNull();
+  });
+});
+
+describe('back from a prep check (R-326)', () => {
+  const KEY = 'mychess.players.prep';
+  const ROW = {
+    family: 'Caro-Kann Defense',
+    share: 1,
+    entries: [7],
+    lines: ['Advance'],
+    flag: null,
+    notMet: false,
+    checkable: true,
+    ticked: true,
+  };
+
+  /** What the tab keeps: `search`, and the panel on Black with the Caro-Kann unticked. */
+  const keep = (search: StartedSearch): void => {
+    window.sessionStorage.setItem(
+      KEY,
+      JSON.stringify({
+        search,
+        prep: { side: 'black', ticks: { 'black Caro-Kann Defense': false } },
+      }),
+    );
+  };
+
+  afterEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  it('shows the search the tab kept, its panel as it was left', async () => {
+    keep(SEARCH);
+    server.prep.mockResolvedValue({
+      kind: 'rows',
+      side: 'black',
+      source: 'games',
+      rows: [ROW],
+    });
+    renderPage(true);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Jonaitis, Rokas' }),
+    ).toBeDefined();
+    expect(
+      screen
+        .getByRole('button', { name: en.prep.side.black })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: /Caro-Kann/ })
+        .checked,
+    ).toBe(false);
+    expect(server.start).not.toHaveBeenCalled();
+  });
+
+  it('polls on with its token if a month was still waiting', async () => {
+    keep({ ...SEARCH, snapshot: snapshot({ progress: progress(10, 2) }) });
+    server.poll.mockResolvedValue({ kind: 'progress', snapshot: snapshot() });
+    renderPage(true);
+    expect(screen.getByText('10 of 12 months ready')).toBeDefined();
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
+    expect(server.poll).toHaveBeenCalledExactlyOnceWith('token-1');
+    expect(screen.getByText('12 of 12 months ready')).toBeDefined();
+  });
+
+  it('shows nothing kept unless opened from a check', () => {
+    keep(SEARCH);
+    renderPage();
+    expect(screen.getByText(en.emptyState)).toBeDefined();
+  });
+
+  it('gives way to a new search', async () => {
+    keep(SEARCH);
+    server.start.mockResolvedValue(started({ token: 'token-2', player: null }));
+    renderPage(true);
+    await search('13400003');
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Games of FIDE ID 13400002',
+      }),
+    ).toBeDefined();
+  });
+
+  it('keeps the search as it stands, and the panel, when the check starts', async () => {
+    server.start.mockResolvedValue(
+      started({ snapshot: snapshot({ progress: progress(10, 2) }) }),
+    );
+    server.poll.mockResolvedValue({ kind: 'progress', snapshot: snapshot() });
+    server.prep.mockResolvedValue({
+      kind: 'rows',
+      side: 'white',
+      source: 'games',
+      rows: [ROW],
+    });
+    renderPage();
+    await search('13400002');
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
+    fireEvent.click(screen.getByRole('link', { name: 'Check 1 opening' }));
+    expect(JSON.parse(window.sessionStorage.getItem(KEY) ?? 'null')).toEqual(
+      JSON.parse(
+        JSON.stringify({
+          search: { ...SEARCH, snapshot: snapshot() },
+          // The one game found has the opponent as White: the Player is Black.
+          prep: { side: 'black', ticks: {} },
+        }),
+      ),
+    );
   });
 });

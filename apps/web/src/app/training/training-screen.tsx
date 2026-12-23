@@ -1,10 +1,17 @@
 'use client';
 
-import { nextDue, startState, type TrackedMove } from '@mychess/chess';
+import {
+  nextDue,
+  startState,
+  type StartState,
+  type TrackedMove,
+  type TrainingDay,
+} from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import { useMemo, type JSX } from 'react';
 import {
   assignedRepertoirePath,
+  playersAfterPrepPath,
   repertoireRoute,
   ROUTES,
   trainingPath,
@@ -30,9 +37,19 @@ export interface TrainingScreenProps {
 
 /**
  * Where a session at this scope leads out to: the repertoire's own page
- * (an assigned one has its own path, decision 11), or home.
+ * (an assigned one has its own path, decision 11), or home; a prep check
+ * back to the search it started from on Players (R-326).
  */
-const linksFor = (scoped: ScopedRepertoire | null): TrainingLinks => {
+const linksFor = (
+  scoped: ScopedRepertoire | null,
+  prep: boolean,
+): TrainingLinks => {
+  if (prep)
+    return {
+      back: playersAfterPrepPath,
+      learn: trainingPath('learn'),
+      review: trainingPath('review'),
+    };
   if (scoped === null)
     return {
       back: ROUTES.home,
@@ -65,6 +82,15 @@ const caughtUp = (
     : { ...data, queued };
 
 /**
+ * What training opens on: chess's start state, or for a prep check
+ * (R-326) its moves, nothing to check when the server found none.
+ */
+const startOf = (day: TrainingDay, data: TrainingData): StartState => {
+  if (data.prep === undefined) return startState(day, data.mode, data.now);
+  return data.prep.items.length > 0 ? { kind: 'drill' } : { kind: 'noMoves' };
+};
+
+/**
  * The training page (docs/design/training-screen.md): an empty state when
  * there is nothing to drill, else the mode's drill. It owns the result
  * queue, so the banner shows what waits from any drill, and catches the
@@ -83,12 +109,9 @@ export function TrainingScreen({
   // Decided from the snapshot, and again once the queue is read; never
   // from the drill's progress: a drill that empties its queue shows its
   // done summary, not an empty state.
-  const start = useMemo(
-    () => startState(day, data.mode, data.now),
-    [day, data],
-  );
+  const start = useMemo(() => startOf(day, data), [day, data]);
   const scoped = data.entries.find((e) => e.id === repertoireId) ?? null;
-  const links = linksFor(scoped);
+  const links = linksFor(scoped, data.prep !== undefined);
   // The session's name, and the item asked under it (R-224).
   const header = (parts: FrameParts) =>
     sessionHeader({ data, scopedId: repertoireId }, parts.item, t);
@@ -97,7 +120,7 @@ export function TrainingScreen({
       {...parts}
       {...header(parts)}
       backHref={links.back}
-      side={scoped?.side ?? 'white'}
+      side={data.prep?.side ?? scoped?.side ?? 'white'}
       banner={
         // A self-test sends nothing (R-321): it has no sync to report.
         data.mode === 'test' ? null : (

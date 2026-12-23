@@ -1,6 +1,8 @@
 // @vitest-environment node
 import {
   allowanceOf,
+  ecoEntryId,
+  openingOfGame,
   VARIATION_REFUSALS,
   NO_PRIORITY,
   playerKeys,
@@ -292,6 +294,78 @@ describe('loadTraining', () => {
         source: 'shared',
       },
     ]);
+  });
+
+  describe('a prep check (R-326)', () => {
+    /** The id of the family entry of `eco` (its shortest line). */
+    const familyId = (eco: string): number => {
+      const entry = openingOfGame(eco, null);
+      if (entry === null) throw new Error(`no entry for ${eco}`);
+      return ecoEntryId(entry);
+    };
+    /** 1. d4 d5: the London's first variation meets it after 1... d5. */
+    const QUEENS_PAWN = familyId('D00');
+    /** 1. e4 c5 2. Nf3 e6: a Black line, met by the Taimanov only. */
+    const SICILIAN = familyId('B40');
+
+    it('reads every repertoire the player trains, own and assigned, as a self-test', async () => {
+      const data = await loadTraining(ROKAS, 'test', {
+        kind: 'prep',
+        side: 'white',
+        entries: [QUEENS_PAWN],
+      });
+      expect(server.snapshot).toHaveBeenCalledExactlyOnceWith(
+        DB,
+        'rokas',
+        { kind: 'all' },
+        NOW,
+      );
+      expect(data?.mode).toBe('test');
+      expect(data?.entries.map((e) => e.id)).toEqual([OTHER, ID]);
+    });
+
+    it("asks every own move on the side's lines through the entries' meeting points, in line order", async () => {
+      const data = await loadTraining(ROKAS, 'test', {
+        kind: 'prep',
+        side: 'white',
+        entries: [QUEENS_PAWN],
+      });
+      expect(data?.prep?.side).toBe('white');
+      // The London's first variation, its 3... c5 sideline included; not
+      // the second, which leaves 1. d4 by 1... Nf6.
+      expect(data?.prep?.items.map((i) => i.san)).toEqual([
+        'd4',
+        'Bf4',
+        'e3',
+        'Nf3',
+        'c3',
+      ]);
+      expect(data?.prep?.items.every((i) => i.repertoireId === ID)).toBe(true);
+    });
+
+    it("asks nothing of the other side's lines, or of a paused assignment", async () => {
+      // The Taimanov meets the Sicilian, but its assignment is paused.
+      const data = await loadTraining(ROKAS, 'test', {
+        kind: 'prep',
+        side: 'black',
+        entries: [SICILIAN, QUEENS_PAWN],
+      });
+      expect(data?.prep).toEqual({ side: 'black', items: [] });
+    });
+
+    it('asks nothing for no entries', async () => {
+      const data = await loadTraining(ROKAS, 'test', {
+        kind: 'prep',
+        side: 'white',
+        entries: [],
+      });
+      expect(data?.prep).toEqual({ side: 'white', items: [] });
+    });
+
+    it('carries no prep check outside one', async () => {
+      const data = await loadTraining(ROKAS, 'test', { kind: 'all' });
+      expect(data === undefined ? 'none' : 'prep' in data).toBe(false);
+    });
   });
 
   it('is undefined for a scope the player does not train', async () => {

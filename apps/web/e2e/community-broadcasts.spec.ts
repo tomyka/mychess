@@ -17,6 +17,7 @@ import {
   MONTHS_READY_MS,
   expectCredit,
   expectGame,
+  foundGames,
   gameItem,
   monthsReady,
   resultOf,
@@ -92,7 +93,7 @@ test("an approved organiser's community tournament, found by the nightly route, 
   }
   // The community game, and the official dump game in place of the
   // tournament's copy of it (same day, players and result).
-  await expect(result.getByRole('listitem')).toHaveCount(2);
+  await expect(foundGames(result)).toHaveCount(2);
   await expectGame(gameItem(result, community.url), community);
   await expect(gameItem(result, copy.url)).toHaveCount(0);
   const official = gameItem(result, dumpGameUrl('Wint0003'));

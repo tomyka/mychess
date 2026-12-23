@@ -837,7 +837,8 @@
       "review": "Today's review",
       "learn": "Learn new moves",
       "practice": "Practice",
-      "test": "Test"
+      "test": "Test",
+      "prep": "Prep check"
     },
     "side": {
       "white": "White",
@@ -1053,7 +1054,12 @@
       "missed": "Missed moves",
       "end": "End test",
       "again": "Test the missed moves again",
-      "done": "Done"
+      "done": "Done",
+      "prep": {
+        "white": "Prep check · you play White",
+        "black": "Prep check · you play Black",
+        "back": "Done goes back to your search on Players. Nothing was saved."
+      }
     }
   },
   "repertoireCard": {
@@ -1331,7 +1337,47 @@
     "unknownOpening": "Unknown opening",
     "groupSummary": "{count, plural, one {# game} other {# games}} · {win} won, {draw} drawn, {loss} lost{unknown, plural, =0 {} other { · # unfinished}}",
     "groupGlance": "{count, plural, one {# game} other {# games}} · <w>+{win}</w> <d>={draw}</d> <l>−{loss}</l>{unknown, plural, =0 {} other { · # unfinished}}",
-    "credit": "Games from <broadcasts>Lichess broadcasts</broadcasts> · <licence>CC BY-SA 4.0</licence>"
+    "credit": "Games from <broadcasts>Lichess broadcasts</broadcasts> · <licence>CC BY-SA 4.0</licence>",
+    "prep": {
+      "title": "Prepare for this game",
+      "sides": "Your side",
+      "side": {
+        "white": "I play White",
+        "black": "I play Black"
+      },
+      "against": {
+        "white": "What they play against White, from their games",
+        "black": "What they play against Black, from their games"
+      },
+      "noGames": "No games found for this player. Pick the openings you expect from your repertoires.",
+      "noGamesAgainst": {
+        "white": "None of their games found are against White. Pick the openings you expect from your repertoires.",
+        "black": "None of their games found are against Black. Pick the openings you expect from your repertoires."
+      },
+      "noCovered": {
+        "white": "Your White repertoires have no named opening to check.",
+        "black": "Your Black repertoires have no named opening to check."
+      },
+      "other": "Other",
+      "share": {
+        "white": "{percent}% of their games as White",
+        "black": "{percent}% of their games as Black"
+      },
+      "lines": "{count, plural, one {your line} other {your lines}}: {names}",
+      "noLineAfter": "no line after {line}",
+      "noRepertoire": {
+        "white": "you have no White repertoire",
+        "black": "you have no Black repertoire"
+      },
+      "notMet": "does not arise in your lines",
+      "check": "Check {count, plural, one {# opening} other {# openings}}",
+      "tooMany": "Too many openings ticked for one check: untick some.",
+      "oneOff": "A one-off check: nothing is saved and your training is not touched.",
+      "loading": "Matching your lines…",
+      "failed": "Your lines could not be matched just now.",
+      "retry": "Try again",
+      "invalid": "These games could not be matched. Search again."
+    }
   },
   "notFound": {
     "title": "Page not found",

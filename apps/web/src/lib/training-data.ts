@@ -8,6 +8,7 @@ import type {
   TrackedMove,
   LearnFocus,
   PlainDay,
+  QueueItem,
   RepertoireGraph,
   Side,
   TrainingMode,
@@ -83,4 +84,16 @@ export interface TrainingData extends PlainDay {
   readonly queued?: readonly TrackedMove[];
   /** The one variation or line a learn session teaches (R-206), when the URL names one. */
   readonly focus?: LearnFocus;
+  /** A prep check's (R-326): a self-test over these moves only. */
+  readonly prep?: PrepCheck;
+}
+
+/**
+ * A prep check (R-326): the Player's side and the moves it asks, worked
+ * out on the server (the browser never loads the opening table), in line
+ * order, each once; none when the ticked openings meet no line any more.
+ */
+export interface PrepCheck {
+  readonly side: Side;
+  readonly items: readonly QueueItem[];
 }

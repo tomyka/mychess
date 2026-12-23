@@ -32,7 +32,11 @@ export interface PrepGame {
 export interface FamilyScope {
   /** The opening family; null for "Other", the games no entry matches. */
   readonly family: string | null;
-  /** The ids (`ecoEntryId`) of the family's prepared entries, each once. */
+  /**
+   * The ids (`ecoEntryId`) of the family's prepared entries, one per
+   * meeting point (the first met there): `prepMeetings` over them gives
+   * `meetings` again.
+   */
   readonly entries: readonly number[];
   /** Their meeting points, each once. */
   readonly meetings: readonly string[];
@@ -110,6 +114,9 @@ function groupOf<F extends string | null>(
 function gather(group: Gathered, entry: EcoEntry, meeting: Meeting): void {
   switch (meeting.kind) {
     case 'prepared':
+      // One entry per meeting point is enough for the server to find it
+      // again, and keeps the check's address short (at most 50 ids).
+      if (group.meetings.has(meeting.key)) return;
       group.entries.add(ecoEntryId(entry));
       group.meetings.add(meeting.key);
       return;

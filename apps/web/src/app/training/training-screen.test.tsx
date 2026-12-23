@@ -365,6 +365,39 @@ describe('the training screen with something to drill', () => {
     expect(screen.getByRole('status').textContent).toContain('2 results');
   });
 
+  it('hands a prep check to the review drill, titled Prep check, back to the search on Players (R-326)', () => {
+    sync.unsynced = 2;
+    renderScreen(
+      data({
+        mode: 'test',
+        prep: {
+          side: 'white',
+          items: [{ key: D4, repertoireId: ID, fromKey: START_KEY, san: 'd4' }],
+        },
+      }),
+      null,
+    );
+    expect(
+      screen.getByText('review drill, test, back to /players?from=prep'),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('heading', { level: 1, name: T.title.prep }),
+    ).toBeDefined();
+    expect(screen.queryByRole('button', { name: T.sync.retry })).toBeNull();
+  });
+
+  it('says there is nothing to check when a prep check asks no move, though the repertoire has some (R-326)', () => {
+    renderScreen(
+      data({ mode: 'test', prep: { side: 'white', items: [] } }),
+      null,
+    );
+    expect(heading(T.empty.noMoves.title)).toBeDefined();
+    expect(
+      screen.getByRole('heading', { level: 1, name: T.title.prep }),
+    ).toBeDefined();
+    expect(href(T.back)).toBe('/players?from=prep');
+  });
+
   it('hands a self-test to the review drill, titled Test, with no sync banner though results wait (R-321)', () => {
     sync.unsynced = 2;
     renderScreen(data({ mode: 'test' }));

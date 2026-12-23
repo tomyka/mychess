@@ -79,10 +79,9 @@ describe('prepFamilies (R-326)', () => {
       family: 'Sicilian Defense',
       games: 2,
       share: 2 / 7,
-      entries: [
-        idOf('B90', 'Sicilian Defense: Najdorf Variation'),
-        idOf('B20', null),
-      ],
+      // Both games meet the Player's lines at 1... c5: one entry is kept
+      // for that meeting point, the first game's.
+      entries: [idOf('B90', 'Sicilian Defense: Najdorf Variation')],
       meetings: [keyAfter('e4', 'c5')],
       lines: [{ repertoireId: 'r', variationId: 'c1' }],
       noLine: null,

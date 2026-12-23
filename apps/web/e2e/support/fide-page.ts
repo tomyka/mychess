@@ -105,6 +105,16 @@ export async function expectGame(
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 }
 
+/**
+ * The games `result` lists: the items with a link to Lichess, not the
+ * Prepare panel's family rows (R-326) beside them.
+ */
+export function foundGames(result: Locator): Locator {
+  return result.getByRole('listitem').filter({
+    has: result.page().getByRole('link', { name: en.fide.openOnLichess }),
+  });
+}
+
 /** The list item of `result` that links to `url`. */
 export function gameItem(result: Locator, url: string): Locator {
   return result

@@ -173,6 +173,12 @@ export {
   type VariationRef,
 } from './prep/meeting';
 export {
+  facedSide,
+  gamesAgainst,
+  PREP_ENTRIES_MAX,
+  prepSide,
+} from './prep/prep-side';
+export {
   coveredFamilies,
   prepFamilies,
   prepMeetings,

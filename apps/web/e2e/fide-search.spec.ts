@@ -14,6 +14,7 @@ import {
   expectCredit,
   expectGame,
   familyOf,
+  foundGames,
   monthsReady,
   resultOf,
   search,
@@ -84,7 +85,7 @@ test('a player opens the Players tab, searches a FIDE ID and sees its months bec
   await expect(page).toHaveURL(/\/players$/);
 
   const games = expectedGames();
-  await expect(result.getByRole('listitem')).toHaveCount(games.length);
+  await expect(foundGames(result)).toHaveCount(games.length);
   for (const { colour, title, families } of GROUPED) {
     const section = result.getByRole('region', { name: title });
     const groups = section.locator('details');
@@ -116,12 +117,12 @@ test('a player opens the Players tab, searches a FIDE ID and sees its months bec
     en.games.speed.classical,
   ]);
   await speed.selectOption('blitz');
-  await expect(result.getByRole('listitem')).toHaveCount(1);
+  await expect(foundGames(result)).toHaveCount(1);
   const [blitz] = games.filter((game) => game.speed === 'blitz');
   if (blitz === undefined) throw new Error('no blitz fixture game');
-  await expectGame(result.getByRole('listitem').first(), blitz);
+  await expectGame(foundGames(result).first(), blitz);
   await speed.selectOption('');
-  await expect(result.getByRole('listitem')).toHaveCount(games.length);
+  await expect(foundGames(result)).toHaveCount(games.length);
   await expect(page).toHaveURL(/\/players$/);
 });
 

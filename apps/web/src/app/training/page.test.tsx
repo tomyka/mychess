@@ -125,6 +125,26 @@ describe('the training page', () => {
     expect(screen.getByText('review for a1 in null')).toBeDefined();
   });
 
+  it('loads a prep check as a self-test over its side and entries, with no repertoire scoped (R-326)', async () => {
+    loader.load.mockResolvedValue({ mode: 'test' });
+    renderIn(
+      await TrainingPage({
+        searchParams: Promise.resolve({
+          mode: 'prep',
+          side: 'black',
+          o: '3,17',
+        }),
+      }),
+    );
+    expect(loader.load).toHaveBeenCalledWith(
+      ACCOUNT,
+      'test',
+      { kind: 'prep', side: 'black', entries: [3, 17] },
+      null,
+    );
+    expect(screen.getByText('test for a1 in null')).toBeDefined();
+  });
+
   it('is not found for a repertoire the player does not train', async () => {
     loader.load.mockResolvedValue(undefined);
     await expect(

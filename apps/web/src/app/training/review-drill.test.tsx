@@ -9,6 +9,7 @@ import {
   playerKeys,
   positionAfterMove,
   positionKey,
+  splitMoveKey,
   START_KEY,
   startReview,
   type ReviewState,
@@ -1129,5 +1130,39 @@ describe('the review drill in a self-test (R-321)', () => {
     expect(panel()).toContain(T.test.none);
     expect(screen.queryByRole('button', { name: T.test.again })).toBeNull();
     expect(screen.getByRole('link', { name: T.test.done })).toBeDefined();
+  });
+
+  describe('as a prep check (R-326)', () => {
+    /** The server's moves: 2. Bf4 and 3. e3 only, as through 1... d5. */
+    const prepCheck = (): TrainingData => {
+      const base = selfTest();
+      const [, bf4, e3] = playerKeys(short).map((key) => ({
+        key,
+        repertoireId: LONDON_ID,
+        ...splitMoveKey(key),
+      }));
+      if (bf4 === undefined || e3 === undefined) throw new Error('no moves');
+      return { ...base, prep: { side: 'white', items: [bf4, e3] } };
+    };
+
+    it("asks the server's moves only, names the side, and says where Done goes", () => {
+      renderDrill(prepCheck());
+      expect(counter()).toBe('0 / 2');
+      right('Bf4');
+      drag('Nf3');
+      wait(FEEDBACK_MS);
+      drag('e3');
+      wait(FEEDBACK_MS);
+      expect(recorded).toEqual([]);
+      expect(panel()).toContain('1 of 2 right');
+      expect(panel()).toContain(T.test.prep.white);
+      expect(panel()).toContain(T.test.prep.back);
+    });
+
+    it('names no prep side for a plain self-test', () => {
+      renderDrill(selfTest());
+      fireEvent.click(button(T.test.end));
+      expect(panel()).not.toContain(T.test.prep.back);
+    });
   });
 });

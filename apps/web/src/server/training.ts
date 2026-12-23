@@ -8,6 +8,8 @@ import {
   dayToPlain,
   reviewLimits,
   masteredShare,
+  prepCheckItems,
+  prepMeetings,
   progressOf,
   repertoireLearning,
   standingOf,
@@ -37,7 +39,8 @@ import {
 } from '@mychess/domain';
 import { cache } from 'react';
 import type { RepertoireTraining, TrainNow } from '../lib/repertoire-training';
-import type { TrainingData } from '../lib/training-data';
+import type { PrepScope } from '../lib/routes/training-query';
+import type { PrepCheck, TrainingData } from '../lib/training-data';
 import { lateDeadline } from './deadline-late';
 import { variationTitlesOf } from './variation-names';
 import { getDb } from './db';
@@ -158,20 +161,39 @@ function snapshotData(read: SnapshotRead, mode: TrainingMode): SnapshotData {
 }
 
 /**
+ * A prep check's moves (R-326): the meeting points of `scope`'s entries
+ * with the Player's repertoires of its side as they are now, then every
+ * own move on a line through them, each once, in line order.
+ */
+function prepCheck(snapshot: TrainingSnapshot, scope: PrepScope): PrepCheck {
+  const day = snapshotDay(snapshot);
+  const meetings = prepMeetings(scope.entries, day.repertoires, scope.side);
+  return {
+    side: scope.side,
+    items: prepCheckItems(day, scope.side, meetings),
+  };
+}
+
+/** A prep check reads every repertoire the Player trains, own and assigned. */
+const ALL: TrainingScope = { kind: 'all' };
+
+/**
  * The session account's training data for `scope`, or undefined when the
  * scope names a repertoire they do not train (the page's 404). The coach
  * notes are read for their own repertoires only: an assigned one's are its
  * comments (R-102), named with its entry's coachName. A `focus` (R-206)
  * narrows what a learn session plans; one the repertoire does not have
- * plans nothing.
+ * plans nothing. A prep check (R-326) reads every repertoire and carries
+ * its own moves.
  */
 export async function loadTraining(
   account: Account,
   mode: TrainingMode,
-  scope: TrainingScope,
+  scope: TrainingScope | PrepScope,
   focus: LearnFocus | null = null,
 ): Promise<TrainingData | undefined> {
-  const read = await readSnapshot(account, scope);
+  const prep = scope.kind === 'prep' ? scope : null;
+  const read = await readSnapshot(account, scope.kind === 'prep' ? ALL : scope);
   if (read === undefined) return undefined;
   const data = snapshotData(read, mode);
   const own = data.entries.filter((entry) => entry.kind === 'own');
@@ -182,6 +204,7 @@ export async function loadTraining(
     ...data,
     coachNotes: notes.flat(),
     ...(focus === null ? {} : { focus }),
+    ...(prep === null ? {} : { prep: prepCheck(read.snapshot, prep) }),
   };
 }
 

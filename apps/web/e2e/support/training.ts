@@ -189,6 +189,7 @@ export async function itemRepertoire(
     messages.training.title.learn,
     messages.training.title.practice,
     messages.training.title.test,
+    messages.training.title.prep,
   ];
   if (!sessions.includes(text)) return text;
   const context = title.locator('xpath=following-sibling::p');

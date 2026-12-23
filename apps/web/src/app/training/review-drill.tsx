@@ -65,7 +65,13 @@ function selfTestParts(
   return {
     onEnd: drill.end,
     finish: {
-      panel: <SelfTestDone score={score} variationTitle={titleIn(data)} />,
+      panel: (
+        <SelfTestDone
+          score={score}
+          variationTitle={titleIn(data)}
+          prepSide={data.prep?.side}
+        />
+      ),
       actions: (
         <SelfTestActions
           missed={score.missed.length}

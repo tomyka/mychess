@@ -10,26 +10,46 @@ import { StatusLine } from '../status-line';
 import { submitByHand } from '../submit-by-hand';
 import { startFideSearchAction } from './actions';
 import { CandidateList } from './candidate-list';
+import { useSavedSearch } from './saved-search';
 import { SearchResult } from './search-result';
 
 const INITIAL: FideSearchState = { kind: 'idle' };
 
 /**
- * The FIDE ID field and the search it starts (spec decision 5). The ID is
- * posted to a server action, never put in the URL. Each search's result is
- * keyed by its token, so a new search starts its own polling afresh.
+ * The search action's state; until a search is started, with `restore`,
+ * the search this tab kept for a prep check's Done, with its panel's
+ * choice (R-326).
  */
-export function FideSearch({
-  truncatedLimit,
-}: {
-  readonly truncatedLimit: number;
-}): JSX.Element {
-  const t = useTranslations();
-  const statusId = useId();
-  const [state, action, pending] = useActionState(
+function useSearchState(restore: boolean) {
+  const [started, action, pending] = useActionState(
     startFideSearchAction,
     INITIAL,
   );
+  const saved = useSavedSearch(restore);
+  if (started.kind !== 'idle' || saved === null)
+    return { state: started, action, pending, prep: null };
+  const state: FideSearchState = { kind: 'started', search: saved.search };
+  return { state, action, pending, prep: saved.prep };
+}
+
+/**
+ * The FIDE ID field and the search it starts (spec decision 5). The ID is
+ * posted to a server action, never put in the URL. Each search's result is
+ * keyed by its token, so a new search starts its own polling afresh. With
+ * `restore` (back from a prep check, R-326), the search this tab kept is
+ * shown until another is started; polling resumes with its token if it
+ * was still waiting.
+ */
+export function FideSearch({
+  truncatedLimit,
+  restore = false,
+}: {
+  readonly truncatedLimit: number;
+  readonly restore?: boolean;
+}): JSX.Element {
+  const t = useTranslations();
+  const statusId = useId();
+  const { state, action, pending, prep } = useSearchState(restore);
   // While the next search runs, the last refusal is no longer shown.
   const refused = state.kind === 'refused' && !pending ? state : undefined;
   const text =
@@ -58,6 +78,7 @@ export function FideSearch({
           key={state.search.token}
           search={state.search}
           truncatedLimit={truncatedLimit}
+          prep={prep}
         />
       ) : state.kind === 'candidates' ? (
         <CandidateList

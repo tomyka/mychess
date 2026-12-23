@@ -13,7 +13,7 @@ export interface ItemIds {
 
 /** The session the header names. */
 export interface HeaderScope {
-  readonly data: Pick<TrainingData, 'mode' | 'entries'>;
+  readonly data: Pick<TrainingData, 'mode' | 'entries' | 'prep'>;
   /** The repertoire the page is scoped to (R-142); null over every one. */
   readonly scopedId: string | null;
 }
@@ -24,6 +24,7 @@ type HeaderKey =
   | 'title.learn'
   | 'title.practice'
   | 'title.test'
+  | 'title.prep'
   | 'side.white'
   | 'side.black'
   | 'context.repertoire'
@@ -108,7 +109,9 @@ export function sessionHeader(
   const entryOf = (id: string | null | undefined): Entry | undefined =>
     data.entries.find((e) => e.id === id);
   const scoped = NAMED_BY_MODE.has(data.mode) ? undefined : entryOf(scopedId);
-  const title = scoped?.name ?? t(`title.${data.mode}`);
+  const title =
+    scoped?.name ??
+    (data.prep === undefined ? t(`title.${data.mode}`) : t('title.prep'));
   const entry = entryOf(item?.repertoireId);
   if (entry === undefined) return { title, context: null };
   const context = contextOf(entry, item?.variationId, scoped !== undefined, t);

@@ -13,3 +13,4 @@ export * from './coach';
 export * from './repertoires';
 export * from './training';
 export * from './games';
+export * from './players';

@@ -1,12 +1,11 @@
-/** The training page's links and query, and where results are posted. */
-import {
-  variationIdSchema,
-  type LearnFocus,
-  type TrainingMode,
-} from '@mychess/chess';
-import { z } from 'zod';
+/**
+ * The training page's links, and where results are posted. Its query is
+ * read in training-query.ts, apart, as reading a prep check's ids takes the
+ * opening table, which the browser never loads.
+ */
+import type { LearnFocus, Side, TrainingMode } from '@mychess/chess';
 import { ROUTES } from './paths';
-import { VARIATION_PARAM, type SearchParams } from './shared';
+import { VARIATION_PARAM } from './shared';
 
 /** The training page; `repertoireId` scopes it to one repertoire (R-142). */
 export const trainingPath = (
@@ -48,61 +47,16 @@ export const selfTestPath = (
   variationId?: string,
 ): string => scopedPath('test', repertoireId, variationId);
 
-const trainingQuerySchema = z.object({
-  mode: z.enum(['review', 'learn', 'practice', 'test']).catch('review'),
-  r: z.uuid().optional().catch(undefined),
-  /** A variation id, as the repertoire page's `?variation=` takes one. */
-  [VARIATION_PARAM]: variationIdSchema.optional().catch(undefined),
-});
+/** The query parameters a prep check's address carries (R-326). */
+export const PREP_PARAMS = { side: 'side', entries: 'o' } as const;
 
 /**
- * Every repertoire the player trains, or the one `r=` names. Mirrors
- * @mychess/db's TrainingScope, copied because client components import
- * this module and must not pull in the db package.
+ * A prep check (R-326): the Player's `side` and the ids (`ecoEntryId`) of
+ * the ticked families' entries; never the opponent's FIDE ID. The server
+ * finds the meeting points again from the Player's repertoires.
  */
-type TrainingQueryScope =
-  | { readonly kind: 'all' }
-  | { readonly kind: 'repertoire'; readonly repertoireId: string };
-
-/**
- * The focus the URL names: learn, practice or a self-test only, in the
- * scoped repertoire, with a variation.
- */
-function focusOf(
-  mode: TrainingMode,
-  repertoireId: string | undefined,
-  variationId: string | undefined,
-): LearnFocus | null {
-  if (
-    mode === 'review' ||
-    repertoireId === undefined ||
-    variationId === undefined
-  )
-    return null;
-  return { repertoireId, variationId };
-}
-
-/**
- * The training page's query, as trainingPath and learnPath write it
- * (R-142, R-272): an unknown mode is a review; a bad `r` or variation is
- * dropped. The loader still checks the repertoire is one the player
- * trains.
- */
-export function readTrainingQuery(params: SearchParams): {
-  readonly mode: TrainingMode;
-  readonly scope: TrainingQueryScope;
-  readonly focus: LearnFocus | null;
-} {
-  const { mode, r, variation } = trainingQuerySchema.parse(params);
-  return {
-    mode,
-    scope:
-      r === undefined
-        ? { kind: 'all' }
-        : { kind: 'repertoire', repertoireId: r },
-    focus: focusOf(mode, r, variation),
-  };
-}
+export const prepCheckPath = (side: Side, entries: readonly number[]): string =>
+  `${ROUTES.training}?mode=prep&${PREP_PARAMS.side}=${side}&${PREP_PARAMS.entries}=${entries.join(',')}`;
 
 /** Where the browser posts its queued training results. */
 export const trainingResultsRoute = '/api/training/results';

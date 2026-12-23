@@ -205,12 +205,13 @@ const PRACTICE_RULES: DrillRules<ReviewDrillState> = {
 
 /**
  * How a self-test goes (R-321): as a review, over every own move of its
- * scope, nothing graded or sent; once over it offers nothing but its own
- * steps (the missed moves again, Done).
+ * scope, or a prep check's moves (R-326), nothing graded or sent; once
+ * over it offers nothing but its own steps (the missed moves again, Done).
  */
 const TEST_RULES: DrillRules<ReviewDrillState> = {
   ...REVIEW_RULES,
-  start: ({ day, now }) => testOver(selfTestItems(day), day, now),
+  start: ({ day, data, now }) =>
+    testOver(data.prep?.items ?? selfTestItems(day), day, now),
   offer: () => NOTHING_MORE,
 };
 

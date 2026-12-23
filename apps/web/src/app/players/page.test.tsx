@@ -16,7 +16,17 @@ vi.mock('../../server/session', () => ({
 vi.mock('./actions', () => ({
   startFideSearchAction: vi.fn(),
   pollFideSearchAction: vi.fn(),
+  // The panel's rows never come here: its own tests have them.
+  prepRowsAction: vi.fn(() => new Promise(() => undefined)),
 }));
+
+/** `message` with its `{name}` placeholders filled. */
+const format = (message: string, values: Record<string, string>): string =>
+  message.replaceAll(/\{(\w+)\}/g, (_, name: string) => values[name] ?? '');
+
+/** The page as Next renders it for `query`. */
+const page = (query: Record<string, string> = {}) =>
+  PlayersPage({ searchParams: Promise.resolve(query) });
 
 const en = MESSAGES.fide;
 
@@ -28,7 +38,7 @@ describe('the Players page, the FIDE ID search', () => {
   it('signs in first, then shows the title, what it does, and the field, and no broadcast link form (R-201)', async () => {
     render(
       <NextIntlClientProvider locale="en" messages={MESSAGES}>
-        {await PlayersPage()}
+        {await page()}
       </NextIntlClientProvider>,
     );
     expect(server.account).toHaveBeenCalledOnce();
@@ -55,6 +65,42 @@ describe('the Players page, the FIDE ID search', () => {
 
   it('does not render for an account the session refuses', async () => {
     server.account.mockRejectedValue(new Error('redirect to sign-in'));
-    await expect(PlayersPage()).rejects.toThrow('redirect');
+    await expect(page()).rejects.toThrow('redirect');
+  });
+
+  it('restores the search kept in the tab only when opened from a prep check (R-326)', async () => {
+    window.sessionStorage.setItem(
+      'mychess.players.prep',
+      JSON.stringify({
+        search: {
+          token: 't',
+          fideId: 13_400_002,
+          player: null,
+          snapshot: {
+            progress: { total: 12, ready: 12, waiting: 0, unavailable: 0 },
+            games: [],
+            truncated: false,
+          },
+        },
+        prep: { side: 'black', ticks: {} },
+      }),
+    );
+    const restored = format(en.resultsTitle, { id: '13400002' });
+    for (const [query, shown] of [
+      [{ from: 'prep' }, true],
+      [{}, false],
+      [{ from: 'today' }, false],
+    ] as const) {
+      const { unmount } = render(
+        <NextIntlClientProvider locale="en" messages={MESSAGES}>
+          {await page(query)}
+        </NextIntlClientProvider>,
+      );
+      expect(
+        screen.queryByRole('heading', { level: 2, name: restored }) !== null,
+      ).toBe(shown);
+      unmount();
+    }
+    window.sessionStorage.clear();
   });
 });

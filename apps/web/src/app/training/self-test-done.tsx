@@ -9,6 +9,7 @@ import {
   numbering,
   type MissedMove,
   type SelfTestScore,
+  type Side,
 } from '@mychess/chess';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -25,6 +26,8 @@ export type VariationTitleOf = (
 export interface SelfTestDoneProps {
   readonly score: SelfTestScore;
   readonly variationTitle: VariationTitleOf;
+  /** A prep check's side (R-326): named over the score, Done explained under it. */
+  readonly prepSide?: Side | undefined;
 }
 
 /** One missed move: its line, numbered from its root, and its variation. */
@@ -81,12 +84,18 @@ export function SelfTestDone(props: SelfTestDoneProps): JSX.Element {
   useEffect(() => {
     heading.current?.focus();
   }, []);
-  const { right, answered } = props.score;
+  const { score, prepSide } = props;
+  const { right, answered } = score;
   return (
     <section
       aria-labelledby="self-test-done"
       className={`${CARD} flex flex-col gap-4 p-6`}
     >
+      {prepSide === undefined ? null : (
+        <p className="text-center text-sm text-fg-muted">
+          {t(`prep.${prepSide}`)}
+        </p>
+      )}
       <h2
         id="self-test-done"
         ref={heading}
@@ -99,6 +108,9 @@ export function SelfTestDone(props: SelfTestDoneProps): JSX.Element {
         {t('score', { right, answered })}
       </p>
       <MissedList {...props} />
+      {prepSide === undefined ? null : (
+        <p className="text-sm text-fg-muted">{t('prep.back')}</p>
+      )}
     </section>
   );
 }

@@ -1,13 +1,15 @@
 import { notFound } from 'next/navigation';
 import type { JSX } from 'react';
-import { readTrainingQuery, type SearchParams } from '../../lib/routes';
+import type { SearchParams } from '../../lib/routes';
+import { readTrainingQuery } from '../../lib/routes/training-query';
 import { requireOnboarded } from '../../server/session';
 import { loadTraining } from '../../server/training';
 import { TrainingScreen } from './training-screen';
 
 // The training page (S6): `?mode=review|learn`, `&r=` to train one
 // repertoire (R-142), and with learn `&variation=` to learn one variation
-// (R-272). Signed-out visitors go to sign-in, new accounts to onboarding.
+// (R-272); `?mode=prep` is a prep check (R-326). Signed-out visitors go to
+// sign-in, new accounts to onboarding.
 // The loader starts from the session account; a repertoire it does not
 // train, or a malformed id, is 404. A variation the repertoire does not have
 // plans nothing: the screen says every move there is learned.
