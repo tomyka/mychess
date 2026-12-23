@@ -1,19 +1,9 @@
-import {
-  canPractise,
-  canSelfTest,
-  percentLearned,
-  type Standing,
-} from '@mychess/chess';
+import { canPractise, percentLearned, type Standing } from '@mychess/chess';
 import { assignmentBadges, deadlineNearness } from '@mychess/domain';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { JSX } from 'react';
-import {
-  practicePath,
-  ROUTES,
-  selfTestPath,
-  trainingPath,
-} from '../../lib/routes';
+import { practicePath, ROUTES, trainingPath } from '../../lib/routes';
 import { AssignmentBadges } from '../assignment-badges';
 import { COMPACT_PRIMARY, COMPACT_TONAL } from '../buttons';
 import { TEXT_LINK } from '../settings/styles';
@@ -110,9 +100,9 @@ function LimitReached({ count }: { readonly count: number }): JSX.Element {
 /**
  * Review N for the whole repertoire (R-142) while moves are due, the
  * page's one filled button (R-264, R-275), then Practice over the whole
- * repertoire while it has tracked moves (R-320), and Test yourself while
- * it has own moves, tracked or not (R-321), both tonal; learning starts
- * from a variation (Learn variation, R-272). Once today's variations are
+ * repertoire while it has tracked moves (R-320), tonal; learning starts
+ * from a variation (Learn variation, R-272). A self-test is the prep
+ * check on Players (R-321 amended). Once today's variations are
  * used while moves are left, a line says so and leads to the setting
  * (decision 11). On a phone these are items of the summary's one wrapping
  * row (`contents`); on a desktop a row of their own under the learned bar
@@ -140,11 +130,6 @@ function TrainLinks({
       {offers.practise ? (
         <Link href={practicePath(repertoireId)} className={COMPACT_TONAL}>
           {t('practice')}
-        </Link>
-      ) : null}
-      {offers.selfTest ? (
-        <Link href={selfTestPath(repertoireId)} className={COMPACT_TONAL}>
-          {t('selfTest')}
         </Link>
       ) : null}
       {limitReached ? <LimitReached count={training.variationsPerDay} /> : null}
@@ -241,11 +226,9 @@ function SummaryRow({
 interface Offers {
   /** Practice: the repertoire has tracked moves (R-320). */
   readonly practise: boolean;
-  /** Test yourself: the repertoire has own moves, tracked or not (R-321). */
-  readonly selfTest: boolean;
 }
 
-const NO_OFFERS: Offers = { practise: false, selfTest: false };
+const NO_OFFERS: Offers = { practise: false };
 
 /** The parts of no row: the builder and an empty repertoire. */
 const NO_ROW: RowParts = {
@@ -265,9 +248,10 @@ interface RowParts {
 }
 
 /**
- * Practice and Test yourself are offered while the player may train the
- * repertoire now (R-320, R-321): always, not only when moves are due;
- * Practice with a tracked move, Test yourself with any own move.
+ * Practice is offered while the player may train the repertoire now and
+ * it has a tracked move (R-320): always, not only when moves are due. A
+ * self-test is no longer offered here: it is the prep check on Players
+ * (R-321 amended, R-326).
  */
 const offersOf = (
   trainable: TrainNow | undefined,
@@ -275,10 +259,7 @@ const offersOf = (
 ): Offers =>
   trainable === undefined || standing === undefined
     ? NO_OFFERS
-    : {
-        practise: canPractise(standing.counts),
-        selfTest: canSelfTest(standing.counts),
-      };
+    : { practise: canPractise(standing.counts) };
 
 /**
  * The row's parts. Builder mode and an empty repertoire have no row (spec,
@@ -298,11 +279,10 @@ function rowParts(
   const { standing, masteredShare } = training;
   const trainable = training.trainable ?? undefined;
   const offers = offersOf(trainable, standing);
-  const offered = offers.practise || offers.selfTest;
   return {
     standing: hasProgress(standing) ? standing : undefined,
     masteredShare,
-    links: offered || hasTrainLinks(trainable) ? trainable : undefined,
+    links: offers.practise || hasTrainLinks(trainable) ? trainable : undefined,
     offers,
   };
 }

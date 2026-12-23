@@ -18,7 +18,7 @@ import { VARIATION_PARAM, type SearchParams } from './shared';
 import { PREP_PARAMS } from './training';
 
 const trainingQuerySchema = z.object({
-  mode: z.enum(['review', 'learn', 'practice', 'test', 'prep']).catch('review'),
+  mode: z.enum(['review', 'learn', 'practice', 'prep']).catch('review'),
   r: z.uuid().optional().catch(undefined),
   /** A variation id, as the repertoire page's `?variation=` takes one. */
   [VARIATION_PARAM]: variationIdSchema.optional().catch(undefined),
@@ -65,11 +65,11 @@ type TrainingQueryScope =
   | PrepScope;
 
 /**
- * The focus the URL names: learn, practice or a self-test only, in the
- * scoped repertoire, with a variation.
+ * The focus the URL names: learn or practice only, in the scoped
+ * repertoire, with a variation.
  */
 function focusOf(
-  mode: TrainingMode,
+  mode: Exclude<TrainingMode, 'test'>,
   repertoireId: string | undefined,
   variationId: string | undefined,
 ): LearnFocus | null {
@@ -106,9 +106,10 @@ export interface TrainingQuery {
 
 /**
  * The training page's query, as trainingPath, learnPath and prepCheckPath
- * write it (R-142, R-272, R-326): an unknown mode is a review; a bad `r` or
- * variation is dropped. The loader still checks the repertoire is one the
- * player trains. A prep check is a self-test (R-321) over its own scope.
+ * write it (R-142, R-272, R-326): an unknown mode is a review, and so is
+ * `test`, as a self-test is only a prep check now (R-321 amended); a bad
+ * `r` or variation is dropped. The loader still checks the repertoire is
+ * one the player trains. A prep check is a self-test over its own scope.
  */
 export function readTrainingQuery(params: SearchParams): TrainingQuery {
   const { mode, r, variation } = trainingQuerySchema.parse(params);

@@ -2,7 +2,6 @@
 
 import {
   canPractise,
-  canSelfTest,
   variationOf,
   type ProgressCounts,
   type Variation,
@@ -17,7 +16,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { practicePath, selfTestPath } from '../../lib/routes';
+import { practicePath } from '../../lib/routes';
 import type { VariationNames } from '../../lib/variation-label';
 import { VariationHeading } from './variation-heading';
 import { useVariationHistory } from './variation-history';
@@ -211,9 +210,6 @@ interface VariationSession {
 /** Practice over a variation with a tracked move (R-320). */
 const PRACTICE: VariationSession = { may: canPractise, path: practicePath };
 
-/** A self-test of a variation with an own move, tracked or not (R-321). */
-const SELF_TEST: VariationSession = { may: canSelfTest, path: selfTestPath };
-
 /**
  * Each variation's link to `session` while a player who may train the
  * repertoire now browses: its link while the variation's counts allow it,
@@ -273,7 +269,6 @@ export function RepertoirePanel({
             standings={standingsOf(state, content)}
             learnStates={learnStatesOf(state, content)}
             practiceHref={sessionOf(state, content, PRACTICE)}
-            selfTestHref={sessionOf(state, content, SELF_TEST)}
             listRef={focus.list}
           />
           {content.gaps}

@@ -279,7 +279,6 @@ export {
   prepCheckItems,
   selfTestItems,
   selfTestScore,
-  canSelfTest,
   endReviewSession,
   startReviewSession,
   startedTodayIn,

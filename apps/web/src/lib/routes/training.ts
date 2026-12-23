@@ -38,15 +38,6 @@ export const practicePath = (
   variationId?: string,
 ): string => scopedPath('practice', repertoireId, variationId);
 
-/**
- * A self-test of one repertoire, or one variation of it (R-321): every
- * own move, learned or not, changing nothing.
- */
-export const selfTestPath = (
-  repertoireId: string,
-  variationId?: string,
-): string => scopedPath('test', repertoireId, variationId);
-
 /** The query parameters a prep check's address carries (R-326). */
 export const PREP_PARAMS = { side: 'side', entries: 'o' } as const;
 

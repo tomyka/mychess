@@ -1,11 +1,10 @@
 /**
- * Self-test (R-321, #514): a Player's own check of a repertoire, or one
- * variation of it, before a game. It asks every own-side move of the
+ * Self-test (R-321, #514; amended by R-326): a Player's own check before a
+ * game, started as a prep check from Players. It asks every own-side move of the
  * scope, learned or not, in line order, each key once; the review session
  * asks them in its test mode, which grades, emits and repeats nothing. At
  * the end the Player gets a score and the moves they missed.
  */
-import { totalMoves, type ProgressCounts } from './coach-progress';
 import { linesTo, type LineTo } from './line-to';
 import { scopeItems, type PracticeDay } from './practice';
 import type { QueueItem } from './queue';
@@ -51,10 +50,6 @@ export const prepCheckItems = (
     { repertoires: day.repertoires.filter((r) => r.graph.side === side) },
     meetings,
   );
-
-/** Whether a scope with these counts has an own move to test, tracked or not (R-321). */
-export const canSelfTest = (counts: ProgressCounts): boolean =>
-  totalMoves(counts) > 0;
 
 /** A move missed in a self-test, with the line that leads to it. */
 export interface MissedMove {

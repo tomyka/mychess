@@ -19,12 +19,7 @@ import {
 } from './review-session';
 import { DAY_MS, startReview, type ReviewState } from './schedule';
 import type { TrainingRepertoire } from './scope';
-import {
-  canSelfTest,
-  selfTestItems,
-  selfTestScore,
-  type SelfTestDay,
-} from './self-test';
+import { selfTestItems, selfTestScore, type SelfTestDay } from './self-test';
 import { startState, type TrainingDay } from './training-day';
 
 function graph(pgn: string): RepertoireGraph {
@@ -89,15 +84,6 @@ describe('selfTestItems (R-321)', () => {
   });
   it('has nothing to test in a paused assignment (R-46)', () => {
     expect(selfTestItems({ repertoires: [rep(true)] })).toEqual([]);
-  });
-});
-
-describe('canSelfTest (R-321)', () => {
-  it('needs an own move in any state, learned or not', () => {
-    const none = { notStarted: 0, skipped: 0, due: 0, learned: 0 };
-    expect(canSelfTest(none)).toBe(false);
-    expect(canSelfTest({ ...none, notStarted: 1 })).toBe(true);
-    expect(canSelfTest({ ...none, learned: 1 })).toBe(true);
   });
 });
 
