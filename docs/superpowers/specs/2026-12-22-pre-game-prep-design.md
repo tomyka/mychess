@@ -79,7 +79,9 @@ moves and final position.
     the family of its Lichess opening name, as the found games list
     shows it ("Russian Game" stays "Russian Game"); the taxonomy entry's
     family only when the game has no name; "Other" with neither (owner,
-    #529). The taxonomy entry is used only for the meeting point.
+    #529). The taxonomy entry is used only for the meeting point. A
+    named family none of whose games the table matches is counted, not
+    checkable, and noted "not in the opening table".
   - The row shows the share of the opponent's games with that colour,
     and the names of the Player's variations that hold the meeting
     points.
