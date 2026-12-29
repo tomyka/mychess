@@ -24,6 +24,7 @@ export function Chevron(): JSX.Element {
 
 /** A share as a bar and its percentage, for the eye; the words are the caller's. */
 export function ShareBar({ share }: { readonly share: number }): JSX.Element {
+  const t = useTranslations('fide');
   const percent = Math.round(share * 100);
   return (
     <span aria-hidden="true" className="flex items-center gap-3">
@@ -34,7 +35,7 @@ export function ShareBar({ share }: { readonly share: number }): JSX.Element {
         />
       </span>
       <span className="w-10 text-right text-sm font-semibold tabular-nums">
-        {percent}%
+        {t('percent', { percent })}
       </span>
     </span>
   );

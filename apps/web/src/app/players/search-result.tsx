@@ -138,7 +138,9 @@ function Progress({
   return (
     <div className="flex flex-col gap-2">
       <p role="status" className="text-sm font-medium">
-        {t('monthsReady', { ready, total })}
+        {ready === total
+          ? t('monthsAllReady', { total })
+          : t('monthsReady', { ready, total })}
       </p>
       {waiting > 0 ? (
         <div

@@ -8,6 +8,7 @@ import { FIELD } from '../fields';
 import { CARD } from '../surfaces';
 import { StatusLine } from '../status-line';
 import { submitByHand } from '../submit-by-hand';
+import { clearDrill } from './use-drill';
 import { startFideSearchAction } from './actions';
 import { CandidateList } from './candidate-list';
 import { useSavedSearch } from './saved-search';
@@ -21,10 +22,14 @@ const INITIAL: FideSearchState = { kind: 'idle' };
  * choice (R-326).
  */
 function useSearchState(restore: boolean) {
-  const [started, action, pending] = useActionState(
+  const [started, startSearch, pending] = useActionState(
     startFideSearchAction,
     INITIAL,
   );
+  const action: typeof startSearch = (payload) => {
+    clearDrill();
+    startSearch(payload);
+  };
   const saved = useSavedSearch(restore);
   if (started.kind !== 'idle' || saved === null)
     return { state: started, action, pending, prep: null };

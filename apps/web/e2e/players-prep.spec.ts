@@ -128,7 +128,11 @@ function numberedLine(asked: Asked): string {
  * Rokas's White, where he has no repertoire; then their White, the Petrov
  * met and ticked, the King's Indian flagged; on to the check.
  */
-async function prepareAsBlack(page: Page, result: Locator): Promise<void> {
+async function prepareAsBlack(
+  page: Page,
+  result: Locator,
+  isMobile: boolean,
+): Promise<void> {
   await expect(toggle(result, 'black')).toHaveAttribute('aria-pressed', 'true');
   await expect(openings(result, 'black')).toBeVisible();
   // No White repertoire: every opening is a gap (the reason is on its level).
@@ -153,11 +157,14 @@ async function prepareAsBlack(page: Page, result: Locator): Promise<void> {
 
   // The flagged family's own level says where the repertoire stops.
   await row(list, FLAGGED).getByRole('button').click();
-  await expect(
-    result.getByRole('region', {
-      name: format(en.fide.variationsOf, { family: FLAGGED }),
-    }),
-  ).toContainText(format(P.noLineAfter, { line: '1. d4' }));
+  const variations = result.getByRole('region', {
+    name: format(en.fide.variationsOf, { family: FLAGGED }),
+  });
+  await expect(variations).toContainText(
+    format(P.noLineAfter, { line: '1. d4' }),
+  );
+  if (isMobile) await phoneBackLinks(result, variations);
+  // The browser's Back goes up a level (R-328).
   await page.goBack();
   await expect(list).toBeVisible();
 
@@ -170,6 +177,23 @@ async function prepareAsBlack(page: Page, result: Locator): Promise<void> {
     en.training.title.prep,
   );
   await expectCounter(page, 0, CHECKED);
+}
+
+/**
+ * A phone shows one level at a time: down from the flagged family's
+ * variations to its games, then back up by the link naming the family.
+ */
+async function phoneBackLinks(
+  result: Locator,
+  variations: Locator,
+): Promise<void> {
+  await variations.getByRole('listitem').first().getByRole('button').click();
+  await expect(variations).toBeHidden();
+  const games = result.getByRole('region', { name: /^Games:/ });
+  await expect(games.getByRole('listitem').first()).toBeVisible();
+  await games.getByRole('button', { name: FLAGGED, exact: true }).click();
+  await expect(variations).toBeVisible();
+  await expect(games).toBeHidden();
 }
 
 /**
@@ -222,7 +246,11 @@ test(
     const email = await rokasWithPetrov(drill, request);
     const learned = await storedReviews(email);
 
-    await prepareAsBlack(page, await searchPlayer(page, SEARCHED_FIDE_ID));
+    await prepareAsBlack(
+      page,
+      await searchPlayer(page, SEARCHED_FIDE_ID),
+      isMobile,
+    );
     await checkWithOneMiss(drill);
 
     // Nothing was sent: only the learn pass's results, its Reviews unchanged.

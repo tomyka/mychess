@@ -19,7 +19,7 @@ import {
   resultOf,
   search,
 } from './support/fide-page';
-import { en, newOnboardedAccount, test } from './support/journey';
+import { en, format, newOnboardedAccount, test } from './support/journey';
 import { openTab } from './support/nav';
 
 // Opponent's games (#316, R-171, R-183 to R-187): the app reads the
@@ -98,8 +98,22 @@ test('a player opens the Players tab, searches a FIDE ID and sees its months bec
     const rows = openings.getByRole('listitem');
     await expect(rows).toHaveCount(families.length);
     for (const [n, family] of families.entries()) {
+      // One game per family: each has half of the colour's games.
       await expect(rows.nth(n)).toContainText(family);
+      await expect(rows.nth(n)).toContainText(
+        format(en.fide.prep.share[colour], { percent: '50' }),
+      );
       await rows.nth(n).getByRole('button').click();
+      const variations = result
+        .getByRole('region', {
+          name: format(en.fide.variationsOf, { family }),
+        })
+        .getByRole('listitem');
+      await expect(variations).toHaveCount(1);
+      await expect(variations.first()).toContainText(
+        format(en.fide.variationShare, { percent: '100', family }),
+      );
+      await variations.first().getByRole('button').click();
       const [game] = games.filter(
         (found) =>
           found.colour === colour && familyOf(found.opening) === family,

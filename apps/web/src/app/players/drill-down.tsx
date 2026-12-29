@@ -21,7 +21,7 @@ import {
 import type { SearchSnapshot, StartedSearch } from '../../server/fide-search';
 import { CARD } from '../surfaces';
 import { ColourSwitch } from './colour-switch';
-import { OpeningList, type PrepTicks } from './opening-list';
+import { OpeningList, prepRowOf, type PrepTicks } from './opening-list';
 import { tickKey } from './prep-ticks';
 import { saveSearch, type PrepChoice } from './saved-search';
 import { LEVEL_TITLE } from './share-parts';
@@ -156,10 +156,7 @@ function DeeperLevels({
   const { family, variation, level, colour } = drill;
   if (family === null) return null;
   const name = family.family ?? t('prep.other');
-  const row =
-    load.kind === 'rows'
-      ? (load.rows.find((r) => r.family === family.family) ?? null)
-      : null;
+  const row = prepRowOf(load, family.family);
   return (
     <>
       <Level

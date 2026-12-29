@@ -54,12 +54,12 @@ function shownOpening(game: ShownGame): string {
   return `${game.eco} ${rest === '' ? game.opening : rest}`;
 }
 
-/** "{ready} of {total} months ready", for the fixture's months. */
+/** "{ready} of {total} months ready", or "All {total} months ready", for the fixture's months. */
 export function monthsReady(ready: number): string {
-  return format(en.fide.monthsReady, {
-    ready: String(ready),
-    total: String(FIXTURE_MONTHS.length),
-  });
+  const total = String(FIXTURE_MONTHS.length);
+  return ready === FIXTURE_MONTHS.length
+    ? format(en.fide.monthsAllReady, { total })
+    : format(en.fide.monthsReady, { ready: String(ready), total });
 }
 
 /** Types `typed` into the FIDE ID field and searches. */

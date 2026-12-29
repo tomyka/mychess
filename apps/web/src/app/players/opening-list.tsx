@@ -32,7 +32,7 @@ export interface PrepTicks {
 }
 
 /** The prep row of `family`, when the rows have come. */
-const prepRowOf = (
+export const prepRowOf = (
   load: PrepRowsLoad,
   family: string | null,
 ): PrepRow | null =>

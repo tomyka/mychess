@@ -297,7 +297,7 @@ describe('a search result', () => {
     expect(
       screen.getByText('FIDE ID 13400002 · LTU · standard rating 2312'),
     ).toBeDefined();
-    expect(screen.getByText('12 of 12 months ready')).toBeDefined();
+    expect(screen.getByText('All 12 months ready')).toBeDefined();
   });
 
   it('says unrated for a player with no standard rating', async () => {
@@ -550,6 +550,21 @@ describe('the games as a drill-down (R-328)', () => {
     expect(within(games).getByText(en.win)).toBeDefined();
   });
 
+  it('opens a new search on its own default colour, at the top, whatever a former one left in the address', async () => {
+    window.history.replaceState(
+      { drillDepth: 2 },
+      '',
+      '/players?colour=black&opening=Caro-Kann+Defense&variation=',
+    );
+    await showGames([found({}), found({})]);
+    expect(window.location.search).toBe('');
+    expect(
+      screen
+        .getByRole('button', { name: new RegExp(en.colour.white) })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
   it('colours the score’s numbers as the results are coloured (#347 F5)', async () => {
     await showGames([
       found({}),
@@ -705,7 +720,7 @@ describe('while months are being prepared', () => {
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
     expect(server.poll).toHaveBeenCalledTimes(2);
-    expect(screen.getByText('12 of 12 months ready')).toBeDefined();
+    expect(screen.getByText('All 12 months ready')).toBeDefined();
   });
 
   it('tries again at the next interval after the server says a poll failed', async () => {
@@ -722,7 +737,7 @@ describe('while months are being prepared', () => {
     expect(screen.getByText(en.monthsWaiting)).toBeDefined();
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
     expect(server.poll).toHaveBeenCalledTimes(2);
-    expect(screen.getByText('12 of 12 months ready')).toBeDefined();
+    expect(screen.getByText('All 12 months ready')).toBeDefined();
   });
 
   it('announces only the months-ready line, and the expiry when it comes (#347)', async () => {
@@ -918,7 +933,7 @@ describe('back from a prep check (R-326)', () => {
     expect(screen.getByText('10 of 12 months ready')).toBeDefined();
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
     expect(server.poll).toHaveBeenCalledExactlyOnceWith('token-1');
-    expect(screen.getByText('12 of 12 months ready')).toBeDefined();
+    expect(screen.getByText('All 12 months ready')).toBeDefined();
   });
 
   it('shows nothing kept unless opened from a check', () => {

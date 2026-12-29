@@ -1314,6 +1314,8 @@
     "rated": "FIDE ID {id} · {federation} · standard rating {rating}",
     "unrated": "FIDE ID {id} · {federation} · unrated",
     "monthsReady": "{ready} of {total} months ready",
+    "monthsAllReady": "All {total} months ready",
+    "percent": "{percent}%",
     "monthsWaiting": "The other months are being prepared. This page updates by itself.",
     "monthsUnavailable": "{count, plural, one {# month unavailable} other {# months unavailable}}, retried tomorrow.",
     "truncated": "Only the newest {limit, number} games are shown.",

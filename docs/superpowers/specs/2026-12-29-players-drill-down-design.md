@@ -201,7 +201,8 @@ against me?
   - Tests: cut at the comma, no comma, the family alone, no name, ECO
     fallback, "Other".
 - **`packages/domain`** (`broadcast-game.ts`):
-  - `groupByColourAndFamily` takes `eco` and uses `gameFamily`.
+  - `groupByColourAndFamily` groups by each game's `family`, which the
+    server sets with `gameFamily` (see "As built").
   - Each family group gains `share` (of its colour's games given) and
     `variations`: `{ variation: string | null, games, score, share }`,
     ordered as above, games newest first.
@@ -243,3 +244,12 @@ against me?
 
 1. Chess and domain: the family rule, the variation cut, and grouped variations with shares.
 2. Web: the drill-down page, prep on the opening rows, E2E, and the ux-designer sign-off in both themes at phone and desktop width.
+
+## As built
+
+Where the implementation (#530, #531, #533) differs from the design above:
+
+- **The family is set on the server.** `gameFamily` reads the opening table for its ECO fallback, and the table stays out of the browser (`apps/web/src/app/client-eco.test.ts`). So `apps/web/src/server/fide-search.ts` adds `family` to each found game, and `groupByColourAndFamily` reads it. `gameFamily` lives in `packages/chess/src/prep/prep-families.ts`, beside the prep rule it shares.
+- **Focus on a phone.** When the level changes on a phone, the new level's heading takes the focus; a `matchMedia` check decides that. Which levels show is still CSS alone.
+- **Months' progress.** "All N months ready" shows once every month is ready. While some are unavailable, the line stays "N of 12 months ready" beside the unavailable note.
+- **E2E.** `players-prep.spec.ts` ticks one opening, not two: the fixture player meets one family that Rokas's Petrov covers. The phone run goes down to the games level, up by the back link, then up by the browser's Back.

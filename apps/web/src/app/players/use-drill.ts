@@ -60,7 +60,7 @@ function depthOf(state: unknown): number {
  * A push is one more step for the browser's Back, a replace is none. Next
  * keeps its own router state in the entry (it copies it into a pushed one).
  */
-function moveTo(query: DrillQuery, mode: 'push' | 'replace'): void {
+function moveTo(query: DrillQuery, mode: 'push' | 'replace' | 'restart'): void {
   const params = new URLSearchParams(window.location.search);
   for (const key of PARAMS) {
     const value = query[key];
@@ -69,11 +69,19 @@ function moveTo(query: DrillQuery, mode: 'push' | 'replace'): void {
   }
   const search = params.toString();
   const url = `${window.location.pathname}${search === '' ? '' : `?${search}`}`;
-  const depth = depthOf(window.history.state);
+  const depth = mode === 'restart' ? 0 : depthOf(window.history.state);
   if (mode === 'push')
     window.history.pushState({ drillDepth: depth + 1 }, '', url);
   else window.history.replaceState({ drillDepth: depth }, '', url);
   window.dispatchEvent(new Event(MOVED));
+}
+
+/**
+ * Forgets the level a former search left in the address, as a new search
+ * starts: it opens on its own default colour, at the top (R-328).
+ */
+export function clearDrill(): void {
+  moveTo({ colour: null, opening: null, variation: null }, 'restart');
 }
 
 /** A name as the address writes it: '' for "Other" or the unnamed variation. */
