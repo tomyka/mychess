@@ -57,15 +57,23 @@ moves and final position.
     of the chosen side, own and assigned, not paused (as `coverOf`).
   - The walk goes by position key, so transpositions count.
   - It stops at the deepest position the Player's lines reach. That
-    position is the **meeting point**. Two cases follow:
+    position is the **meeting point**. A position counts as reached
+    only when the lines have a move from it or arrive at it by a move;
+    an empty variation reaches nothing (#527). Four cases follow:
     - **Prepared**: the walk stops where the Player is to move, or at the
       end of the entry. The Player's own choice may leave the opponent's
       usual opening: 2. c3 against a Najdorf player still meets the
       Sicilian at 1... c5.
+    - **Not met** (R-326, owner 2026-12-29): the walk stops at the start
+      position, where the Player of White is to move, and none of the
+      Player's first moves is the entry's. The opponent's opening never
+      arises in the Player's games: 1. d4 against a Sicilian player. The
+      row says so, counts the games, and is not checkable.
     - **No line**: the walk stops where the opponent is to move and the
-      Player holds no reply to the entry's next move. That includes no
-      repertoire for the side at all. The flag names the move: "no line
-      after 1. e4 c6".
+      Player holds no reply to the entry's next move. The flag names the
+      move: "no line after 1. e4 c6".
+    - **No repertoire**: the Player has no repertoire with a move for
+      the side. The row says so and is not checkable.
 - **The family row**:
   - Families as R-189: largest first, "Other" last.
   - The row shows the share of the opponent's games with that colour,

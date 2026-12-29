@@ -252,7 +252,7 @@ Preparing for one game against one opponent, from the opponent's search result o
 The temporary check of Pre-game prep: a Self-test over the own-side Moves on the Player's lines through the Meeting points of the ticked families (R-326).
 
 **Meeting point**:
-The deepest position the Player's Repertoires of a side reach along a named opening line from the taxonomy (R-216), walked by position key. Prepared when the Player is to move there or the line ends; otherwise the opponent's next move has no reply and the family is flagged "no line".
+The deepest position the Player's Repertoires of a side reach along a named opening line from the taxonomy (R-216), walked by position key; a position counts only when the lines have a move from it or reach it by a move. Prepared when the Player is to move there or the line ends, except at the start position: when none of a White Player's first moves is the opening's, the opening is not met (it never arises in their games) and is not checkable. Otherwise the opponent's next move has no reply and the family is flagged "no line". With no repertoire with moves for the side, there is no meeting point.
 
 **Mastered share**:
 Of a Repertoire's own-side Moves, the share that are learned (Move state, R-151) with retrievability at 90% or more today (R-322). Per Move, unlike the Mastered badge of a Line or Variation (R-56).
