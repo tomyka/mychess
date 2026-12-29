@@ -217,6 +217,24 @@ describe('the Prepare panel', () => {
     );
     await renderPanel();
     expect(screen.getByText(en.noRepertoire.white)).toBeDefined();
+    expect(screen.queryByText(en.notMet)).toBeNull();
+  });
+
+  it("names White's own first move, not a missing repertoire, for lines rooted elsewhere (#527)", async () => {
+    server.rows.mockResolvedValue(
+      answer([
+        row({
+          flag: { kind: 'after', line: '1. e4' },
+          entries: [],
+          checkable: false,
+          ticked: false,
+        }),
+      ]),
+    );
+    await renderPanel();
+    expect(screen.getByText('no line after 1. e4')).toBeDefined();
+    expect(screen.queryByText(en.noRepertoire.white)).toBeNull();
+    expect(box('Sicilian').disabled).toBe(true);
   });
 
   it('links to the check over the ticked families, keeping the choice first', async () => {

@@ -2,6 +2,12 @@
 // The Prepare panel's rows (R-326, R-327): the request parsed with zod, the
 // session account's repertoires read, and chess's families named for the
 // browser.
+import {
+  addVariation,
+  emptyGraph,
+  START_KEY,
+  type RepertoireGraph,
+} from '@mychess/chess';
 import type { TrainingSnapshot } from '@mychess/db';
 import { FOUND_GAMES_LIMIT, type Account } from '@mychess/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -43,18 +49,31 @@ const ROKAS: Account = {
 function snapshotOf(
   entries: readonly { id: string; pgn: string; side: 'white' | 'black' }[],
 ): Pick<TrainingSnapshot, 'entries'> {
+  return snapshotOfGraphs(
+    entries.map(({ id, pgn, side }) => ({ id, graph: graphOf(pgn, side) })),
+  );
+}
+
+/** A snapshot of the repertoires the account trains, from their graphs. */
+function snapshotOfGraphs(
+  entries: readonly { id: string; graph: RepertoireGraph }[],
+): Pick<TrainingSnapshot, 'entries'> {
   return {
-    entries: entries.map(({ id, pgn, side }, position) => ({
+    entries: entries.map(({ id, graph }, position) => ({
       kind: 'own',
       deadline: null,
       position,
-      repertoire: { id, graph: graphOf(pgn, side), paused: false },
+      repertoire: { id, graph, paused: false },
       name: id,
-      side,
+      side: graph.side,
       coachName: null,
     })),
   };
 }
+
+/** A repertoire of `side` holding only an empty variation at the start (#527). */
+const emptyStart = (side: 'white' | 'black'): RepertoireGraph =>
+  addVariation(emptyGraph(side), START_KEY).graph;
 
 const LONDON_ONLY = snapshotOf([{ id: 'london', pgn: LONDON, side: 'white' }]);
 const TAIMANOV_ONLY = snapshotOf([
@@ -142,6 +161,42 @@ describe('prepRows', () => {
     expect(queens).toMatchObject({
       family: "Queen's Pawn Game",
       flag: { kind: 'noRepertoire' },
+      checkable: false,
+    });
+  });
+
+  it('flags no repertoire when the side holds only an empty start variation (#527)', async () => {
+    server.snapshot.mockResolvedValue(
+      snapshotOfGraphs([{ id: 'empty', graph: emptyStart('white') }]),
+    );
+    const sicilian = { eco: 'B90', opening: null, count: 1 };
+    const [row] = await rowsOf({ side: 'white', games: [sicilian] });
+    expect(row).toMatchObject({
+      family: 'Sicilian Defense',
+      flag: { kind: 'noRepertoire' },
+      notMet: false,
+      checkable: false,
+      ticked: false,
+    });
+  });
+
+  it("names White's first move when the side's lines are rooted elsewhere (#527)", async () => {
+    // A London rooted after 1. d4 d5 beside an empty start variation.
+    const rooted = graphOf(
+      '[FEN "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2"]\n\n2. Bf4 Nf6 *',
+      'white',
+    );
+    server.snapshot.mockResolvedValue(
+      snapshotOfGraphs([
+        { id: 'empty', graph: emptyStart('white') },
+        { id: 'rooted', graph: rooted },
+      ]),
+    );
+    const sicilian = { eco: 'B90', opening: null, count: 1 };
+    const [row] = await rowsOf({ side: 'white', games: [sicilian] });
+    expect(row).toMatchObject({
+      flag: { kind: 'after', line: '1. e4' },
+      notMet: false,
       checkable: false,
     });
   });

@@ -17,7 +17,6 @@ import {
   SIDES,
   START_NUMBERING,
   type FamilyScope,
-  type NoLine,
   type PrepFamily,
   type PrepGame,
   type Side,
@@ -127,10 +126,13 @@ function titlesOf(
   };
 }
 
-/** The flag of a family's first game with no line. */
-const flagOf = (noLine: NoLine | null): PrepFlag | null => {
+/** A family's flag: no repertoire of the side, or its first game with no line. */
+const flagOf = ({
+  noRepertoire,
+  noLine,
+}: Pick<PrepFamily, 'noRepertoire' | 'noLine'>): PrepFlag | null => {
+  if (noRepertoire) return { kind: 'noRepertoire' };
   if (noLine === null) return null;
-  if (noLine.move === null) return { kind: 'noRepertoire' };
   const moves = noLine.move.line.map((san) => ({ san, nags: [] }));
   return { kind: 'after', line: lineText(moves, START_NUMBERING) };
 };
@@ -175,7 +177,7 @@ function prepRowsOf(
     (family: PrepFamily) => ({
       ...scopeRow(family, titleOf),
       share: family.share,
-      flag: flagOf(family.noLine),
+      flag: flagOf(family),
       notMet: family.notMet,
     }),
   );

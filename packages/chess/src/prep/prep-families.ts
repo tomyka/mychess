@@ -51,8 +51,7 @@ export interface FamilyScope {
 /** Where the Player has no line in a family: the first game that has none. */
 export interface NoLine {
   readonly key: string;
-  /** Null when the Player of White has no line at all. */
-  readonly move: PrepMove | null;
+  readonly move: PrepMove;
 }
 
 /** One family of the opponent's games (R-326). */
@@ -67,6 +66,11 @@ export interface PrepFamily extends FamilyScope {
    * (`Meeting` 'notMet'): nothing to check and nothing flagged.
    */
   readonly notMet: boolean;
+  /**
+   * True when the Player has no repertoire of the side with a move
+   * (`Meeting` 'noRepertoire'): flagged, nothing to check.
+   */
+  readonly noRepertoire: boolean;
 }
 
 /** One family the Player's repertoires cover (R-327). */
@@ -85,6 +89,8 @@ interface Gathered {
   noLine: NoLine | null;
   /** Games whose opening the Player's own first move avoids. */
   notMet: number;
+  /** Whether a game met no repertoire of the side at all. */
+  noRepertoire: boolean;
 }
 
 /** An entry's opening family (R-189): its name before the first `:`. */
@@ -105,6 +111,7 @@ function groupOf<F extends string | null>(
     meetings: new Set<string>(),
     noLine: null,
     notMet: 0,
+    noRepertoire: false,
   };
   groups.set(family, made);
   return made;
@@ -122,6 +129,9 @@ function gather(group: Gathered, entry: EcoEntry, meeting: Meeting): void {
       return;
     case 'notMet':
       group.notMet += 1;
+      return;
+    case 'noRepertoire':
+      group.noRepertoire = true;
       return;
     case 'noLine':
       group.noLine ??= { key: meeting.key, move: meeting.move };
@@ -195,22 +205,27 @@ export function prepFamilies(
       share: group.count / games.length,
       noLine: group.noLine,
       notMet: onlyNotMet(group),
+      noRepertoire: group.noRepertoire,
     }))
     .sort((a, b) =>
       largestFirst({ ...a, size: a.games }, { ...b, size: b.games }),
     );
 }
 
-/** The named line a variation's main line reaches from its root (R-258). */
+/** The named line a variation's main line reaches from its root (R-258); none when it is empty. */
 function variationEntry(
   walks: ReturnType<typeof variationWalks>,
   variation: { readonly id: string; readonly rootKey: string },
 ): EcoEntry | null {
   const mainLine = walks(variation.id).mainLine();
+  if (mainLine.length === 0) return null;
   return classifyKeys([variation.rootKey, ...mainLine.map((m) => m.to)]);
 }
 
-/** The named lines of every variation of `lines`, unnamed ones left out. */
+/**
+ * The named lines of every variation of `lines`, unnamed ones and empty
+ * ones (which cover nothing, #527) left out.
+ */
 function namedEntries(lines: SideLines): EcoEntry[] {
   return lines.repertoires.flatMap((repertoire) => {
     const walks = variationWalks(repertoire.graph);

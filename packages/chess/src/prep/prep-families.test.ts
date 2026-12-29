@@ -5,7 +5,8 @@ import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { importPgn } from '../pgn/import-pgn';
 import { positionKey, START_KEY } from '../position-key';
-import type { Side } from '../repertoire/graph';
+import { addVariation } from '../repertoire/edit';
+import { emptyGraph, type Side } from '../repertoire/graph';
 import type { TrainingRepertoire } from '../training/scope';
 import { ecoEntryId, openingOfGame } from './opening-of';
 import {
@@ -86,6 +87,7 @@ describe('prepFamilies (R-326)', () => {
       lines: [{ repertoireId: 'r', variationId: 'c1' }],
       noLine: null,
       notMet: false,
+      noRepertoire: false,
       checkable: true,
       ticked: true,
     });
@@ -103,6 +105,7 @@ describe('prepFamilies (R-326)', () => {
         move: { san: 'c6', ply: 1, line: ['e4', 'c6'] },
       },
       notMet: false,
+      noRepertoire: false,
       checkable: false,
       ticked: false,
     });
@@ -134,7 +137,7 @@ describe('prepFamilies (R-326)', () => {
     });
     // The Najdorf line stops at 4. Nxd4, which has no reply; the Alapin
     // at 2. c3. The first flagged game names its move.
-    expect(row?.noLine?.move?.line).toEqual([
+    expect(row?.noLine?.move.line).toEqual([
       'e4',
       'c5',
       'Nf3',
@@ -156,6 +159,7 @@ describe('prepFamilies (R-326)', () => {
       lines: [],
       noLine: null,
       notMet: true,
+      noRepertoire: false,
       checkable: false,
       ticked: false,
     });
@@ -182,18 +186,65 @@ describe('prepFamilies (R-326)', () => {
         lines: [{ repertoireId: 'q', variationId: 'c2' }],
         noLine: null,
         notMet: false,
+        noRepertoire: false,
         checkable: true,
         ticked: true,
       },
     ]);
   });
   it('flags every family when the Player has no repertoire of the side', () => {
-    const [row] = prepFamilies([NAJDORF], [WHITE], 'black');
-    expect(row?.noLine).toEqual({
-      key: START_KEY,
-      move: { san: 'e4', ply: 0, line: ['e4'] },
+    const rows = prepFamilies([NAJDORF, CARO_KANN, UNKNOWN], [WHITE], 'black');
+    expect(rows.map((r) => [r.family, r.noRepertoire])).toEqual([
+      ['Caro-Kann Defense', true],
+      ['Sicilian Defense', true],
+      // "Other" matches no entry, so nothing is met there at all.
+      [null, false],
+    ]);
+    expect(rows[0]).toMatchObject({
+      entries: [],
+      lines: [],
+      noLine: null,
+      notMet: false,
+      checkable: false,
+      ticked: false,
     });
-    expect(row?.checkable).toBe(false);
+  });
+  it('flags no repertoire when the side holds only an empty variation (#527)', () => {
+    const empty: TrainingRepertoire = {
+      id: 'e',
+      graph: addVariation(emptyGraph('white'), START_KEY).graph,
+      paused: false,
+    };
+    const [row] = prepFamilies([NAJDORF], [empty], 'white');
+    expect(row).toMatchObject({
+      noRepertoire: true,
+      noLine: null,
+      notMet: false,
+      checkable: false,
+      ticked: false,
+    });
+    expect(coveredFamilies([empty], 'white')).toEqual([]);
+  });
+  it('names the first move, not a missing repertoire, when the lines are rooted elsewhere', () => {
+    const [row] = prepFamilies(
+      [NAJDORF],
+      [
+        rep(
+          '[FEN "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1"]\n\n1... d5 2. c4 *',
+          'white',
+        ),
+      ],
+      'white',
+    );
+    expect(row).toMatchObject({
+      noRepertoire: false,
+      noLine: {
+        key: START_KEY,
+        move: { san: 'e4', ply: 0, line: ['e4'] },
+      },
+      notMet: false,
+      checkable: false,
+    });
   });
   it('meets through an assigned repertoire and not a paused one', () => {
     const caro = '1. e4 c6 2. d4 d5 *';

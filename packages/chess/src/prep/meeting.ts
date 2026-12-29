@@ -18,7 +18,12 @@ export interface VariationRef {
   readonly variationId: string;
 }
 
-/** A variation and every position its lines reach, its root included. */
+/**
+ * A variation and every position its lines reach with moves: each position
+ * a move of it is played from or lands on. Its root counts only when it has
+ * a move from it, so an empty variation (new, or emptied by an edit) reaches
+ * nothing (#527).
+ */
 interface HeldVariation extends VariationRef {
   readonly positions: ReadonlySet<string>;
 }
@@ -30,21 +35,23 @@ export interface SideLines {
   readonly repertoires: readonly TrainingRepertoire[];
   /** Each variation of them, in repertoire then variation order. */
   readonly variations: readonly HeldVariation[];
-  /** Every position any of them reaches. */
+  /**
+   * Every position any of them reaches with moves; empty when none of them
+   * has a move: the Player has no repertoire of `side`.
+   */
   readonly positions: ReadonlySet<string>;
 }
 
 function heldVariations(repertoire: TrainingRepertoire): HeldVariation[] {
   const walks = variationWalks(repertoire.graph);
-  return repertoire.graph.variations.map(({ id, rootKey }) => ({
+  return repertoire.graph.variations.map(({ id }) => ({
     repertoireId: repertoire.id,
     variationId: id,
-    positions: new Set([
-      rootKey,
-      ...walks(id)
+    positions: new Set(
+      walks(id)
         .moves()
-        .map((m) => m.to),
-    ]),
+        .flatMap((m) => [m.from, m.to]),
+    ),
   }));
 }
 
@@ -80,19 +87,20 @@ export interface PrepMove {
 /**
  * Where the Player's lines meet an entry. Prepared: the walk stops where
  * the Player is to move (their own choice may leave the entry) or at the
- * entry's end. No line: it stops where the opponent is to move and the
- * Player holds no reply to `move`; `move` is null only when the Player of
- * White has no line at all, so no opponent move comes first. Not met: the
- * Player of White's own first move leaves the entry at the start, so the
- * opponent's opening never arises in their games (lead decision, #523).
+ * entry's end. No line: the Player holds no move into the entry's next
+ * position, `move`, from `key`. Not met: the Player of White's own first
+ * move leaves the entry at the start, so the opponent's opening never
+ * arises in their games (lead decision, #523; kept by the owner,
+ * 2026-12-29). No repertoire: no repertoire of the side has a move (#527).
  */
 export type Meeting =
   | { readonly kind: 'prepared'; readonly key: string }
   | { readonly kind: 'notMet' }
+  | { readonly kind: 'noRepertoire' }
   | {
       readonly kind: 'noLine';
       readonly key: string;
-      readonly move: PrepMove | null;
+      readonly move: PrepMove;
     };
 
 /** The positions of `moves` from the start, the start first. */
@@ -124,8 +132,20 @@ const SIDE_LETTER: Readonly<Record<Side, 'w' | 'b'>> = {
   black: 'b',
 };
 
-/** The meeting point of `entry` with the Player's `lines` (see `Meeting`). */
+/**
+ * The meeting point of `entry` with the Player's `lines` (see `Meeting`).
+ * No repertoire when the lines reach no position (no move at all).
+ * Otherwise the walk takes the deepest position along the entry the lines
+ * reach with moves. Reached where the Player is to move: prepared, but at
+ * the start (a White repertoire with moves from it, none the entry's first
+ * move) not met. Reached where the opponent is to move: no line at the
+ * entry's next move. None reached (lines rooted elsewhere, such as a White
+ * repertoire starting after 1. e4 against 1. d4): no line at the start,
+ * naming the entry's first move, the first whose position is not reached;
+ * for White that is their own move, not met only when it is held.
+ */
 export function meetingPoint(entry: EcoEntry, lines: SideLines): Meeting {
+  if (lines.positions.size === 0) return { kind: 'noRepertoire' };
   const { at, key, held } = deepest(lineKeys(entry.moves), lines.positions);
   const san = entry.moves[at];
   const ownMove = sideToMove(key) === SIDE_LETTER[lines.side];
@@ -133,8 +153,6 @@ export function meetingPoint(entry: EcoEntry, lines: SideLines): Meeting {
   if (ownMove && held) {
     return at === 0 ? { kind: 'notMet' } : { kind: 'prepared', key };
   }
-  const move = ownMove
-    ? null
-    : { san, ply: at, line: entry.moves.slice(0, at + 1) };
+  const move = { san, ply: at, line: entry.moves.slice(0, at + 1) };
   return { kind: 'noLine', key, move };
 }
