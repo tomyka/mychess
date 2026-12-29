@@ -75,7 +75,11 @@ moves and final position.
     - **No repertoire**: the Player has no repertoire with a move for
       the side. The row says so and is not checkable.
 - **The family row**:
-  - Families as R-189: largest first, "Other" last.
+  - Families as R-189: largest first, "Other" last. A game's family is
+    the family of its Lichess opening name, as the found games list
+    shows it ("Russian Game" stays "Russian Game"); the taxonomy entry's
+    family only when the game has no name; "Other" with neither (owner,
+    #529). The taxonomy entry is used only for the meeting point.
   - The row shows the share of the opponent's games with that colour,
     and the names of the Player's variations that hold the meeting
     points.
