@@ -131,7 +131,10 @@ function numberedLine(asked: Asked): string {
 async function prepareAsBlack(page: Page, result: Locator): Promise<void> {
   await expect(toggle(result, 'black')).toHaveAttribute('aria-pressed', 'true');
   await expect(openings(result, 'black')).toBeVisible();
-  await expect(result.getByText(P.noRepertoire.white).first()).toBeVisible();
+  // No White repertoire: every opening is a gap (the reason is on its level).
+  await expect(
+    openings(result, 'black').getByRole('listitem').first(),
+  ).toContainText(P.badge.gap);
   await expect(
     result.getByRole('button', { name: checkNamed(0) }),
   ).toBeDisabled();
