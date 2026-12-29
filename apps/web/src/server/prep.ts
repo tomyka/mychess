@@ -97,6 +97,8 @@ export interface PrepRow {
   readonly flag: PrepFlag | null;
   /** The Player's own first move avoids it: it never arises. */
   readonly notMet: boolean;
+  /** None of its games is in the opening table: nothing to match (#529). */
+  readonly unmatched: boolean;
   readonly checkable: boolean;
   readonly ticked: boolean;
 }
@@ -170,6 +172,7 @@ function prepRowsOf(
       share: null,
       flag: null,
       notMet: false,
+      unmatched: false,
     }));
     return { kind: 'rows', side, source: 'covered', rows };
   }
@@ -179,6 +182,7 @@ function prepRowsOf(
       share: family.share,
       flag: flagOf(family),
       notMet: family.notMet,
+      unmatched: family.unmatched,
     }),
   );
   return { kind: 'rows', side, source: 'games', rows };

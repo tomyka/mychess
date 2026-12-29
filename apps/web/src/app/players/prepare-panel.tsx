@@ -139,6 +139,9 @@ function RowDetails({
       {row.notMet ? (
         <span className="text-sm text-fg-muted">{t('notMet')}</span>
       ) : null}
+      {row.unmatched ? (
+        <span className="text-sm text-fg-muted">{t('notInTable')}</span>
+      ) : null}
     </>
   );
 }

@@ -71,9 +71,16 @@ describe('prepFamilies (R-326)', () => {
       ['Caro-Kann Defense', 2],
       ['Sicilian Defense', 2],
       ['French Defense', 1],
-      [null, 2],
+      ['Nowhere Opening', 1],
+      [null, 1],
     ]);
-    expect(rows.map((r) => r.share)).toEqual([2 / 7, 2 / 7, 1 / 7, 2 / 7]);
+    expect(rows.map((r) => r.share)).toEqual([
+      2 / 7,
+      2 / 7,
+      1 / 7,
+      1 / 7,
+      1 / 7,
+    ]);
   });
   it("gives a prepared family its entries, meeting points and the Player's variations", () => {
     expect(rows[1]).toEqual({
@@ -88,6 +95,7 @@ describe('prepFamilies (R-326)', () => {
       noLine: null,
       notMet: false,
       noRepertoire: false,
+      unmatched: false,
       checkable: true,
       ticked: true,
     });
@@ -106,18 +114,80 @@ describe('prepFamilies (R-326)', () => {
       },
       notMet: false,
       noRepertoire: false,
+      unmatched: false,
       checkable: false,
       ticked: false,
     });
   });
-  it('counts games no entry matches under "Other", never checkable', () => {
-    expect(rows[3]).toMatchObject({
+  it('keeps a named game the table does not match in its own family: counted, unmatched, nothing to check (#529)', () => {
+    expect(rows[3]).toEqual({
+      family: 'Nowhere Opening',
+      games: 1,
+      share: 1 / 7,
+      entries: [],
+      meetings: [],
+      lines: [],
+      noLine: null,
+      notMet: false,
+      noRepertoire: false,
+      unmatched: true,
+      checkable: false,
+      ticked: false,
+    });
+  });
+  it('counts a game with neither a name nor an entry under "Other", never checkable', () => {
+    expect(rows[4]).toMatchObject({
       family: null,
       entries: [],
       noLine: null,
       notMet: false,
+      unmatched: false,
       checkable: false,
       ticked: false,
+    });
+  });
+  it("groups by the game's Lichess name, the taxonomy entry giving only the meeting point (#529)", () => {
+    // The table names C42 "Petrov's Defense"; Lichess calls it the Russian Game.
+    const russian = { eco: 'C42', opening: 'Russian Game' };
+    const petrov = rep('1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 *', 'black');
+    const [row] = prepFamilies([russian, russian], [petrov], 'black');
+    expect(row).toMatchObject({
+      family: 'Russian Game',
+      games: 2,
+      entries: [idOf('C42', null)],
+      meetings: [keyAfter('e4', 'e5', 'Nf3', 'Nf6')],
+      unmatched: false,
+      checkable: true,
+      ticked: true,
+    });
+  });
+  it('matches a name with no ECO code and groups an ECO-only game by its entry (#529)', () => {
+    const named = { eco: null, opening: 'Sicilian Defense: Najdorf Variation' };
+    expect(prepFamilies([named, SICILIAN], [WHITE], 'white')).toEqual([
+      {
+        family: 'Sicilian Defense',
+        games: 2,
+        share: 1,
+        entries: [idOf('B90', 'Sicilian Defense: Najdorf Variation')],
+        meetings: [keyAfter('e4', 'c5')],
+        lines: [{ repertoireId: 'r', variationId: 'c1' }],
+        noLine: null,
+        notMet: false,
+        noRepertoire: false,
+        unmatched: false,
+        checkable: true,
+        ticked: true,
+      },
+    ]);
+  });
+  it('keeps a family checkable when only some of its games are not in the table', () => {
+    const odd = { eco: null, opening: 'Sicilian Defense: No Such Line' };
+    const [row] = prepFamilies([odd, SICILIAN], [WHITE], 'white');
+    expect(row).toMatchObject({
+      family: 'Sicilian Defense',
+      games: 2,
+      unmatched: false,
+      checkable: true,
     });
   });
   it('keeps a family with prepared and flagged games tickable, with its flag', () => {
@@ -160,6 +230,7 @@ describe('prepFamilies (R-326)', () => {
       noLine: null,
       notMet: true,
       noRepertoire: false,
+      unmatched: false,
       checkable: false,
       ticked: false,
     });
@@ -187,13 +258,14 @@ describe('prepFamilies (R-326)', () => {
         noLine: null,
         notMet: false,
         noRepertoire: false,
+        unmatched: false,
         checkable: true,
         ticked: true,
       },
     ]);
   });
   it('flags every family when the Player has no repertoire of the side', () => {
-    const rows = prepFamilies([NAJDORF, CARO_KANN, UNKNOWN], [WHITE], 'black');
+    const rows = prepFamilies([NAJDORF, CARO_KANN, NO_CODE], [WHITE], 'black');
     expect(rows.map((r) => [r.family, r.noRepertoire])).toEqual([
       ['Caro-Kann Defense', true],
       ['Sicilian Defense', true],

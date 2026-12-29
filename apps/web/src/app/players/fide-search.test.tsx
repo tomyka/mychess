@@ -898,6 +898,7 @@ describe('back from a prep check (R-326)', () => {
     lines: ['Advance'],
     flag: null,
     notMet: false,
+    unmatched: false,
     checkable: true,
     ticked: true,
   };

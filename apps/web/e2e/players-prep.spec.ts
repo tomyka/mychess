@@ -3,9 +3,9 @@
 // is due. He searches the fixture's player (e2e/support/broadcast-fixture.ts),
 // whose games against White, the Player's side the panel starts on (two
 // games each way: a tie), Rokas holds no line for. As Black he meets their
-// Russian Game (C42, matched by its code to the Petrov's Defense family) and
-// is flagged against their King's Indian (E60, the Indian Defense family:
-// no line after 1. d4). He checks the Petrov, misses one move, and sees the
+// Russian Game (C42, named as Lichess names it, #529; met through the
+// table's Petrov's Defense entry) and is flagged against their King's Indian
+// (E60: no line after 1. d4). He checks the Petrov, misses one move, and sees the
 // score and the missed move; Done brings back his search as he left it.
 // Nothing was graded or sent: Today has nothing due and the stored Reviews
 // are as the learn pass left them. A search that finds no games lists the
@@ -50,9 +50,11 @@ const FIRST_VARIATION = 4;
 /** The check's moves: every own move of both lines through 2... Nf6. */
 const CHECKED = 5;
 
-/** The family the fixture's Russian Game falls under, and their King's Indian. */
-const MET = "Petrov's Defense";
-const FLAGGED = 'Indian Defense';
+/** The families of the fixture's Russian Game and King's Indian, by their Lichess names (#529). */
+const MET = 'Russian Game';
+const FLAGGED = "King's Indian Defense";
+/** The family the Petrov's own variations are named in when no game is found (R-327). */
+const COVERED = "Petrov's Defense";
 
 /** A new Rokas with the Petrov imported, its first variation learned; his email. */
 async function rokasWithPetrov(
@@ -243,7 +245,7 @@ test(
     await expect(panel.getByText(P.noCovered.white)).toBeVisible();
 
     await chip(panel, 'black').click();
-    const own = row(panel, MET);
+    const own = row(panel, COVERED);
     await expect(own.getByRole('checkbox')).not.toBeChecked();
     await expect(
       panel.getByRole('button', { name: checkNamed(0) }),

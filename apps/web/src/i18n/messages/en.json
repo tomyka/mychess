@@ -1367,6 +1367,7 @@
         "black": "you have no Black repertoire"
       },
       "notMet": "does not arise in your lines",
+      "notInTable": "not in the opening table",
       "check": "Check {count, plural, one {# opening} other {# openings}}",
       "tooMany": "Too many openings ticked for one check: untick some.",
       "oneOff": "A one-off check: nothing is saved and your training is not touched.",

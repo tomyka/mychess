@@ -1,5 +1,6 @@
 // The opening of a found game (R-326): by exact name and code, else by its
-// ECO code's family, else none; and the entries' ids for an address.
+// ECO code's family, by exact name alone with no code (#529), else none; and
+// the entries' ids for an address.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { ECO } from '../openings/data/eco';
@@ -45,9 +46,21 @@ describe('openingOfGame', () => {
   it('falls back to the family entry when the game has no name', () => {
     expect(openingOfGame('C60', null)?.name).toBe('Ruy Lopez');
   });
-  it('gives none for an unknown code or no code', () => {
+  it('matches the exact name alone for a game with no code (#529)', () => {
+    expect(openingOfGame(null, 'Sicilian Defense')?.moves).toEqual([
+      'e4',
+      'c5',
+    ]);
+    expect(openingOfGame(null, 'Caro-Kann Defense')?.moves).toEqual([
+      'e4',
+      'c6',
+    ]);
+  });
+  it('gives none for an unknown code, an unknown name with no code, or nothing', () => {
     expect(openingOfGame('Z99', 'Sicilian Defense')).toBeNull();
-    expect(openingOfGame(null, 'Sicilian Defense')).toBeNull();
+    expect(openingOfGame('Z99', null)).toBeNull();
+    expect(openingOfGame(null, 'Nowhere Opening')).toBeNull();
+    expect(openingOfGame(null, null)).toBeNull();
   });
 });
 

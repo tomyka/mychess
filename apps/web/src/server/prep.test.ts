@@ -152,6 +152,32 @@ describe('prepRows', () => {
       checkable: false,
       ticked: false,
       flag: null,
+      unmatched: false,
+    });
+  });
+
+  it("names families by the games' Lichess names; a name the table lacks is unmatched (#529)", async () => {
+    server.snapshot.mockResolvedValue(TAIMANOV_ONLY);
+    const rows = await rowsOf({
+      side: 'black',
+      games: [
+        { eco: 'C42', opening: 'Russian Game', count: 2 },
+        { eco: null, opening: 'Nowhere Opening', count: 1 },
+      ],
+    });
+    expect(rows.map((r) => [r.family, r.unmatched])).toEqual([
+      ['Russian Game', false],
+      ['Nowhere Opening', true],
+    ]);
+    // The Taimanov meets 1. e4 where Black is to move: its own 1... c5.
+    expect(rows[0]).toMatchObject({ flag: null, checkable: true });
+    expect(rows[0]?.entries).toHaveLength(1);
+    expect(rows[1]).toMatchObject({
+      flag: null,
+      notMet: false,
+      entries: [],
+      checkable: false,
+      ticked: false,
     });
   });
 
@@ -211,6 +237,7 @@ describe('prepRows', () => {
         share: null,
         flag: null,
         notMet: false,
+        unmatched: false,
         checkable: true,
         ticked: false,
       });

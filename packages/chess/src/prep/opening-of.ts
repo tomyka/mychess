@@ -15,19 +15,27 @@ const BY_CODE_AND_NAME: ReadonlyMap<string, EcoEntry> = new Map(
   ECO.toReversed().map((entry) => [`${entry.code} ${entry.name}`, entry]),
 );
 
+/** Each name to its first entry in table order (the shortest line). */
+const BY_NAME: ReadonlyMap<string, EcoEntry> = new Map(
+  ECO.toReversed().map((entry) => [entry.name, entry]),
+);
+
 /**
  * The taxonomy entry of a game: the one with its exact name and code (the
  * first in table order when several share both), else its ECO code's family
- * entry, else null (the game falls under "Other").
+ * entry. A game with no code is matched by its exact name alone (#529).
+ * Null when none is found.
  */
 export function openingOfGame(
   eco: string | null,
   name: string | null,
 ): EcoEntry | null {
-  if (eco === null) return null;
-  const named =
-    name === null ? undefined : BY_CODE_AND_NAME.get(`${eco} ${name}`);
-  return named ?? FAMILY_BY_CODE.get(eco) ?? null;
+  if (name === null)
+    return eco === null ? null : (FAMILY_BY_CODE.get(eco) ?? null);
+  if (eco === null) return BY_NAME.get(name) ?? null;
+  return (
+    BY_CODE_AND_NAME.get(`${eco} ${name}`) ?? FAMILY_BY_CODE.get(eco) ?? null
+  );
 }
 
 const ID_OF: ReadonlyMap<EcoEntry, number> = new Map(

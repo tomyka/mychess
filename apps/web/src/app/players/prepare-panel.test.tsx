@@ -47,6 +47,7 @@ const row = (over: Partial<PrepRow>): PrepRow => ({
   lines: [],
   flag: null,
   notMet: false,
+  unmatched: false,
   checkable: true,
   ticked: true,
   ...over,
@@ -235,6 +236,25 @@ describe('the Prepare panel', () => {
     expect(screen.getByText('no line after 1. e4')).toBeDefined();
     expect(screen.queryByText(en.noRepertoire.white)).toBeNull();
     expect(box('Sicilian').disabled).toBe(true);
+  });
+
+  it('notes a family none of whose games is in the opening table, with a disabled box (#529)', async () => {
+    server.rows.mockResolvedValue(
+      answer([
+        row({
+          family: 'Nowhere Opening',
+          entries: [],
+          unmatched: true,
+          checkable: false,
+          ticked: false,
+        }),
+      ]),
+    );
+    await renderPanel();
+    expect(screen.getByText(en.notInTable)).toBeDefined();
+    expect(box('Nowhere').disabled).toBe(true);
+    expect(box('Nowhere').checked).toBe(false);
+    expect(screen.queryByText(en.notMet)).toBeNull();
   });
 
   it('links to the check over the ticked families, keeping the choice first', async () => {

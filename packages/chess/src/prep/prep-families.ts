@@ -30,7 +30,7 @@ export interface PrepGame {
 
 /** A family's check scope: what the address carries and the server recomputes. */
 export interface FamilyScope {
-  /** The opening family; null for "Other", the games no entry matches. */
+  /** The opening family; null for "Other", the games with neither a name nor an entry. */
   readonly family: string | null;
   /**
    * The ids (`ecoEntryId`) of the family's prepared entries, one per
@@ -71,6 +71,12 @@ export interface PrepFamily extends FamilyScope {
    * (`Meeting` 'noRepertoire'): flagged, nothing to check.
    */
   readonly noRepertoire: boolean;
+  /**
+   * True for a named family none of whose games the opening table matches
+   * (#529): counted, nothing to check and nothing flagged. "Other" is
+   * never unmatched: it is the games with neither a name nor an entry.
+   */
+  readonly unmatched: boolean;
 }
 
 /** One family the Player's repertoires cover (R-327). */
@@ -84,6 +90,8 @@ export interface CoveredFamily extends FamilyScope {
 interface Gathered {
   readonly family: string | null;
   count: number;
+  /** Games with a taxonomy entry, met at some meeting point. */
+  matched: number;
   readonly entries: Set<number>;
   readonly meetings: Set<string>;
   noLine: NoLine | null;
@@ -107,6 +115,7 @@ function groupOf<F extends string | null>(
   const made = {
     family,
     count: 0,
+    matched: 0,
     entries: new Set<number>(),
     meetings: new Set<string>(),
     noLine: null,
@@ -119,6 +128,7 @@ function groupOf<F extends string | null>(
 
 /** Adds `entry`, met at `meeting`, to `group`. */
 function gather(group: Gathered, entry: EcoEntry, meeting: Meeting): void {
+  group.matched += 1;
   switch (meeting.kind) {
     case 'prepared':
       // One entry per meeting point is enough for the server to find it
@@ -176,13 +186,23 @@ function meetingsWith(lines: SideLines): (entry: EcoEntry) => Meeting {
 }
 
 /**
+ * A game's family, as the found games list groups it (R-189, #529): its
+ * Lichess name's family; its taxonomy entry's only when it has no name;
+ * null ("Other") with neither.
+ */
+const gameFamily = (opening: string | null, entry: EcoEntry | null) =>
+  openingFamily(opening) ?? (entry && familyOf(entry));
+
+/**
  * The opponent's `games` against the Player of `side` by opening family
- * (R-326), largest first and "Other" last: each with its share, its
- * meeting points with the Player's repertoires of `side` (own and
- * assigned, not paused) and the variations that hold them, and its first
- * "no line". A family is checkable, and ticked, when one of its games is
- * prepared; games no taxonomy entry matches are "Other", never checkable.
- * A game the Player's own first move avoids counts in the share only.
+ * (R-326), named as the found games list names them (`gameFamily`),
+ * largest first and "Other" last: each with its share, its meeting points
+ * with the Player's repertoires of `side` (own and assigned, not paused)
+ * and the variations that hold them, and its first "no line". The taxonomy
+ * entry (`openingOfGame`) gives only the meeting point. A family is
+ * checkable, and ticked, when one of its games is prepared; a game with no
+ * entry, and one the Player's own first move avoids, counts in the share
+ * only.
  */
 export function prepFamilies(
   games: readonly PrepGame[],
@@ -194,7 +214,7 @@ export function prepFamilies(
   const groups = new Map<string | null, Gathered>();
   for (const { eco, opening } of games) {
     const entry = openingOfGame(eco, opening);
-    const group = groupOf(groups, entry && familyOf(entry));
+    const group = groupOf(groups, gameFamily(opening, entry));
     group.count += 1;
     if (entry !== null) gather(group, entry, meetingOf(entry));
   }
@@ -206,6 +226,7 @@ export function prepFamilies(
       noLine: group.noLine,
       notMet: onlyNotMet(group),
       noRepertoire: group.noRepertoire,
+      unmatched: group.family !== null && group.matched === 0,
     }))
     .sort((a, b) =>
       largestFirst({ ...a, size: a.games }, { ...b, size: b.games }),
