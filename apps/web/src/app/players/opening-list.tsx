@@ -99,8 +99,8 @@ function OpeningRow({
         className={DRILL_ROW}
       >
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex items-center gap-2">
-            <span className="flex-1 font-semibold break-words">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-semibold break-words">
               {group.family ?? t('prep.other')}
             </span>
             {top ? <MostLikely /> : null}
@@ -230,7 +230,7 @@ function CheckBar({
 }): JSX.Element {
   const t = useTranslations('fide.prep');
   return (
-    <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t border-border bg-surface px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center lg:static lg:mx-0 lg:px-0">
+    <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t border-border bg-surface px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center lg:static lg:mx-0 lg:flex-col lg:items-start lg:px-0">
       {load.kind === 'rows' ? (
         <>
           <CheckButton

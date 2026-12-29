@@ -520,6 +520,19 @@ describe('an opening’s variations (level 3) and a variation’s games (level 4
     );
   });
 
+  it('names the colour and speed shown on the levels below the openings', async () => {
+    await renderDrill();
+    const shownFor = (speed: string) =>
+      screen.queryByText(`${fide.colour.black} · ${speed}`);
+    expect(shownFor(fide.speedAll)).toBeNull();
+    fireEvent.click(opening(1).getByRole('button'));
+    expect(shownFor(fide.speedAll)).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Blitz' }));
+    expect(shownFor('Blitz')).toBeNull();
+    fireEvent.click(opening(0).getByRole('button'));
+    expect(shownFor('Blitz')).not.toBeNull();
+  });
+
   it('keeps the focus where it is on a wide screen', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     await renderDrill();

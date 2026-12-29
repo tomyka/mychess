@@ -25,7 +25,7 @@ import { OpeningList, type PrepTicks } from './opening-list';
 import { tickKey } from './prep-ticks';
 import { saveSearch, type PrepChoice } from './saved-search';
 import { LEVEL_TITLE } from './share-parts';
-import { SpeedChips } from './speed-chips';
+import { ShownFor, SpeedChips } from './speed-chips';
 import { useDrill, type Drill, type DrillLevel } from './use-drill';
 import { usePrepRows, type PrepRowsLoad } from './use-prep-rows';
 import { VariationGames } from './variation-games';
@@ -245,6 +245,7 @@ export function Drilldown({
           onChange={drill.chooseColour}
         />
       </div>
+      <ShownFor level={drill.level} colour={drill.colour} speed={speed} />
       <Columns
         drill={drill}
         load={load}
@@ -280,7 +281,7 @@ function Columns({
 }): JSX.Element {
   const t = useTranslations('fide');
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.95fr)_minmax(0,1.3fr)] lg:items-start">
       <Level
         own="openings"
         level={drill.level}

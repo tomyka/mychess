@@ -1330,6 +1330,7 @@
     "openOnLichess": "Open on Lichess",
     "newTab": "(opens in a new tab)",
     "speedAll": "All speeds",
+    "shownFor": "{colour} · {speed}",
     "colours": "The colour they had",
     "colour": {
       "white": "They had White",

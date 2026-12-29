@@ -28,7 +28,7 @@ export function ColourSwitch({
     <div
       role="group"
       aria-label={t('colours')}
-      className="grid grid-cols-2 gap-2 lg:gap-3"
+      className="grid gap-2 sm:grid-cols-2 lg:gap-3"
     >
       {SIDES.map((choice) => (
         <button
@@ -47,7 +47,7 @@ export function ColourSwitch({
               {t(`colourFor.${choice}`)}
             </span>
           </span>
-          <span className="font-mono text-lg">
+          <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums">
             {t('colourCount', { count: counts[choice] })}
           </span>
         </button>

@@ -33,7 +33,9 @@ export function ShareBar({ share }: { readonly share: number }): JSX.Element {
           style={{ width: `${String(percent)}%` }}
         />
       </span>
-      <span className="w-10 text-right font-mono text-sm">{percent}%</span>
+      <span className="w-10 text-right text-sm font-semibold tabular-nums">
+        {percent}%
+      </span>
     </span>
   );
 }
