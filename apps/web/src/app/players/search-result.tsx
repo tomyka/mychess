@@ -4,25 +4,18 @@ import type { FidePlayer } from '@mychess/integrations';
 import { useTranslations } from 'next-intl';
 import { useId, type JSX } from 'react';
 import type { SearchProgress, StartedSearch } from '../../server/fide-search';
-import { FoundGames } from './found-games';
-import { PreparePanel } from './prepare-panel';
-import { saveSearch, type PrepChoice } from './saved-search';
+import { Drilldown } from './drill-down';
+import type { PrepChoice } from './saved-search';
 import { useSearchProgress } from './use-search-progress';
 
 /**
- * Two columns from lg: the header and the games on the left, the Prepare
- * panel beside them, over both rows (the games' row takes the extra
- * height). On a phone one column: header, panel, games (R-326).
- */
-const WITH_PANEL =
-  'grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[auto_1fr] lg:items-start';
-
-/**
  * A started search: the player's header when Lichess gave one, how many
- * months are ready, the games found so far and, while a month is still
- * waiting, the polling that brings the rest in (spec decision 5). Once it
- * has games, or has nothing more to wait for, the Prepare panel (R-326,
- * R-327); a restored search (`prep`) brings its panel's choice back.
+ * months are ready and, while a month is still waiting, the polling that
+ * brings the rest in (spec decision 5). Once it has games, or has nothing
+ * more to wait for, the drill-down (R-328): the colour the opponent had,
+ * their openings, an opening's variations and a variation's games, with
+ * the prep ticks on the openings (R-326, R-327). A restored search
+ * (`prep`) brings its side and ticks back.
  */
 export function SearchResult({
   search,
@@ -32,7 +25,7 @@ export function SearchResult({
   readonly search: StartedSearch;
   /** The most games a search lists (the index's cap). */
   readonly truncatedLimit: number;
-  /** The panel's choice when a prep check left this search, restored. */
+  /** The prep choice when a prep check left this search, restored. */
   readonly prep?: PrepChoice | null;
 }): JSX.Element {
   const t = useTranslations('fide');
@@ -40,39 +33,31 @@ export function SearchResult({
   const { snapshot, expired } = useSearchProgress(search);
   const { progress, games, truncated } = snapshot;
   const id = String(search.fideId);
-  const panel = games.length > 0 || progress.waiting === 0 || expired;
-  return (
-    <section
-      aria-labelledby={titleId}
-      className={panel ? WITH_PANEL : 'flex flex-col gap-4'}
-    >
-      <div className="flex flex-col gap-4">
-        <PlayerHeader titleId={titleId} id={id} player={search.player} />
-        <Progress progress={progress} expired={expired} />
-        {truncated ? (
-          <p className="text-fg-muted">
-            {t('truncated', { limit: truncatedLimit })}
-          </p>
-        ) : null}
-      </div>
-      {panel ? (
-        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <PreparePanel
-            games={games}
-            initial={prep}
-            onCheck={(choice) => {
-              saveSearch({ search: { ...search, snapshot }, prep: choice });
-            }}
-          />
-        </div>
+  const ready = games.length > 0 || progress.waiting === 0 || expired;
+  const header = (
+    <div className="flex flex-col gap-3">
+      <PlayerHeader titleId={titleId} id={id} player={search.player} />
+      <Progress progress={progress} expired={expired} />
+      {truncated ? (
+        <p className="text-fg-muted">
+          {t('truncated', { limit: truncatedLimit })}
+        </p>
       ) : null}
-      <div className="lg:col-start-1">
-        {games.length > 0 ? (
-          <FoundGames games={games} />
-        ) : (
-          <NoGames progress={progress} />
-        )}
-      </div>
+      {games.length === 0 ? <NoGames progress={progress} /> : null}
+    </div>
+  );
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+      {ready ? (
+        <Drilldown
+          search={search}
+          snapshot={snapshot}
+          header={header}
+          initial={prep}
+        />
+      ) : (
+        header
+      )}
     </section>
   );
 }
@@ -136,8 +121,9 @@ function NoGames({
 }
 
 /**
- * The months' progress. Only the "N of 12" line is announced as it changes
- * (#347), and the search's expiry when it comes; the rest is read in place.
+ * The months' progress, one line under the name (R-328): its bar only while
+ * a month waits. Only the "N of 12" line is announced as it changes (#347),
+ * and the search's expiry when it comes; the rest is read in place.
  */
 function Progress({
   progress,
@@ -151,18 +137,20 @@ function Progress({
   const percent = total === 0 ? 100 : Math.round((ready / total) * 100);
   return (
     <div className="flex flex-col gap-2">
-      <p role="status" className="font-medium">
+      <p role="status" className="text-sm font-medium">
         {t('monthsReady', { ready, total })}
       </p>
-      <div
-        aria-hidden="true"
-        className="h-2 overflow-hidden rounded-pill bg-border"
-      >
+      {waiting > 0 ? (
         <div
-          className="h-full bg-accent"
-          style={{ width: `${String(percent)}%` }}
-        />
-      </div>
+          aria-hidden="true"
+          className="h-2 overflow-hidden rounded-pill bg-border"
+        >
+          <div
+            className="h-full bg-accent"
+            style={{ width: `${String(percent)}%` }}
+          />
+        </div>
+      ) : null}
       {unavailable > 0 ? (
         <p className="text-sm text-fg-muted">
           {t('monthsUnavailable', { count: unavailable })}

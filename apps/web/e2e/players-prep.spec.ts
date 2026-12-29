@@ -1,9 +1,9 @@
 // R-326, R-327 (#524): pre-game prep from the opponent on Players. Rokas
 // plays the Petrov as Black and has learned its first variation, so nothing
 // is due. He searches the fixture's player (e2e/support/broadcast-fixture.ts),
-// whose games against White, the Player's side the panel starts on (two
-// games each way: a tie), Rokas holds no line for. As Black he meets their
-// Russian Game (C42, named as Lichess names it, #529; met through the
+// whose games as Black, the colour the drill-down starts on (two games each
+// way: a tie, R-328), Rokas holds no line against. Against their White he
+// meets their Russian Game (C42, named as Lichess names it, #529; met through the
 // table's Petrov's Defense entry) and is flagged against their King's Indian
 // (E60: no line after 1. d4). He checks the Petrov, misses one move, and sees the
 // score and the missed move; Done brings back his search as he left it.
@@ -84,15 +84,25 @@ async function searchPlayer(page: Page, id: number): Promise<Locator> {
   return result;
 }
 
-const panelOf = (result: Locator): Locator =>
-  result.getByRole('region', { name: P.title });
+/** The toggle for the colour the opponent had (R-328). */
+const toggle = (result: Locator, colour: 'white' | 'black'): Locator =>
+  result.getByRole('button', {
+    name: new RegExp(`^${en.fide.colour[colour]}`),
+  });
 
-const chip = (panel: Locator, side: 'white' | 'black'): Locator =>
-  panel.getByRole('button', { name: P.side[side] });
+/** The opponent's openings in `colour`: the drill-down's second level. */
+const openings = (result: Locator, colour: 'white' | 'black'): Locator =>
+  result.getByRole('region', { name: en.fide.openings[colour] });
 
 /** A family's row: its list item, by its name. */
-const row = (panel: Locator, family: string): Locator =>
-  panel.getByRole('listitem').filter({ hasText: family });
+const row = (list: Locator, family: string): Locator =>
+  list.getByRole('listitem').filter({ hasText: family });
+
+/** A family's box: whether it goes into the check. */
+const box = (list: Locator, family: string): Locator =>
+  row(list, family).getByRole('checkbox', {
+    name: format(P.include, { family }),
+  });
 
 /** "Check N openings", as a link or a disabled button. */
 const checkNamed = (count: number): RegExp =>
@@ -114,32 +124,41 @@ function numberedLine(asked: Asked): string {
 }
 
 /**
- * The panel on the opponent's result: White first (a tie), where Rokas
- * has no repertoire, then Black, the Petrov met and ticked, the King's
- * Indian flagged; on to the check.
+ * The drill-down on the opponent's result: their Black first (a tie), for
+ * Rokas's White, where he has no repertoire; then their White, the Petrov
+ * met and ticked, the King's Indian flagged; on to the check.
  */
 async function prepareAsBlack(page: Page, result: Locator): Promise<void> {
-  const panel = panelOf(result);
-  await expect(chip(panel, 'white')).toHaveAttribute('aria-pressed', 'true');
-  await expect(panel.getByText(P.against.white)).toBeVisible();
-  await expect(panel.getByText(P.noRepertoire.white).first()).toBeVisible();
+  await expect(toggle(result, 'black')).toHaveAttribute('aria-pressed', 'true');
+  await expect(openings(result, 'black')).toBeVisible();
+  await expect(result.getByText(P.noRepertoire.white).first()).toBeVisible();
   await expect(
-    panel.getByRole('button', { name: checkNamed(0) }),
+    result.getByRole('button', { name: checkNamed(0) }),
   ).toBeDisabled();
 
-  await chip(panel, 'black').click();
-  await expect(chip(panel, 'black')).toHaveAttribute('aria-pressed', 'true');
-  await expect(panel.getByText(P.against.black)).toBeVisible();
-  const met = row(panel, MET);
-  await expect(met.getByRole('checkbox')).toBeChecked();
-  await expect(met).toContainText(format(P.share.white, { percent: '50' }));
-  const flagged = row(panel, FLAGGED);
-  await expect(flagged).toContainText(format(P.noLineAfter, { line: '1. d4' }));
-  await expect(flagged.getByRole('checkbox')).not.toBeChecked();
-  await expect(flagged.getByRole('checkbox')).toBeDisabled();
-  await expect(panel.getByText(P.oneOff)).toBeVisible();
+  await toggle(result, 'white').click();
+  await expect(toggle(result, 'white')).toHaveAttribute('aria-pressed', 'true');
+  const list = openings(result, 'white');
+  await expect(box(list, MET)).toBeChecked();
+  await expect(row(list, MET)).toContainText(
+    format(P.share.white, { percent: '50' }),
+  );
+  await expect(row(list, FLAGGED)).toContainText(P.badge.gap);
+  await expect(box(list, FLAGGED)).not.toBeChecked();
+  await expect(box(list, FLAGGED)).toBeDisabled();
+  await expect(result.getByText(P.oneOff)).toBeVisible();
 
-  await panel.getByRole('link', { name: checkNamed(1) }).click();
+  // The flagged family's own level says where the repertoire stops.
+  await row(list, FLAGGED).getByRole('button').click();
+  await expect(
+    result.getByRole('region', {
+      name: format(en.fide.variationsOf, { family: FLAGGED }),
+    }),
+  ).toContainText(format(P.noLineAfter, { line: '1. d4' }));
+  await page.goBack();
+  await expect(list).toBeVisible();
+
+  await result.getByRole('link', { name: checkNamed(1) }).click();
   // The side and the taxonomy ids only: no FIDE ID in the address.
   await expect(page).toHaveURL(
     /\/training\?mode=prep&side=black&o=\d+(,\d+)*$/,
@@ -179,7 +198,7 @@ async function checkWithOneMiss(drill: Drill): Promise<void> {
   await expect(page.getByText(score(1, 1))).toBeVisible();
 }
 
-/** Done: back on Players, the search and its panel as they were left. */
+/** Done: back on Players, the search and its ticks as they were left. */
 async function backToSearch(page: Page): Promise<void> {
   await page.getByRole('link', { name: T.done, exact: true }).click();
   await expect(page).toHaveURL(/\/players\?from=prep$/);
@@ -187,9 +206,8 @@ async function backToSearch(page: Page): Promise<void> {
   await expect(
     result.getByText(monthsReady(FIXTURE_MONTHS.length)),
   ).toBeVisible();
-  const panel = panelOf(result);
-  await expect(chip(panel, 'black')).toHaveAttribute('aria-pressed', 'true');
-  await expect(row(panel, MET).getByRole('checkbox')).toBeChecked();
+  await expect(toggle(result, 'white')).toHaveAttribute('aria-pressed', 'true');
+  await expect(box(openings(result, 'white'), MET)).toBeChecked();
 }
 
 test(
@@ -238,21 +256,23 @@ test(
     });
     const result = await searchPlayer(page, NO_GAMES_FIDE_ID);
     await expect(result.getByText(en.fide.noGames)).toBeVisible();
-    const panel = panelOf(result);
-    await expect(panel.getByText(P.noGames)).toBeVisible();
-    // No games: White, where Rokas has nothing to check.
-    await expect(chip(panel, 'white')).toHaveAttribute('aria-pressed', 'true');
-    await expect(panel.getByText(P.noCovered.white)).toBeVisible();
+    await expect(result.getByText(P.noGames)).toBeVisible();
+    // No games: their Black, for Rokas's White, where he has nothing to check.
+    await expect(toggle(result, 'black')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(result.getByText(P.noCovered.white)).toBeVisible();
 
-    await chip(panel, 'black').click();
-    const own = row(panel, COVERED);
-    await expect(own.getByRole('checkbox')).not.toBeChecked();
+    await toggle(result, 'white').click();
+    const list = openings(result, 'white');
+    await expect(box(list, COVERED)).not.toBeChecked();
     await expect(
-      panel.getByRole('button', { name: checkNamed(0) }),
+      result.getByRole('button', { name: checkNamed(0) }),
     ).toBeDisabled();
-    await own.getByRole('checkbox').check();
+    await box(list, COVERED).check();
     await expect(
-      panel.getByRole('link', { name: checkNamed(1) }),
+      result.getByRole('link', { name: checkNamed(1) }),
     ).toHaveAttribute(
       'href',
       /^\/training\?mode=prep&side=black&o=\d+(,\d+)*$/,

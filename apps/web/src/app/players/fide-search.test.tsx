@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { gameFamily } from '@mychess/chess';
 import { broadcastMonthSchema, fideIdSchema } from '@mychess/domain';
 import type { FidePlayer } from '@mychess/integrations';
 import { MESSAGES } from '../../i18n/catalogue';
@@ -40,10 +41,17 @@ const GAME: Game = {
   event: 'Synthetic Open 2026',
   eco: 'B12',
   opening: 'Caro-Kann Defense: Advance Variation',
+  family: 'Caro-Kann Defense',
   speed: 'rapid',
   colour: 'white',
   opponent: { name: 'Testas, Jonas', fideId: fideIdSchema.parse(90_000_002) },
   outcome: 'win',
+};
+
+/** `GAME` with `over`, its family decided from its ECO code and name as the server does. */
+const withGame = (over: Partial<Game>): Game => {
+  const game = { ...GAME, ...over };
+  return { ...game, family: gameFamily(game.eco, game.opening) };
 };
 
 const progress = (ready: number, waiting = 0, unavailable = 0) => ({
@@ -89,6 +97,20 @@ function renderPage(restore = false): void {
 
 const field = () => screen.getByLabelText<HTMLInputElement>(en.idLabel);
 
+/** The games of the chosen variation (R-328, level 4). */
+const gameItems = () =>
+  within(screen.getByRole('region', { name: /^Games:/ })).getAllByRole(
+    'listitem',
+  );
+
+/** The one game of the chosen variation. */
+function gameItem(): HTMLElement {
+  const [item, ...more] = gameItems();
+  if (item === undefined || more.length > 0)
+    throw new Error('not exactly one game');
+  return item;
+}
+
 async function search(raw: string): Promise<void> {
   fireEvent.change(field(), { target: { value: raw } });
   fireEvent.click(screen.getByRole('button', { name: en.submit }));
@@ -98,6 +120,8 @@ async function search(raw: string): Promise<void> {
 }
 
 beforeEach(() => {
+  // The drill-down keeps its level in the address (R-328).
+  window.history.replaceState(null, '', '/players');
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   server.start.mockReset().mockResolvedValue(started());
   server.poll.mockReset();
@@ -301,7 +325,7 @@ describe('a search result', () => {
   it('lists a game: date, event, opponent, result, opening and its Lichess link', async () => {
     renderPage();
     await search('13400002');
-    const item = within(screen.getByRole('listitem'));
+    const item = within(gameItem());
     // Formatted for the page's language (R-180: English).
     expect(item.getByText('Oct 14, 2026 · Synthetic Open 2026')).toBeDefined();
     // The result beside the opponent, read by a screen reader too; the
@@ -336,33 +360,39 @@ describe('a search result', () => {
         opponent: { name: 'Kitas, Petras', fideId: null },
         eco: null,
         opening: null,
+        family: null,
       },
     ];
     server.start.mockResolvedValue(started({ snapshot: snapshot({ games }) }));
     renderPage();
     await search('13400002');
-    // Grouped (R-189, R-190): as White the Caro-Kann, then the unknown
-    // opening; then as Black.
-    const [drawn, unfinished, lost] = screen
-      .getAllByRole('listitem')
-      .map((li) => within(li));
+    // As White (their most) the Caro-Kann first, then Other; then as Black.
+    const drawn = within(gameItem());
     // A draw is the draw pill (#381).
-    expect(drawn?.getByText(en.draw).dataset['outcome']).toBe('draw');
+    expect(drawn.getByText(en.draw).dataset['outcome']).toBe('draw');
     expect(
-      drawn?.getByText(`${en.dateUnknown} · Synthetic Open 2026`),
+      drawn.getByText(`${en.dateUnknown} · Synthetic Open 2026`),
     ).toBeDefined();
-    expect(unfinished?.getByText(en.unknown)).toBeDefined();
-    expect(unfinished?.getByText('vs Kitas, Petras')).toBeDefined();
-    expect(unfinished?.queryByText(/FIDE|B12/)).toBeNull();
-    expect(lost?.getByText(en.loss)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /^Other/ }));
+    const unfinished = within(gameItem());
+    expect(unfinished.getByText(en.unknown)).toBeDefined();
+    expect(unfinished.getByText('vs Kitas, Petras')).toBeDefined();
+    expect(unfinished.queryByText(/FIDE|B12/)).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: new RegExp(en.colour.black) }),
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(within(gameItem()).getByText(en.loss)).toBeDefined();
   });
 
   it('shows the whole opening name when it has no variation', async () => {
-    const games: Game[] = [{ ...GAME, eco: 'C42', opening: 'Russian Game' }];
+    const games: Game[] = [withGame({ eco: 'C42', opening: 'Russian Game' })];
     server.start.mockResolvedValue(started({ snapshot: snapshot({ games }) }));
     renderPage();
     await search('13400002');
-    const item = within(screen.getByRole('listitem'));
+    const item = within(gameItem());
     expect(item.getByText('C42 Russian Game')).toBeDefined();
   });
 
@@ -375,7 +405,7 @@ describe('a search result', () => {
     server.start.mockResolvedValue(started({ snapshot: snapshot({ games }) }));
     renderPage();
     await search('13400002');
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(gameItems()).toHaveLength(2);
     expect(
       screen.queryByRole('link', { name: new RegExp(en.openOnLichess) }),
     ).toBeNull();
@@ -476,11 +506,11 @@ describe('a search result', () => {
   });
 });
 
-describe('the games grouped for preparation (#348, R-189, R-190)', () => {
+describe('the games as a drill-down (R-328)', () => {
   let n = 0;
   const found = (over: Partial<Game>): Game => {
     n += 1;
-    return { ...GAME, url: `${GAME.url}-${String(n)}`, ...over };
+    return withGame({ url: `${GAME.url}-${String(n)}`, ...over });
   };
 
   async function showGames(games: Game[]): Promise<void> {
@@ -489,71 +519,35 @@ describe('the games grouped for preparation (#348, R-189, R-190)', () => {
     await search('13400002');
   }
 
-  /** The colour groups' headings: the Prepare panel's beside them is not one. */
-  const groupHeadings = () =>
-    screen
-      .getAllByRole('heading', { level: 3 })
-      .filter((h) => h.textContent !== en.prep.title);
+  const region = (name: string) => screen.getByRole('region', { name });
+  const items = (name: string) => within(region(name)).getAllByRole('listitem');
 
-  const sectionTitles = () => groupHeadings().map((h) => h.textContent);
-
-  /**
-   * Each disclosure's summary, in page order, as its lines: the family,
-   * the score at a glance (hidden from a screen reader) and the words a
-   * screen reader hears instead.
-   */
-  const summaries = () =>
-    [...document.querySelectorAll('summary')].map((summary) => {
-      const [family, glance, words] = [...summary.children];
-      expect(glance?.getAttribute('aria-hidden')).toBe('true');
-      return [family?.textContent, glance?.textContent, words?.textContent];
-    });
-
-  /** Each group's family and whether it is open, in page order. */
-  const openGroups = () =>
-    [...document.querySelectorAll('details')].map((d) => [
-      d.querySelector('summary')?.firstChild?.textContent,
-      d.open,
-    ]);
-
-  it('splits the games by the player’s colour, as White first', async () => {
+  it('shows the colour they had most, its openings, the top one’s variations and games', async () => {
     await showGames([
       found({ colour: 'black', outcome: 'loss' }),
-      found({ colour: 'white' }),
-    ]);
-    expect(sectionTitles()).toEqual([en.asWhite, en.asBlack]);
-    const [white, black] = groupHeadings().map((h) =>
-      within(h.closest('section') ?? document.body),
-    );
-    expect(white?.getByText(en.win)).toBeDefined();
-    expect(white?.queryByText(en.loss)).toBeNull();
-    expect(black?.getByText(en.loss)).toBeDefined();
-  });
-
-  it('leaves out a colour the player had no game in', async () => {
-    await showGames([found({ colour: 'black' })]);
-    expect(sectionTitles()).toEqual([en.asBlack]);
-  });
-
-  it('groups by opening family, most games first, with each group’s count and score', async () => {
-    await showGames([
-      found({ opening: 'Russian Game', eco: 'C42', outcome: 'draw' }),
-      found({ outcome: 'loss' }),
+      found({}),
       found({ opening: 'Caro-Kann Defense: Panov Attack', eco: 'B14' }),
-      found({ outcome: 'unknown' }),
+      found({ opening: 'Russian Game', eco: 'C42', outcome: 'draw' }),
     ]);
-    expect(summaries()).toEqual([
-      [
-        'Caro-Kann Defense',
-        '3 games · +1 =0 −1 · 1 unfinished',
-        '3 games · 1 won, 0 drawn, 1 lost · 1 unfinished',
-      ],
-      ['Russian Game', '1 game · +0 =1 −0', '1 game · 0 won, 1 drawn, 0 lost'],
+    expect(
+      screen
+        .getByRole('button', { name: new RegExp(en.colour.white) })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(items(en.openings.white).map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/^Caro-Kann Defense/),
+      expect.stringMatching(/^Russian Game/),
     ]);
-    const caroKann = within(document.querySelector('details') ?? document.body);
-    // Each game names its variation; the group names the family (#347 F2).
-    expect(caroKann.getByText('B14 Panov Attack')).toBeDefined();
-    expect(caroKann.getAllByRole('listitem')).toHaveLength(3);
+    expect(
+      items('Variations of Caro-Kann Defense').map((li) => li.textContent),
+    ).toEqual([
+      expect.stringMatching(/^Advance Variation/),
+      expect.stringMatching(/^Panov Attack/),
+    ]);
+    const games = region('Games: Caro-Kann Defense, Advance Variation');
+    // Each game names its variation; the levels name the family (#347 F2).
+    expect(within(games).getByText('B12 Advance Variation')).toBeDefined();
+    expect(within(games).getByText(en.win)).toBeDefined();
   });
 
   it('colours the score’s numbers as the results are coloured (#347 F5)', async () => {
@@ -562,64 +556,47 @@ describe('the games grouped for preparation (#348, R-189, R-190)', () => {
       found({ outcome: 'draw' }),
       found({ outcome: 'loss' }),
     ]);
+    const [row] = items(en.openings.white);
     const glance = within(
-      document.querySelector('summary [aria-hidden]') ?? document.body,
+      row?.querySelector('[aria-hidden] [data-outcome]')?.parentElement ??
+        document.body,
     );
     expect(glance.getByText('+1').dataset['outcome']).toBe('win');
     expect(glance.getByText('=1').dataset['outcome']).toBe('draw');
     expect(glance.getByText('−1').dataset['outcome']).toBe('loss');
   });
 
-  it('lists a group newest first', async () => {
+  it('lists a variation’s games newest first', async () => {
     await showGames([
       found({ date: '2026-03-01', event: 'March Open' }),
       found({ date: null, event: 'Undated Cup' }),
       found({ date: '2026-09-01', event: 'September Open' }),
     ]);
-    const texts = screen.getAllByRole('listitem').map((li) => li.textContent);
+    const texts = items('Games: Caro-Kann Defense, Advance Variation').map(
+      (li) => li.textContent,
+    );
     expect(texts[0]).toContain('September Open');
     expect(texts[1]).toContain('March Open');
     expect(texts[2]).toContain('Undated Cup');
   });
 
-  it('puts the games with no opening in an unknown-opening group, last', async () => {
+  it('puts the games with no opening under Other, last', async () => {
     await showGames([
       found({ opening: null, eco: null }),
-      found({ opening: null, eco: 'A00' }),
+      found({ opening: null, eco: null }),
       found({ opening: 'Russian Game' }),
     ]);
-    expect(summaries().map(([family]) => family)).toEqual([
-      'Russian Game',
-      en.unknownOpening,
+    expect(items(en.openings.white).map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/^Russian Game/),
+      expect.stringMatching(new RegExp(`^${en.prep.other}`)),
     ]);
   });
 
-  it('opens the two largest groups of each colour, the rest closed', async () => {
-    await showGames([
-      found({ opening: 'Alekhine Defense' }),
-      found({ opening: 'Alekhine Defense' }),
-      found({ opening: 'Benoni Defense' }),
-      found({ opening: 'Caro-Kann Defense' }),
-      found({ colour: 'black', opening: 'Dutch Defense' }),
-      found({ colour: 'black', opening: 'English Opening' }),
-      found({ colour: 'black', opening: 'French Defense' }),
-    ]);
-    expect(openGroups()).toEqual([
-      ['Alekhine Defense', true],
-      ['Benoni Defense', true],
-      ['Caro-Kann Defense', false],
-      ['Dutch Defense', true],
-      ['English Opening', true],
-      ['French Defense', false],
-    ]);
-  });
-
-  it('keeps each group open or closed as it was while new games reorder them (#347)', async () => {
+  it('keeps the chosen opening while new games come in', async () => {
     const first = [
       found({ opening: 'Alekhine Defense' }),
       found({ opening: 'Alekhine Defense' }),
       found({ opening: 'Benoni Defense' }),
-      found({ opening: 'Caro-Kann Defense' }),
     ];
     server.start.mockResolvedValue(
       started({
@@ -631,10 +608,6 @@ describe('the games grouped for preparation (#348, R-189, R-190)', () => {
       snapshot: snapshot({
         games: [
           ...first,
-          // Caro-Kann and a new family now outnumber the Benoni.
-          found({ opening: 'Caro-Kann Defense' }),
-          found({ opening: 'Caro-Kann Defense' }),
-          found({ opening: 'Dutch Defense' }),
           found({ opening: 'Dutch Defense' }),
           found({ opening: 'Dutch Defense' }),
           found({ opening: 'Dutch Defense' }),
@@ -643,22 +616,14 @@ describe('the games grouped for preparation (#348, R-189, R-190)', () => {
     });
     renderPage();
     await search('13400002');
-    // The person closes the Alekhine.
-    const [alekhine] = document.querySelectorAll('details');
-    act(() => {
-      if (alekhine === undefined) throw new Error('no group');
-      alekhine.open = false;
-      fireEvent(alekhine, new Event('toggle'));
-    });
+    fireEvent.click(
+      within(region(en.openings.white)).getByRole('button', {
+        name: /^Benoni Defense/,
+      }),
+    );
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
-    expect(openGroups()).toEqual([
-      // New: its default by its place.
-      ['Dutch Defense', true],
-      // Seen before: as it was shown, or as the person left it.
-      ['Caro-Kann Defense', false],
-      ['Alekhine Defense', false],
-      ['Benoni Defense', true],
-    ]);
+    expect(items(en.openings.white)[0]?.textContent).toMatch(/^Dutch Defense/);
+    expect(region('Variations of Benoni Defense')).toBeDefined();
   });
 
   it('credits the Lichess broadcasts and their CC BY-SA 4.0 licence under the games', async () => {
@@ -722,7 +687,7 @@ describe('while months are being prepared', () => {
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
     expect(screen.getByText('11 of 12 months ready')).toBeDefined();
     expect(screen.queryByText(en.monthsWaiting)).toBeNull();
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(gameItems()).toHaveLength(1);
 
     await act(() => vi.advanceTimersByTimeAsync(3 * POLL_MS));
     expect(server.poll).toHaveBeenCalledTimes(2);
@@ -933,9 +898,10 @@ describe('back from a prep check (R-326)', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Jonaitis, Rokas' }),
     ).toBeDefined();
+    // The Player of Black faces the opponent's White.
     expect(
       screen
-        .getByRole('button', { name: en.prep.side.black })
+        .getByRole('button', { name: new RegExp(en.colour.white) })
         .getAttribute('aria-pressed'),
     ).toBe('true');
     expect(

@@ -83,6 +83,8 @@ export {
   type BroadcastGameInput,
   type ColourSection,
   type OpeningFamilyGroup,
+  type OpeningVariationGroup,
+  type PreparationGame,
   type PlayerGame,
 } from './broadcast-game';
 export {

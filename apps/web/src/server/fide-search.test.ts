@@ -61,6 +61,12 @@ const FOUND: FoundGames = {
   truncated: false,
 };
 
+/** FOUND's games as the page gets them: each with its opening family (R-328). */
+const SHOWN = FOUND.games.map((game) => ({
+  ...game,
+  family: 'Caro-Kann Defense',
+}));
+
 const server = {
   statuses: vi.fn<SearchStore['monthStatuses']>(),
   games: vi.fn<SearchStore['games']>(),
@@ -274,7 +280,7 @@ describe('starting a FIDE ID search', () => {
       player: PLAYER,
       snapshot: {
         progress: { total: 12, ready: 12, waiting: 0, unavailable: 0 },
-        games: FOUND.games,
+        games: SHOWN,
         truncated: false,
       },
     });
@@ -347,7 +353,25 @@ describe('starting a FIDE ID search', () => {
       games: [community, official],
       truncated: false,
     });
-    expect((await started()).snapshot.games).toEqual([community, official]);
+    expect((await started()).snapshot.games).toEqual([
+      { ...community, family: 'Caro-Kann Defense' },
+      { ...official, family: 'Caro-Kann Defense' },
+    ]);
+  });
+
+  it('names a game’s family by its ECO code when it has no name, else none (R-328)', async () => {
+    const [game] = FOUND.games;
+    if (game === undefined) throw new Error('no fixture game');
+    server.games.mockResolvedValue({
+      games: [
+        { ...game, eco: 'B90', opening: null },
+        { ...game, eco: null, opening: null },
+      ],
+      truncated: false,
+    });
+    expect(
+      (await started()).snapshot.games.map((shown) => shown.family),
+    ).toEqual(['Sicilian Defense', null]);
   });
 
   it('carries the truncated flag of the games', async () => {
@@ -376,7 +400,7 @@ describe('polling a started search', () => {
       kind: 'progress',
       snapshot: {
         progress: { total: 12, ready: 11, waiting: 1, unavailable: 0 },
-        games: FOUND.games,
+        games: SHOWN,
         truncated: false,
       },
     });

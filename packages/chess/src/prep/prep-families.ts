@@ -185,17 +185,24 @@ function meetingsWith(lines: SideLines): (entry: EcoEntry) => Meeting {
   };
 }
 
-/**
- * A game's family, as the found games list groups it (R-189, #529): its
- * Lichess name's family; its taxonomy entry's only when it has no name;
- * null ("Other") with neither.
- */
-const gameFamily = (opening: string | null, entry: EcoEntry | null) =>
+/** A game's family from its name and its taxonomy entry, as `gameFamily`. */
+const familyFrom = (opening: string | null, entry: EcoEntry | null) =>
   openingFamily(opening) ?? (entry && familyOf(entry));
 
 /**
+ * A found game's opening family, the one rule the Players page groups by
+ * and prep matches by (R-189, #529, R-328): its Lichess name's family; its
+ * taxonomy entry's (`openingOfGame`) only when the name gives none; null
+ * ("Other") with neither.
+ */
+export const gameFamily = (
+  eco: string | null,
+  opening: string | null,
+): string | null => familyFrom(opening, openingOfGame(eco, opening));
+
+/**
  * The opponent's `games` against the Player of `side` by opening family
- * (R-326), named as the found games list names them (`gameFamily`),
+ * (R-326), named by `gameFamily`,
  * largest first and "Other" last: each with its share, its meeting points
  * with the Player's repertoires of `side` (own and assigned, not paused)
  * and the variations that hold them, and its first "no line". The taxonomy
@@ -214,7 +221,7 @@ export function prepFamilies(
   const groups = new Map<string | null, Gathered>();
   for (const { eco, opening } of games) {
     const entry = openingOfGame(eco, opening);
-    const group = groupOf(groups, gameFamily(opening, entry));
+    const group = groupOf(groups, familyFrom(opening, entry));
     group.count += 1;
     if (entry !== null) gather(group, entry, meetingOf(entry));
   }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import { resetFixtureMonths } from './support/broadcast-db';
 import {
   BROADCAST_FIXTURE_DIR,
@@ -30,22 +30,26 @@ import { openTab } from './support/nav';
 const ID = String(SEARCHED_FIDE_ID);
 
 /**
- * The searched player's fixture games as the page groups them (R-189,
- * R-190): as White, then as Black; one game per family, so the families
- * are ordered by name, and every group starts open (the largest two are).
+ * The searched player's fixture games as the drill-down splits them
+ * (R-328): as Black, the colour it starts on (two games each way: a tie),
+ * then as White; one game per family, so the families are ordered by name.
  */
 const GROUPED = [
   {
-    colour: 'white',
-    title: en.fide.asWhite,
-    families: ["King's Indian Defense", 'Russian Game'],
-  },
-  {
     colour: 'black',
-    title: en.fide.asBlack,
     families: ['Caro-Kann Defense', "Queen's Gambit Declined"],
   },
+  {
+    colour: 'white',
+    families: ["King's Indian Defense", 'Russian Game'],
+  },
 ] as const;
+
+/** The toggle for the colour the searched player had. */
+const toggle = (result: Locator, colour: 'white' | 'black'): Locator =>
+  result.getByRole('button', {
+    name: new RegExp(`^${en.fide.colour[colour]}`),
+  });
 
 test('the committed fixture dumps are the ones broadcast-fixture.ts makes', () => {
   for (const [name, bytes] of fixtureFiles()) {
@@ -85,46 +89,59 @@ test('a player opens the Players tab, searches a FIDE ID and sees its months bec
   await expect(page).toHaveURL(/\/players$/);
 
   const games = expectedGames();
-  await expect(foundGames(result)).toHaveCount(games.length);
-  for (const { colour, title, families } of GROUPED) {
-    const section = result.getByRole('region', { name: title });
-    const groups = section.locator('details');
-    await expect(groups).toHaveCount(families.length);
+  await expect(toggle(result, 'black')).toHaveAttribute('aria-pressed', 'true');
+  for (const { colour, families } of GROUPED) {
+    await toggle(result, colour).click();
+    const openings = result.getByRole('region', {
+      name: en.fide.openings[colour],
+    });
+    const rows = openings.getByRole('listitem');
+    await expect(rows).toHaveCount(families.length);
     for (const [n, family] of families.entries()) {
-      const group = groups.nth(n);
-      await expect(group).toHaveAttribute('open', '');
-      await expect(group.locator('summary')).toContainText(family);
+      await expect(rows.nth(n)).toContainText(family);
+      await rows.nth(n).getByRole('button').click();
       const [game] = games.filter(
         (found) =>
           found.colour === colour && familyOf(found.opening) === family,
       );
       if (game === undefined) throw new Error(`no fixture game in ${family}`);
-      const items = group.getByRole('listitem');
-      await expect(items).toHaveCount(1);
-      await expectGame(items.first(), game);
+      await expect(foundGames(result)).toHaveCount(1);
+      await expectGame(foundGames(result).first(), game);
     }
   }
 
   await expectCredit(result);
+  await filterBySpeed(result);
+  // The FIDE ID never goes into the address, only the level shown.
+  await expect(page).not.toHaveURL(new RegExp(ID));
+});
 
-  // The speed filter over the games found (R-313): All, then the speeds
-  // they have; the fixture's one blitz game alone, then all again.
-  const speed = result.getByRole('combobox', { name: en.games.filters.speed });
-  await expect(speed.locator('option')).toHaveText([
-    en.games.filters.all,
+/**
+ * The speed filter over every level (R-313, R-328): All, then the speeds
+ * the games have; the fixture's one blitz game alone, then all again.
+ */
+async function filterBySpeed(result: Locator): Promise<void> {
+  const games = expectedGames();
+  const speeds = result.getByRole('group', { name: en.games.filters.speed });
+  await expect(speeds.getByRole('button')).toHaveText([
+    en.fide.speedAll,
     en.games.speed.blitz,
     en.games.speed.rapid,
     en.games.speed.classical,
   ]);
-  await speed.selectOption('blitz');
-  await expect(foundGames(result)).toHaveCount(1);
+  await speeds.getByRole('button', { name: en.games.speed.blitz }).click();
   const [blitz] = games.filter((game) => game.speed === 'blitz');
   if (blitz === undefined) throw new Error('no blitz fixture game');
+  await toggle(result, blitz.colour).click();
+  await expect(foundGames(result)).toHaveCount(1);
   await expectGame(foundGames(result).first(), blitz);
-  await speed.selectOption('');
-  await expect(foundGames(result)).toHaveCount(games.length);
-  await expect(page).toHaveURL(/\/players$/);
-});
+  await speeds.getByRole('button', { name: en.fide.speedAll }).click();
+  await expect(
+    result
+      .getByRole('region', { name: en.fide.openings[blitz.colour] })
+      .getByRole('listitem'),
+  ).toHaveCount(2);
+}
 
 test('a FIDE ID that is not one is refused on the page', async ({
   page,

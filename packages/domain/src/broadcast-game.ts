@@ -1,6 +1,6 @@
 import {
   gameSpeed,
-  openingFamily,
+  openingVariationHead,
   TIME_CONTROL,
   type GameSpeed,
   type Side,
@@ -213,10 +213,15 @@ function copyKey(game: OfficialCopyGame): string | null {
   return [date, colour, String(opponent.fideId), outcome].join(' ');
 }
 
-/** What grouping reads of a found game (R-189, R-190). */
+/** What grouping reads of a found game (R-189, R-190, R-328). */
 export interface PreparationGame {
   readonly colour: Side;
   readonly outcome: PlayerOutcome;
+  /**
+   * `gameFamily` of the game's ECO code and name, decided on the server:
+   * its ECO fallback reads the opening table, which stays out of the browser.
+   */
+  readonly family: string | null;
   readonly opening: string | null;
   /** `YYYY-MM-DD`, or null when the broadcast gave no date. */
   readonly date: string | null;
@@ -225,28 +230,45 @@ export interface PreparationGame {
 /** How many games of a group the player won, drew, lost and left unfinished. */
 type PreparationScore = Readonly<Record<PlayerOutcome, number>>;
 
-/** The games of one opening family; `family` is null for no opening name. */
+/** The games of one variation of an opening family (R-328). */
+export interface OpeningVariationGroup<G extends PreparationGame> {
+  /** `openingVariationHead` of the games' names; null for none named. */
+  readonly variation: string | null;
+  /** Newest first, undated last. */
+  readonly games: readonly G[];
+  readonly score: PreparationScore;
+  /** Of the family's games, from 0 to 1. */
+  readonly share: number;
+}
+
+/** The games of one opening family; `family` is null for "Other" (`gameFamily`). */
 export interface OpeningFamilyGroup<G extends PreparationGame> {
   readonly family: string | null;
   /** Newest first, undated last. */
   readonly games: readonly G[];
   readonly score: PreparationScore;
+  /** Of the colour's games, from 0 to 1. */
+  readonly share: number;
+  /** Most games first, ties by name, the unnamed variation last. */
+  readonly variations: readonly OpeningVariationGroup<G>[];
 }
 
 /** The groups of the games the searched player had one colour in. */
 export interface ColourSection<G extends PreparationGame> {
   readonly colour: Side;
-  /** Most games first, ties by family name, the unknown opening last. */
+  /** Most games first, ties by family name, "Other" last. */
   readonly groups: readonly OpeningFamilyGroup<G>[];
 }
 
 const PREPARATION_SIDES: readonly Side[] = ['white', 'black'];
 
 /**
- * A search's games for preparation (R-189, R-190): as White, then as
+ * A search's games for preparation (R-189, R-190, R-328): as White, then as
  * Black, a colour with no game left out; inside each, one group per opening
- * family, the largest first, ties by family name and the unknown opening
- * last; a group's games newest first, with the player's score.
+ * family (`gameFamily`, the rule prep matches by), the largest first, ties
+ * by family name and "Other" last; inside each family, one group per
+ * variation (`openingVariationHead`), ordered alike. Each group has its
+ * games newest first, the player's score and its share of the level above.
  */
 export function groupByColourAndFamily<G extends PreparationGame>(
   games: readonly G[],
@@ -260,20 +282,53 @@ export function groupByColourAndFamily<G extends PreparationGame>(
 function familyGroups<G extends PreparationGame>(
   games: readonly G[],
 ): OpeningFamilyGroup<G>[] {
-  const byFamily = new Map<string | null, G[]>();
-  for (const game of games.toSorted(newestFirst)) {
-    const family = openingFamily(game.opening);
-    const members = byFamily.get(family);
-    if (members === undefined) byFamily.set(family, [game]);
-    else members.push(game);
-  }
-  return [...byFamily]
-    .map(([family, members]) => ({
-      family,
+  return bucketsOf(games, (game) => game.family, otherLast).map(
+    ({ key, members }) => ({
+      family: key,
       games: members,
       score: scoreOf(members),
-    }))
-    .sort(largestFirst);
+      share: members.length / games.length,
+      variations: variationGroups(members),
+    }),
+  );
+}
+
+function variationGroups<G extends PreparationGame>(
+  games: readonly G[],
+): OpeningVariationGroup<G>[] {
+  return bucketsOf(
+    games,
+    (game) => openingVariationHead(game.opening),
+    unnamedLastOnTie,
+  ).map(({ key, members }) => ({
+    variation: key,
+    games: members,
+    score: scoreOf(members),
+    share: members.length / games.length,
+  }));
+}
+
+interface Bucket<G> {
+  readonly key: string | null;
+  readonly members: G[];
+}
+
+type BucketOrder = <G>(a: Bucket<G>, b: Bucket<G>) => number;
+
+/** `games` newest first, bucketed by `keyOf`, in `order`. */
+function bucketsOf<G extends PreparationGame>(
+  games: readonly G[],
+  keyOf: (game: G) => string | null,
+  order: BucketOrder,
+): Bucket<G>[] {
+  const byKey = new Map<string | null, G[]>();
+  for (const game of games.toSorted(newestFirst)) {
+    const key = keyOf(game);
+    const members = byKey.get(key);
+    if (members === undefined) byKey.set(key, [game]);
+    else members.push(game);
+  }
+  return [...byKey].map(([key, members]) => ({ key, members })).sort(order);
 }
 
 /** Newest date first, undated last; equal dates keep the order given. */
@@ -284,17 +339,26 @@ function newestFirst(a: PreparationGame, b: PreparationGame): number {
   return b.date.localeCompare(a.date);
 }
 
-/** Most games first, ties by family name; the one unknown group last. */
-function largestFirst<G extends PreparationGame>(
-  a: OpeningFamilyGroup<G>,
-  b: OpeningFamilyGroup<G>,
-): number {
-  if (a.family === null) return 1;
-  if (b.family === null) return -1;
-  return (
-    b.games.length - a.games.length || a.family.localeCompare(b.family, 'en')
-  );
+/** Families (R-189): most games first, ties by name; "Other" last, even when the largest. */
+function otherLast<G>(a: Bucket<G>, b: Bucket<G>): number {
+  if (a.key === null) return 1;
+  if (b.key === null) return -1;
+  return b.members.length - a.members.length || byName(a.key, b.key);
 }
+
+/**
+ * Variations (R-328): most games first, so the most likely leads even when
+ * no variation is named; ties by name, the unnamed one last.
+ */
+function unnamedLastOnTie<G>(a: Bucket<G>, b: Bucket<G>): number {
+  const bySize = b.members.length - a.members.length;
+  if (bySize !== 0 || a.key === b.key) return bySize;
+  if (a.key === null) return 1;
+  if (b.key === null) return -1;
+  return byName(a.key, b.key);
+}
+
+const byName = (a: string, b: string): number => a.localeCompare(b, 'en');
 
 function scoreOf(games: readonly PreparationGame[]): PreparationScore {
   const score = { win: 0, draw: 0, loss: 0, unknown: 0 };

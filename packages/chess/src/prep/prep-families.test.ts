@@ -11,6 +11,7 @@ import type { TrainingRepertoire } from '../training/scope';
 import { ecoEntryId, openingOfGame } from './opening-of';
 import {
   coveredFamilies,
+  gameFamily,
   prepFamilies,
   prepMeetings,
   type PrepGame,
@@ -399,5 +400,25 @@ describe('prepMeetings', () => {
       new Set([keyAfter('e4', 'c5')]),
     );
     expect(prepMeetings(ids, [], 'white')).toEqual(new Set());
+  });
+});
+
+describe('gameFamily (R-189, #529, R-328)', () => {
+  it.each([
+    ['B90', 'Sicilian Defense: Najdorf Variation', 'Sicilian Defense'],
+    [null, 'Russian Game: Three Knights Game', 'Russian Game'],
+    ['C42', 'Russian Game', 'Russian Game'],
+    ['B90', null, 'Sicilian Defense'],
+    ['B90', ': no family', 'Sicilian Defense'],
+  ])('reads ECO %j and name %j as the family %j', (eco, name, family) => {
+    expect(gameFamily(eco, name)).toBe(family);
+  });
+
+  it.each([
+    [null, null],
+    ['Z99', null],
+    [null, ': no family'],
+  ])('gives "Other" (null) for ECO %j and name %j', (eco, name) => {
+    expect(gameFamily(eco, name)).toBeNull();
   });
 });

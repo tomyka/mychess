@@ -28,6 +28,7 @@ const SAVED: SavedSearch = {
           event: 'Synthetic Open 2026',
           eco: 'B12',
           opening: 'Caro-Kann Defense: Advance Variation',
+          family: 'Caro-Kann Defense',
           speed: 'rapid',
           colour: 'black',
           opponent: {

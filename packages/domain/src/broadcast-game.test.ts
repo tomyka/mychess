@@ -1,3 +1,4 @@
+import { gameFamily } from '@mychess/chess';
 import { describe, expect, it } from 'vitest';
 import {
   BROADCAST_GAME_ISSUE,
@@ -246,18 +247,25 @@ describe('broadcastGameSchema (#316, security M3)', () => {
   });
 });
 
-describe('groupByColourAndFamily (#348, R-189, R-190)', () => {
+describe('groupByColourAndFamily (#348, R-189, R-190, R-328)', () => {
   interface Game extends PreparationGame {
     readonly name: string;
   }
-  const played = (name: string, over: Partial<PreparationGame> = {}): Game => ({
-    name,
-    colour: 'white',
-    outcome: 'win',
-    opening: 'Sicilian Defense: Najdorf Variation',
-    date: '2026-10-01',
-    ...over,
-  });
+  interface Played extends Omit<PreparationGame, 'family'> {
+    readonly eco: string | null;
+  }
+  /** A game whose family the server decided by `gameFamily`. */
+  const played = (name: string, over: Partial<Played> = {}): Game => {
+    const game: Played = {
+      colour: 'white',
+      outcome: 'win',
+      eco: null,
+      opening: 'Sicilian Defense: Najdorf Variation',
+      date: '2026-10-01',
+      ...over,
+    };
+    return { name, ...game, family: gameFamily(game.eco, game.opening) };
+  };
   const names = (games: readonly Game[]): string[] =>
     games.map((game) => game.name);
 
@@ -395,6 +403,110 @@ describe('groupByColourAndFamily (#348, R-189, R-190)', () => {
       section.groups.flatMap((group) => names(group.games)),
     );
     expect(kept.toSorted()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('puts a nameless game with an ECO code under that code’s family, as prep does', () => {
+    const [white] = groupByColourAndFamily([
+      played('named'),
+      played('code-only', { eco: 'B90', opening: null }),
+      played('neither', { opening: null }),
+    ]);
+    expect(
+      white?.groups.map((group) => [group.family, names(group.games)]),
+    ).toEqual([
+      ['Sicilian Defense', ['named', 'code-only']],
+      [null, ['neither']],
+    ]);
+  });
+
+  it('gives each family its share of the colour’s games', () => {
+    const sections = groupByColourAndFamily([
+      played('s1'),
+      played('s2'),
+      played('s3'),
+      played('r1', { opening: 'Russian Game' }),
+      played('b1', { colour: 'black' }),
+    ]);
+    expect(
+      sections.map((section) =>
+        section.groups.map((group) => [group.family, group.share]),
+      ),
+    ).toEqual([
+      [
+        ['Sicilian Defense', 0.75],
+        ['Russian Game', 0.25],
+      ],
+      [['Sicilian Defense', 1]],
+    ]);
+  });
+
+  it('splits a family by the head of its variation, most first, with each one’s share and score', () => {
+    const [white] = groupByColourAndFamily([
+      played('closed-1', { opening: 'Ruy Lopez: Closed, Chigorin Defense' }),
+      played('berlin', {
+        opening: 'Ruy Lopez: Berlin Defense',
+        outcome: 'draw',
+      }),
+      played('closed-2', { opening: 'Ruy Lopez: Closed', outcome: 'loss' }),
+      played('closed-3', { opening: 'Ruy Lopez: Closed, Breyer Defense' }),
+    ]);
+    expect(
+      white?.groups[0]?.variations.map((group) => [
+        group.variation,
+        names(group.games),
+        group.share,
+        group.score,
+      ]),
+    ).toEqual([
+      [
+        'Closed',
+        ['closed-1', 'closed-2', 'closed-3'],
+        0.75,
+        { win: 2, draw: 0, loss: 1, unknown: 0 },
+      ],
+      [
+        'Berlin Defense',
+        ['berlin'],
+        0.25,
+        { win: 0, draw: 1, loss: 0, unknown: 0 },
+      ],
+    ]);
+  });
+
+  it('lets the unnamed variation lead when it has the most games, and puts it last on a tie', () => {
+    const [white] = groupByColourAndFamily([
+      played('plain-1', { opening: 'Sicilian Defense' }),
+      played('plain-2', { opening: 'Sicilian Defense' }),
+      played('alapin', { opening: 'Sicilian Defense: Alapin Variation' }),
+      played('kan', { opening: 'Sicilian Defense: Kan Variation' }),
+      played('najdorf'),
+      played('najdorf-2'),
+    ]);
+    expect(
+      white?.groups[0]?.variations.map((group) => group.variation),
+    ).toEqual(['Najdorf Variation', null, 'Alapin Variation', 'Kan Variation']);
+    const [led] = groupByColourAndFamily([
+      played('plain-1', { opening: 'Sicilian Defense' }),
+      played('plain-2', { opening: 'Sicilian Defense' }),
+      played('najdorf'),
+    ]);
+    expect(led?.groups[0]?.variations.map((group) => group.variation)).toEqual([
+      null,
+      'Najdorf Variation',
+    ]);
+  });
+
+  it('lists a variation’s games newest first', () => {
+    const [white] = groupByColourAndFamily([
+      played('old', { date: '2026-01-05' }),
+      played('undated', { date: null }),
+      played('new', { date: '2026-10-20' }),
+    ]);
+    expect(names(white?.groups[0]?.variations[0]?.games ?? [])).toEqual([
+      'new',
+      'old',
+      'undated',
+    ]);
   });
 });
 

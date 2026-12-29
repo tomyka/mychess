@@ -23,7 +23,7 @@ import {
   resultOf,
   search,
 } from './support/fide-page';
-import { newOnboardedAccount, test } from './support/journey';
+import { en, newOnboardedAccount, test } from './support/journey';
 
 // Community broadcasts in Opponent's games (#349, R-196, R-198 to R-201):
 // tournaments reach the index only through the nightly organiser listing;
@@ -46,6 +46,18 @@ async function searchReady(page: Page, id: number): Promise<Locator> {
     timeout: MONTHS_READY_MS,
   });
   return result;
+}
+
+/** Shows the games where the searched player had `colour`. */
+async function showColour(
+  result: Locator,
+  colour: 'white' | 'black',
+): Promise<void> {
+  const toggle = result.getByRole('button', {
+    name: new RegExp(`^${en.fide.colour[colour]}`),
+  });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 }
 
 test.beforeEach(async () => {
@@ -93,8 +105,12 @@ test("an approved organiser's community tournament, found by the nightly route, 
   }
   // The community game, and the official dump game in place of the
   // tournament's copy of it (same day, players and result).
-  await expect(foundGames(result)).toHaveCount(2);
+  // One game each way: the drill-down shows one colour at a time (R-328).
+  await showColour(result, community.colour);
+  await expect(foundGames(result)).toHaveCount(1);
   await expectGame(gameItem(result, community.url), community);
+  await showColour(result, copy.colour);
+  await expect(foundGames(result)).toHaveCount(1);
   await expect(gameItem(result, copy.url)).toHaveCount(0);
   const official = gameItem(result, dumpGameUrl('Wint0003'));
   await expectGame(official, {

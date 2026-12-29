@@ -44,6 +44,7 @@ const foundGameSchema = z.object({
   event: z.string(),
   eco: z.string().nullable(),
   opening: z.string().nullable(),
+  family: z.string().nullable(),
   speed: z.enum(GAME_SPEEDS),
   colour: z.enum(SIDES),
   opponent: z.object({ name: z.string(), fideId: fideIdSchema.nullable() }),

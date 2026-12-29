@@ -1293,7 +1293,7 @@
   "fide": {
     "title": "Players",
     "intro": "Enter a player's FIDE ID, or their name and surname, to list their over-the-board games broadcast on Lichess in the last 12 months.",
-    "emptyState": "A search shows the player's games grouped by the colour they played and by opening, with their score in each, and a link to every game on Lichess.",
+    "emptyState": "A search shows what the player plays with each colour: their openings, then the variations of each, most frequent first, with their score and a link to every game on Lichess.",
     "idLabel": "FIDE ID or name",
     "idHint": "A FIDE ID (digits, as on the player's FIDE profile), or a name and surname.",
     "nameTooShort": "Enter at least 2 characters of the name.",
@@ -1329,23 +1329,39 @@
     "opponentWithId": "vs {name} (FIDE {id})",
     "openOnLichess": "Open on Lichess",
     "newTab": "(opens in a new tab)",
-    "asWhite": "As White",
-    "asBlack": "As Black",
-    "unknownOpening": "Unknown opening",
+    "speedAll": "All speeds",
+    "colours": "The colour they had",
+    "colour": {
+      "white": "They had White",
+      "black": "They had Black"
+    },
+    "colourFor": {
+      "white": "For your games with Black",
+      "black": "For your games with White"
+    },
+    "colourCount": "{count, plural, one {# game} other {# games}}",
+    "openings": {
+      "white": "Openings as White",
+      "black": "Openings as Black"
+    },
+    "variationsOf": "Variations of {family}",
+    "gamesOf": "Games: {family}, {variation}",
+    "noVariation": "No variation named",
+    "mostLikely": "Most likely",
+    "variationShare": "{percent}% of their {family} games",
     "groupSummary": "{count, plural, one {# game} other {# games}} · {win} won, {draw} drawn, {loss} lost{unknown, plural, =0 {} other { · # unfinished}}",
     "groupGlance": "{count, plural, one {# game} other {# games}} · <w>+{win}</w> <d>={draw}</d> <l>−{loss}</l>{unknown, plural, =0 {} other { · # unfinished}}",
     "credit": "Games from <broadcasts>Lichess broadcasts</broadcasts> · <licence>CC BY-SA 4.0</licence>",
     "prep": {
-      "title": "Prepare for this game",
-      "sides": "Your side",
-      "side": {
-        "white": "I play White",
-        "black": "I play Black"
+      "badge": {
+        "covered": "Covered",
+        "gap": "Gap",
+        "notMet": "Does not arise",
+        "unmatched": "Not in the opening table"
       },
-      "against": {
-        "white": "What they play against White, from their games",
-        "black": "What they play against Black, from their games"
-      },
+      "repertoireHere": "Your repertoire here",
+      "include": "Include {family} in the check",
+      "includeHere": "Include in the check",
       "noGames": "No games found for this player. Pick the openings you expect from your repertoires.",
       "noGamesAgainst": {
         "white": "None of their games found are against White. Pick the openings you expect from your repertoires.",

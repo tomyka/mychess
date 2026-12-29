@@ -282,7 +282,7 @@ An over-the-board game Lichess broadcast, found by a FIDE ID search through the 
 _Avoid_: Imported game, real game (for these)
 
 **Opening family**:
-The part of a Broadcast game's Lichess opening name before the first colon ("Sicilian Defense" from "Sicilian Defense: Najdorf Variation"); Opponent's games groups by it (R-189). Not the ECO-code family of the opening taxonomy in the chess package.
+The part of a Broadcast game's Lichess opening name before the first colon ("Sicilian Defense" from "Sicilian Defense: Najdorf Variation"); when the game has no name, the family of its ECO code's taxonomy entry; with neither, "Other". Opponent's games groups by it, and pre-game prep uses the same rule (R-189, R-328). Within a family the Players drill-down splits by the opening variation: the part of the name after the colon up to the first comma ("Najdorf Variation" from "Sicilian Defense: Najdorf Variation, English Attack"), or none. That is not a Repertoire's **Variation**.
 
 **Broadcast month**:
 One monthly Lichess broadcast dump, indexed nightly while among the 12 newest, or when a search needs it first (R-184, R-195). Its state is pending, processing, done or failed.

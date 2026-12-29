@@ -21,6 +21,7 @@ import type {
   FoundGame,
   FoundGames,
 } from '@mychess/db';
+import { gameFamily } from '@mychess/chess';
 import {
   FIDE_SEARCH_RATE_LIMIT,
   broadcastWindow,
@@ -57,10 +58,18 @@ export interface SearchProgress {
   readonly unavailable: number;
 }
 
+/**
+ * A found game with its opening family (`gameFamily`), decided here: its ECO
+ * fallback reads the opening table, which stays out of the browser (R-328).
+ */
+interface ShownGame extends FoundGame {
+  readonly family: string | null;
+}
+
 /** A search as it stands: its months' progress and the games found so far. */
 export interface SearchSnapshot {
   readonly progress: SearchProgress;
-  readonly games: readonly FoundGame[];
+  readonly games: readonly ShownGame[];
   readonly truncated: boolean;
 }
 
@@ -274,7 +283,10 @@ async function snapshotOf(
   });
   return {
     progress: progressOf(actions.map(({ action }) => DISPLAY[action])),
-    games: found.games,
+    games: found.games.map((game) => ({
+      ...game,
+      family: gameFamily(game.eco, game.opening),
+    })),
     truncated: found.truncated,
   };
 }

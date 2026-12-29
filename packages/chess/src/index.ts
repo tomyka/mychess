@@ -156,7 +156,11 @@ export {
   type EditRefusal,
 } from './repertoire/edit';
 export { classify, ecoName } from './openings/classify';
-export { openingFamily, openingVariation } from './openings/family';
+export {
+  openingFamily,
+  openingVariation,
+  openingVariationHead,
+} from './openings/family';
 export type { EcoEntry } from './openings/data/eco';
 export {
   ECO_ENTRY_COUNT,
@@ -180,6 +184,7 @@ export {
 } from './prep/prep-side';
 export {
   coveredFamilies,
+  gameFamily,
   prepFamilies,
   prepMeetings,
   type CoveredFamily,
