@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
 import type { SearchSnapshot } from '../../server/fide-search';
 import type { PrepRow } from '../../server/prep';
-import { PrepDetails } from './prep-status';
+import { hasPrepDetails, PrepDetails } from './prep-status';
 import { isTicked } from './prep-ticks';
 import type { PrepTicks } from './opening-list';
 import {
@@ -64,22 +64,31 @@ function VariationRow({
   );
 }
 
-/** Under the variations: what the Player's repertoire says of the opening, and (on a phone) its box. */
+/** Under the variations: what the Player's repertoire says of the opening, if anything, and (on a phone) its box. */
 function RepertoireHere({
   row,
   prep,
 }: {
   readonly row: PrepRow;
   readonly prep: PrepTicks;
-}): JSX.Element {
+}): JSX.Element | null {
   const t = useTranslations('fide.prep');
   const { family } = row;
+  const says = hasPrepDetails(row);
+  if (!says && family === null) return null;
+  // With nothing to say, only the phone's tick is left: a desktop ticks on the opening row.
   return (
-    <div className="mt-auto flex flex-col gap-1 border-t border-border pt-3">
-      <h4 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">
-        {t('repertoireHere')}
-      </h4>
-      <PrepDetails row={row} side={prep.side} />
+    <div
+      className={`mt-auto flex flex-col gap-1 border-t border-border pt-3 ${says ? '' : 'lg:hidden'}`}
+    >
+      {says ? (
+        <>
+          <h4 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">
+            {t('repertoireHere')}
+          </h4>
+          <PrepDetails row={row} side={prep.side} />
+        </>
+      ) : null}
       {family === null ? null : (
         <label className="flex min-h-touch cursor-pointer items-center gap-3 font-semibold lg:hidden">
           <input

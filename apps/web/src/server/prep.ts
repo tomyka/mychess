@@ -21,7 +21,6 @@ import {
   type PrepGame,
   type Side,
   type TrainingRepertoire,
-  type VariationRef,
 } from '@mychess/chess';
 import { trainingSnapshot } from '@mychess/db';
 import {
@@ -31,7 +30,6 @@ import {
 } from '@mychess/domain';
 import { z } from 'zod';
 import { getDb } from './db';
-import { variationTitlesOf } from './variation-names';
 
 /** Catalogue key of a request the panel would never send. */
 const PREP_INVALID = 'fide.prep.invalid';
@@ -92,8 +90,6 @@ export interface PrepRow {
   readonly share: number | null;
   /** The ids the check's address carries (`ecoEntryId`). */
   readonly entries: readonly number[];
-  /** The titles of the Player's variations that meet it, each once. */
-  readonly lines: readonly string[];
   readonly flag: PrepFlag | null;
   /** The Player's own first move avoids it: it never arises. */
   readonly notMet: boolean;
@@ -113,21 +109,6 @@ export type PrepRowsState =
     }
   | { readonly kind: 'refused'; readonly refusal: typeof PREP_INVALID };
 
-/** A variation's title by its repertoire and id, as on its page (R-158, R-216). */
-function titlesOf(
-  repertoires: readonly TrainingRepertoire[],
-): (ref: VariationRef) => string | undefined {
-  const titles = new Map<string, Readonly<Record<string, string>>>();
-  const graphs = new Map(repertoires.map((r) => [r.id, r.graph]));
-  return ({ repertoireId, variationId }) => {
-    const graph = graphs.get(repertoireId);
-    if (graph === undefined) return undefined;
-    const known = titles.get(repertoireId) ?? variationTitlesOf(graph);
-    titles.set(repertoireId, known);
-    return known[variationId];
-  };
-}
-
 /** A family's flag: no repertoire of the side, or its first game with no line. */
 const flagOf = ({
   noRepertoire,
@@ -142,13 +123,10 @@ const flagOf = ({
 /** The parts every row has, from a family's scope. */
 function scopeRow(
   scope: FamilyScope,
-  titleOf: (ref: VariationRef) => string | undefined,
-): Pick<PrepRow, 'family' | 'entries' | 'lines' | 'checkable' | 'ticked'> {
-  const lines = scope.lines.flatMap((ref) => titleOf(ref) ?? []);
+): Pick<PrepRow, 'family' | 'entries' | 'checkable' | 'ticked'> {
   return {
     family: scope.family,
     entries: scope.entries,
-    lines: [...new Set(lines)],
     checkable: scope.checkable,
     ticked: scope.ticked,
   };
@@ -165,10 +143,9 @@ function prepRowsOf(
   { side, games }: PrepInput,
   repertoires: readonly TrainingRepertoire[],
 ): PrepRowsState {
-  const titleOf = titlesOf(repertoires);
   if (games.length === 0) {
     const rows = coveredFamilies(repertoires, side).map((family) => ({
-      ...scopeRow(family, titleOf),
+      ...scopeRow(family),
       share: null,
       flag: null,
       notMet: false,
@@ -178,7 +155,7 @@ function prepRowsOf(
   }
   const rows = prepFamilies(gamesOf(games), repertoires, side).map(
     (family: PrepFamily) => ({
-      ...scopeRow(family, titleOf),
+      ...scopeRow(family),
       share: family.share,
       flag: flagOf(family),
       notMet: family.notMet,

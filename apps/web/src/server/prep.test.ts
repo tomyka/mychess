@@ -109,7 +109,7 @@ describe('prepRows', () => {
     );
   });
 
-  it("gives the opponent's families largest first, each with its share, the Player's lines, its flag, and Other last", async () => {
+  it("gives the opponent's families largest first, each with its share, its flag, and Other last", async () => {
     const state = await prepRows(ROKAS, { side: 'white', games: GAMES }, NOW);
     expect(state).toMatchObject({
       kind: 'rows',
@@ -125,8 +125,6 @@ describe('prepRows', () => {
     ]);
     const [queens, caro, dutch, other] = rows;
     expect(queens).toMatchObject({
-      // The London's first variation, titled as on its page by its opening.
-      lines: ["Queen's Pawn Game: Accelerated London System"],
       flag: null,
       notMet: false,
       checkable: true,
@@ -140,7 +138,6 @@ describe('prepRows', () => {
       checkable: false,
       ticked: false,
       entries: [],
-      lines: [],
     });
     expect(dutch).toMatchObject({
       flag: { kind: 'after', line: '1. d4 f5' },
@@ -241,10 +238,7 @@ describe('prepRows', () => {
         checkable: true,
         ticked: false,
       });
-    expect(state.rows.flatMap((r) => r.lines).toSorted()).toEqual([
-      'London System',
-      "Queen's Pawn Game: Accelerated London System",
-    ]);
+    expect(state.rows.map((r) => r.family)).toContain("Queen's Pawn Game");
   });
 
   it('reads no repertoire of the other side', async () => {

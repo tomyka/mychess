@@ -875,7 +875,6 @@ describe('back from a prep check (R-326)', () => {
     family: 'Caro-Kann Defense',
     share: 1,
     entries: [7],
-    lines: ['Advance'],
     flag: null,
     notMet: false,
     unmatched: false,

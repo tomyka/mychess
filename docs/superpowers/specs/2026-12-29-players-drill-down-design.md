@@ -75,9 +75,9 @@ against me?
     | "Other" | no badge, no box |
 
 - **Prep data**: rows join the domain's family groups to `PrepRow`s by
-  family name. The full words R-326 gives (the Player's lines that meet
-  the opening, or the flagged move) appear for the chosen opening at level
-  3, under "Your repertoire here".
+  family name. The full words R-326 gives (the flagged move; the
+  Player's own lines were dropped by R-329) appear for the chosen opening
+  at level 3, under "Your repertoire here".
 - **Ticks**:
   - Default ticks, disabled boxes, `tickKey`, ticks kept per side, the
     entry limit and its message all work as today (R-326).
@@ -102,8 +102,9 @@ against me?
   number of games, the score, and "Most likely" on the first row when the
   opening has more than one variation.
 - **Repertoire footer**: below the rows, "Your repertoire here" gives
-  today's `RowDetails` words for the opening: its lines, the flag, not
-  met, or not in the table.
+  today's `RowDetails` words for the opening: the flag, not met, or not
+  in the table. The Player's own lines are not listed, and with nothing
+  to say there is no footer (R-329).
 
 ### Level 4: the games
 

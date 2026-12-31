@@ -1379,7 +1379,6 @@
         "white": "{percent}% of their games as White",
         "black": "{percent}% of their games as Black"
       },
-      "lines": "{count, plural, one {your line} other {your lines}}: {names}",
       "noLineAfter": "no line after {line}",
       "noRepertoire": {
         "white": "you have no White repertoire",

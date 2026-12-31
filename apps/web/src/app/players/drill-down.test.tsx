@@ -72,7 +72,6 @@ const row = (over: Partial<PrepRow>): PrepRow => ({
   family: 'Sicilian Defense',
   share: 0.5,
   entries: [10],
-  lines: [],
   flag: null,
   notMet: false,
   unmatched: false,
@@ -81,15 +80,8 @@ const row = (over: Partial<PrepRow>): PrepRow => ({
   ...over,
 });
 
-const SICILIAN = row({
-  entries: [10, 11],
-  lines: ['Alapin 2. c3', 'Open Sicilian'],
-});
-const FRENCH = row({
-  family: 'French Defense',
-  entries: [20],
-  lines: ['Advance 3. e5'],
-});
+const SICILIAN = row({ entries: [10, 11] });
+const FRENCH = row({ family: 'French Defense', entries: [20] });
 const CARO = row({
   family: 'Caro-Kann Defense',
   entries: [],
@@ -412,9 +404,11 @@ describe('an opening’s variations (level 3) and a variation’s games (level 4
     expect(
       within(variations).getByText('75% of their Sicilian Defense games'),
     ).toBeDefined();
-    expect(within(variations).getByText(en.repertoireHere)).toBeDefined();
+    // Covered, with nothing to flag: no heading and no list of the Player's
+    // lines (#537); only the phone's tick is left.
+    expect(within(variations).queryByText(en.repertoireHere)).toBeNull();
     expect(
-      within(variations).getByText('your lines: Alapin 2. c3, Open Sicilian'),
+      within(variations).getByRole('checkbox', { name: en.includeHere }),
     ).toBeDefined();
     const games = region('Games: Sicilian Defense, Najdorf Variation');
     expect(
@@ -435,7 +429,9 @@ describe('an opening’s variations (level 3) and a variation’s games (level 4
     expect(
       within(french).getByRole('button', { name: /Advance Variation/ }),
     ).toBeDefined();
-    expect(within(french).getByText('your line: Advance 3. e5')).toBeDefined();
+    expect(
+      within(french).getByRole('checkbox', { name: en.includeHere }),
+    ).toHaveProperty('checked', true);
     expect(within(french).queryByText(fide.mostLikely)).toBeNull();
     fireEvent.click(within(french).getByRole('button', { name: /Advance/ }));
     expect(query().get('variation')).toBe('Advance Variation');
@@ -447,6 +443,7 @@ describe('an opening’s variations (level 3) and a variation’s games (level 4
     fireEvent.click(opening(2).getByRole('button'));
     const caro = region('Variations of Caro-Kann Defense');
     expect(within(caro).getByText(fide.noVariation)).toBeDefined();
+    expect(within(caro).getByText(en.repertoireHere)).toBeDefined();
     expect(within(caro).getByText('no line after 1. e4 c6')).toBeDefined();
     expect(
       region(`Games: Caro-Kann Defense, ${fide.noVariation}`),

@@ -1,7 +1,7 @@
 'use client';
 
 import type { Side } from '@mychess/chess';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { JSX } from 'react';
 import type { PrepFlag, PrepRow } from '../../server/prep';
 import type { PrepBadge } from './prep-ticks';
@@ -44,10 +44,14 @@ function Flag({
   );
 }
 
+/** Whether the Player's repertoire has anything to say of `row`. */
+export const hasPrepDetails = (row: PrepRow): boolean =>
+  row.flag !== null || row.notMet || row.unmatched;
+
 /**
- * What the Player's repertoire says of an opening (R-326): the lines that
- * meet it, a flag, that it never arises, or that the table does not hold
- * it.
+ * What the Player's repertoire says of an opening (R-326): a flag, that it
+ * never arises, or that the table does not hold it. The Player's own lines
+ * are not listed (#537).
  */
 export function PrepDetails({
   row,
@@ -57,17 +61,8 @@ export function PrepDetails({
   readonly side: Side;
 }): JSX.Element {
   const t = useTranslations('fide.prep');
-  const format = useFormatter();
   return (
     <>
-      {row.lines.length === 0 ? null : (
-        <span className="text-sm">
-          {t('lines', {
-            count: row.lines.length,
-            names: format.list(row.lines, { type: 'unit' }),
-          })}
-        </span>
-      )}
       {row.flag === null ? null : <Flag flag={row.flag} side={side} />}
       {row.notMet ? <span className="text-sm">{t('notMet')}</span> : null}
       {row.unmatched ? (
